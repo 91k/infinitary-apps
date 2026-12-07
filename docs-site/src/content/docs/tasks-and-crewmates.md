@@ -5,7 +5,8 @@ description: What a task is, how it moves from backlog to done, where to follow 
 
 A task is one piece of work your first mate is tracking, with a key such as `WEB-12`.
 A crewmate is the AI helper that does a task's work, in its own working copy of your project.
-Every task keeps a record of what you asked, what changed, the evidence and what you decided.
+Every task keeps a record of what you asked, what changed and what you decided.
+A crewmate's evidence and other working files stay a week after the task closes, or longer if you choose so in [Settings](/settings/#general).
 
 ## Where a task stands
 
@@ -160,7 +161,24 @@ At Careful, the independent review and the proof cover the version they read.
 A later push keeps both when its files are the same, such as a push that only rewords, reorders or squashes commits.
 The task's **Review** fact then reads "same files as this version".
 A push that brings the task up to date with its main branch keeps the code review when the change itself reads the same, and the reviewer judges whether the proof still holds.
+A push that rebuilds the change on other approved changes merging with it keeps the code review the same way: only the change's own lines count, and files the project marks as generated are left out.
 A push that changes files gets a review of what changed, and the crewmate runs again the checks that change reaches.
+
+### Which model reviews
+
+An independent review runs on a model from another provider than the one that built the change, at the same level, so a second family of models reads it.
+When no other provider you signed in to has a model at that level, the review runs on the builder's provider.
+
+Your allowance is the one exception.
+When every other provider's model at that level has 10% or less left, or is spending credits, and the builder's provider has a model there with more than 10% left, the review stays on the builder's provider.
+Another provider's model whose allowance has not been read yet still takes the review.
+
+The task's **Why this model** says which model reviews and names the one it passed over.
+
+To choose the model yourself, tell your first mate:
+
+- "Review my changes with" and the model's name: your first mate keeps it as a standing direction for later reviews, used while that model can take the review.
+- "Move" a review's key "to" a model: your first mate moves that one running review.
 
 ## Asking before merging
 

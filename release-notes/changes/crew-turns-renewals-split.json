@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "crew-turns-renewals-split",
+      "reason": "Internal: the code that renews a stuck or full crewmate conversation, and the code that records the model, account and usage a crewmate's turns are served on with its sign-in card, move out of the long crew turns file into their own files with every answer unchanged; nothing a person sees changes."
+    }
+  ]
+}

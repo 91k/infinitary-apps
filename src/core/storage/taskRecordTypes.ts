@@ -9,6 +9,7 @@ import type { HoldOverride } from "@shared/holds";
 import type { LiveValidation } from "@shared/liveValidation";
 import type { MergeReview } from "@shared/mergeReview";
 import type { CommittedPlacement } from "@shared/placement";
+import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
 import type { CaptainAction, RequiredActionOffer } from "@shared/requiredActions";
 import type { ReviewRisk, ReviewVerdict } from "@shared/rigor";
 import type { RiskAssessment } from "@shared/risk";
@@ -161,6 +162,12 @@ export type MergeRepairAssessment = {
   taskId: string;
   at: number;
   /**
+   * `taskId` is the Careful review of the repaired version, which settles
+   * the repair too (INF-8988 part 2), not a separate assessment: its
+   * `unstated` hands the repair to one.
+   */
+  review?: true;
+  /**
    * `unstated`: it reported without the impact line; `failed`: it could not
    * start or ended with no report. Rows before INF-493 say `conflict-only` for `none`.
    */
@@ -177,9 +184,9 @@ export type MergeRepairStep = MergeRepairDeclaration & {
    * An unknown repair's paths, read by the host when it was declared: those
    * the approved change touches against its own base and those the repaired
    * one touches against the newer base - what its independent assessment
-   * judges.
+   * judges - and that own base, the version the approved head was built on.
    */
-  paths?: { approved: string[]; repaired: string[] };
+  paths?: { approved: string[]; repaired: string[]; approvedBase?: string };
   /**
    * The repaired head's change reading, stored when the repair is recorded
    * (INF-416 G). Absent when that commit could not be read.
@@ -203,6 +210,8 @@ export type MergeWait =
   | "cap"
   /** GitHub holds the merge: a required review or another rule on the branch. */
   | "protected"
+  /** The host holds the merge for a person's review: an approval not yet given, or changes asked for. */
+  | "review"
   /** GitHub has not worked out whether the change can merge yet. */
   | "computing"
   /** A draft pull request cannot merge. */
@@ -280,6 +289,10 @@ export type MergeAuthorization = {
   };
   /** The head the captain approved: the one the merge card's checks read. */
   approvedHead: string;
+  /** The admitted parent change at this click; absent on older approvals or an unverified base. */
+  stackBase?: NonNullable<
+    NonNullable<import("@shared/batches").BatchChange["admission"]>["parent"]
+  >;
   /** The reviewed pull request a merge card named; its snapshot survives review-list eviction. */
   review?: MergeReview;
   /**
@@ -394,6 +407,21 @@ export type TaskDelivery = {
   contribution?: import("@shared/contributions").ContributionRoute;
   contributionState?: import("@shared/contributions").ContributionState;
   /**
+   * Whether a person's review still holds the task's pull request, as its
+   * host last read it with the pull request (docs/forge.md, "A review the
+   * host requires"): the merge card's words and Approval state, and the
+   * review wait of a kept merge, read it.
+   */
+  pullReview?: import("@shared/pullReview").KeptPullReview;
+  /**
+   * The task's own pull request, opened as a draft because its project's
+   * merges need a review (docs/forge.md, "A project whose merges need a
+   * review"): whether its host last read it a draft, and the one time the
+   * captain's approved merge marked it ready, so the app never marks it
+   * ready again under that approval once a person returns it to a draft.
+   */
+  reviewDraft?: import("@shared/pullReview").ReviewDraft;
+  /**
    * Where the comment reading of the task's pull request stands
    * (docs/forge.md, "Comments on a pull request"): what it last read, so a
    * restart never wakes the crewmate about a comment twice.
@@ -488,7 +516,17 @@ export type TaskDelivery = {
    * strip shows them only while `head` is the offered version. Absent
    * until a reading succeeded: an unread change is never zero.
    */
-  changeLines?: { base: string; head: string; added: number; deleted: number; at: number };
+  changeLines?: {
+    base: string;
+    head: string;
+    added: number;
+    deleted: number;
+    at: number;
+    /** What the change does under `.infinitary/`, read with the lines (docs/project-files.md). */
+    projectFiles?: ProjectFileChange[];
+    /** What it does to each setting `settings.json` sets, read with the lines. */
+    projectSettings?: ProjectSettingChange[];
+  };
   /**
    * The merge card of the task's own change the captain last saw (INF-3715):
    * when, the version and story it offered, and the lines its strip showed.

@@ -1,5 +1,19 @@
 ---
-source: e2741e4d23f81a07
+source:
+  start:
+    "c66c3127740a6480"
+  "#on-a-mac":
+    "41e34bebe6aafab9"
+  "#on-linux":
+    "ecca2a66dbe6c87a"
+  "#on-windows":
+    "58efc96df0345ded"
+  "#on-iphone-and-ipad":
+    "37bf114272f9b390"
+  "#what-you-need":
+    "8edaeb9a7c639d07"
+  "#your-first-launch":
+    "fb31037e15ecc404"
 title: Installieren
 description: Lade die stabile Version von Infinitary für Mac, Linux oder Windows herunter oder hol sie dir für iPhone und iPad im App Store.
 ---
@@ -17,7 +31,7 @@ Wählst du stattdessen das **ZIP**, öffne es und verschieb die entpackte Infini
 
 Wähl das **.deb**-Paket für Ubuntu oder Debian oder das **.rpm**-Paket für Fedora und öffne es mit der Software-Installation deines Systems.
 Für Arch oder Omarchy nutz das Arch-Paketrezept; für NixOS das Nix-Rezept.
-Auf anderen x64-Linux-Systemen lade das **AppImage** herunter, erlaube ihm in den Dateieigenschaften, als Programm zu laufen, und öffne es dann.
+Auf anderen x64- oder ARM64-Linux-Systemen lade das **AppImage** herunter, erlaube ihm in den Dateieigenschaften, als Programm zu laufen, und öffne es dann.
 Mit einem AppImage kann dein Computer nicht bestätigen, dass du es bist, deshalb lassen sich die Nutzungen deiner Crew dort nur von einem Telefon oder Mac erlauben, das sie freigibt; die .deb-, .rpm- und Arch-Pakete bestätigen dich auf dem Computer selbst.
 
 ## Auf Windows {#on-windows}
@@ -45,7 +59,7 @@ Unter [iPhone und iPad](/de/iphone-and-ipad/) steht, wie du dich mit deinem Comp
 ## Was du brauchst {#what-you-need}
 
 - **Einen Computer.**
-  Einen Mac mit macOS 12 oder neuer, einen Linux-Computer mit x64-Prozessor oder einen Windows-11-PC mit x64-Prozessor (experimentell).
+  Einen Mac mit macOS 12 oder neuer, einen Linux-Computer mit x64- oder ARM64-Prozessor oder einen Windows-11-PC mit x64-Prozessor (experimentell).
 - **Ein KI-Abo.**
   Dein erster Offizier braucht mindestens ein Abo, das antworten kann: Codex, Grok, Claude, Kimi Code, Copilot, OpenCode Go, OpenRouter mit einem API-Schlüssel oder Amazon Bedrock mit deiner AWS-Anmeldung.
 - **Claude Code, für Claude.**

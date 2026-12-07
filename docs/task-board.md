@@ -111,11 +111,13 @@ A task assigned to the first mate is the exception (`docs/task-graph.md`, "A tas
 The view's `firstmate` fact (`assigned` or `handed`) moves a handed one to Working, read as With your first mate, with Start and the Queued moves off (`taskMovesOf`); one not yet handed stays in Backlog, read as Your first mate does it when you press Start.
 Either way its tile and its Tasks row carry the dim word first mate, after blocked and held.
 Dragging a task that waits to Queued tells the first mate the same way and starts nothing; the ready sweep starts it when its wait ends.
+A queued task the ready sweep starts for the first time shows Starting too, while the first mate applies the standing directions that bear on it (`docs/task-graph.md`, "A queued task's go").
 A confirmed failure returns it to Backlog with Could not start, first in Backlog, and the Backlog header and the Backlog view's button count those tasks, as the collapsed Tasks header does.
 Every start that began no crewmate ends in one place (`TaskStarts.returnStart`), whoever started it: the captain's Start, the ready sweep, or the first mate.
 It leaves the task open and never started, so its record always offers Drop task: Could not start in Backlog, which Start tries again, or, when a sign-in refused it, queued behind that sign-in until it is back.
 The record says Could not start and its reason in its bar, between Drop task and Try again, never in its title row.
 A start the first mate asked for - a spawn, a review or its `start_now` - keeps any working copy the start made for the retry, and the first mate hears that the task is still open (`queued-start-failed` with `open`).
+A start a spent allowance stopped is the exception: its group's one `spent-start` wake tells the first mate instead, or nothing once that wake went, and after the captain chose Leave them each later one is told on its own with `spent-start` and `left` (docs/routing.md, "A start a spent allowance stops").
 A start behind the first mate's answer queues a backlog task while it starts (`TaskStarts.queueForStart`), so a quit that stops it tells nobody it failed and the next launch's ready sweep starts it, and a wait it ends in starts it when that wait ends; a failure puts it back in Backlog, and once it starts it is back on request (`TaskStarts.keepOnRequest`), as a started backlog task always was.
 
 ## A tile is a pointing gesture
@@ -212,7 +214,8 @@ The Tasks list and board list rows retain their existing presentation.
 Kanban columns keep their existing minimum and expand to the recorded event’s intrinsic width, using horizontal scrolling rather than clipping the time or shrinking text; where a line stops wraps instead, so a long key never widens the column.
 The task card reconciles every structured wait into its existing header, Checks and blocker or hold explanation, without another Wait section; the hover preview keeps its short status, blocker keys and one-row fact strip (INF-2528), its status naming where a lone wait's line stops and that task's hold (INF-5578).
 Checks keeps each named watch and its own next read separate from other runs’ results.
-Dependencies retain their keys and recorded-since dates; a wait with no recorded event shows no time.
+Dependencies retain their keys and recorded-since dates; a wait with no recorded event shows no time, except background work, which says when it started (`docs/task-record.md`, "What a background-work wait says of time").
 Only recorded events carry clock times: next read, check-back, reset or start time.
+The one other time is a fact that already happened: when background work started, shown in the task record (on the phone's record too) when it is known and no check-back owns the wait, in the header's status line or, where the record's attention section owns the wait, in that section, never on a tile and never as an estimate of when it ends.
 Past events say was due, not resumed; Backlog still requires Start.
 Older homes without the optional projection retain the previous presentation.

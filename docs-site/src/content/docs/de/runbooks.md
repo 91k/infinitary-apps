@@ -1,5 +1,25 @@
 ---
-source: d1e52c25ad333357
+source:
+  start:
+    "363a59988a0fbe60"
+  "#where-runbooks-live":
+    "aa84e75e33b67321"
+  "#turn-a-runbook-on-or-off":
+    "4a743c64bda75e82"
+  "#the-built-in-runbooks":
+    "3e6642ea58927cab"
+  "#read-a-runbook":
+    "24bd42779c54ae45"
+  "#make-your-own":
+    "e8f69a71c316a9d6"
+  "#make-a-built-in-runbook-yours":
+    "33383ed4e56637b8"
+  "#add-a-runbook-someone-shared":
+    "6959af2be494a9d1"
+  "#from-another-computer":
+    "3dcf50c7e7a414fe"
+  "#use-the-keyboard":
+    "5a468dbc69944e02"
 title: Leitfäden
 description: Die geschriebene Anleitung, der dein erster Offizier und deine Crew bei bestimmten Arten von Arbeit folgen – und wie du sie ein- oder ausschaltest, liest und eigene erstellst oder hinzufügst.
 ---
@@ -60,6 +80,7 @@ Sechs sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, 
   Eindeutige Korrekturen macht es selbst, unklare bringt es dir als Entscheidung.
 - **Externe Arbeitselemente**: Wenn Arbeit ein Issue, Ticket oder eine Anfrage beantwortet, die außerhalb von Infinitary liegt, antwortet eine eigene Aufgabe auf dieses Element und schließt es, sobald die Arbeit ausgeliefert ist.
   Jede Antwort und jedes Schließen wartet auf deinen Klick, sofern du es nicht erlaubt hast.
+  Er legt auch fest, was ein Crewmitglied, das ein Issue liest, vorschlagen darf und welche Optionen dir seine Karte gibt, etwa **Pull Request willkommen** bei einer Idee: Nichts wird abgelegt, und das Crewmitglied bittet darum, auf die Art des Projekts zu antworten, dass ein Pull Request willkommen ist.
   Siehe [Ein Schritt, der auf Arbeit wartet](/de/tasks-and-crewmates/#a-step-that-waits-on-work).
 - **Herzschlag**: Wenn Arbeit zu warten beginnt und nichts sie zur Sprache bringt, oder nach langer Ruhe, sieht dein erster Offizier die wartende Arbeit durch, bringt sie voran oder fragt dich einmal.
   Er bringt eine Automatisierung mit, die du in Einstellungen → **Automatisierung** pausieren kannst; schaltest du den Leitfaden aus, verschwindet sie.
@@ -70,12 +91,14 @@ Sechs sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, 
 - **Geheimnisse übernehmen**: wie ein Crewmitglied Geheimnisse aus einem anderen Werkzeug in **Geheimnisse** übernimmt, ohne dass ein Agent einen Wert sieht.
   Ein Crewmitglied liest ihn nur bei einer solchen Übernahme.
   Siehe [Geheimnisse](/de/secrets/).
+- **Von kunchenguid/firstmate umziehen**: wie dein Erster Offizier und ein Crewmitglied Projekte, geplante Aufgaben, feste Vorgaben und Geheimnisdateien aus einem `kunchenguid/firstmate`-Ordner in Infinitary übernehmen, ohne diesen Ordner zu verändern.
+  Siehe [Von kunchenguid/firstmate umziehen](/de/from-firstmate/).
 - **Feedback**: Tippe `/feedback` und ein paar Worte in ein beliebiges Nachrichtenfeld, und ein Crewmitglied entwirft ein Issue für den Macher von Infinitary, das du liest und selbst veröffentlichst.
   Es enthält Fakten über die App und dein System, nie deine Namen, Pfade oder Projekte.
 - **Erweiterte Architektur**: zeichnet die Teile eines Projekts und ihre Verbindungen und zeigt, was eine Änderung auf dieser Karte verschiebt.
   Sie ist ein Experiment.
-- **Formale Verifikation**: Wenn eine Änderung eine Regel schafft oder ändert, die in jedem Fall gelten muss, etwa wer was darf oder in welcher Reihenfolge Dinge geschehen dürfen, prüft ein Crewmitglied diese Regel am echten Code deines Projekts, standardmäßig über viele erzeugte Fälle, oder mit einem kleinen Modell oder einem Beweis, wo diese passen, und seine Merge-Karte nennt die Regel, wie sie geprüft wurde und was ungeprüft blieb.
-  Die Karte zeigt sie in einem Block mit der englischen Überschrift Formal verification, der auf Englisch sagt, wie stark jede Prüfung war, etwa Tried 2,000 generated cases · not a proof, und nur bei einem echten Beweis Proved for all inputs schreibt; die Fußzeile der Karte zählt die geprüften Regeln.
+- **Formale Verifikation**: Wenn eine Änderung eine Regel schafft oder ändert, die in jedem Fall gelten muss, etwa wer was darf oder in welcher Reihenfolge Dinge geschehen dürfen, prüft ein Crewmitglied diese Regel am echten Code deines Projekts, mit der stärksten Methode, die passt: einem Beweis, einer Prüfung jeder Reihenfolge von Ereignissen oder jedes Falls bis zu einer Grenze, sonst über viele erzeugte Fälle, und seine Merge-Karte nennt die Regel, wie sie geprüft wurde und was ungeprüft blieb.
+  Die Karte zeigt sie in einem Block mit der englischen Überschrift Formal verification, der jede Regel als Zeile auflistet, angeführt davon, wie sie geprüft wurde, auf Englisch etwa Property test · 2,000 cases tried, und Proof nur bei einem echten Beweis schreibt; ein Druck auf die Zeile zeigt, was die Prüfung fand, jeder nicht geprüfte Punkt hat eine eigene Zeile Not checked, und die Fußzeile der Karte zählt die geprüften Regeln.
   Eine Änderung ohne solche Regel kostet nur eine Zeile in ihrem Bericht.
   Sie ist ein Experiment.
 

@@ -1,12 +1,13 @@
 # Linux packages
 
-Infinitary is packaged for Linux on x64 as one package for each supported system and an AppImage for every other Linux (captain's install answer on FI3-1432: "per-system packages plus AppImage").
+Infinitary is packaged for Linux on x64 and arm64 as one package for each supported system and an AppImage for every other Linux (captain's install answer on FI3-1432: "per-system packages plus AppImage"; widened to ARM64 on INF-9050).
 This page is how the packages are made and checked.
 Every alpha and stable publishes them at the configured public destination beside the Mac ZIP and disk image, with their checksums, and installed Linux apps update from them (`docs/alpha.md` "Builds by system and chip" and "Updates on Linux").
 
 ## What is built
 
-`linux-packages.yml` builds them on Ubuntu 24.04 from `electron-builder.linux.yml`, which extends `electron-builder.yml`:
+`linux-packages.yml` builds them from one chip-aware `electron-builder.linux.yml` (which extends `electron-builder.yml`): x64 on Ubuntu 24.04 and arm64 on GitHub's hosted `ubuntu-24.04-arm`.
+For x64, the packages are:
 
 | System | Package | Made by |
 | --- | --- | --- |
@@ -16,6 +17,9 @@ Every alpha and stable publishes them at the configured public destination besid
 | NixOS | `infinitary`, or `infinitary-alpha` for an alpha | `packaging/linux/nix/package.nix.in` |
 | Any other Linux | `infinitary-<version>-linux-x86_64.AppImage` | electron-builder |
 
+For arm64, electron-builder builds `infinitary-<version>-linux-arm64.deb`, `infinitary-<version>-linux-aarch64.rpm` and `infinitary-<version>-linux-arm64.AppImage` (using electron-builder's static AppImage runtime `toolsets.appimage=1.0.3`, since its legacy FUSE 2 arm64 runtime links against unversioned `libz.so`), and `scripts/linux-recipes.ts` renders the Arch (`aarch64`) and Nix (`aarch64-linux`) recipes from the arm64 Ubuntu package.
+Every alpha and stable release publishes the arm64 Ubuntu package, Fedora package, AppImage, Arch recipe and Nix package beside the x64 files and lists them under `linux` → `arm64` in the builds file, so installed arm64 copies update inside the app or from their update notice.
+
 The app installs to `/opt/infinitary` with the command `infinitary`.
 Every package names Infinitary's website, `https://getinfinitary.com/`, as its homepage: the Ubuntu package's `Homepage` and the Fedora package's `URL` come from `extraMetadata.homepage` in `electron-builder.linux.yml`, since electron-builder otherwise names the source repository instead of the website, and the Arch recipe's `url` and the Nix package's `meta.homepage` are in their templates.
 Each package names itself in the app's resources folder, `resources/package-type` (`deb`, `rpm`, `arch` or `nix`), which the update notice reads to know how this installation updates; the deb and rpm get theirs from `packaging/linux/package-type/` through electron-builder's `fpm` option, and the AppImage is told by its runtime instead.
@@ -23,10 +27,10 @@ The install folder takes the package's name rather than the app's because Chromi
 Each package carries only Linux's own speech library and koffi's Linux addon, unpacked from the archive.
 The electron fuses are the Mac's (`docs/architecture.md` section 4).
 The build rebuilds no native module for Electron (`npmRebuild: false` in `electron-builder.linux.yml`).
-The one native module the app ships with a `binding.gyp`, better-sqlite3, carries a Node-API build for Linux x64 that Electron loads as it is, and its `binding.gyp` builds nothing beside that build.
+The one native module the app ships with a `binding.gyp`, better-sqlite3, carries Node-API builds for Linux x64 and arm64 that Electron loads as they are, and its `binding.gyp` builds nothing beside those builds.
 So a rebuild would only download Electron's headers to build nothing, and that download fails when the network stalls for half a second.
 Its client, node-gyp, gives each of the server's IPv4 addresses a quarter of a second (Node's address-family autoselection), the IPv6 addresses fail at once on a machine with no IPv6 route, such as the PC's virtual machines, and it does not try again after a connection times out.
-`tests/linux-native-modules.test.ts` holds every production dependency with a `binding.gyp` to a Node-API build of its own for Linux x64, since one built for a single Node's ABI would load in Node and fail in the packaged app.
+`tests/linux-native-modules.test.ts` holds every production dependency with a `binding.gyp` to a Node-API build of its own for Linux x64 and arm64, since one built for a single Node's ABI would load in Node and fail in the packaged app, and checks that `electron-builder.linux.yml` keeps only the target chip's Linux glibc native files.
 
 ## The old program path
 
@@ -50,7 +54,7 @@ Settings reads the `/usr/bin/infinitary-axi` link as linked; the Nix link is on 
 
 ## Arch, Omarchy and NixOS
 
-The Arch recipe and the Nix package install the release's Ubuntu package, so the two systems run the same bytes as Ubuntu.
+The Arch recipe and the Nix package install each chip's Ubuntu package (x64 or arm64), so the two systems run the same bytes as Ubuntu.
 `node scripts/linux-recipes.ts render --version <version> --deb <file> --out <dir>` fills their templates with the version, the Ubuntu package's name, its download address and its checksum.
 The address comes from `packaging/release-source.json` and the version's `releases/v<version>/` directory on `downloads.getinfinitary.com`, independently of Homebrew (`docs/alpha.md`).
 Before storage is configured, release publication selects `RECIPE_HOST=tap` so the recipes and newly installed copies still use the public tap's downloads.
@@ -136,7 +140,8 @@ It keeps the sandbox on where the person can make a user namespace (`unshare -Ur
 The person's own starts lead to the launcher too: the menu entry, the login entry, the run agent the window starts and `start-at-boot`'s service (`appLauncher` and `packageLauncher`, `src/core/helper/launcher.ts`).
 The install script points the menu entry at the launcher, as electron-builder writes the program itself there and refuses another `Exec`, and the Arch recipe does the same; `dpkg --verify` and `rpm -V` therefore name the entry as changed.
 Work for another computer and the devices' commands still start the program itself, since the devices' rule refuses a computer without the sandbox (`docs/devices.md`); so do Firstmate 3000's program path and the Nix package, which wraps the program.
-`scripts/check-linux-package.sh` checks that the Ubuntu, Fedora and Arch menu entries start the launcher, and runs the Ubuntu package once more in an unprivileged container, with Docker's defaults, where the sandbox cannot start, and requires `--version` to answer with the package's version and a run to say its sandbox is off and start; Chromium may still stop its GPU process fatally once that run is told to stop with no screen, so only what comes before the stop is judged.
+`scripts/check-linux-package.sh` checks that the Ubuntu, Fedora and Arch menu entries start the launcher, and runs the Ubuntu package once more in an unprivileged container, with Docker's defaults, where the sandbox cannot start, and requires `--version` to answer with the package's version and a run to say its sandbox is off and start; only what comes before the run's stop line is judged.
+It stops that run as the app's own service does, by a signal to the app's process alone: a signal to the whole process group also ends Chromium's zygote, and Chromium can then abort, as its GPU process cannot start again, before the app writes its stop line.
 A computer added by its address on any other Linux system gets the AppImage, with nobody there to ask, so the home refuses to add one where the sandbox would be off and points to the package and a link instead (`docs/devices.md`, "Adding, step by step").
 The command for another computer gets the AppImage too, so on such a computer it stops before it asks or gets anything, with the same pointer to the package and a link (`docs/devices.md`, "Joining by a command").
 Ubuntu 24.04 and 26.04 added by address get this package instead: the home installs it over SSH, so the profile loads and the sandbox stays on (`docs/devices.md`, "The Ubuntu package").
@@ -170,13 +175,13 @@ No pull request starts it, so the package checks run once for a change rather th
 A task whose change edits how the packages are made requests it once, at its final version, as it requests its edited journeys (`docs/testing.md`, "What a task branch requests").
 These files make the packages: `electron-builder.yml`, `electron-builder.linux.yml`, `packaging/linux/`, `scripts/check-linux-package.sh`, `scripts/linux-store-case.sh`, `scripts/apt-next-mirror.sh`, `scripts/linux-package-sums.ts`, `.github/actions/linux-packages/`, `.github/actions/electron-download/zips.mjs`, `.github/actions/electron-builder-tools/`, `scripts/linux-recipes.ts`, `src/main/linuxStartup.ts`, `tests/installed/`, `playwright.installed.config.ts` and the workflow itself.
 The build job restores the tools electron-builder downloads from GitHub's release server - the AppImage tools, 7-Zip and fpm - from the Actions cache, and keeps them there after the build, even one that failed partway (`docs/testing.md`, "Downloads from GitHub's release server").
-It keeps the packages, the two rendered recipes and `SHA256SUMS` as the run's `linux-packages` artifact, for one day on request and three days in a release; the workflow itself uploads them nowhere else, and only a release's upload job, once every check passed, uploads the files it checked, which its publication job fetches back and checks before switching anything.
+It keeps the packages, the two rendered recipes and `SHA256SUMS` as the run's `linux-packages` (x64) and `linux-packages-arm64` (arm64) artifacts, for one day on request and three days in a release; the workflow itself uploads them nowhere else, and only a release's upload job, once every check passed, uploads the files it checked, which its publication job fetches back and checks before switching anything.
 `SHA256SUMS` lists the packages and both recipes, and the build job also passes that list on as its `sums` output.
 Each check job fetches the artifact through `.github/actions/linux-packages`, which compares its copy with the build's own list before anything is installed (`scripts/linux-package-sums.ts`).
 The action fetches an earlier run's artifact instead when a job names that run and a token that reads it, as the WSL computer below does.
 A copy with a missing or differing file is fetched once more, and a second damaged copy fails the job, naming each file and whether the download step stopped before it finished, rather than leaving apt or dnf to fail on a cut-short package.
 A fetch usually takes a minute or two, but one can run far slower than the same job's others, so each job gives the action ten minutes and runs it once more from the start after a try that ran out or failed.
-A release's upload job, and a rehearsal's publication job, fetch the artifact through the same action, against the list `linux-packages.yml` hands its caller as its own `sums` output, before they render or publish anything, so a cut-short download never publishes with a `SHA256SUMS` made from it.
+A release's upload job, and a rehearsal's publication job, fetch both artifacts through the same action, against the lists `linux-packages.yml` hands its caller as its `sums` and `sums_arm64` outputs, before they render or publish anything, so a cut-short download never publishes with a `SHA256SUMS` made from it.
 They take the action and its script from the workflow's own commit, as they take the launch gate (`docs/alpha.md`), since a stable checks out an older alpha's commit.
 `scripts/check-linux-package.sh` then installs each one the way a person would, one job a system:
 
@@ -186,6 +191,8 @@ They take the action and its script from the workflow's own commit, as they take
 - the Arch recipe, built with `makepkg` and installed with `pacman`, in a clean `archlinux:latest` container;
 - the AppImage in a clean `fedora:latest` container with a desktop's libraries and no git, where it must ask for git and quit when told to, and then, with git installed, the journey below; the check finds, photographs and answers that question with xdotool and ImageMagick from the same container's packages;
 - the Nix package, built with `nix-build` against nixos-26.05 and run from the Nix store on the runner.
+
+On arm64 (`build-arm64` and `check-arm64`, always on GitHub's hosted `ubuntu-24.04-arm`), the same journey runs on the Ubuntu 24.04 machine with AppArmor's restriction on, `ubuntu:24.04` and `ubuntu:26.04` containers, a `fedora:latest` container, a `menci/archlinuxarm:latest` container (since Arch's official image is x64 only), the AppImage in a `fedora:latest` container, and Nix on the runner.
 
 Every job runs on the label the repository variable `LINUX_RUNNER` names, the PC's fresh virtual machines, and the 26.04 machine on that label with `-2604` (`shell-pc-linux-2604`); with the variable unset, each runs on GitHub's hosted Ubuntu of its release (`docs/testing.md`, "Notes").
 A publishing release uses `RELEASE_LINUX_PACKAGES_RUNNER` for the build and checks when set, adding `-2604` for the Ubuntu 26.04 host check.

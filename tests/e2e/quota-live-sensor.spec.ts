@@ -670,7 +670,13 @@ test.describe("the real quota sensor, end to end", () => {
       .toMatchObject({ status: "ok", stale: true, reason: "credential_unavailable" });
     await expect(row).toContainText("70%");
     await expect(row).toContainText("alex.two@example.com");
-    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+    // The incomplete rewrite signs nothing out: the row says neither a signed-out
+    // Claude row's words nor the first-run line. Its one Sign in is the move into
+    // a folder of its own that a switched-on row on the Terminal's login keeps
+    // (`asksOwnFolderSignIn`).
+    await expect(row.getByText(EMPTY_QUOTA_TEXT.signInAgain)).toHaveCount(0);
+    await expect(row.getByText(SUBSCRIPTIONS_WORDS.claudeFirstRun)).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(1);
     await regionShot(row, test.info().outputPath("claude-unreadable-stale.png"));
   });
 
@@ -681,9 +687,10 @@ test.describe("the real quota sensor, end to end", () => {
     seedAccounts(userDataDir);
     const binDir = join(userDataDir, "bin");
     const client = writeMockClaudeClient(binDir);
-    // INF-2320: the idle rejection asks status once, not a command ladder.
-    // The stand-in writes its own store on that request, as the installed
-    // client may; the request log proves health did not ask it beforehand.
+    // INF-2320 and plan INF-8652 piece 2: the idle rejection asks the client's
+    // own usage read once, not a command ladder. The stand-in renews its own
+    // store before answering it, as the installed client does; the request
+    // log proves health did not ask it beforehand.
     const requests = join(userDataDir, "refresh-requests.jsonl");
     writeRenewingClaudeClient(binDir, client, requests);
     app = await launchApp({
@@ -729,7 +736,7 @@ test.describe("the real quota sensor, end to end", () => {
       expect(stub.seen).toContain("expired-token");
       expect(stub.seen).toContain("renewed-token");
       await expect(row.getByText(EMPTY_QUOTA_TEXT.signInAgain)).toHaveCount(0);
-      expect(clientRequests()).toEqual([["auth", "status", "--json"]]);
+      expect(clientRequests()).toEqual([["get_usage"]]);
     } finally {
       // Keep the reason even when the visible allowance never arrives.
       await test.info().attach("idle-refresh-receipt", {
@@ -770,7 +777,9 @@ test.describe("the real quota sensor, end to end", () => {
       timeout: 20_000,
     });
     await expect(row.getByText(EMPTY_QUOTA_TEXT.signInAgain)).toHaveCount(0);
-    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(0);
+    // Its one Sign in is the Terminal login's move into a folder of its own
+    // (`asksOwnFolderSignIn`), never a sign-in the lapsed date asked for.
+    await expect(row.getByRole("button", { name: "Sign in", exact: true })).toHaveCount(1);
     await expect(row.getByText(SUBSCRIPTIONS_WORDS.claudeFirstRun)).toHaveCount(0);
     expect(stub.seen).toContain("lapsed-token");
     expect(readNewestSnapshotRow(userDataDir, "claude")).toMatchObject({ status: "ok" });

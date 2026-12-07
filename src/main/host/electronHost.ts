@@ -5,7 +5,6 @@ import * as m from "@shared/i18n/messages.generated";
 import { type BuildFlavor, userDataFolderFor } from "@shared/userDataFolders";
 import { app, clipboard, dialog, Notification, shell } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
-import { createMediaProbe, createTypefaceProbe } from "../mediaProbe";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
 import { appWindows, frontWindows } from "../windows";
@@ -14,18 +13,21 @@ import { createAxiProcessSpawner } from "./axiProcess";
 import { createDarwinSecretClipboard } from "./darwinSecretClipboard";
 import { diskDiscovery } from "./diskDiscovery";
 import { createDesktopKeychain } from "./electronKeychain";
+import { hostProbes } from "./hostProbes";
+import { openExternalOnLinux } from "./linuxOpenExternal";
 import { createLinuxSecretClipboard } from "./linuxSecretClipboard";
 import { macUpdateStandIn } from "./macUpdateStandIn";
 import { createMacUpdateDriver } from "./macUpdates";
 import { captureDockedPanel } from "./panelCapture";
 import { createPanelProcessSpawner } from "./panelProcess";
 import { createProgramProcessSpawner } from "./programProcess";
-import { memoryPressureStandIn, readResourceMemory } from "./resourceMemory";
 import { createSecretRecoveryDialogs } from "./secretRecoveryDialogs";
 import { createSetAsideProcessSpawner } from "./setAsideProcess";
 import { createSqlProcessSpawner } from "./sqlProcess";
 import { createTaskBrowserHost } from "./taskBrowser";
 import { createWindowsSecretClipboard } from "./windowsSecretClipboard";
+
+const defaultOpenExternal = shell.openExternal;
 
 /**
  * The Electron implementation of the host seam. This module is the only
@@ -221,7 +223,12 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
       ...(options.sourceOnOwnData ? { sourceOnOwnData: true } : {}),
     },
     ...(options.frameLib ? { frameLib: options.frameLib } : {}),
-    openExternal: (url) => shell.openExternal(url),
+    // Electron's Linux shell.openExternal resolves even when xdg-open fails or
+    // is missing; run xdg-open directly unless a test replaced shell.openExternal.
+    openExternal: (url) =>
+      hostPlatform() === "linux" && shell.openExternal === defaultOpenExternal
+        ? openExternalOnLinux(url)
+        : shell.openExternal(url),
     temporaryDir: () => app.getPath("temp"),
     ...(hostPlatform() === "darwin" &&
     app.isPackaged &&
@@ -292,9 +299,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     },
     keychain: createDesktopKeychain(keychainProcessPath, Boolean(isolatedUserDataDir)),
     capture: { capturePanel: captureDockedPanel },
-    mediaProbe: createMediaProbe(),
-    typefaceProbe: createTypefaceProbe(),
-    resourceMemory: () => readResourceMemory(memoryPressureStandIn(process.env, app.isPackaged)),
+    ...hostProbes(),
     // Electron's private footprint, in kilobytes: macOS's phys_footprint, which
     // counts compressed and swapped memory that resident size leaves out.
     processFootprint: () =>

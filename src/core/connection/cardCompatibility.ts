@@ -4,7 +4,11 @@ import { CARD_DRAFTS } from "@shared/cardDrafts";
 import { type CardNote, markNumbers, noteText, noteTexts } from "@shared/cardNotes";
 import { CHOICE_ATTACHMENTS } from "@shared/choiceCarried";
 import type { Spelling } from "@shared/codeNames";
-import { type DecisionsView, decisionsViewBeforeProviders } from "@shared/decisions";
+import {
+  type DecisionsView,
+  decisionsViewBeforeChecks,
+  decisionsViewBeforeProviders,
+} from "@shared/decisions";
 import {
   FSEVENTSD_AUTO_OFF_OP,
   FSEVENTSD_AUTO_RESTART_OP,
@@ -23,6 +27,8 @@ export const AMBIENT_PAUSE = contractChange("ambient-pause");
 export const AMBIENT_STYLE = contractChange("ambient-style");
 export const AMBIENT_AWAY = contractChange("ambient-away");
 export const CREW_GROUPING = contractChange("crew-grouping");
+/** The list view of the main stage in the look (`card-view.md`). */
+export const CARD_VIEW = contractChange("card-view");
 /** A built-in color theme over Dark or Light in the look (`color-theme.md`). */
 export const COLOR_THEME = contractChange("color-theme");
 /** The person's own color themes in the look (`own-color-themes.md`). */
@@ -30,6 +36,10 @@ export const OWN_COLOR_THEMES = contractChange("own-color-themes");
 export const AMBIENT_OWN_STYLES = contractChange("ambient-own-styles");
 /** Own styles past the 12 an older view reads (`ambient-own-styles-uncapped.md`). */
 export const AMBIENT_OWN_STYLES_UNCAPPED = contractChange("ambient-own-styles-uncapped");
+/** The Wrapped view's saved options in the look (`usage-wrapped-choices.md`). */
+export const USAGE_WRAPPED_CHOICES = contractChange("usage-wrapped-choices");
+/** The day Wrapped last opened, in the look (`usage-wrapped-opened.md`). */
+export const USAGE_WRAPPED_OPENED = contractChange("usage-wrapped-opened");
 
 /**
  * The panel read `settings.current` (`settings-current.md`). A view without
@@ -46,11 +56,18 @@ export const DEVICE_ADDS_BY_ADDRESS = contractChange("device-adds-by-address");
 export const COMPUTER_UPDATING = contractChange("computer-updating");
 /** A computer the home follows the restart of reads restarting (`computer-restarting.md`). */
 export const COMPUTER_RESTARTING = contractChange("computer-restarting");
+/** A device's own name beside the name the person chose for it (`device-saved-names.md`). */
+export const DEVICE_SAVED_NAMES = contractChange("device-saved-names");
 /** The answers and push of where devices find a home, which an older desktop reads strictly. */
 const ADDRESS_CHANNELS = new Set(["inf:devices:addresses", "inf:devices:address:set"]);
 
 /** A view that can edit a local MCP command reads the row’s capability flag. */
 export const MCP_COMMAND_EDIT = contractChange("mcp-command-edit");
+/**
+ * A view that names a browser sign-in's attempt reads it in the integrations
+ * view's `signingIn`, which an older view reads strictly.
+ */
+export const SIGN_IN_ATTEMPTS = contractChange("integration-sign-in-attempts");
 
 /** A computer that runs work saves its own crew's work before its update (`work-update-saving.md`). */
 export const WORK_UPDATE_SAVING = contractChange("work-update-saving");
@@ -73,6 +90,7 @@ const DEVICE_FIELDS = [
   "packageLine",
   "packageLineUbuntu",
   "updateLetGo",
+  "ownName",
 ];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */
@@ -119,12 +137,16 @@ const PAST_CARD_CHANNELS = new Set(["inf:cards:show", "inf:cards:past", "inf:car
 /** A past card's task key for its PAST strip (`past-card-task-key.md`). */
 export const PAST_CARD_TASK_KEY = contractChange("past-card-task-key");
 
+/** A past card's files for the captain (`past-card-files.md`). */
+export const PAST_CARD_FILES = contractChange("past-card-files");
+
 /**
  * A past card for its reader, which reads it strictly: one whose hello does not list
  * `choice-attachments` gets it without what its closing choice carried, one that lists it but not
  * `sent-pictures` gets what was carried without the pictures' `sent`, one that does not list
- * `sent-files` gets it without its text files' `files`, and one that does not list
- * `past-card-task-key` gets it without its task key, which such a window reads for itself. One that
+ * `sent-files` gets it without its text files' `files`, one that does not list
+ * `past-card-task-key` gets it without its task key, which such a window reads for itself, and one
+ * that does not list `past-card-files` gets it without its files for the captain. One that
  * does not list `plan-steps-in-body` draws a plan's steps above the body itself, so it gets the body
  * without the host's panel of them.
  */
@@ -138,6 +160,7 @@ export function pastCardFor(
   const unread = [
     ...(readsCarried ? [] : ["carried"]),
     ...(listsChange(changes, PAST_CARD_TASK_KEY) ? [] : ["taskKey"]),
+    ...(listsChange(changes, PAST_CARD_FILES) ? [] : ["files"]),
   ];
   const asSent = value as Record<string, unknown>;
   const record =
@@ -259,7 +282,7 @@ export function threadLinesFor(
  * `addsByAddress` (`device-adds-by-address`) is left out the same way, and
  * so are a device's `updateWork` (`work-update-saving`), `updating`
  * (`computer-updating`), `restarting` (`computer-restarting`) and
- * `systemPackage` (`system-package-hello`), `packageOrder`, `packageLine`
+ * `systemPackage` (`system-package-hello`), `ownName` (`device-saved-names`), `packageOrder`, `packageLine`
  * and `packageLineUbuntu` (`package-install-order`) on the device list, and an update question's
  * `line` (`package-install-order`) and a password question's `continues` (`update-save-limit`),
  * whose answer then saves as Update does.
@@ -287,15 +310,21 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
     return unread.includes(SETTINGS_READ) ? panelsWithoutSettingsRead(value) : value;
   }
   if (integrationRowsRead(channel, unread)) {
-    const view = value as { integrations?: object[]; view?: { integrations: object[] } };
-    const strip = (rows: object[]) => rows.map((row) => without(row, ["runsRevision"]));
-    if (Array.isArray(view.integrations))
-      return {
-        ...(without(view, ["refreshPending"]) as object),
-        integrations: strip(view.integrations),
-      };
-    if (Array.isArray(view.view?.integrations))
-      return { ...view, view: { ...view.view, integrations: strip(view.view.integrations) } };
+    type Listed = { integrations: object[]; signingIn?: object };
+    const view = value as Partial<Listed> & { view?: Listed };
+    const strip = (listed: Listed): object => {
+      const rows = unread.includes("runsRevision")
+        ? {
+            ...(without(listed, ["refreshPending"]) as object),
+            integrations: listed.integrations.map((row) => without(row, ["runsRevision"])),
+          }
+        : listed;
+      return unread.includes("signInAttempt") && listed.signingIn
+        ? { ...rows, signingIn: without(listed.signingIn, ["attempt"]) }
+        : rows;
+    };
+    if (Array.isArray(view.integrations)) return strip(view as Listed);
+    if (Array.isArray(view.view?.integrations)) return { ...view, view: strip(view.view) };
   }
   if (channel !== "inf:shell:preferences") return value;
   const look = value as Record<string, unknown>;
@@ -323,7 +352,7 @@ function devicesRead(channel: string, unread: readonly string[]): boolean {
 function integrationRowsRead(channel: string, unread: readonly string[]): boolean {
   return (
     (channel === "inf:integrations" || channel.startsWith("inf:integrations:")) &&
-    unread.includes("runsRevision")
+    (unread.includes("runsRevision") || unread.includes("signInAttempt"))
   );
 }
 
@@ -518,6 +547,8 @@ function lookPushFor(entry: JournalEntry, spelling: Spelling, unread: readonly s
 
 /** Decision models from any signed-in provider (`decision-providers.md`). */
 export const DECISION_PROVIDERS = contractChange("decision-providers");
+/** A provider's decision model asked one test question on a pick (`decision-checks.md`). */
+export const DECISION_CHECKS = contractChange("decision-checks");
 /** The answers that carry the Decisions view, which an older view reads strictly. */
 const DECISIONS_CHANNELS = new Set([
   "inf:settings:decisions",
@@ -527,12 +558,13 @@ const DECISIONS_CHANNELS = new Set([
   "inf:decisions:use:set",
 ]);
 
-/** The Decisions view as a view from before `decision-providers` reads it. */
+/** The Decisions view as a view from before `decision-checks` or `decision-providers` reads it. */
 export function decisionsFor(
   channel: string,
   value: unknown,
   changes: readonly string[] | null | undefined,
 ): unknown {
-  if (listsChange(changes, DECISION_PROVIDERS) || !DECISIONS_CHANNELS.has(channel)) return value;
-  return decisionsViewBeforeProviders(value as DecisionsView);
+  if (listsChange(changes, DECISION_CHECKS) || !DECISIONS_CHANNELS.has(channel)) return value;
+  const checked = decisionsViewBeforeChecks(value as DecisionsView);
+  return listsChange(changes, DECISION_PROVIDERS) ? checked : decisionsViewBeforeProviders(checked);
 }

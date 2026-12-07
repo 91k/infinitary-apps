@@ -14,7 +14,13 @@ import {
 } from "@shared/checkRepair";
 import { Type } from "typebox";
 import { githubRead } from "../session/githubRead";
-import { callWithSignal, crewmateTool, stringEnum, zodParameter } from "../session/tools";
+import {
+  callWithSignal,
+  crewmateTool,
+  parseWithZodRefusal,
+  stringEnum,
+  zodParameter,
+} from "../session/tools";
 import { cardFileRoot } from "./cardFiles";
 import { cardPictureRoot } from "./cardImages";
 import { stageChangePresentation } from "./changePresentation";
@@ -69,7 +75,7 @@ export const CHECK_CHANGE_TOOL_DESCRIPTION = [
  * its crewmate reads before declaring (docs/forge.md, "Batches of your own").
  */
 export const BATCH_DECLARATION_DESCRIPTION = [
-  "From the task repairing a held batch in your project, declared as the batch-repair skill says, which you read first: fix true makes your own change its fix; sendBack names each change at fault by task key, with the reason its crewmate reads; passed, never beside sendBack, names the held version when a rerun passed its failed checks;",
+  "From the task repairing a held batch in your project, declared as the batch-repair skill says, which you read first: fix true makes your own change its fix; sendBack names each change at fault by task key, with the reason its crewmate reads; passed, never beside sendBack, names the held version or the early run's version when a rerun passed its failed checks;",
   "evidence accounts for every failed test against every change. Give fix, sendBack, passed, or fix with one of them.",
 ].join(" ");
 
@@ -141,7 +147,7 @@ export const PREPARE_CHANGE_STORY_DESCRIPTION = [
   "Optional sections, up to 8, add to the merge card: {id, data} for a section your guidance names, data an object matching its runbook's schema, or your own {title, place why|what-changed|before-after|checked|how-it-was-checked|heading, order?, body, text}: body an HTML file read as whatChangedPart is, text 1 to 20 lines for the pull request.",
   WHAT_CHANGED_PART_RULE,
   STORY_FILES_RULE,
-  "For each requiredActions entry, whyOnlyYou names what the crew lacks in one line of at most 100 characters. Check available access and tools first. Keep crew work in afterMerge and ask only for consent when that is all you lack.",
+  "requiredActions entries follow emit_card's required_actions rules; keep crew work in afterMerge.",
   "base, head and each captureHead are full 40-character commit ids from git rev-parse, never short; a later revision keeps the first base and each kept view's Before media.",
   "Before media name base, After media head; another version needs applicability and is kept, not displayed. Kind new has no Before.",
   "layout adjacent needs exactly two media in each shown state.",
@@ -239,7 +245,11 @@ export const OPEN_CHANGE_TOOL = crewmateTool({
   bind: ({ onOpenChange }) =>
     onOpenChange &&
     (async (params, signal) => ({
-      text: await callWithSignal(onOpenChange, [openChangeInputSchema.parse(params)], signal),
+      text: await callWithSignal(
+        onOpenChange,
+        [parseWithZodRefusal(openChangeInputSchema, params)],
+        signal,
+      ),
     })),
 });
 

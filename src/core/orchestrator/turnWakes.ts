@@ -181,6 +181,8 @@ export type TurnFacts =
       taskKey: string;
       /** The brief its first turn served, when the record holds it. */
       brief?: string;
+      /** `brief` is a review's served brief after its review section, which the current assignment carries. */
+      reviewRest?: true;
       /** Where the earlier conversation's transcript is saved, on the computer it runs on. */
       earlier?: string;
     };
@@ -219,6 +221,7 @@ export function conversationRestartWake(input: {
   restart: CrewmateRestart;
   taskKey: string;
   brief?: string;
+  reviewRest?: true;
   earlier?: string;
 }): TypedWake {
   const restart =
@@ -235,6 +238,7 @@ export function conversationRestartWake(input: {
       restart,
       taskKey: input.taskKey,
       ...(input.brief ? { brief: input.brief } : {}),
+      ...(input.brief && input.reviewRest ? { reviewRest: true as const } : {}),
       ...(input.earlier ? { earlier: input.earlier } : {}),
     },
     once: conversationRestartOnce(input.restart),
@@ -323,6 +327,7 @@ export const TURN_WORDS: KindWords<TurnFacts> = {
       restart: facts.restart,
       taskKey: facts.taskKey,
       ...(facts.brief ? { brief: facts.brief } : {}),
+      ...(facts.reviewRest ? { reviewRest: true as const } : {}),
       ...(facts.earlier ? { earlier: facts.earlier } : {}),
     }),
   "turn-resumed": (facts) =>

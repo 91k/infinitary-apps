@@ -4,6 +4,11 @@ What a client of the home is written against: `docs/contract.json`, every core r
 A paired view, the helper and a native app read the same file.
 How the connection carries it is `docs/connection.md`; how a device pairs is `docs/devices.md`.
 
+## Recent task ordering
+
+`usage-task-sort` adds an optional sort to the Recent tasks read.
+A view offers Highest cost only when its home lists that change, and otherwise sends the original newest-order request without the field.
+
 ## Shared card sightings
 
 `card-current-update-seen` adds optional `currentUpdateId` and `currentUpdateSeen` snapshot fields and a separate `inf:cards:seen-update(cardId, lifecycleId, updateId)` request.
@@ -175,7 +180,7 @@ They also carry an optional `answering`, the author's declaration that the card 
 Its optional `kind`, `choice`, `key` and `through` say when the work came from a click, an automation or another task instead (added before major 14 as `card-origin-line`).
 A card in the snapshot may carry an optional `answeredBy`, "firstmate" on every host card the first mate answers (`docs/card-threads.md`, "Who answers a card"), which a view reads as taking a reply that the first mate answers; an older view draws no reply row on it, as before.
 A card action's effect may be `request_write`: a crewmate's ask to send a write it kept where its project lives, which only the captain's click sends (`docs/forge.md`, "A write that asks").
-The setup card's Add project and Not now carry the host ops `add-project` and `decline-project` (`docs/fleet.md`, "Asking the first mate to add a project"), and the project-change card's Apply change and Not now carry `apply-project-change` and `decline-project-change`.
+The setup card's Start / Add project and Not now carry the host ops `add-project` and `decline-project` (`docs/fleet.md`, "Asking the first mate to add a project"), and the project-change card's Apply change and Not now carry `apply-project-change` and `decline-project-change`.
 
 Host operations include confirming and deferring a required action, and task operations include `show-card` (`docs/required-actions.md`).
 Cards, captured offers and placed requests may carry required-action declarations, and task rows may carry durable action state.
@@ -307,9 +312,10 @@ A crewmate there lists the home's Secrets catalog (`docs/secrets.md`, "Current c
 The home sends `secrets` on the same terms as `integrations`, and its transport is included in the current work major.
 
 A placed card carries the optional `riskDeclaration`, `browserHandoff.signIn`, an action's `declines`, `asking`, `designOnly`, `continues`, `answering` and `request_write` effects, and a placed `check_change` the optional `pull`, `absentChecks` and `skipRules` declarations of a merge review.
-`PlacedToolFieldCoverage` (`src/core/session/tools.ts`) fails the build when a crewmate-declared top-level field of a card, of one of its actions or of its `browserHandoff`, `check_change`, knowledge read or knowledge record has no place in its work request; host-resolved card fields (`attachment`, `risk`) and the first mate's `taskId` and `reviewTaskId` are left out.
+`PlacedToolFieldCoverage` (`src/core/session/toolCrossing.ts`) fails the build when a field of a crewmate tool's host callback has no place in its work request (`WORK_TOOL_REQUESTS`, `src/shared/workTools.ts`), when the callback takes another count of arguments than its request carries plus the tool's cancellation or its last argument is not that cancellation, or when a name its request carries is not one of the request's fields, naming the request and the fault, and checks a card's actions, its `browserHandoff` and the card tool's refusal record one level further; the host-resolved card fields (`attachment`, `risk`, `afterMerge`, `aboutTask`), the first mate's `taskId` and `reviewTaskId`, and `github_write`'s release `file`, which the computer refuses before sending, are left out.
 A placed crewmate's `inf:work:read-workflow` may leave out `jobId` for the run's short read, which saves the home's run watch (`docs/forge.md`, "The run watch").
 A placed crewmate's `inf:work:github-write` may name an `allowance`, the captain's yes the write rests on, which the home checks (`docs/forge.md`, "A write that asks"); an older home drops the field and keeps the write for the captain's click.
+A placed crewmate's `inf:work:followup` may carry `issue` and `startAs` (`followup-build-rows`), its `inf:work:report` `waitsOn` (`report-waits-on`) and its `inf:work:tasks` `tag` (`tasks-tag`); an older home would drop each, so the computer refuses the call in words before sending it.
 
 The read-only `inf:working-copy:revision` order reads a task's committed revision.
 It accepts optional `batchBases` for measuring the merge card's text line count; these do not change the revision's review evidence.

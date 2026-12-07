@@ -1,3 +1,4 @@
+import type { BatchRecord } from "@shared/batches";
 import type { ChangeRecord } from "@shared/change";
 import {
   MERGE_GUIDANCE_IMPACTS,
@@ -10,6 +11,7 @@ import { hasChangeRequests } from "@shared/forge";
 import { changeHostOf, changeRequestHost, changeRequestHostAt } from "@shared/forgeKinds";
 import { englishOf, type Said, said, saidPart } from "@shared/i18n/said";
 import type { MergeReview } from "@shared/mergeReview";
+import { type KeptPullReview, reviewHolds, reviewWho } from "@shared/pullReview";
 import { opensPullRequest, ownsBatches, type RepoDelivery } from "@shared/repos";
 import { type ForgeRepo, forgeLocationOf } from "../forge";
 import { currentChange } from "../storage/changeProjection";
@@ -315,6 +317,22 @@ export function waitingInLine(
   const line = front?.waiting?.on;
   if (!front || !inLine || (line !== "queue" && line !== "host-queue")) return undefined;
   return { approval: front, line };
+}
+
+/**
+ * Whether the task's kept merge rests where the host or the batch merges it
+ * on its own, so its idle crewmate is not stalled: in a line
+ * (`waitingInLine`), or with every standing approval waiting at its current
+ * version on the review its host requires (INF-8759), which the host reads
+ * again on its own and the first mate hears of.
+ */
+export function keptMergeRests(delivery: TaskDelivery | null | undefined): boolean {
+  if (waitingInLine(delivery)) return true;
+  const all = standingApprovals(delivery);
+  return (
+    all.length > 0 &&
+    all.every((kept) => kept.waiting?.on === "review" && kept.waiting.head === candidateHead(kept))
+  );
 }
 
 /**
@@ -668,6 +686,8 @@ export type LineageFacts =
       toHeadHere: boolean;
       /** The declared base is in the repaired head. */
       baseInTo: boolean;
+      /** The version the approved head was built on, which its own difference is read from. */
+      approvedBase?: string;
       /** The paths the approved change touches, against its own base. */
       approvedPaths: string[];
       /** The paths the repaired change touches, against the newer base. */
@@ -685,13 +705,18 @@ export type LineageQuestion = {
   toHead: string;
   newBase: string;
   /**
-   * For a part built on another part's approved version, repaired onto that
-   * part's newer approved version: the versions of the part under it, newest
-   * first, the approved change's own base being the first the approved head
-   * builds on (docs/task-graph.md, "Following the part under it"). Absent,
-   * the approved change is read from where it leaves `newBase`.
+   * The versions the record says the approved change may have been built
+   * on (`approvedBaseCandidates`): the part under it and each batch or
+   * practice version it was rebuilt on. Its own base is the nearest of them
+   * the approved head holds and where it leaves `newBase`
+   * (`approvedChangeBase`); absent, it is read from where it leaves `newBase`.
    */
-  recordedBases?: string[];
+  builtOn?: string[];
+  /**
+   * Reads both versions' change readings as every carry gate does
+   * (`taskChangeReader`); absent, they are read in the folder as last fetched.
+   */
+  read?: (dir: string, sha: string) => Promise<string | null>;
 };
 
 const filled = (value: unknown): value is string =>
@@ -727,6 +752,7 @@ export function declareMergeRepair(
   input: MergeRepairDeclaration,
   facts: LineageFacts,
   now: number,
+  batch?: BatchRecord,
 ): { text: string; read: boolean } {
   const task = tasks.get(taskId);
   if (!task) return { read: false, text: "Repair declaration refused: task not found." };
@@ -836,6 +862,19 @@ export function declareMergeRepair(
       text: `Repair declaration refused: a repair starts from ${tip}, the newest head the captain's approval covers. Declare the repair from that head, or changed-work if the work changed.`,
     };
   }
+  const told = batch?.rebuilds?.find((entry) => entry.taskId === taskId && entry.head === tip);
+  const retired =
+    told &&
+    [told, ...(told.earlier ?? [])].some(
+      (base) => base.on === step.newBase && base.restoredApproval === authorization.id,
+    );
+  // An already-undecided repair prevents reconciliation; a later unknown must not start an assessment here either.
+  if (retired)
+    return {
+      read: false,
+      // i18n-exempt: a declaration refusal served to the crewmate
+      text: `Repair declaration refused: the rebuild on ${step.newBase} is no longer needed. The approval still covers ${tip}, not the late push. Keep the approved version published; if the branch has moved, report it rather than replacing the approval.`,
+    };
   if (!facts.known) {
     return {
       read: false,
@@ -861,7 +900,11 @@ export function declareMergeRepair(
       {
         undecided: {
           ...step,
-          paths: { approved: facts.approvedPaths, repaired: facts.repairedPaths },
+          paths: {
+            approved: facts.approvedPaths,
+            repaired: facts.repairedPaths,
+            ...(facts.approvedBase ? { approvedBase: facts.approvedBase } : {}),
+          },
         },
         waiting: { on: "evidence", head: step.toHead, at: now },
       },
@@ -1034,15 +1077,26 @@ export const MERGE_CHECKS_HOLD_REASON = "the checks have not all passed";
  * from waiting for results (captain F20/F27), never a separate crew verdict.
  * It is a line on the task's record, so the task's key names it (INF-1845).
  */
-export function keptFeedLine(wait: MergeWait, place: string, checks?: string): string {
-  return englishOf(keptFeedSaid(wait, place, checks));
+export function keptFeedLine(
+  wait: MergeWait,
+  place: string,
+  checks?: string,
+  review?: KeptPullReview,
+): string {
+  return englishOf(keptFeedSaid(wait, place, checks, review));
 }
 
 /**
  * The kept merge's feed line as a fact (`keptFeedLine`), worded where it is
- * shown; `place` empty names the project's host in the app's words.
+ * shown; `place` empty names the project's host in the app's words. A
+ * review wait names who it waits on from the task's kept `review`.
  */
-export function keptFeedSaid(wait: MergeWait, place: string, checks?: string): Said {
+export function keptFeedSaid(
+  wait: MergeWait,
+  place: string,
+  checks?: string,
+  review?: KeptPullReview,
+): Said {
   const where = { place: place || saidPart("projectsHost") };
   switch (wait) {
     case "conflict":
@@ -1057,6 +1111,12 @@ export function keptFeedSaid(wait: MergeWait, place: string, checks?: string): S
       return said("keptCap");
     case "protected":
       return said("keptProtected", where);
+    case "review": {
+      const who = review && reviewHolds(review) ? reviewWho(review) : "";
+      if (review?.state === "changes-requested")
+        return who ? said("keptReviewChanges", { who }) : said("keptReviewChangesUnnamed");
+      return who ? said("keptReview", { who }) : said("keptReviewUnnamed", where);
+    }
     case "computing":
     case "transient":
     case "outcome":
@@ -1121,7 +1181,7 @@ export function keptNote(
     case "repair":
       return `${kept} The pull request is past the version the approval covers (${head}), or the task's branch holds commits past it that were never pushed. Steer the crewmate to push any such commits and declare what changed. ${declare}`;
     case "evidence":
-      return `${kept} The crewmate declared its repair from ${head} unknown, so the host has an independent crewmate assess it once its turn ends: none keeps the approval and the host merges; any other answer ends it, and the host tells the crewmate to put up a new merge card. Nothing is needed from you.`;
+      return `${kept} The crewmate declared its repair from ${head} unknown, so an independent read decides it once its turn ends: on Careful work whose repaired version no passed review covers, that version's review answers it with its first line - start the review if none is open - and the host has a separate crewmate assess it only if the review leaves it unanswered within an hour; otherwise the host has that crewmate assess it at once. none keeps the approval and the host merges; any other answer ends it, and the host tells the crewmate to put up a new merge card.`;
     case "checks":
       return checks === "red"
         ? `${kept} For ${head}, the checks failed and the merge waits for a fix. The crewmate reads failed logs and fixes the cause; a changed version is declared as a repair.${batchNote ? ` ${batchNote}` : ""} ${declare}`
@@ -1134,6 +1194,12 @@ export function keptNote(
       if (skip)
         return `${kept} ${place}'s rules on the main branch hold the merge (a required review or another protection), and the captain's sign-in cannot skip them: ${skip.why} The host tries again on its own; an approval or a change to the rule where the project lives clears it. Nothing is needed from the crewmate.`;
       return `${kept} ${place}'s rules on the main branch hold the merge (a required review or another protection); the host never bypasses them and tries again on its own. Nothing is needed from the crewmate.`;
+    case "review":
+      // i18n-exempt: served to the first mate, never shown to a person
+      if (skip?.may)
+        return `${kept} ${place} holds the merge for a review its rules require, and ${place} says the captain's sign-in may skip every rule set that holds it, with squash allowed: ${skip.rules.map((rule) => `${rule.rule} (${rule.ruleset})`).join("; ")}. The host reads the pull request every 5 minutes and merges ${head} on its own once the review clears it. Steer the crewmate to prepare check_change skipRules at ${head} and put up its merge card: the kept approval never merges past the rules, so that card is the one new card this wait calls for, and only the captain's click on it sends the merge past the rules. Never merge another way, such as from a shell, and never push just to bring the branch up to date while the review is pending unless ${place} reads it behind.`;
+      // i18n-exempt: served to the first mate, never shown to a person
+      return `${kept} ${place} holds the merge for a review its rules require: it merges ${head} on its own once the reviewers approve and ${place} reads it clean, reading the pull request every 5 minutes. Nothing is needed from the crewmate: it pushes nothing just to bring the branch up to date while the review is pending unless ${place} reads it behind. A changes request waits for the captain's word, unless the Pull request comments runbook hands it to the crewmate.`;
     case "computing":
     case "transient":
     case "outcome":
@@ -1173,6 +1239,7 @@ const TIMED_WAITS: Partial<Record<MergeWait, number>> = {
   evidence: 10 * 60_000,
   refused: 10 * 60_000,
   protected: 5 * 60_000,
+  review: 5 * 60_000,
   computing: 60_000,
   transient: 60_000,
   outcome: 60_000,
@@ -1190,7 +1257,11 @@ const MAX_RETRY_MS = 30 * 60_000;
  * A wait only a read ends, since the host announces nothing: how far apart
  * its reads may grow, which is how late the app can learn the host merged.
  */
-const READ_ONLY_WAITS: Partial<Record<MergeWait, number>> = { "host-queue": 5 * 60_000 };
+const READ_ONLY_WAITS: Partial<Record<MergeWait, number>> = {
+  "host-queue": 5 * 60_000,
+  // An approval where the project lives announces nothing to the app either.
+  review: 5 * 60_000,
+};
 
 export function retryAfter(wait: MergeWait, retries: number, now: number): number | undefined {
   const base = TIMED_WAITS[wait];
@@ -1212,6 +1283,7 @@ export function wakesFirstmate(wait: MergeWait): boolean {
     wait === "refused" ||
     wait === "sign-in" ||
     wait === "protected" ||
+    wait === "review" ||
     wait === "draft" ||
     wait === "host-removed"
   );

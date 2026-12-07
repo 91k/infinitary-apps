@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "outside-intake-one-place-rules",
+      "reason": "Repo rule documentation cleanup: deduplicates docs/outside-intake.md so each rule has one home section and moves the task-record listing check from the fenced reader to the proposer; changes no app code or user-facing behavior."
+    }
+  ]
+}

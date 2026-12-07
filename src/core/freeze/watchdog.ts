@@ -62,7 +62,8 @@ export function isFreezeRecorderEnabled(build: {
  * debugger pause, which this used, read every frame's scopes on the main
  * thread and added tens of milliseconds to the stall it named (INF-4535).
  * Once it has handed over a previous run's
- * unfinished stalls it says `{ recovered: true }`. The incident start is written before asking for names; completion adds the
+ * unfinished stalls it says `{ recovered: true }`. The incident start is written right after asking for names, in the same
+ * turn, so the record's rewrite never delays the request; completion adds the
  * processor time when the next heartbeat arrives, and the stall's length as
  * the gap between the two heartbeats' stamps, so nothing the watchdog does
  * after noticing it counts in it. A gap the watchdog did not see while it
@@ -82,6 +83,7 @@ const WATCHDOG_SOURCE = String.raw`
 const { parentPort, workerData } = require("node:worker_threads");
 const inspector = require("node:inspector");
 const fs = require("node:fs");
+const os = require("node:os");
 const { randomUUID } = require("node:crypto");
 const { execFile } = require("node:child_process");
 const { watchMs, lateMs, systemMs, armed } = workerData;
@@ -112,7 +114,10 @@ try {
 // for the stack's frames alone: it reads no scope, formats no error and
 // leaves the app's own stack settings untouched, so it names a stall held
 // inside the app's own error formatting too. It reads the innermost 200
-// frames, the most it gives, and leaves out this script's own.
+// frames, the most it gives, and leaves out this script's own. It stamps the
+// read on the monotonic clock the heartbeats carry, so the watchdog tells a
+// path read inside the stall from one read after the heartbeat that ended it,
+// in whichever order the answer and that heartbeat reach it.
 function readCallPath() {
   const sites = process.getBuiltinModule("node:util").getCallSites(200);
   const own = sites.find((site) => site.functionName === "readCallPath")?.scriptId;
@@ -126,7 +131,7 @@ function readCallPath() {
       column: site.columnNumber ?? site.column,
     });
   }
-  return frames;
+  return { frames, at: process.hrtime.bigint().toString() };
 }
 const READ_CALL_PATH = "(" + readCallPath.toString() + ")()\n//# sourceURL=infinitary-freeze-capture";
 
@@ -139,6 +144,7 @@ let ids = [];
 let beatAt = 0;
 let beatCpu = null;
 let beatProbe = null;
+let beatTaskWrites = null;
 let fastestProbe = null;
 let windowState = null;
 // The minute pass's step running and the steps whose work is unsettled, as
@@ -166,6 +172,9 @@ let capturing = null;
 // The whole computer's memory state, newest first read (./systemMemory.ts).
 let systemMemory = null;
 let systemReading = false;
+// The core process's scheduling priority, nice and (on macOS) QoS band.
+let processScheduling = null;
+let schedulingReading = false;
 // When the watchdog last ran, a look or a message, and the time its own work
 // had taken in all by then.
 let lookAt = monoNow();
@@ -214,6 +223,7 @@ function stepOf(mark) {
   if (!mark || (!mark.running && !mark.unsettled.length)) return undefined;
   const step = {};
   if (mark.running) step.running = mark.running;
+  if (mark.triggers && mark.triggers.length) step.triggers = [...mark.triggers];
   if (mark.unsettled.length) step.unsettled = [...mark.unsettled];
   return step;
 }
@@ -296,6 +306,74 @@ function readSystem() {
   }, () => { systemReading = false; });
 }
 
+function readLoadAvg() {
+  if (process.platform !== "darwin" && process.platform !== "linux") return undefined;
+  const avg = os.loadavg();
+  if (!Array.isArray(avg) || avg.length !== 3) return undefined;
+  return [
+    Math.round(avg[0] * 100) / 100,
+    Math.round(avg[1] * 100) / 100,
+    Math.round(avg[2] * 100) / 100,
+  ];
+}
+
+// Mach base priority thresholds from XNU (osfmk/kern/sched_prim.h).
+function macQosOfPriority(priority) {
+  if (priority >= 47) return "user-interactive";
+  if (priority >= 37) return "user-initiated";
+  if (priority >= 31) return "default";
+  if (priority >= 20) return "utility";
+  if (priority >= 4) return "background";
+  return "maintenance";
+}
+
+function readMacScheduling(env) {
+  return new Promise((resolve) => {
+    execFile("/bin/ps", ["-o", "pri=,nice=", "-p", String(process.pid)], { env, timeout: 2000 }, (_error, stdout) => {
+      const parts = String(stdout || "").trim().split(/\s+/);
+      const reading = {};
+      const priority = Number.parseInt(parts[0], 10);
+      if (Number.isFinite(priority)) {
+        reading.priority = priority;
+        reading.qos = macQosOfPriority(priority);
+      }
+      const nice = Number.parseInt(parts[1], 10);
+      if (Number.isFinite(nice)) reading.nice = nice;
+      resolve(reading);
+    });
+  });
+}
+
+async function readLinuxScheduling() {
+  const reading = {};
+  try {
+    const stat = await fs.promises.readFile("/proc/self/stat", "utf8");
+    const close = stat.lastIndexOf(")");
+    if (close >= 0) {
+      // After ") ", field 3 is state (index 0); priority is field 18 (index 15), nice is field 19 (index 16).
+      const fields = stat.slice(close + 2).trim().split(/\s+/);
+      const priority = Number.parseInt(fields[15], 10);
+      if (Number.isFinite(priority)) reading.priority = priority;
+      const nice = Number.parseInt(fields[16], 10);
+      if (Number.isFinite(nice)) reading.nice = nice;
+    }
+  } catch {}
+  return reading;
+}
+
+function readScheduling() {
+  if (schedulingReading || !record) return;
+  const read = process.platform === "darwin" ? readMacScheduling(record.childEnv || {})
+    : process.platform === "linux" ? readLinuxScheduling() : null;
+  if (!read) return;
+  schedulingReading = true;
+  read.then((reading) => {
+    schedulingReading = false;
+    if (Object.keys(reading).length === 0) return;
+    processScheduling = reading;
+  }, () => { schedulingReading = false; });
+}
+
 // What the main thread's heartbeats said about the windows and its speed
 // just before a stall, and the speed in the heartbeat that ended it.
 function noteContext(line, target) {
@@ -307,6 +385,16 @@ function noteContext(line, target) {
   }
   if (lastSleep) line.sleep = { ...lastSleep };
   if (systemMemory) line.system = { ...systemMemory };
+  const scheduling = {};
+  if (target.loadAvg) scheduling.loadAvg = target.loadAvg;
+  if (processScheduling) {
+    if (processScheduling.priority !== undefined) scheduling.priority = processScheduling.priority;
+    if (processScheduling.nice !== undefined) scheduling.nice = processScheduling.nice;
+    if (processScheduling.qos !== undefined) scheduling.qos = processScheduling.qos;
+  }
+  if (target.cpuShare !== undefined) scheduling.cpuShare = target.cpuShare;
+  if (Object.keys(scheduling).length > 0) line.scheduling = scheduling;
+  if (target.taskWrites !== undefined) line.taskWrites = target.taskWrites;
   if (target.gc) line.gc = { ...target.gc };
   if (target.memoryBefore && target.memoryAfter) {
     line.paging = {
@@ -327,14 +415,23 @@ const tenths = (ms) => Math.round(ms * 10) / 10;
 function ranOf(runs) {
   const byName = new Map();
   for (const run of runs) {
-    const sum = byName.get(run.name) || { name: run.name, runs: 0, ms: 0, cpuMs: 0 };
+    const sum = byName.get(run.name) || { name: run.name, runs: 0, ms: 0, cpuMs: 0, triggers: [] };
     sum.runs += 1;
     sum.ms += run.selfMs;
     sum.cpuMs += run.cpuSelfMs;
+    if (run.triggers) {
+      for (const trigger of run.triggers) {
+        if (!sum.triggers.includes(trigger)) sum.triggers.push(trigger);
+      }
+    }
     byName.set(run.name, sum);
   }
   return [...byName.values()]
-    .map((sum) => ({ name: sum.name, runs: sum.runs, ms: tenths(sum.ms), cpuMs: tenths(sum.cpuMs) }))
+    .map((sum) => {
+      const entry = { name: sum.name, runs: sum.runs, ms: tenths(sum.ms), cpuMs: tenths(sum.cpuMs) };
+      if (sum.triggers.length) entry.triggers = sum.triggers;
+      return entry;
+    })
     .sort((a, b) => b.ms - a.ms);
 }
 
@@ -362,6 +459,7 @@ function persist(line) {
 // file never holds the watch long enough to look like the computer slept.
 function writePass(pass) {
   const line = { at: pass.at, steps: pass.steps };
+  if (pass.tallied && pass.tallied.length) line.tallied = pass.tallied;
   if (record.build) line.build = record.build;
   passWriting = passWriting.then(async () => {
     if (passLines === null) {
@@ -385,9 +483,13 @@ function write(done) {
   done.written = true;
   clearTimeout(done.timer);
   if (capturing === done) capturing = null;
-  const wallMs = Math.max(0, Math.round(done.endedAt - done.startedAt));
-  const cpuMs = Math.max(0, Math.round((cpuOf(done.cpuAfter) - cpuOf(done.cpuBefore)) / 1000));
-  const uncertain = cpuMs * 2 < wallMs ? "waited" : done.late ? "late" : undefined;
+  const wallMsExact = Math.max(0, done.endedAt - done.startedAt);
+  const cpuMsExact = Math.max(0, (cpuOf(done.cpuAfter) - cpuOf(done.cpuBefore)) / 1000);
+  const wallMs = Math.round(wallMsExact);
+  const cpuMs = Math.round(cpuMsExact);
+  done.cpuShare = wallMsExact > 0 ? Math.round((Math.min(cpuMsExact, wallMsExact) / wallMsExact) * 1000) / 1000 : 0;
+  const late = done.readAt !== undefined && done.readAt >= done.endedAt;
+  const uncertain = cpuMs * 2 < wallMs ? "waited" : late ? "late" : undefined;
   const line = { incidentId: done.incidentId, status: "completed", at: done.at,
     completedAt: done.completedAt, wallMs, cpuMs, frames: done.frames || [] };
   if (record.build) line.build = record.build;
@@ -408,27 +510,27 @@ function persistStarted(target) {
   persist(line);
 }
 
+// Asks for the call path and leaves the start's write to the caller, after
+// the request: a rewrite of a large record takes milliseconds, and a stall
+// just past the line can end within them.
 function capture(target) {
   if (capturing || !enabled) return;
   capturing = target;
   target.captureRequestedAt = Date.now();
-  persistStarted(target);
   session.post("Runtime.evaluate", { expression: READ_CALL_PATH, returnByValue: true, silent: true }, (error, answer) => {
     // An answer after the line was written without names is not this one's.
     if (capturing !== target) return;
     capturing = null;
-    const frames = !error && answer && !answer.exceptionDetails && answer.result ? answer.result.value : undefined;
-    if (!Array.isArray(frames)) {
+    const read = !error && answer && !answer.exceptionDetails && answer.result ? answer.result.value : undefined;
+    if (!read || !Array.isArray(read.frames) || typeof read.at !== "string") {
       if (target.endedAt !== undefined) write(target);
       return;
     }
     target.capturedAt = Date.now();
-    target.frames = frames;
+    target.frames = read.frames;
+    target.readAt = msOf(BigInt(read.at));
     if (target.endedAt === undefined) persistStarted(target);
-    if (target.endedAt !== undefined) {
-      target.late = true;
-      write(target);
-    }
+    else write(target);
   });
 }
 
@@ -440,6 +542,9 @@ function end(done, at, message, probe) {
   if (message.gc) done.gc = message.gc;
   done.ran = ranOf(ranSinceBeat);
   done.memoryAfter = memoryNow();
+  if (typeof message.taskWrites === "number" && done.taskWritesBefore !== undefined) {
+    done.taskWrites = Math.max(0, message.taskWrites - done.taskWritesBefore);
+  }
   if (probe !== null) done.probeAfter = probe;
   done.completedAt = new Date().toISOString();
   if (done.frames || capturing !== done) write(done);
@@ -469,8 +574,12 @@ parentPort.on("message", (message) => {
       }
     });
     parentPort.postMessage({ recovered: true });
-    readSystem();
-    setInterval(readSystem, systemMs);
+    // Defer initial subprocess reads so the queued first heartbeat captures baseline RSS before uv_spawn.
+    setImmediate(() => {
+      readSystem();
+      readScheduling();
+    });
+    setInterval(() => { readSystem(); readScheduling(); }, systemMs);
     return;
   }
   // A step mark or a finished pass is not a heartbeat.
@@ -485,12 +594,14 @@ parentPort.on("message", (message) => {
   }
   const at = msOf(message.at);
   const probe = typeof message.probeNs === "number" ? Math.round(message.probeNs) : null;
+  const taskWrites = typeof message.taskWrites === "number" ? message.taskWrites : null;
   if (probe !== null && (fastestProbe === null || probe < fastestProbe)) fastestProbe = probe;
   if (stall && at <= stall.startedAt) {
     // A heartbeat from before the stall, handled only now: the readings
     // before the stall are its.
     stall.cpuBefore = message.cpu;
     if (probe !== null) stall.probeBefore = probe;
+    if (taskWrites !== null) stall.taskWritesBefore = taskWrites;
   } else if (stall) {
     const done = stall;
     stall = null;
@@ -502,7 +613,10 @@ parentPort.on("message", (message) => {
     const done = { incidentId: randomUUID(), at: wallAt(startedAt), startedAt, cpuBefore: beatCpu };
     if (windowState) done.window = windowState;
     if (beatProbe !== null) done.probeBefore = beatProbe;
+    if (beatTaskWrites !== null) done.taskWritesBefore = beatTaskWrites;
     if (beatMemory) done.memoryBefore = beatMemory;
+    const loadAvg = readLoadAvg();
+    if (loadAvg) done.loadAvg = loadAvg;
     const step = stepOf(beatStep);
     if (step) done.step = step;
     end(done, at, message, probe);
@@ -511,6 +625,7 @@ parentPort.on("message", (message) => {
   beatAt = at;
   beatCpu = message.cpu;
   beatProbe = probe;
+  if (taskWrites !== null) beatTaskWrites = taskWrites;
   beatMemory = memoryNow();
   beatStep = stepMark;
   ranSinceBeat = [];
@@ -542,14 +657,19 @@ function begin(since) {
   stall = { incidentId: randomUUID(), at: wallAt(since), startedAt: since, cpuBefore: beatCpu };
   if (windowState) stall.window = windowState;
   if (beatProbe !== null) stall.probeBefore = beatProbe;
+  if (beatTaskWrites !== null) stall.taskWritesBefore = beatTaskWrites;
   if (beatMemory) stall.memoryBefore = beatMemory;
+  const loadAvg = readLoadAvg();
+  if (loadAvg) stall.loadAvg = loadAvg;
   const step = stepOf(stepMark);
   if (step) stall.step = step;
-  // This write must precede the inspector request: native waits may never
-  // answer it, and the whole process may end before another heartbeat.
-  persistStarted(stall);
+  // The start's write follows the request in this same turn, before any
+  // answer or heartbeat can be handled: native waits may never answer the
+  // request, and the whole process may end before another heartbeat.
   capture(stall);
+  persistStarted(stall);
   readSystem();
+  readScheduling();
 }
 
 setTimeout(watch, watchMs);

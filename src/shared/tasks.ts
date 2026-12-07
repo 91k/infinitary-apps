@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { taskLifecycleOpSchema } from "./cards";
 import { checkSnapshotSchema } from "./checkSnapshot";
 import { taskCostViewSchema } from "./costLimit";
+import { decisionCardsSchema } from "./decisionCards";
 import { recordDeliveryFactSchema } from "./deliveryFacts";
 import { computerReachSchema } from "./devices";
 import { saidPartSchema, saidSchema } from "./i18n/said";
@@ -839,6 +840,14 @@ export const taskDetailSchema = taskViewSchema.extend({
   /** Current policies, separate from dispatch and published delivery history. */
   policies: effectiveTaskPoliciesSchema.nullable().optional(),
   /**
+   * Who answers its crewmate's decision cards, when it is not Ask me
+   * (docs/fleet.md, "Decision cards"), and whether the task or its project
+   * set it. Absent on Ask me, and from an older home.
+   */
+  decisionCards: z
+    .object({ value: decisionCardsSchema, source: z.enum(["task", "project"]) })
+    .optional(),
+  /**
    * Where the task runs, once a computer that runs work is on the list:
    * where it started, or where it would start now. Absent otherwise, and
    * for a task that only ever runs on this Mac.
@@ -947,9 +956,9 @@ export const taskDetailSchema = taskViewSchema.extend({
     })
     .optional(),
   /**
-   * The outside issue the task answers where its project lives
-   * (`WorkShape.issue`), drawn as a link on the record's Info tab; absent
-   * when it answers none.
+   * Retired (`task-detail-issue-retired.md`): a home with that change never
+   * sends it, and a view draws nothing from it. It stays in the schema
+   * because removing a field breaks the contract until the next major.
    */
   issue: z.object({ number: z.number().int().positive(), url: z.string() }).optional(),
   /** Present only while Drop task applies. The footer confirms these lists. */

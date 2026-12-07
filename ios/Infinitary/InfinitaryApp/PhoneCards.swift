@@ -70,6 +70,8 @@ struct PhoneCards<Content: View>: View {
         VStack(spacing: PhoneTheme.space3) {
             if card != nil {
                 cardRow
+            } else if session.showsStageGreeting {
+                PhoneStageGreeting(session: session, pan: scenePan)
             } else {
                 // INF-1060 keeps the empty stage free of placeholder words; INF-1066 adds its native crew.
                 PhoneCrewScene(session: session, pan: scenePan)
@@ -796,10 +798,7 @@ struct PhoneCardPane: View {
     var takesNotes: Bool { takesReply && session.cardNotes && host.failure == nil }
     /// The task the card is about, which leads its head as its door to the task's record.
     /// A first mate card is its own (INF-2714) and leads with no task's key.
-    var task: PhoneTask? {
-        guard !card.isFirstmateOwn, let id = card.value["taskId"].text ?? card.reviewTaskId else { return nil }
-        return session.board?.tasks.first { $0.id == id }
-    }
+    var task: PhoneCardTask? { PhoneCardTask.taskID(card).flatMap(session.cardTask) }
     var working: Bool { card.working(firstmateBusy: session.firstmateBusy, taskActivity: task?.activity) }
     var asking: Bool { !card.isPast && (host.reading["of"].numeric ?? 0) > 0 }
     /// A closing choice waits until every required question has an answer (the captain's Q2 A on the Mac).
@@ -1422,8 +1421,8 @@ struct PhoneCardPane: View {
             if !card.isPast, CardSound.shared.clip?.cardID == card.id {
                 CardSoundStrip(sound: CardSound.shared)
             }
-            // INF-7850 part 2: a card's files, each with Open; a past card draws none, as on the desktop.
-            if !card.isPast, case let files = PhoneCardFile.list(card.value["files"]), !files.isEmpty {
+            // A card's files, open or past, each with Open, from its latest version (INF-9315 part 1).
+            if case let files = PhoneCardFile.list(card.value["files"]), !files.isEmpty {
                 PhoneCardFileRows(cardID: card.id, files: files, session: session)
             }
             // A computer from before every note had its button still sends only an answer's Done here.

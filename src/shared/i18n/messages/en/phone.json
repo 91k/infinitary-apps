@@ -162,7 +162,7 @@
   "phoneComputerShowHint": "Shows this computer",
   "phoneComputerTitle": "Your computer",
   "phoneCrewSummaryOpenTask": "Open task",
-  "phoneFilterCounts": "{waiting} waiting on you · {working} working",
+  "phoneFilterCounts": "{waiting} waiting on you · {working} working · {idle} idle",
   "phoneFilterProject": "Project",
   "phoneFilterTitle": "Filter",
   "phoneFilterWaitingElsewhere": {

@@ -39,10 +39,12 @@ public enum PhoneContract {
     public static let crewGrouping = "crew-grouping"
     public static let automationSeveralTimes = "automation-several-times"
     public static let automationPreviewRule = "automation-preview-rule"
+    public static let projectFileRules = "project-file-rules"
     public static let sentPictures = "sent-pictures"
     public static let sentFiles = "sent-files"
     public static let pictureSets = "message-picture-sets"
     public static let crewmateTabFiles = "crewmate-tab-files"
+    public static let pastCardFiles = "past-card-files"
     public static let planStepsInBody = "plan-steps-in-body"
     public static let takeBackWindowMs: Double = 60000
     public static let cards = "inf:cards:list"
@@ -140,6 +142,7 @@ public enum PhoneRequest: String, Sendable {
     case automationHistory = "inf:automation:history"
     case automationPreview = "inf:automation:preview"
     case automationProjects = "inf:projects:list"
+    case automationApply = "inf:automation:apply"
     case automationState = "inf:automation:state"
     case automationPauseAll = "inf:automation:pause-all"
     case automationSave = "inf:automation:save"
@@ -158,8 +161,9 @@ public enum PhoneRequest: String, Sendable {
     case crewGroupingSet = "inf:settings:crew-grouping:set"
     case ownThemes = "inf:settings:own-themes:get"
     case sentPicture = "inf:pictures:sent"
+    case firstRun = "inf:app:first-run"
     public var changes: Bool {
-        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .crewGroupingSet: true; default: false }
+        switch self { case .converse, .run, .pin, .steer, .interrupt, .secretEnroll, .secretDecide, .secretKeep, .secretBring, .signIn, .signInReturn, .signInCancel, .integrationRemove, .keepClient, .integrationCheck, .automationApply, .automationState, .automationPauseAll, .automationSave, .projectConfigure, .runbookSet, .homeUpdateInstall, .homeUpdateLater, .devicesPush, .takeBack, .crewGroupingSet: true; default: false }
     }
 }
 
@@ -396,6 +400,7 @@ public enum PhonePastEnding {
         return switch (ending["how"].text ?? "unknown", ending["by"].text ?? "captain") {
         case ("chose", "firstmate"): PhoneMessages.`pastEndingFirstmateChose`(label: label)
         case ("chose", "crewmate"): PhoneMessages.`pastEndingCrewmateChose`(label: label)
+        case ("chose", "host"): PhoneMessages.`pastEndingChosenAutomatically`(label: label)
         case ("chose", _): PhoneMessages.`pastEndingYouChose`(label: label)
         case ("dismissed", _): PhoneMessages.`pastEndingDismissed`()
         case ("author-withdrawal", _): PhoneMessages.`pastEndingAuthorWithdrawal`()
@@ -534,6 +539,7 @@ public enum PhonePanelRequest: String, Sendable, CaseIterable {
     case `usageSummary` = "inf:usage:summary"
     case `usageTaskCosts` = "inf:usage:task-costs"
     case `usageTasks` = "inf:usage:tasks"
+    case `usageWrapped` = "inf:usage:wrapped"
     public var changes: Bool {
         switch self { case .pluginsAskAgain, .pluginsAskFirstmate, .pluginsDb, .pluginsFetch, .pluginsIntegrations, .pluginsInvoke, .pluginsRetry, .pluginsUpdate: true; default: false }
     }

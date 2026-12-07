@@ -182,6 +182,12 @@
     "many": "inicios fallidos: {count}",
     "other": "inicios fallidos: {count}"
   },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "en reposo: {count}",
+    "many": "en reposo: {count}",
+    "other": "en reposo: {count}"
+  },
   "nowPanelSummaryWaiting": {
     "plural": "count",
     "one": "esperando: {count}",

@@ -16,7 +16,12 @@ import type { SettingsStore } from "../storage/settingsStore";
 import { fseventsdHelperPath } from "./fseventsdAutoRestart";
 import { FseventsdCards } from "./fseventsdCards";
 import { FseventsdOffCards } from "./fseventsdOffCards";
-import { requestAutoRestartOff, requestFseventsdRestart } from "./fseventsdRestart";
+import {
+  type FseventsdRun,
+  reachesNoFseventsd,
+  requestAutoRestartOff,
+  requestFseventsdRestart,
+} from "./fseventsdRestart";
 
 /**
  * The home's file change service cards: the restart card and, when Computer
@@ -24,7 +29,7 @@ import { requestAutoRestartOff, requestFseventsdRestart } from "./fseventsdResta
  * restart (docs/fseventsd.md). Answers the observer each resource view goes to.
  */
 export function startHomeFseventsd({
-  sourceComputer,
+  homeName,
   app,
   watched,
   supervisor,
@@ -32,7 +37,7 @@ export function startHomeFseventsd({
   standIns,
   homeDevices,
 }: {
-  sourceComputer: string;
+  homeName: () => string;
   app: Parameters<typeof fseventsdHelperPath>[0];
   watched: () => boolean;
   supervisor: Pick<CrewSupervisor, "cards" | "hostOps">;
@@ -49,6 +54,11 @@ export function startHomeFseventsd({
   homeDevices: Pick<HomeDevices, "pairing" | "work">;
 }): (view: ComputerResourcesView) => void {
   const { work: workDevices } = homeDevices;
+  const here: FseventsdRun = {
+    isolated: standIns.isolatedResources === true,
+    fixture: standIns.fseventsdFixture,
+    fixturePrompt: standIns.fseventsdFixturePrompt,
+  };
   const raise: ConstructorParameters<typeof FseventsdCards>[0]["raise"] = (card, options) =>
     supervisor.cards.hostCards.raiseHostCard(card, options);
   const chosen = (id: string) => supervisor.cards.chosenAction(id);
@@ -56,11 +66,7 @@ export function startHomeFseventsd({
     supervisor.cards.hostCards.withdrawHostCard(id, "fseventsd-reading-ended");
   // An administrator prompt opens only where it was pressed (docs/fseventsd.md).
   const inFrontOf = (computerId: string | null): boolean => {
-    if (
-      askedFromTheCommand() ||
-      (computerId === null && standIns.isolatedResources && !standIns.fseventsdFixture)
-    )
-      return false;
+    if (askedFromTheCommand() || (computerId === null && reachesNoFseventsd(here))) return false;
     const view = askingView();
     const device = view ? homeDevices.pairing.list().find((entry) => entry.id === view) : undefined;
     if (computerId === null)
@@ -68,7 +74,7 @@ export function startHomeFseventsd({
     return device?.system === "macos" && view === computerId;
   };
   const fileEvents = new FseventsdCards({
-    homeName: sourceComputer,
+    homeName,
     raise,
     chosen,
     pending: (id) => settings.fseventsdRestartPending(id),
@@ -80,11 +86,9 @@ export function startHomeFseventsd({
     inFrontOf,
     restart: async (computerId, { pid, started }, automatic) => {
       if (computerId === null) {
-        if (standIns.isolatedResources && !standIns.fseventsdFixture) return "failed";
         return requestFseventsdRestart(
           { pid, started },
-          standIns.fseventsdFixture,
-          standIns.fseventsdFixturePrompt,
+          here,
           automatic ? fseventsdHelperPath(app) : undefined,
         );
       }
@@ -97,7 +101,7 @@ export function startHomeFseventsd({
     },
   });
   const automaticOff = new FseventsdOffCards({
-    homeName: sourceComputer,
+    homeName,
     raise,
     chosen,
     withdraw,
@@ -112,12 +116,7 @@ export function startHomeFseventsd({
         return fseventsdAutoOffResultSchema.parse(
           await workDevices.ask(computerId, FSEVENTSD_AUTO_OFF_ORDER, []),
         );
-      if (standIns.isolatedResources && !standIns.fseventsdFixture) return "failed";
-      return requestAutoRestartOff(
-        fseventsdHelperPath(app),
-        standIns.fseventsdFixture,
-        standIns.fseventsdFixturePrompt,
-      );
+      return requestAutoRestartOff(fseventsdHelperPath(app), here);
     },
   });
   const existing = [...supervisor.cards.values()];

@@ -1,0 +1,337 @@
+---
+source:
+  start:
+    "d12644a3b9a4eb38"
+  "#add-a-subscription":
+    "94df10e72b4de4bf"
+  "#name-your-accounts":
+    "56bca856585f99c8"
+  "#more-than-one-claude-subscription":
+    "4d8701f23ec98b6f"
+  "#your-google-ai-plan-through-antigravity":
+    "929b90bc58499424"
+  "#read-your-plans-allowance":
+    "768b25fe184bdda6"
+  "#claude-code-access-through-a-hub":
+    "d07234a332419e52"
+  "#amazon-bedrock-through-your-organization":
+    "7018e53e6dc805ec"
+  "#choose-which-account-does-what":
+    "8049cabb52c45143"
+  "#new-models":
+    "b1f2cf4c64080fe7"
+  "#when-an-allowance-runs-out":
+    "16dffff33b0481de"
+  "#saved-codex-resets":
+    "3df18a1eafaf612a"
+  "#sign-in-again":
+    "8db1c0aa66b73938"
+  "#custom-api":
+    "77daca82a3b2677b"
+  "#reasoning-on-your-own-server":
+    "fda4c9a1d406c7f4"
+  "#a-custom-apis-allowance":
+    "cb66cde74bd78cbc"
+  "#connections-from-a-file":
+    "db93c0184ee2b71b"
+  "#on-your-other-computers":
+    "4687a2d45ad0cb59"
+  "#usage":
+    "b5ee4ecde9b11381"
+  "#long-conversations":
+    "929a6d93f00adcc5"
+title: Gói đăng ký và hạn mức
+description: Cách thêm các gói đăng ký AI của bạn, xem hạn mức gói của bạn còn lại bao nhiêu, và thủy thủ đoàn làm gì khi hết hạn mức.
+---
+
+Thuyền phó và thủy thủ đoàn của bạn làm việc thông qua các gói đăng ký AI bạn đã có.
+Bạn quản lý chúng trong Cài đặt, ở mục **Trí tuệ**, trong danh sách **Gói đăng ký AI**.
+
+## Thêm một gói đăng ký {#add-a-subscription}
+
+1. Mở Cài đặt và chọn **Trí tuệ**.
+2. Ở cuối **Gói đăng ký AI**, dưới **Thêm tài khoản**, chọn nhà cung cấp của bạn: Codex, Grok, Claude, Kimi Code, Copilot, OpenCode Go, OpenRouter hoặc Amazon Bedrock.
+3. Đăng nhập theo cách nhà cung cấp yêu cầu.
+   Một số nhà cung cấp mở trình duyệt của bạn, một số hiển thị một mã để nhập trên trang của họ, và một số nhận một khóa bạn dán vào.
+4. Khi đăng nhập xong, tài khoản mới xuất hiện trong danh sách.
+
+Bạn có thể thêm nhiều tài khoản của cùng một nhà cung cấp.
+Khi đó nút của nhà cung cấp sẽ ghi, chẳng hạn, **Thêm một tài khoản Codex khác**.
+
+Khi bạn đăng nhập vào một tài khoản khác ở đây, hàng mới của tài khoản đó hỏi một lần nơi sẽ dùng nó. Giữ nguyên lựa chọn **Tất cả dự án**, hoặc chọn **Dự án đã chọn** rồi đánh dấu các dự án bạn muốn.
+
+## Đặt tên cho tài khoản {#name-your-accounts}
+
+Mỗi tài khoản có một nhãn tên, để bạn phân biệt tài khoản cá nhân với tài khoản công việc.
+Khi đăng nhập không cho biết tên tài khoản, một ô nhập tên sẽ mở để bạn gõ tên.
+Để đổi tên sau này, mở menu của tài khoản và chọn **Đổi tên**.
+
+Tài khoản Claude thì khác.
+Mỗi tài khoản đăng nhập qua trang đăng nhập riêng của Claude Code trong trình duyệt của bạn, vào một thư mục Claude Code riêng trong thư mục chính của bạn, bên cạnh thư mục của chính Claude Code, nên bạn có thể thêm nhiều tài khoản.
+Hàng của tài khoản cho biết ai đang đăng nhập và gói của họ, và không có **Đổi tên**.
+Hàng đó cũng cho biết tài khoản dùng đăng nhập nào: một đăng nhập chỉ dành cho Infinitary, hay đăng nhập Claude mà terminal của bạn sử dụng.
+Giới hạn của một gói đăng ký được tính cho mức sử dụng thông thường của một người.
+Mỗi tài khoản phải là gói đăng ký Claude của chính bạn, và cùng một tài khoản Claude không thể được thêm hai lần.
+Một tài khoản Claude được thêm trước thay đổi này vẫn dùng đăng nhập Claude của Terminal cho đến khi đăng nhập lại một lần; một thẻ sẽ yêu cầu lần đăng nhập đó, và đăng nhập của Terminal vẫn giữ nguyên.
+Thiết lập Claude Code của riêng bạn, như hướng dẫn, kỹ năng và plugin, vẫn lấy từ thư mục Claude Code của bạn.
+
+Khi một tài khoản Claude hết hạn mức, các tác vụ trên tài khoản đó tự chuyển, giữa các lượt, sang tài khoản Claude còn nhiều hạn mức nhất mà dự án của chúng được phép dùng, và mỗi cuộc trò chuyện tiếp tục ở đó.
+Thuyền phó của bạn cũng chuyển như vậy, nhưng chỉ sang tài khoản được đặt **Tất cả dự án**, và Hoạt động ghi lại mỗi lần chuyển; không có gì chuyển ngược lại khi tài khoản đầu tiên được đặt lại.
+Khi bạn chuyển thuyền phó sang nhà cung cấp khác từ một thẻ tạm dừng, một thẻ sẽ đề nghị chuyển về khi tài khoản ban đầu có thể phục vụ trở lại; nhấn **Ở lại trên nhà cung cấp hiện tại** để giữ nhà cung cấp hiện tại, và những lần khôi phục sau sẽ không hỏi nữa.
+Nếu không tài khoản nào mà dự án được phép dùng còn hạn mức, công việc sẽ chờ đến lúc đặt lại.
+
+## Nhiều hơn một gói đăng ký Claude {#more-than-one-claude-subscription}
+
+Trên máy tính này, hãy thêm một tài khoản Claude cho mỗi gói đăng ký Claude bạn có: mỗi tài khoản đăng nhập vào một thư mục riêng, như ở trên, để thủy thủ đoàn có thể dùng chúng song song.
+
+Một máy tính chạy công việc cho bạn cũng giữ các tài khoản Claude của nó theo cách tương tự.
+Dưới máy tính đó trong **Cài đặt → Trí tuệ**, nhấn **Claude** dưới **Thêm tài khoản**, mở liên kết, đăng nhập Claude trong trình duyệt của bạn, rồi dán mã Claude hiển thị vào ô: mã được gửi đến máy tính đó một lần.
+Mỗi tài khoản giữ đăng nhập của nó trong một thư mục riêng ở đó, nên đăng nhập Claude mà terminal ở đó sử dụng vẫn giữ nguyên.
+Để thêm một gói đăng ký Claude khác ở đó, nhấn **Thêm một tài khoản Claude khác** và đăng nhập theo cách tương tự.
+Công việc chạy trên máy tính đó dùng các tài khoản Claude của chính máy tính đó, trước tiên là tài khoản được đặt **Ưu tiên cho công việc thủy thủ đoàn**, sau đó là tài khoản còn nhiều hạn mức nhất để dùng.
+Công việc ở đó chỉ dùng những tài khoản ở đó có **Dùng cho** bao gồm dự án của công việc.
+Khi một tài khoản ở đó hết hạn mức giữa chừng một tác vụ, các tác vụ trên tài khoản đó tự chuyển, giữa các lượt, sang một tài khoản Claude khác ở đó còn hạn mức mà dự án của chúng được phép dùng, và công việc vẫn ở trên máy tính đó.
+**Ngắt kết nối** đăng xuất thư mục của tài khoản đó ở đó.
+
+Một tài khoản Claude được kết nối ở đó trước thay đổi này vẫn giữ đăng nhập của terminal, với **Đăng nhập Claude trên** và tên máy tính đó dưới tên tài khoản.
+Thuyền phó của bạn hỏi một lần trên một thẻ để đăng nhập lại tài khoản đó: nhấn **Đăng nhập**, mở liên kết và dán mã, và tài khoản sẽ chuyển vào một thư mục riêng ở đó.
+Thẻ nêu tên tổ chức mà tài khoản đăng nhập gần nhất, và hỏi lại nếu một lần đăng nhập vẫn để tài khoản ở đăng nhập của terminal.
+Nếu bạn cất thẻ đi trước, tài khoản vẫn có nút **Đăng nhập** riêng trên hàng của nó ở đó.
+Xem [Một máy tính chạy công việc](/vi/your-other-computers/#a-computer-that-runs-work).
+
+Mỗi tài khoản Claude phải là gói đăng ký của chính bạn.
+Điều khoản của Anthropic không cho phép dùng chung một đăng nhập, và giới hạn gói của Anthropic được tính cho mức sử dụng thông thường của một cá nhân.
+
+## Gói Google AI của bạn qua Antigravity {#your-google-ai-plan-through-antigravity}
+
+Nếu Antigravity của Google đã được cài trên máy tính của bạn, **Thêm tài khoản** cũng có **Antigravity**, để các thủy thủ có thể làm việc trên các mô hình Gemini trong gói Google AI của bạn.
+
+Một máy tính đã ghép nối chạy công việc cũng có thể dùng bản cài Antigravity và đăng nhập Google của chính nó.
+Chọn **Antigravity** dưới các nút **Thêm tài khoản** của máy tính đó sau khi cập nhật cả hai máy tính.
+Mở liên kết Google trên máy tính chính và dán mã trở lại trong Cài đặt để đăng nhập tài khoản đó vào thư mục riêng của nó trên máy tính làm việc.
+Thuyền phó của bạn cũng có thể chạy trên đó: chọn một mô hình Gemini dưới **Mô hình của thuyền phó**.
+Trong lúc chạy trên Antigravity, thuyền phó không tự đọc Gmail, Lịch hay nội dung Google khác, vì Antigravity giữ bản sao cuộc trò chuyện của riêng nó, mà **Xóa nội dung Google** không thể chạm tới; các thủy thủ vẫn đọc nội dung đó.
+Trước khi bạn đăng nhập, Infinitary cho thấy điều khoản của Google nói gì: điều khoản cho phép một ứng dụng khác chạy Antigravity mà không sửa đổi, và nếu Google cho rằng một cách sử dụng vi phạm điều khoản, Google có thể tạm ngưng quyền truy cập Antigravity của bạn, và bạn có thể khiếu nại.
+Đăng nhập Google của chính Antigravity đăng nhập mỗi tài khoản vào thư mục riêng bên trong Infinitary, tách biệt với đăng nhập Antigravity mà terminal của bạn sử dụng, nên Infinitary không bao giờ thấy mật khẩu hay token của bạn.
+Các tài khoản Antigravity hiện có vẫn dùng đăng nhập của terminal cho đến khi bạn đăng nhập lại một lần trên thẻ Infinitary đưa ra.
+Infinitary hỏi Antigravity xem gói của bạn có những mô hình Gemini nào khi khởi động, vài giờ một lần và khi bạn mở **Trí tuệ** trong Cài đặt, mà không gửi tin nhắn nào, nên một mô hình Google thêm vào gói của bạn sẽ tự xuất hiện.
+Các mô hình Orchestrator của Antigravity không được đưa vào vì chúng chỉ hoạt động bên trong Antigravity.
+Để dùng một tài khoản Google khác, chọn **Đăng nhập bằng tài khoản Google khác** trong menu của tài khoản; tài khoản đó đăng nhập vào thư mục riêng của hàng đó và không động đến Antigravity trong terminal của bạn.
+Hạn mức của tài khoản được đọc mỗi năm phút trong lúc thủy thủ đoàn hoặc thuyền phó làm việc trên đó, và khi bạn mở **Trí tuệ**.
+
+## Xem hạn mức gói của bạn {#read-your-plans-allowance}
+
+<img class="picture-dark" src="/pictures/subscriptions-dark.webp" alt="Cài đặt, mục Trí tuệ: hai tài khoản trong Gói đăng ký AI, Codex và Claude, mỗi tài khoản có một đồng hồ theo phiên và một đồng hồ theo tuần, cùng một lượt đặt lại đã lưu trên tài khoản Codex, tiếp theo là các nút Thêm tài khoản, hàng Tệp kết nối và Mô hình của thuyền phó." width="1048" height="524" />
+<img class="picture-light" src="/pictures/subscriptions-light.webp" alt="Cài đặt, mục Trí tuệ: hai tài khoản trong Gói đăng ký AI, Codex và Claude, mỗi tài khoản có một đồng hồ theo phiên và một đồng hồ theo tuần, cùng một lượt đặt lại đã lưu trên tài khoản Codex, tiếp theo là các nút Thêm tài khoản, hàng Tệp kết nối và Mô hình của thuyền phó." width="1048" height="524" />
+
+Mỗi tài khoản hiển thị một đồng hồ nhỏ cho mỗi hạn mức mà nhà cung cấp có, chẳng hạn theo phiên và theo tuần.
+Con số là phần còn lại.
+Đặt con trỏ lên một đồng hồ để xem khi nào hạn mức được đặt lại.
+
+- Thanh chuyển sang màu hổ phách khi bạn đi nhanh hơn thời gian: dùng nhanh hơn mức đều đặn đủ kéo dài đến lúc đặt lại.
+- Con số chuyển sang màu hổ phách khi dưới một nửa, và màu đỏ khi dưới một phần năm.
+- Bên cạnh các đồng hồ, một cụm từ tóm tắt tài khoản: **đúng nhịp**, **hết sau** một khoảng thời gian, hoặc **hiện đã hết**.
+- **tính đến 3 giờ trước** nghĩa là lần đọc gần nhất đã cũ, nên các con số của nó bị làm mờ.
+  Một lần đọc Claude vẫn cũ trong lúc Claude từ chối đăng nhập đã lưu hoặc yêu cầu Infinitary chờ, vì khi đó Infinitary ngừng đọc.
+  Hạn mức được đọc lại khi đăng nhập thay đổi hoặc có công việc chạy trên tài khoản đó, sau thời gian chờ của Claude, hoặc khi bạn nhấn **Làm mới**.
+  Trong lúc Claude từ chối đăng nhập, Infinitary cũng yêu cầu Claude Code gia hạn đăng nhập mỗi 30 phút, và đọc lại khi việc gia hạn thành công.
+- Dấu gạch ngang nghĩa là hạn mức đó chưa được đọc.
+- Một tài khoản Codex có [lượt đặt lại đã lưu](#saved-codex-resets) cho biết số lượt dưới các đồng hồ.
+
+**Làm mới**, ở đầu danh sách, đọc lại mọi hạn mức.
+Infinitary không đọc hạn mức của OpenRouter, hay của một API tùy chỉnh không có trình đọc hạn mức, và hàng đó sẽ nói rõ điều này.
+Amazon Bedrock tính phí theo mức dùng trên tài khoản AWS của bạn; hàng của nó hiển thị ước tính tháng này từ công việc Infinitary đã ghi lại.
+
+### Quyền truy cập Claude Code qua một hub {#claude-code-access-through-a-hub}
+
+Khi cài đặt Claude Code của công ty bạn cấp quyền truy cập qua hub riêng của công ty, hàng **Quyền truy cập Claude Code** không tự đọc được hạn mức đó.
+Chọn **Trình đọc hạn mức** trong menu của hàng, hoặc tìm **Đặt trình đọc hạn mức**, rồi gõ một lệnh hỏi hub của bạn xem còn lại bao nhiêu.
+**Kiểm tra ngay** chạy lệnh một lần và cho thấy kết quả đọc được.
+**Lưu** hiển thị toàn bộ lệnh trước, và chỉ **Chạy và lưu** mới đặt lệnh.
+Sau đó Infinitary chạy lệnh mỗi năm phút và khi bạn nhấn **Làm mới**, từ thư mục chính của bạn trên máy tính giữ tài khoản, và dừng lệnh sau một phút.
+Hàng hiển thị kết quả đọc được, lần đọc đã cũ bao lâu, và một nhãn **Trình đọc**.
+Khi hub từ chối công việc, Infinitary chạy trình đọc ngay lập tức, và một hạn mức đọc được ở mức 0% sẽ tạm dừng tài khoản cho đến khi hạn mức đó được đặt lại.
+
+Lệnh in ra một lần đọc dưới dạng JSON:
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Mỗi khung cần một `id` và một `left_percent` từ 0 đến 100; `resets_at`, `window_seconds` và `label` là tùy chọn.
+Các id `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` và `monthly` giữ ý nghĩa thông thường của chúng, và mọi id khác được tính cho toàn bộ tài khoản.
+Khi lệnh thất bại hoặc in ra bất cứ thứ gì khác, hàng giữ lần đọc gần nhất kèm độ cũ của nó, không bao giờ hiển thị số không.
+
+## Amazon Bedrock qua tổ chức của bạn {#amazon-bedrock-through-your-organization}
+
+Khi bạn thêm Amazon Bedrock, Infinitary hỏi các yêu cầu của nó nên đi đâu: **Trực tiếp đến AWS** hay **Địa chỉ của tổ chức tôi**.
+Gõ địa chỉ của tổ chức bạn, và Infinitary hiển thị máy chủ của địa chỉ đó và mạng mà nó thuộc về: máy tính này, mạng của tổ chức bạn hay internet công cộng.
+Nhấn **Gửi yêu cầu đến đó** để chấp thuận.
+Sau đó các yêu cầu chỉ đi đến địa chỉ đó, chỉ khi tên của nó vẫn trỏ đến mạng đó, và chỉ khi chứng chỉ của nó là chứng chỉ máy tính của bạn tin cậy.
+Các yêu cầu Amazon Bedrock, kể cả những yêu cầu gửi trực tiếp đến AWS, không còn đi qua proxy được đặt trong môi trường máy tính của bạn.
+Nếu địa chỉ của tổ chức bạn tự ký các yêu cầu, hãy chọn **Không cần khóa: địa chỉ của tổ chức tôi sẽ ký các yêu cầu** thay vì một hồ sơ cấu hình hay một khóa.
+Khi Claude Code trên máy tính của bạn đã dùng Amazon Bedrock, phần đăng nhập bắt đầu với địa chỉ, vùng và hồ sơ cấu hình của nó được điền sẵn, và cho biết chúng lấy từ đâu.
+Sau đó hàng của tài khoản cho biết các yêu cầu của nó được **gửi qua** địa chỉ nào.
+
+## Chọn tài khoản nào làm việc gì {#choose-which-account-does-what}
+
+Mở menu của tài khoản, ba dấu chấm trên hàng của nó, để có các lựa chọn sau.
+Các cài đặt của tài khoản nằm đầu tiên, mỗi cài đặt có một công tắc cho biết nó đang bật hay không; chọn một cài đặt sẽ bật hoặc tắt nó và giữ menu mở.
+
+- **Ưu tiên cho công việc thủy thủ đoàn** khiến thủy thủ đoàn dùng tài khoản này trước.
+  Một dấu ✱ đánh dấu tài khoản đó.
+- **Đang tạm dừng** dừng mọi công việc trên tài khoản này trong lúc công tắc của nó bật.
+- **Dùng cho** đặt những dự án nào được dùng tài khoản này: **Tất cả dự án**, mặc định, hoặc **Dự án đã chọn**, được đánh dấu trong một danh sách mở ra dưới hàng.
+  Một tài khoản bị giới hạn cho biết số dự án, chẳng hạn **2 dự án**.
+- **Ngắt kết nối** gỡ tài khoản khỏi Infinitary.
+
+Công việc của một dự án chỉ dùng những tài khoản được đặt **Tất cả dự án** hoặc có liệt kê dự án đó, trên máy tính này và trên các máy tính khác của bạn.
+Công việc không gắn với dự án nào, chẳng hạn cuộc trò chuyện của chính thuyền phó, chỉ dùng những tài khoản được đặt **Tất cả dự án**, và thuyền phó ở lại trên tài khoản bạn chọn cho nó.
+Khi không tài khoản nào được phép chạy một dự án, công việc của dự án đó sẽ chờ, và một dòng trong Hoạt động cho biết dự án nào và nơi để cho phép một tài khoản.
+
+Khi bạn có từ hai tài khoản trở lên của nhà cung cấp mà thuyền phó đang dùng, Cài đặt cho phép bạn chọn tài khoản mà thuyền phó trả lời trên đó.
+Một nhãn **thuyền phó** đánh dấu tài khoản đó.
+
+## Mô hình mới {#new-models}
+
+Khi một nhà cung cấp bắt đầu cung cấp một mô hình mới cho một trong các tài khoản của bạn, mô hình đó xuất hiện dưới **Không dùng** trong **Mô hình**, và một dòng trong Hoạt động sẽ báo điều đó.
+Infinitary kiểm tra các mô hình của mỗi tài khoản khi khởi động, khoảng bốn giờ một lần, ngay sau khi gói của bạn thay đổi, và khi bạn mở **Trí tuệ**.
+Một lần kiểm tra không gửi yêu cầu nào, nên không dùng chút hạn mức nào của bạn.
+Amazon Bedrock và các kết nối API tùy chỉnh không được kiểm tra theo cách này.
+Để kiểm tra một tài khoản ngay lập tức, mở menu **⋯** của tài khoản và chọn **Kiểm tra mô hình mới**.
+Việc này không dùng hạn mức, và sau đó hàng sẽ ghi **Vừa kiểm tra xong** hoặc lý do lần kiểm tra không chạy được.
+
+## Khi một hạn mức hết {#when-an-allowance-runs-out}
+
+Thủy thủ đoàn của bạn tự tiếp tục.
+Công việc mới được giao cho một mô hình còn hạn mức.
+Nếu không còn mô hình nào ở mức đó, công việc của thủy thủ đoàn chuyển sang một mô hình yếu hơn hoặc chờ đến khi hạn mức được đặt lại.
+
+Khi tài khoản riêng của thuyền phó hết hạn mức, thuyền phó trước tiên chuyển sang một tài khoản khác của cùng nhà cung cấp còn hạn mức.
+Nếu không có, một thẻ sẽ báo **Thuyền phó của bạn đã dùng hết hạn mức**.
+Lời nhắn của bạn được giữ chờ, và không có gì bị mất.
+Trên thẻ, bạn có thể chọn **Kiểm tra lại hạn mức**, chuyển thuyền phó sang nhà cung cấp khác, hoặc **Mở cài đặt**.
+Nếu lần kiểm tra lại cho thấy không có gì thay đổi, thẻ cũng đề nghị thử lại nhà cung cấp của bạn, chẳng hạn **Thử lại Claude**, cho trường hợp thuyền phó kết nối được nhà cung cấp đó qua một đăng nhập khác; nếu hạn mức vẫn đã hết, thuyền phó lại tạm dừng.
+
+Một số nhà cung cấp có thể tiếp tục trả lời bằng tín dụng bạn thiết lập với họ.
+Với tài khoản Claude hoặc Codex, menu có **Tiếp tục dùng tín dụng**.
+Khi đó thủy thủ đoàn chỉ dùng tín dụng sau khi đã dùng hết mọi hạn mức có sẵn trong gói.
+Infinitary không bao giờ mua tín dụng hay đặt giới hạn cho tín dụng; việc đó do trang của chính nhà cung cấp đảm nhận.
+
+### Lượt đặt lại Codex đã lưu {#saved-codex-resets}
+
+ChatGPT có thể cấp cho một tài khoản Codex các lượt đặt lại đã lưu.
+Mỗi lượt nạp đầy một hạn mức trước khi hạn mức đó tự đặt lại.
+Hàng của tài khoản cho biết tài khoản có bao nhiêu lượt và dùng ở đâu, chẳng hạn “1 lượt đặt lại đã lưu · dùng trên chatgpt.com”.
+
+Khi có thể dùng một lượt ngay, menu của tài khoản có **Dùng một lượt đặt lại đã lưu**.
+Thẻ báo một hạn mức đã hết cũng cho biết điều đó, với cùng nút đó và một liên kết đến trang sử dụng trên chatgpt.com.
+Sau đó Infinitary để Codex trên máy tính của bạn dùng lượt đặt lại sắp hết hạn trước tiên.
+Việc này cần Codex 0.143 trở lên, và ở lần đầu, Codex sẽ yêu cầu bạn đăng nhập vào tài khoản ChatGPT đó.
+Một lượt đặt lại đã dùng thì không thể lấy lại.
+Hoạt động cho biết điều gì đã xảy ra, và còn lại bao nhiêu lượt.
+
+Infinitary cũng có thể dùng các lượt này mà không cần bạn nhấn.
+Bật **Tự động dùng lượt đặt lại đã lưu** trong menu của tài khoản, hoặc trên thẻ đó; tùy chọn này tắt cho đến khi bạn bật.
+Khi đó Infinitary chỉ dùng một lượt khi có công việc đang chờ và không tài khoản nào còn chỗ, và chỉ khi chờ hạn mức nạp lại sẽ mất lâu.
+Các tài khoản còn hạn mức luôn được dùng trước.
+Hoạt động ghi lại mỗi lần một lượt được dùng.
+
+## Đăng nhập lại {#sign-in-again}
+
+Một đăng nhập có thể hết hiệu lực.
+Khi đó, hàng của tài khoản ghi **đăng nhập lại** và hiển thị nút **Đăng nhập**.
+Chọn nút đó và đăng nhập như lần đầu tiên.
+Việc này gia hạn đúng tài khoản đó, giữ nguyên nhãn tên và các lựa chọn của nó.
+Thuyền phó của bạn cũng hỏi trên một thẻ, thẻ này nêu tên máy tính khi tài khoản nằm trên một máy tính khác chạy công việc.
+
+## API tùy chỉnh {#custom-api}
+
+Nếu tổ chức của bạn chạy máy chủ AI riêng, hãy chọn **API tùy chỉnh** dưới **Thêm tài khoản**.
+Đặt cho nó một tên, địa chỉ của máy chủ, một khóa nếu cần, và các mô hình sẽ dùng.
+**Lấy từ máy chủ** liệt kê các mô hình của máy chủ: gõ vào **Lọc mô hình** để thu hẹp danh sách, nhấn một mô hình để thêm hoặc nhấn lần nữa để bỏ đi, hoặc nhấn **Thêm N mục đang hiện** để thêm mọi mô hình trò chuyện mà danh sách đang hiển thị.
+**Lưu** kiểm tra từng mô hình trước khi thủy thủ đoàn có thể dùng.
+Sau đó bạn chọn trên bảng **Mô hình** xem thủy thủ đoàn có dùng các mô hình này hay không.
+
+### Suy luận trên máy chủ riêng của bạn {#reasoning-on-your-own-server}
+
+Khi không **Cấu hình suy luận** nào phù hợp với một mô hình, hãy giữ lựa chọn **Tìm khi kiểm tra** để Lưu tìm một cài đặt mà máy chủ làm theo.
+Lưu giữ lại một cài đặt sau khi quan sát thấy suy luận của mô hình thay đổi và kiểm tra các mức mà cài đặt đó cung cấp, hoặc, với các mức máy chủ của bạn liệt kê, sau khi máy chủ chấp nhận chúng, như bên dưới. Lưu có thể gửi thêm tối đa bốn yêu cầu dò tìm ngắn cho mỗi mô hình; một máy chủ trả phí có thể tính tiền cho các yêu cầu này.
+Khi Lưu tìm thấy một cài đặt, dòng của mô hình ghi **Theo mức suy luận của bạn**, hoặc **Bật suy luận ở mọi mức** khi máy chủ chỉ có một công tắc.
+Khi danh sách mô hình của máy chủ nêu các mức suy luận của một mô hình, dòng của mô hình đó ghi **Máy chủ liệt kê** và các mức đó, và Lưu thử đúng các mức đó, kể cả **Rất cao** và **Tối đa**, mỗi mức hai yêu cầu ngắn. Khi đó mô hình chỉ cung cấp những mức được liệt kê mà máy chủ đã chấp nhận; một mức máy chủ đã từ chối được nêu trên dòng sau **Không được cung cấp: máy chủ từ chối**.
+Nếu không phản hồi nào cho thấy cài đặt làm thay đổi suy luận của mô hình, như trên một máy chủ ẩn suy luận, mô hình vẫn cung cấp những mức được liệt kê mà máy chủ đã chấp nhận, và dòng của nó ghi **Đã gửi mức · không hiển thị suy luận**.
+Chọn **Của riêng mô hình · không gửi gì** để bỏ qua việc dò tìm. Nếu bạn chọn mục này hoặc Lưu không tìm thấy gì, Infinitary không gửi cài đặt suy luận nào.
+Khi đó bảng **Mô hình** hiển thị suy luận của mô hình là **Mặc định của mô hình**: mô hình suy luận hay không là do máy chủ của nó quyết định.
+Nếu **Lưu** thấy mô hình vẫn suy luận, dòng của nó hiển thị **Tự suy luận**.
+
+### Hạn mức của một API tùy chỉnh {#a-custom-apis-allowance}
+
+Khi một API tùy chỉnh kết nối bằng **Kết nối bằng → Lệnh lấy mã thông báo**, nó cũng có thể có một **Trình đọc hạn mức**: một lệnh hỏi máy chủ xem còn lại bao nhiêu hạn mức và in ra dưới cùng dạng JSON như [trình đọc cho quyền truy cập Claude Code](#claude-code-access-through-a-hub).
+Ô này nằm dưới lệnh lấy mã thông báo, và **Xem định dạng JSON** mở định dạng JSON đó.
+**Lưu** hiển thị toàn bộ trình đọc bên cạnh lệnh lấy mã thông báo và chấp thuận cả hai; chỉ đổi trình đọc thì không kiểm tra lại mô hình nào.
+Sau đó Infinitary chạy trình đọc mỗi năm phút, và kết nối hiển thị kết quả đọc được, lần đọc đã cũ bao lâu, và một nhãn **Trình đọc**.
+Khi đó thủy thủ đoàn cân nhắc các mô hình của kết nối đó theo hạn mức còn lại, giống như với một gói đăng ký.
+Khi máy chủ từ chối công việc vì quá nhiều yêu cầu, Infinitary chạy trình đọc ngay lập tức, và một hạn mức đọc được ở mức 0% sẽ tạm dừng kết nối cho đến khi hạn mức đó được đặt lại.
+Không có trình đọc, hạn mức của kết nối vẫn chưa biết.
+
+### Kết nối từ một tệp {#connections-from-a-file}
+
+Nếu bạn đã lưu các kết nối của mình trong một tệp theo định dạng `models.json` của Pi, Infinitary có thể đọc chúng từ tệp đó.
+Trên hàng **Tệp kết nối** dưới **Gói đăng ký AI**, nhấn **Chọn tệp** và chọn tệp.
+Infinitary chỉ đọc tệp: không bao giờ thay đổi tệp, và không bao giờ dùng khóa được ghi trong tệp.
+
+Mỗi kết nối mà tệp định nghĩa xuất hiện với dấu **Từ tệp của bạn** và **Chưa được chấp thuận**.
+Nhấn **Chấp thuận**, gõ khóa riêng của máy tính này và mọi kích thước mô hình mà tệp bỏ trống, rồi nhấn **Lưu**, thao tác này kiểm tra từng mô hình.
+
+Sau đó Infinitary theo dõi tệp.
+Một tên hoặc giá mới được áp dụng ngay, và một giới hạn thay đổi sẽ khiến mô hình đó được kiểm tra lại.
+Một địa chỉ, giao thức hoặc tiêu đề (header) thay đổi sẽ tạm dừng kết nối cho đến khi bạn nhấn **Chấp thuận lại**.
+Một kết nối bị xóa khỏi tệp sẽ được tạm dừng, không bao giờ bị xóa.
+**Ngừng đọc** ngừng theo dõi tệp, và các kết nối bạn đã chấp thuận vẫn được giữ.
+
+### Trên các máy tính khác của bạn {#on-your-other-computers}
+
+Khi một máy tính khác chạy công việc cho bạn, hàng của một kết nối tùy chỉnh có nút **Dùng**, kèm tên máy tính đó.
+Bạn gõ khóa riêng của máy tính đó, và máy tính đó tự giữ khóa; máy tính này không giữ bản sao nào.
+Với khóa đó, máy tính kia kiểm tra mô hình đầu tiên mà máy tính này đã kiểm tra, rồi dùng lại các lần kiểm tra của máy tính này cho những mô hình khác có trong danh sách mô hình của chính nó; mọi mô hình khác nó tự kiểm tra.
+Những thay đổi sau này của kết nối cũng được áp dụng ở đó.
+Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
+
+## Sử dụng {#usage}
+
+Cài đặt → **Sử dụng** cho thấy thuyền phó và thủy thủ đoàn đã dùng bao nhiêu, trên mọi dự án.
+Mục này mở ở chế độ **$ ước tính**; dưới **Hiển thị sử dụng theo** bạn có thể chuyển sang **Token**.
+Chọn một **Khoảng thời gian** và loại **Công việc** cần tính.
+Số đô la ước tính là chỉ dẫn về giá trị, không phải hóa đơn.
+
+**Chi phí trên mỗi tác vụ** vẽ biểu đồ chi phí của một tác vụ đã xong, kể cả các lượt rà soát của nó.
+Mỗi điểm là trung vị của các tác vụ đã xong trong bảy ngày trước điểm đó, và dải màu chứa nửa giữa của các tác vụ đó.
+Một đường đi lên nghĩa là các tác vụ đang tốn nhiều công sức hơn trước.
+**Dự án** và **Loại** thu hẹp biểu đồ về phần công việc bạn muốn so sánh.
+
+**Tác vụ gần đây** liệt kê mức dùng của từng tác vụ.
+Dùng **Sắp xếp** để hiển thị các tác vụ mới nhất hoặc chi phí ước tính cao nhất trước; **Xem thêm** thêm mười tác vụ mỗi lần.
+
+**Wrapped**, ở góc trên bên phải của Sử dụng, vẽ một bức ảnh về những gì thủy thủ đoàn đã làm, để bạn đăng lên.
+Vào tháng Mười Hai, nút **Wrapped** trên thanh trên cùng cũng mở mục này, và thuyền phó có thể đưa ra khi bạn muốn xem.
+Chọn **Bố cục**, **Màu sắc** và **Khoảng thời gian**, và thêm tên của bạn nếu muốn.
+Nhấn vào một con số trên ảnh để đổi sang một con số khác vào vị trí đó; **Đặt lại con số** đưa chúng về như cũ.
+**Lưu ảnh…** hỏi nơi lưu, bắt đầu từ thư mục Tải về, và **Sao chép ảnh** đưa ảnh vào bộ nhớ tạm.
+Wrapped ghi nhớ các lựa chọn của bạn cho lần sau.
+Ảnh được vẽ trên máy tính của bạn, và không có gì được tải lên.
+
+Dưới **Trí tuệ**, **Hỏi trước khi tác vụ chi nhiều hơn** đặt một số tiền.
+Một tác vụ vượt quá số tiền đó sẽ dừng ở một điểm an toàn và hỏi bạn trên một thẻ trước khi chi thêm.
+
+## Cuộc trò chuyện dài {#long-conversations}
+
+Khi một cuộc trò chuyện trở nên dài, thuyền phó và thủy thủ đoàn tóm tắt nó và tiếp tục từ bản tóm tắt, để mỗi tin nhắn tốn ít chi phí hơn mà vẫn vừa với mô hình.
+Dưới **Trí tuệ**, **Tóm tắt cuộc trò chuyện dài ở mốc** đặt nơi việc này diễn ra.
+
+- **Tự động** tóm tắt ở mốc 300.000 token, hoặc sớm hơn khi một mô hình tính phí cao hơn sau một ngưỡng thấp hơn.
+- **150.000 token**, **200.000 token**, **300.000 token** hoặc **500.000 token** tóm tắt ở con số đó, hoặc ở giới hạn riêng của mô hình khi giới hạn đó nhỏ hơn.
+- **Giới hạn của từng mô hình** chỉ tóm tắt khi gần chạm giới hạn riêng của từng mô hình, có thể lên tới một triệu token.
+
+Con số thấp hơn tốn ít chi phí hơn; con số cao hơn giữ được nhiều phần của cuộc trò chuyện ở dạng đầy đủ hơn.
+Khi con số bạn chọn để một mô hình chạy quá một ngưỡng mà ở đó yêu cầu của nó tốn nhiều chi phí hơn, hàng sẽ nêu tên mô hình đó và ngưỡng đó.
+Một cuộc trò chuyện đang mở sẽ áp dụng thay đổi ở tin nhắn tiếp theo, kể cả trên các máy tính khác của bạn; một cuộc trò chuyện với Claude áp dụng thay đổi khi nó bắt đầu lần tới.

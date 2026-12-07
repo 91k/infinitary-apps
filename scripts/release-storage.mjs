@@ -1,5 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import { createReadStream, statSync } from "node:fs";
+import { basename } from "node:path";
 
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const hmac = (key, bytes) => createHmac("sha256", key).update(bytes).digest();
@@ -261,15 +262,86 @@ export async function publicDigest(url, request = fetch, waiting) {
   }
 }
 
-/** Upload a complete immutable snapshot, check it publicly, then switch one pointer. */
+/**
+ * Publish a release's download files to `releases/v<version>/<name>`, each with its SHA-256
+ * sidecar, and read both back through unsigned public HTTPS. The files go at once, so the step
+ * takes about as long as its largest file rather than the sum of all of them; the client keeps no
+ * state between requests, so concurrent calls share nothing but its configuration. Every file
+ * finishes whatever happens to another, so a rerun keeps everything that landed: a failure is
+ * returned in that file's result, in file order, never thrown.
+ */
+export async function publishDownloads(storage, { version, files, downloadBase }, { read = publicDigest, now = Date.now } = {}) {
+  const seconds = (since) => Math.round((now() - since) / 1000);
+  return Promise.all(files.map(async (file) => {
+    const name = basename(file);
+    const key = `releases/v${version}/${name}`;
+    try {
+      const size = statSync(file).size;
+      const uploading = now();
+      const digest = await storage.immutableFile(key, file);
+      const sidecar = Buffer.from(`${digest}  ${name}\n`);
+      await storage.immutable(`${key}.sha256`, sidecar, { contentType: "text/plain", cacheControl: "public, max-age=31536000, immutable" });
+      const uploadSeconds = seconds(uploading);
+      const reading = now();
+      const resumedAt = [];
+      // Unsigned reads, with no upload headers and no authentication: the bytes anyone downloads.
+      for (const [object, expected] of [[key, digest], [`${key}.sha256`, hash(sidecar)]]) {
+        const fetched = await read(new URL(object, downloadBase));
+        if (fetched.sha256 !== expected) throw new Error(`Public download bytes disagree: ${object}`);
+        resumedAt.push(...fetched.resumedAt);
+      }
+      return { key, size, uploadSeconds, readSeconds: seconds(reading), resumedAt };
+    } catch (error) {
+      return { key, error: error instanceof Error ? error.message : String(error) };
+    }
+  }));
+}
+
+/**
+ * How many feed files are written, checked or read at once. A snapshot holds a small file for every
+ * published version, and one at a time each file waits on its upload and its public read in turn:
+ * alphas spent 254 to 288 seconds that way. The storage client keeps no state between requests, so
+ * concurrent files share nothing but its configuration.
+ */
+export const FEED_FILES_AT_ONCE = 16;
+
+/**
+ * Run `work` on every item, at most `limit` at a time, and resolve to the results in item order.
+ * After a failure no further item starts; the ones already running finish before the first
+ * failure is thrown, so nothing is still writing once the caller hears of it.
+ */
+export async function atMost(limit, items, work) {
+  const results = new Array(items.length);
+  let next = 0;
+  let failure = null;
+  const worker = async () => {
+    while (!failure && next < items.length) {
+      const index = next++;
+      try {
+        results[index] = await work(items[index], index);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  if (failure) throw failure.error;
+  return results;
+}
+
+/**
+ * Upload a complete immutable snapshot, check it publicly, then switch one pointer. Each file is
+ * checked after its own upload, FEED_FILES_AT_ONCE files at a time; the pointer moves only after
+ * every file checks.
+ */
 export async function publishSnapshot(storage, files, previous, verify) {
   const names = Object.keys(files).sort();
   const snapshot = hash(JSON.stringify(names.map(name => [name, hash(files[name])])));
   const prefix = `feed-snapshots/${snapshot}/`;
-  for (const name of names) {
+  await atMost(FEED_FILES_AT_ONCE, names, async (name) => {
     await storage.immutable(`${prefix}${name}`, Buffer.from(files[name]), { contentType: "application/json", cacheControl: "public, max-age=31536000, immutable" });
     await verify(`${prefix}${name}`, Buffer.from(files[name]));
-  }
+  });
   const pointer = Buffer.from(`${JSON.stringify({ schemaVersion: 1, prefix, files: names })}\n`);
   if (!previous || !previous.bytes.equals(pointer)) await storage.replacePointer(pointer, previous);
   return { snapshot, files: names };

@@ -20,6 +20,7 @@ import { resolveFirstmateCardId } from "../pi/cardTool";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
 import type { PlacedHost } from "../placed/crewMachines";
 import { CrewPrograms, ProgramRunner } from "../program/programRunner";
+import { JobEnds, memoryJobRows } from "../session/conversationRules";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { bindTools, type EmittedCardInput } from "../session/tools";
 import type { DuplicateResult } from "../storage/cardStore";
@@ -40,11 +41,12 @@ import type { CrewCore } from "./crewCore";
 import { CrewFacts, serveabilityOf } from "./crewFacts";
 import { CrewmateCards } from "./crewmateCards";
 import { QUIT_SETTLE_MS, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
+import { crewSignInCardId } from "./crewServing";
 import { CrewSessions } from "./crewSessions";
 import { CrewSteer } from "./crewSteer";
 import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOptions";
 import { CrewToolHooks } from "./crewToolHooks";
-import { CrewTurns, crewSignInCardId } from "./crewTurns";
+import { CrewTurns } from "./crewTurns";
 import { CrewUpdates } from "./crewUpdates";
 import { CrewWatch } from "./crewWatch";
 import { mergeCardBehindWake } from "./deliveryWakes";
@@ -166,10 +168,17 @@ export class CrewSupervisor {
   readonly facts: CrewFacts;
   /** What a crewmate's session calls back into: its tools' hooks and its session events. */
   readonly toolHooks: CrewToolHooks;
+  /** Every background job's end the crew waits on, and each Claude client's background tasks. */
+  readonly jobEnds: JobEnds;
   /** The app is quitting: a turn that settles now is not the crew's to act on. */
   private disposed = false;
   private readonly now: () => number;
   private hooks: FirstmateHooks = { notifyOp: () => {}, retryConverse: () => {} };
+  /** The account a started task is bound to on its computer. */
+  boundAccount(taskId: string): string | undefined {
+    return this.ladder.accountOf(taskId);
+  }
+
   /** The idle ladder and the holds: the witnesses, the gate, the caps and the ready sweep. */
   private readonly ladder: IdleLadder;
   /** Each task's posture, and the wait facts read from the same snapshot. */
@@ -194,6 +203,8 @@ export class CrewSupervisor {
     this.reviewReads = new ReviewReads({
       options,
       reviewFacts: (builder) => this.reviews.reviewFacts(builder),
+      claimRepair: (builderId, reviewId, head) =>
+        this.reviews.claimRepair(builderId, reviewId, head),
       taskDelivery: (taskId) => this.facts.taskDelivery(taskId),
     });
     this.storyNotes = new StoryNoteReads({
@@ -204,9 +215,17 @@ export class CrewSupervisor {
     // one may already read a crew fact through them, as the card stack's
     // settle facts do. The leaf owners are read through the core once built.
     const supervisor = this;
+    this.jobEnds =
+      options.jobEnds ??
+      new JobEnds({
+        store: memoryJobRows(),
+        tell: (end) => this.watch.deliverJobEnd(end),
+        now: this.now,
+      });
     const core: CrewCore = {
       options,
       tasks: this.tasks,
+      jobEnds: this.jobEnds,
       now: this.now,
       disposed: () => this.disposed,
       hooks: () => this.hooks,
@@ -302,7 +321,7 @@ export class CrewSupervisor {
       closeCard: (cardId, actor, reason) => this.closeCard(cardId, actor, reason),
       openReviewOf: (builderId) => this.reviewReads.openReviewOf(builderId),
       policiesChanged: (taskId, edits, before) => this.policiesChanged(taskId, edits, before),
-      refreshReview: (task) => this.reviewReads.refreshReview(task),
+      refreshReview: (task, rows) => this.reviewReads.refreshReview(task, rows),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
       reviewToReread: (builder) => this.reviewReads.reviewToReread(builder),
       routeCrewEvent: (taskId, wake, origin) => this.routeCrewEvent(taskId, wake, origin),
@@ -367,7 +386,7 @@ export class CrewSupervisor {
       },
       closeAnsweredTask: (card, action, by, carried) =>
         this.settling.declared.closeAnsweredTask(card, action, by, carried),
-      settleFacts: (taskId, part) => this.settleFacts.strip(taskId, part),
+      settleFacts: (taskId, part, target) => this.settleFacts.strip(taskId, part, target),
       mergeLabel: (card) => this.cardActions.merges.mergeLabel(card),
       mergeAnyway: (card) => this.cardActions.merges.mergeAnyway(card),
       mergeBehind: (card) => this.cardActions.merges.mergeBehind(card),
@@ -405,7 +424,12 @@ export class CrewSupervisor {
         this.askEnding.captainResponded(card, response, action);
         this.hooks.asksMoved?.();
       },
-      cardPlaced: () => this.hooks.cardPlaced?.(),
+      cardPlaced: (card) => {
+        this.hooks.cardPlaced?.();
+        options.onCardPlaced?.(card);
+      },
+      chooseAutomatically: (card) => this.cardActions.chooseAutomatically(card.id),
+      recommendAgain: (card) => this.cardActions.recommendAgain(card.id),
       checkCardResponse: (_taskId, response, card) =>
         this.reportIntake.checkCardResponse(response, card),
       submitCardResponse: (taskId, response, text, line) => {
@@ -440,6 +464,7 @@ export class CrewSupervisor {
         await this.starts.dispatchQueuedTask(taskId);
       },
       disposed: () => this.disposed,
+      heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
     });
     this.moves = new TaskMoves(options, {
       now: this.now,
@@ -454,6 +479,7 @@ export class CrewSupervisor {
       isPersonalTask: (taskId) => this.facts.isPersonalTask(taskId),
       queuedShape: (record) => this.starts.queuedShape(record),
       clientJobStart: (taskId) => this.starts.clientJobStart(taskId),
+      clientTaskCount: (taskId) => this.jobEnds.clientTasks(taskId).size,
       modelName: (model) => this.turns.modelName(model),
       beingUpdated: (deviceId) => this.updates.isUpdating(deviceId),
       laneHeld: (taskId) => this.facts.laneHeld(taskId),
@@ -630,6 +656,7 @@ export class CrewSupervisor {
       steer: (taskId, wake) => this.steer.steerInternal(taskId, wake, SUPERVISOR_STEER),
       startTask: (spec) => this.starts.startTask(spec),
       reviewBuilderOf: (record) => this.reviewReads.reviewBuilderOf(record),
+      heldModel: (deviceId, bucket) => this.starts.spent.held(deviceId, bucket),
     });
     this.crewmateCards = new CrewmateCards(options, {
       now: this.now,
@@ -659,11 +686,11 @@ export class CrewSupervisor {
       startNow: (key) => this.starts.startQueuedNow(key, { audience: "captain" }),
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
       now: this.now,
-      standingStart: (taskId, kind) => this.ruleNotes?.standingStart(taskId, kind),
+      standingStart: (taskId, offer) => this.ruleNotes?.standingStart(taskId, offer),
       roundOf: (taskId) => this.ruleNotes?.roundOf(taskId) ?? [taskId],
       ruleOf: (taskId) => this.ruleNotes?.pointer(taskId),
-      keepStandingStart: (taskId, kind, answer) =>
-        this.ruleNotes?.keepStandingStart(taskId, kind, answer),
+      keepStandingStart: (taskId, offer, answer, words) =>
+        this.ruleNotes?.keepStandingStart(taskId, offer, answer, words),
     });
     this.reportIntake = new ReportIntake(options, {
       cards: this.cards,
@@ -694,7 +721,7 @@ export class CrewSupervisor {
       placement: this.placement,
       reviews: this.reviews,
       runtime: (taskId) => this.tasks.get(taskId),
-      releaseSession: (runtime) => this.sessions.releaseSession(runtime),
+      releaseSession: (runtime, ended) => this.sessions.releaseSession(runtime, ended),
       forgetRuntime: (taskId) => {
         this.tasks.delete(taskId);
       },
@@ -744,6 +771,7 @@ export class CrewSupervisor {
       now: this.now,
       tasks: options.tasks,
       inbox: options.inbox,
+      stackDisposition: options.stackDisposition,
       batchOf: (repoId) => options.repos.get(repoId)?.batch,
       servesTurn: (taskId, now) => this.facts.servesTurn(taskId, now),
       runtime: (taskId) => this.tasks.get(taskId),
@@ -805,6 +833,7 @@ export class CrewSupervisor {
       outsideOwner: (record) => this.ladder.declaredOutside(record),
     });
     this.holdReadable = true;
+    this.starts.spent.withdrawLeftovers();
     this.cards.recheckHeld("restart");
   }
 
@@ -1026,7 +1055,7 @@ export class CrewSupervisor {
       cards: this.cards,
       intake: this.intake,
       pendingStarts: {
-        has: (taskId) => this.hostOps.pendingStarts.has(taskId),
+        has: (taskId) => this.hostOps.captainStartPending(taskId),
         forget: (taskId) => this.hostOps.forgetPendingStart(taskId),
       },
       notifyOp: (wake, origin, ref) => this.hooks.notifyOp(wake, origin, ref),
@@ -1065,7 +1094,7 @@ export class CrewSupervisor {
     const id = cardId.trim();
     const card = author ? this.cards.get(id) : undefined;
     const close = (within: () => void) => this.cards.close(cardId, actor, reason, within);
-    const { result, withdrawn } = this.integrationAsks.closeUnchosen(author, id, "crewmate", close);
+    const result = this.integrationAsks.closeUnchosen(author, id, "crewmate", close);
     if (author && card && card.actions.length > 0)
       this.tasks.get(author)?.withdrawnThisTurn.push({
         id: card.id,
@@ -1074,9 +1103,7 @@ export class CrewSupervisor {
     // Withdrawal can leave a message without its answering offer. Re-read
     // coverage through the existing sweep, never a captain acknowledgement.
     this.hooks.asksMoved?.();
-    const withdrew = withdrawn.map(({ ask, why }) => `${ask.id}: ${why}`).join("\n");
-    // i18n-exempt: the close_card answer the crewmate's model reads
-    return withdrew ? `${result}\nAlso withdrawn, nothing sent:\n${withdrew}` : result;
+    return result;
   }
 
   /** Called only from the authenticated connection's fresh hello, not cached device reads. */
@@ -1105,7 +1132,7 @@ export class CrewSupervisor {
 
   flagDuplicate(input: { cardId: string; duplicateOf: string; note: string }): DuplicateResult {
     const card = this.cards.shown(input.cardId);
-    const { result } = this.integrationAsks.closeUnchosen(
+    const result = this.integrationAsks.closeUnchosen(
       card?.taskId,
       input.cardId,
       "duplicate",
@@ -1177,6 +1204,10 @@ export class CrewSupervisor {
     const record = this.options.tasks.get(taskId);
     const policies = this.options.tasks.policiesOf(record);
     if (!record || !policies) return "";
+    // Decision cards alone is no merge policy: its crewmate hears it on the
+    // card the app chooses for it, and nothing here moves.
+    const { decisionCards: _cards, ...merging } = edits;
+    if (Object.values(merging).every((value) => value === undefined)) return "";
     const guidance = this.briefs.addedGuidance(taskId, before, policies);
     if (guidance.length > 0) this.briefs.noteAddedWakes(taskId, before, policies);
     const wake: TypedWake = {
@@ -1441,6 +1472,15 @@ export class CrewSupervisor {
     }
   }
 
+  /** Wake the first mate once if a first-mate card's open-effect sign-in for `host` completed. */
+  finishCardForgeSignIn(
+    host: string,
+    name?: string,
+    options?: { suppressWake?: boolean },
+  ): boolean {
+    return this.cardActions.finishForgeSignIn(host, name, options);
+  }
+
   /**
    * The retention purge control (D-13): the one destructive control. Every
    * task, its worktree, its session JSONL, its cards, lane, timeline and
@@ -1454,7 +1494,7 @@ export class CrewSupervisor {
       if (runtime) {
         runtime.turn.request("cancel");
         await runtime.session?.abort().catch(() => {});
-        this.sessions.releaseSession(runtime);
+        this.sessions.releaseSession(runtime, true);
         this.tasks.delete(record.id);
       }
       await rm(join(this.options.paths.crewmatesDir, record.id), {
@@ -1544,13 +1584,10 @@ export class CrewSupervisor {
     this.programs.dispose();
     this.watch.stopWatchdog();
     for (const task of this.tasks.values()) {
-      // A Claude client's background tasks end with it here: each waits on
-      // the crewmate's lane as its `[job]` turn, which the next start's
-      // sweep delivers once (`sweepInbox`).
-      if (!task.turn.closing)
-        for (const [id, run] of task.clientTasks)
-          this.options.inbox.enqueue(task.id, this.toolHooks.clientTaskEnd(task, id, run, "quit"));
-      task.clientTasks.clear();
+      // A Claude client's background tasks end with it here: their rows say
+      // this quit stopped them, and the next start tells each once (`JobEnds`).
+      if (task.turn.closing) this.jobEnds.clientClosed(task.id);
+      else this.jobEnds.clientStopping(task.id);
       // A turn this quit cuts here with no lane row to deliver again - a
       // Claude client's own continuation - is carried on by the next
       // start's sweep; a turn's rows go again on their own (`resetInFlight`).

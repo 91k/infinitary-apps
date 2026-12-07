@@ -19,6 +19,7 @@ export type * from "./taskRecordTypes";
 import { isHostRaisedShape } from "./changeProjection";
 import { ChangeStore } from "./changeStore";
 import type { AppDatabase } from "./db";
+import { indexedBy } from "./indexReadiness";
 import { KeptTaskRecords } from "./keptTaskRecords";
 import { prepared } from "./statements";
 import {
@@ -895,16 +896,21 @@ export class TaskStore {
   }
 
   /**
-   * The live set and every row closed at or after `since`, oldest first:
-   * what the board shows, read without decoding the closed rows before it
-   * (a long record is mostly those).
+   * The ids of the live set and of every row closed at or after `since`,
+   * oldest first: what the board shows, without the closed rows before it
+   * (a long record is mostly those). Only the ids, so the board reads the
+   * rows themselves a page per turn (`rebuildParts`): on a long record's
+   * week they are thousands of rows and tens of megabytes of saved words,
+   * too much for one turn of the main thread.
    */
-  listLiveOrClosedSince(since: number): TaskRecord[] {
+  liveOrClosedSinceIds(since: number): string[] {
     const rows = prepared(
       this.db,
-      `SELECT * FROM ${this.readTable()} WHERE status IN ('open', 'active') OR closed_at >= ?`,
-    ).all(since) as Row[];
-    return oldestFirst(this.read(rows));
+      "SELECT id, created_at, seq FROM tasks WHERE status IN ('open', 'active') OR closed_at >= ?",
+    ).all(since) as Pick<Row, "id" | "created_at" | "seq">[];
+    return rows
+      .sort((a, b) => a.created_at - b.created_at || (a.seq ?? 0) - (b.seq ?? 0))
+      .map((row) => row.id);
   }
 
   /** The pinned rows (INF-3127), whatever their state or age: the board lists every one. */
@@ -1037,27 +1043,6 @@ export class TaskStore {
   }
 
   /**
-   * A project's tasks linked to an outside issue, open or closed and oldest
-   * first, sought through `task_contracts_issue` and composing only the
-   * matching ones: each outside reader's brief lists them as its task
-   * starts, on the main thread, where composing every task would hold it
-   * for as long as the whole record takes to read.
-   */
-  listIssueLinked(repoId: string): TaskRecord[] {
-    if (!this.shapes.exists())
-      return this.list().filter((record) => record.repoId === repoId && record.shape?.issue);
-    const ids = prepared(
-      this.db,
-      // i18n-exempt: SQL, never shown to a person
-      `SELECT c.task_id FROM task_contracts c JOIN tasks t ON t.id = c.task_id
-       WHERE json_type(c.value_json, '$.issue') = 'object' AND t.repo_id = ?`,
-    )
-      .pluck()
-      .all(repoId) as string[];
-    return this.getMany(ids);
-  }
-
-  /**
    * Closed plans whose plan card declared a chain that start_plan never
    * filed and whose first mate has not been told so (docs/task-graph.md, "An
    * approved plan's chain"): what the sweep's one reminder reads. It seeks
@@ -1073,7 +1058,7 @@ export class TaskStore {
     const ids = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      `SELECT p.task_id FROM task_permissions p INDEXED BY task_permissions_unfiled_chain
+      `SELECT p.task_id FROM task_permissions p ${indexedBy(this.db, "task_permissions_unfiled_chain")}
        JOIN tasks t ON t.id = p.task_id
        WHERE (${UNFILED_CHAIN}) = 1 AND t.status = 'done'`,
     )

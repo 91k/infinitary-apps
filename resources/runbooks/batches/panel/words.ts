@@ -124,8 +124,12 @@ export function holdSentence(open: Open, hold: HoldState): string {
       return m.batchesPanelWhoFixing({ key });
     case "sent-back":
       return m.batchesPanelWhoSentBack({ key });
-    case "passed":
-      return m.batchesPanelWhoPassed();
+    case "passed": {
+      const running = open.checks?.running ?? 0;
+      return running > 0
+        ? m.batchesPanelWhoPassedRunning({ count: running })
+        : m.batchesPanelWhoPassed();
+    }
     case "approve":
       return m.batchesPanelWhoApprove({ key });
     case "card":
@@ -212,6 +216,12 @@ export function batchTitle(number: number | null, count: number): string {
     : m.batchesPanelBatchTitle({ number: String(number), count });
 }
 
+/** A check's own job name: the part after its last " / ", or the whole name when it has none. */
+export function shortCheckName(name: string): string {
+  const at = name.lastIndexOf(" / ");
+  return at >= 0 && at + 3 < name.length ? name.slice(at + 3) : name;
+}
+
 /** A task as a chip or a list names it: its key, or its title when it has no key. */
 export function taskName(task: { key: string | null; title: string }): string {
   return task.key ?? task.title;
@@ -235,14 +245,55 @@ export function waitShort(repo: PanelBatchRepo): string | undefined {
   return undefined;
 }
 
+/** Summary parts of waiting-line practice under the waiting row (empty when practice has not run). */
+export function practiceSummary(repo: PanelBatchRepo): string[] {
+  let fits = 0;
+  let rebuilding = 0;
+  let waitingRepair = 0;
+  for (const change of repo.line) {
+    if (change.practice === "fits") fits++;
+    else if (change.practice === "rebuilding") rebuilding++;
+    else if (change.practice === "waiting-repair") waitingRepair++;
+  }
+  const parts: string[] = [];
+  if (fits > 0) parts.push(m.batchesPanelPracticeFits({ count: fits }));
+  if (rebuilding > 0) parts.push(m.batchesPanelPracticeRebuilding({ count: rebuilding }));
+  if (waitingRepair > 0)
+    parts.push(m.batchesPanelPracticeWaitingRepair({ count: waitingRepair }));
+  if (repo.practiceOnHeld) parts.push(m.batchesPanelPracticeOnHeld());
+  return parts;
+}
+
 /** Why one change in line waits, in full, for the details card. */
 export function waitFull(repo: PanelBatchRepo, change: PanelBatchRepo["line"][number]): string {
   if (change.fix) return m.batchesPanelWaitsFix();
-  if (change.afterKey) return m.batchesPanelWaitsAfter({ key: change.afterKey });
-  if (repo.paused != null) return m.batchesPanelWaitsPaused();
-  if (repo.open?.number) return m.batchesPanelWaitsBatch({ number: String(repo.open.number) });
-  if (repo.nextBatchAt !== null) return m.batchesPanelWaitsGap({ time: clock(repo.nextBatchAt) });
-  return m.batchesPanelWaitsNow();
+  const base = change.afterKey
+    ? m.batchesPanelWaitsAfter({ key: change.afterKey })
+    : repo.paused != null
+      ? m.batchesPanelWaitsPaused()
+      : repo.open?.number
+        ? m.batchesPanelWaitsBatch({ number: String(repo.open.number) })
+        : repo.nextBatchAt !== null
+          ? m.batchesPanelWaitsGap({ time: clock(repo.nextBatchAt) })
+          : m.batchesPanelWaitsNow();
+  if (!change.practice) return base;
+  const parentInOpen = Boolean(
+    change.afterKey && repo.open?.members.some((member) => member.key === change.afterKey),
+  );
+  if (change.practice === "fits" && change.afterKey && !parentInOpen) {
+    return m.batchesPanelWaitsFitsAfter({ key: change.afterKey });
+  }
+  const practiced =
+    change.practice === "rebuilding"
+      ? change.practiceAheadKey
+        ? m.batchesPanelWaitsRebuildingAhead({ key: change.practiceAheadKey })
+        : m.batchesPanelWaitsRebuilding()
+      : change.practice === "waiting-repair"
+        ? change.practiceAheadKey
+          ? m.batchesPanelWaitsRepairAhead({ key: change.practiceAheadKey })
+          : m.batchesPanelWaitsRepair()
+        : m.batchesPanelWaitsFits();
+  return m.batchesPanelWaitsPracticed({ practice: practiced, reason: base });
 }
 
 type LeftOut = PanelBatchRepo["leftOut"][number];

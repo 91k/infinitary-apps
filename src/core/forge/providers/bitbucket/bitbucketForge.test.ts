@@ -179,6 +179,106 @@ describe("a Bitbucket Cloud pull request", () => {
     expect((await forge.pull(7)).readiness).toBe(readiness);
   });
 
+  // INF-8759: a pull request a blocking approval check holds says who it
+  // waits on, from its participants as Bitbucket lists them.
+  describe("the review a pull request waits for", () => {
+    const person = (nickname: string, role: string, approved: boolean, state: string | null) => ({
+      type: "participant",
+      user: { type: "user", display_name: nickname, nickname, account_id: `id-${nickname}` },
+      role,
+      approved,
+      state,
+      participated_on: approved || state ? "2026-11-30T10:00:00.000000+00:00" : null,
+    });
+    const holding = (kind: string) => [
+      { type: "git_mergeability_check", status: "PASSED", reason: "clean" },
+      { type: "standard_merge_check", status: "FAILED", blocking: true, check: { kind } },
+    ];
+    const read = (kind: string, participants: unknown[]) =>
+      standIn({
+        [`GET ${REPO}/pullrequests/7`]: () => Response.json({ ...pullRequest({}), participants }),
+        [`GET ${REPO}/pullrequests/7/mergeability/checks`]: () =>
+          Response.json({ values: holding(kind) }),
+        ...commits(HEAD),
+      }).forge.pull(7);
+
+    it("waits on the reviewers who have not approved while an approval check holds it", async () => {
+      const pull = await read("minimum_approvals", [
+        person("alice", "REVIEWER", false, null),
+        person("bob", "REVIEWER", true, "approved"),
+        person("carol", "PARTICIPANT", false, null),
+      ]);
+      expect(pull.review).toEqual({ state: "required", waitsOn: [{ name: "alice" }] });
+    });
+
+    it("names who asked for changes", async () => {
+      const pull = await read("no_changes_requested", [
+        person("bob", "REVIEWER", false, "changes_requested"),
+        person("alice", "REVIEWER", false, null),
+      ]);
+      expect(pull.review).toEqual({ state: "changes-requested", changesBy: [{ name: "bob" }] });
+    });
+
+    it("reads no review in a hold that is not one", async () => {
+      const pull = await read("minimum_successful_builds", [
+        person("alice", "REVIEWER", false, null),
+      ]);
+      expect(pull.review).toEqual({ state: "none" });
+    });
+  });
+
+  // INF-8759 (review finding bitbucket-default-reviewers): marking a draft
+  // ready reaches the reviewers it lists; with none listed, the strip names
+  // the repository's default reviewers as who may approve, and a lookup that
+  // fails is unknown, never no one.
+  describe("who marking a draft ready reaches", () => {
+    const user = (nickname: string) => ({ type: "user", nickname, account_id: `id-${nickname}` });
+    const DEFAULTS = `GET ${REPO}/effective-default-reviewers?pagelen=100`;
+    const read = (participants: unknown[], defaults: () => Response) =>
+      standIn({
+        [`GET ${REPO}/pullrequests/7`]: () =>
+          Response.json({ ...pullRequest({ draft: true }), author: user("kun"), participants }),
+        [DEFAULTS]: defaults,
+        ...commits(HEAD),
+      }).forge.pull(7);
+    const noDefaults = () => Response.json({ values: [] });
+
+    it("names the reviewers the draft lists, leaving out its author", async () => {
+      const pull = await read(
+        [
+          { user: user("alice"), role: "REVIEWER", approved: false, state: null },
+          { user: user("kun"), role: "REVIEWER", approved: false, state: null },
+          { user: user("carol"), role: "PARTICIPANT", approved: false, state: null },
+        ],
+        noDefaults,
+      );
+      expect(pull.readiness).toBe("draft");
+      expect(pull.review).toEqual({ state: "unknown", asks: [{ name: "alice" }] });
+    });
+
+    it("names the default reviewers as eligible when the draft lists none", async () => {
+      const pull = await read([], () =>
+        Response.json({ values: [{ user: user("dana") }, { user: user("kun") }] }),
+      );
+      expect(pull.review).toEqual({
+        state: "unknown",
+        asks: [{ name: "dana" }],
+        asksEligible: true,
+      });
+    });
+
+    it("tells a confirmed empty list from a lookup that failed", async () => {
+      expect((await read([], noDefaults)).review).toEqual({
+        state: "unknown",
+        asks: [],
+        asksEligible: true,
+      });
+      expect((await read([], () => new Response("busy", { status: 503 }))).review).toEqual({
+        state: "unknown",
+      });
+    });
+  });
+
   it("merges by squash at the approved version, naming the merged commit and version in full", async () => {
     const { forge, sent } = standIn({
       [`GET ${REPO}/refs/branches/${encodeURIComponent(BRANCH)}?fields=target.hash`]: () =>

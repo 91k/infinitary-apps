@@ -178,13 +178,21 @@ export type ClaudeSignal = {
   model?: string;
 };
 
+/**
+ * `loginMissing` is a failed turn the client ended before it asked the API:
+ * its `authentication_failed` with no HTTP status, the client's own word
+ * that it found no login. The client gives the same word when it cannot
+ * reach its store (macOS refusing its Keychain lookup, say), so it proves no
+ * sign-out: the account's store is read again, and only an absent one
+ * records the sign-out (docs/quota.md "Typed cut-offs").
+ */
 export type ClaudeOutcome =
   | { kind: "ok" }
-  | { kind: "turn-failed" }
+  | { kind: "turn-failed"; loginMissing?: true }
   | { kind: "cut-off"; cutOff: CutOff };
 
-/** The typed errors that mean the sign-in is no longer accepted. */
-const SIGNED_OUT_ERRORS: ReadonlySet<string> = new Set(["authentication_failed"]);
+/** The typed error the client gives a sign-in the API refused or it could not find. */
+const SIGN_IN_ERRORS: ReadonlySet<string> = new Set(["authentication_failed"]);
 /** The typed errors that mean the provider declines this sign-in here. */
 const REFUSED_ERRORS: ReadonlySet<string> = new Set(["oauth_org_not_allowed"]);
 /**
@@ -223,11 +231,14 @@ const API_STOP_SUBTYPES: ReadonlySet<string> = new Set(["success", "error_during
  * ...): its requests were answered, so a reading it saw on the way is not
  * why it stopped, and an allowance held on it would hold a working login.
  *
- * Only proof of a lost sign-in is `signed_out`: a 401, or the client's
- * `authentication_failed` with no status beside it. The client types a 403
- * that way too, and a 403 is also a firewall's block page, which no sign-in
- * changes; so a 403 is never a cut-off on its own - neither a lost sign-in
- * nor a refusal - and takes the honest retry.
+ * Only proof of a lost sign-in is `signed_out`: the API's 401. The client
+ * types a 403 as `authentication_failed` too, and a 403 is also a
+ * firewall's block page, which no sign-in changes; so a 403 is never a
+ * cut-off on its own - neither a lost sign-in nor a refusal - and takes the
+ * honest retry. `authentication_failed` with no status at all is the
+ * client's own lookup finding no login before any request, which a store it
+ * cannot reach answers the same way: a failed turn that says so
+ * (`loginMissing`), never a sign-out by itself.
  *
  * A turn the client cut short (`terminal_reason` `aborted_*`) with no API
  * error behind it is the cut a steer or an interrupt makes, not a failure:
@@ -247,14 +258,13 @@ export function classifyClaudeSignal(signal: ClaudeSignal): ClaudeOutcome {
   if (!apiError && signal.terminalReason && ABORTED_REASONS.has(signal.terminalReason)) {
     return { kind: "ok" };
   }
-  // The client types every 401 and every 403 it gets as
-  // `authentication_failed`, and a 403 is also how a firewall in front of
-  // the API refuses (a block page). So the typed error is proof of a lost
-  // sign-in only where no status says otherwise: beside a 403 it is not.
+  // The real client sends no request before a no-status
+  // `authentication_failed`, and gives a real 401 its status even when its
+  // words say "Not logged in": the status decides, never the words.
   const status = typeof signal.apiErrorStatus === "number" ? signal.apiErrorStatus : undefined;
-  const signInError = error !== undefined && SIGNED_OUT_ERRORS.has(error);
-  if (status === 401 || (signInError && status === undefined)) {
-    return { kind: "cut-off", cutOff: { class: "signed_out" } };
+  if (status === 401) return { kind: "cut-off", cutOff: { class: "signed_out" } };
+  if (error !== undefined && SIGN_IN_ERRORS.has(error) && status === undefined) {
+    return { kind: "turn-failed", loginMissing: true };
   }
   // A refusal needs the client's own word for one; a bare 403 is not it.
   if (error && REFUSED_ERRORS.has(error)) {

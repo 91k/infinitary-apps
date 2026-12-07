@@ -1,46 +1,19 @@
 import Foundation
 import Observation
 
-public struct ActivityLine: Decodable, Sendable {
-    public let kind: String
-    public let taskKey: String?
-    public let text: String
-    public let at: Double
-}
-
-extension ActivityLine {
-    private enum Keys: String, CodingKey { case kind, taskKey, text, at, said, saidHere }
-
-    /// Its words in the phone's language from the fact beside them (`PhoneWords.line`).
-    public init(from decoder: Decoder) throws {
-        let line = try decoder.container(keyedBy: Keys.self)
-        self.init(
-            kind: try line.decode(String.self, forKey: .kind), taskKey: try line.decodeIfPresent(String.self, forKey: .taskKey),
-            text: try PhoneWords.line(line, text: .text, said: .said, here: .saidHere, decoder: decoder),
-            at: try line.decode(Double.self, forKey: .at))
-    }
-}
-
-/// One card's arrival: a new card, or its author's answer to the captain's reply.
-public struct PhoneNotice: Equatable, Sendable {
-    public let cardID: String
-    public let title: String
-    public let reply: Bool
-}
-
 /// All product content is in memory. Only the joined computer's public routing facts persist.
 @MainActor @Observable public final class ReadOnlySession {
     /// The last authenticated route, separate from saved preference. Never a route merely attempted.
     public private(set) var reachedAddress: String?
     public private(set) var mac: JoinedMac
     /// What the screens show: the home's last snapshot with the captain's pending intents folded over it (INF-2553).
-    public private(set) var cards: [PhoneCard] = []
+    public private(set) var cards: [PhoneCard] = [] { didSet { settleHome() } }
     public private(set) var activity: [ActivityLine] = []
     public private(set) var threads: [String: PhoneJSON] = [:]
-    public private(set) var pastCards: [PhoneCard] = []
+    public private(set) var pastCards: [PhoneCard] = [] { didSet { homeReadings.settleCardTasks(board: board, cards: cards + pastCards) } }
     public var showCardID: String?
     @ObservationIgnored private var threadRevisions: [String: Int] = [:]
-    public private(set) var board: PhoneBoard?
+    public private(set) var board: PhoneBoard? { didSet { settleHome() } }
     /// INF-2820 piece 2, the captain's "Its own, saved on the phone for each computer": the project last picked in the
     /// Filter sheet for this computer, kept on the phone by its pin; `projectFocus` is the one that holds.
     public var savedProjectFocus: String? {
@@ -49,11 +22,21 @@ public struct PhoneNotice: Equatable, Sendable {
             // A card pointed at stays on Home only until the focus changes (INF-2820 piece 3), so a return to the
             // earlier project holds it again.
             if savedProjectFocus != oldValue { letThrough = PhoneProjectFocus.LetThrough() }
+            settleHome()
         }
     }
     /// The held cards the captain pointed at under the focus that holds now (`pointAt`).
-    public private(set) var letThrough = PhoneProjectFocus.LetThrough()
+    public private(set) var letThrough = PhoneProjectFocus.LetThrough() { didSet { settleHome() } }
+    /// What the bar, Home and the Filter read of the board, worked out again when what it rests on changes (`PhoneHomeReadings`).
+    private let homeReadings = PhoneHomeReadings()
+    /// The project the phone is focused on now (`PhoneProjectFocus.held`), or nil for All projects.
+    public var projectFocus: String? { homeReadings.projectFocus }
+    /// The projects the Filter sheet offers; none before the board is read.
+    public var projectPills: PhoneProjectFocus.Pills { homeReadings.projectPills }
+    /// Whether the bar offers Filter, apart from the pills' counts, which change far more often.
+    public var projectFilterShown: Bool { homeReadings.projectFilterShown }
     public private(set) var lastTurn: PhoneLastTurn?
+    public private(set) var firstRun: PhoneFirstRun?
     /// INF-6366: the conversation's newest rounds for the strip, nil before the first read and while the computer
     /// cannot answer it; the strip then shows the last turn alone (`stripRounds`).
     public private(set) var stripPage: [PhoneConversationRound]?
@@ -160,8 +143,16 @@ public struct PhoneNotice: Equatable, Sendable {
     /// Home's row, pager and NEW count: `openStack` less the cards the project focus holds back (INF-2820 piece 3). A
     /// held card is neither closed, put aside nor written, so every other screen sees it as before.
     public var stack: [PhoneCard] {
-        PhoneProjectFocus.shown(openStack, focus: projectFocus, board: board, letThrough: letThrough)
+        let open = openStack, held = homeReadings.heldBack
+        return held.isEmpty ? open : open.filter { !held.contains($0.id) }
     }
+
+    private func settleHome() {
+        homeReadings.settle(board: board, open: openStack, cards: cards + pastCards, saved: savedProjectFocus, letThrough: letThrough)
+    }
+
+    /// The task `id` a card is about (`PhoneHomeReadings.cardTask`).
+    public func cardTask(_ id: String) -> PhoneCardTask? { homeReadings.cardTask(id) { board } }
 
     /// A card the captain pointed at comes forward on Home without moving the focus, until the focus changes: a
     /// notification's or the in-app notice's tap, a Tasks row, a record's Cards row, a Conversation tile, a panel or the
@@ -281,6 +272,8 @@ public struct PhoneNotice: Equatable, Sendable {
     @ObservationIgnored public var onPanelResync: (() -> Void)?
     /// INF-5531 piece 2: each crewmate card's page that reads live (`hearReads`) hears the same pushes and reloads.
     @ObservationIgnored private var readPages: [UUID: (push: (String, PhoneJSON) -> Void, resync: () -> Void)] = [:]
+    /// The computer's panels, or a page reading as one, hear its pushes now (`PhoneFrame.decode`'s `panels`).
+    private var panelsHear: Bool { (onPanelPush != nil || !readPages.isEmpty) && servesPanels }
     @ObservationIgnored private var homeLeavesClosed = false
     @ObservationIgnored private var closedRowsWanted = false
     /// INF-6817 piece 2: the computer's welcome lists `catch-up-shown`, so it hears how long this phone's catch-up took.
@@ -349,7 +342,7 @@ public struct PhoneNotice: Equatable, Sendable {
     /// INF-3750's option A: the first reads In reach waits for, each small. The computer answers in the order asked,
     /// so these go before the task board, which on a large record outweighs them all and fills in once it arrives.
     private var reachReads: [String] {
-        [PhoneContract.cards, PhoneContract.feed, PhoneRequest.lastTurn.rawValue]
+        [PhoneContract.cards, PhoneContract.feed, PhoneRequest.lastTurn.rawValue, PhoneRequest.firstRun.rawValue]
             + (sceneObservations ? [PhoneRequest.conversationState.rawValue, PhoneRequest.computers.rawValue] : [])
     }
     /// Every first read, the board last; a replaying welcome needs none of them only once all have answered.
@@ -397,19 +390,6 @@ public struct PhoneNotice: Equatable, Sendable {
             guard !changes else { return }
             Task { @MainActor in self.abandonRead(id) }
         }
-    }
-
-    /// The one change a reading-only phone still sends: a message to the first mate as one plain string, the shape
-    /// the computer's `READ_ONLY_ASKS` lets through (src/shared/contractFeatures.ts).
-    static func plainWords(_ channel: String, _ args: [Any]) -> Bool {
-        guard channel == PhoneRequest.converse.rawValue, args.count == 1, let words = args[0] as? String else { return false }
-        return !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    /// Update and Update later of the computer's own update, with no arguments: the other changes a reading-only phone
-    /// sends, the shape the computer's `READ_ONLY_ASKS` lets through (src/shared/contractFeatures.ts).
-    static func homeUpdateAsk(_ channel: String, _ args: [Any]) -> Bool {
-        args.isEmpty && (channel == PhoneRequest.homeUpdateInstall.rawValue || channel == PhoneRequest.homeUpdateLater.rawValue)
     }
 
     /// Reads the own themes, for the app's appearance to keep under this computer's pin.
@@ -918,6 +898,8 @@ public struct PhoneNotice: Equatable, Sendable {
                 return try await self.ask(.draft, [.string(cardID), change])
             },
             canSend: { [weak self] in self?.homeKeepsDrafts == true && self?.canChange == true })
+        // An initializer's own writes run no observers, so the saved focus holds from the start (`PhoneProjectFocus.held`).
+        settleHome()
     }
 
     /// Reads the computer's crew grouping at each welcome; a look push carries each later change.
@@ -1278,7 +1260,8 @@ public struct PhoneNotice: Equatable, Sendable {
                         PhoneContract.choiceAttachments, PhoneContract.cardAnsweredByCrewmate, PhoneContract.catchUpShown,
                         PhoneContract.removalNotice,
                         PhoneContract.crewGrouping, PhoneContract.automationSeveralTimes, PhoneContract.sentPictures,
-                        PhoneContract.sentFiles, PhoneContract.planStepsInBody]]
+                        PhoneContract.sentFiles, PhoneContract.planStepsInBody, PhoneContract.projectFileRules,
+                        PhoneContract.pastCardFiles]]
         if let epoch { hello["cursor"] = ["epoch": epoch, "seq": sequence] }
         // Its own version, as Settings shows it, which the computer's Devices lists.
         if let version = PhoneAppVersion.forHello(Bundle.main.infoDictionary) { hello["appVersion"] = version }
@@ -1341,7 +1324,7 @@ public struct PhoneNotice: Equatable, Sendable {
                     continue
                 }
                 // INF-2566: the frame is parsed and its payload decoded off the main thread, then read here in order.
-                let frame = try await PhoneFrame.decode(whole, reads: pending, home: mac.name)
+                let frame = try await PhoneFrame.decode(whole, reads: pending, home: mac.name, panels: panelsHear)
                 guard current == generation, !Task.isCancelled else { break }
                 try await receive(frame, on: socket)
                 if frame.frame["t"] as? String == "welcome" { welcomed = true }
@@ -1552,8 +1535,8 @@ public struct PhoneNotice: Equatable, Sendable {
                     if holding { held?.work = true } else { workRevision += 1 }
                 }
             }
-            if onPanelPush != nil || !readPages.isEmpty, servesPanels, let channel = frame["channel"] as? String,
-               PhonePanelRequest.pushes.contains(channel), let payload = frame["payload"], let value = try? PhoneJSON.read(payload) {
+            if panelsHear, let channel = frame["channel"] as? String, PhonePanelRequest.pushes.contains(channel),
+               let payload = frame["payload"], let value = decoded.panelPayload ?? (try? PhoneJSON.read(payload)) {
                 // Each page's reads then run once for the whole replay rather than once a push.
                 if held != nil { held?.panelPushes.append(PhonePanelPush(channel: channel, payload: value)) }
                 else { onPanelPush?([PhonePanelPush(channel: channel, payload: value)]) }
@@ -1621,17 +1604,13 @@ public struct PhoneNotice: Equatable, Sendable {
                 throw PhoneError.invalidReply
             }
             switch channel {
-            case PhoneContract.cards:
-                syncedCards = try decoded.cards(); observeCards(syncedCards); saw(.cards(syncedCards))
+            case PhoneContract.cards: syncedCards = try decoded.cards(); observeCards(syncedCards); saw(.cards(syncedCards))
             case PhoneContract.feed: activity = try decoded.feed()
-            case PhoneRequest.board.rawValue:
-                syncedBoard = try decoded.board(); saw(.board(syncedBoard!)); workRevision += 1
-            case PhoneRequest.conversationState.rawValue:
-                firstmateBusy = try decoded.conversation().busy
-                firstmateObserved = true
+            case PhoneRequest.board.rawValue: syncedBoard = try decoded.board(); saw(.board(syncedBoard!)); workRevision += 1
+            case PhoneRequest.conversationState.rawValue: firstmateBusy = try decoded.conversation().busy; firstmateObserved = true
             case PhoneRequest.computers.rawValue: computers = try decoded.computers()
-            case PhoneRequest.lastTurn.rawValue:
-                syncedTurn = try decoded.lastTurn(); saw(.turn(syncedTurn))
+            case PhoneRequest.lastTurn.rawValue: syncedTurn = try decoded.lastTurn(); saw(.turn(syncedTurn))
+            case PhoneRequest.firstRun.rawValue: firstRun = try decoded.firstRun()
             default: break
             }
             markReady(channel)
@@ -1763,15 +1742,3 @@ public struct PhoneNotice: Equatable, Sendable {
         try await socket.send(.string(text))
     }
 }
-
-/// The connection's socket: a WebSocket to the computer, or the sample's on this phone (`PhoneSampleHome`). Each
-/// member is the WebSocket's own, so the session reads both the same way.
-public protocol PhoneSocket: AnyObject, Sendable {
-    func send(_ message: URLSessionWebSocketTask.Message) async throws
-    func receive() async throws -> URLSessionWebSocketTask.Message
-    func sendPing(pongReceiveHandler: @escaping @Sendable (Error?) -> Void)
-    func cancel(with closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?)
-    var closeCode: URLSessionWebSocketTask.CloseCode { get }
-}
-
-extension URLSessionWebSocketTask: PhoneSocket {}

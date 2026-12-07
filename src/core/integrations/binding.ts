@@ -218,9 +218,13 @@ export type IntegrationAnswer = {
  * service within the place that asks, such as Gmail within Google, which
  * the card names as the one asking. `step` names the call asked about when
  * it only reads, as a step of an action that changes or sends something,
- * such as Gmail's get_message before a reply's send. `ran` is words for the
- * crew naming what the action already changed before the place asked,
- * which the crew hears with every outcome of the question.
+ * such as Sheets' get_spreadsheet within "Create a Google Sheet". `tool`
+ * names the call asked about by the place's own name, step or not; absent
+ * on a question kept before it was named. `unasked` marks a question
+ * about a call that ran with no card of the app's own, under a standing
+ * yes or inside an allowed job, so the app did not ask before it. `ran` is
+ * words for the crew naming what the action already changed before the
+ * place asked, which the crew hears with every outcome of the question.
  */
 export type IntegrationConfirm = {
   message: string;
@@ -229,6 +233,8 @@ export type IntegrationConfirm = {
   state: string;
   asker?: string;
   step?: string;
+  tool?: string;
+  unasked?: true;
   ran?: string;
 };
 
@@ -313,9 +319,12 @@ export type IntegrationBinding = {
   /**
    * Sign in where the person signs in in their own browser (Google's
    * loopback sign-in) and answer the connection's id once it comes back;
-   * throws words when it cannot, and ends when `signal` aborts.
+   * throws words when it cannot, and ends when `signal` aborts. `settle`
+   * takes the wait for good before the sign-in is saved or a failure undoes
+   * what it would replace, so nothing ends it after; false when it had
+   * already ended.
    */
-  signIn?: (signal: AbortSignal) => Promise<string>;
+  signIn?: (signal: AbortSignal, settle: () => boolean) => Promise<string>;
   /**
    * The client a kind signs in as, when it signs in as the person's own
    * (Google's): whether one is kept, and what the place said of it and of

@@ -13,6 +13,8 @@ import {
   cardReaderWritesLead,
   integrationsConfirmKeeps,
   integrationsConfirmNotNow,
+  integrationsConfirmSendAllowed,
+  integrationsConfirmSendAsks,
   integrationsConfirmStepLine,
   integrationsConfirmStepTitle,
   integrationsConfirmTitle,
@@ -1161,6 +1163,116 @@ describe("a place's own question on its confirmation card", () => {
     await tick();
     await tick();
     expect(sent).toEqual([{ askId: confirm.id, choice: "once", picked: "ALLOW_TOOL_ALWAYS" }]);
+  });
+
+  // INF-9048, the captain's answer "Always allow this tool: one question per send after one
+  // click": on Gmail's question about the send itself, Always allow this tool is the default
+  // while Infinitary asks before each send, and Allow once while the action is Always allowed;
+  // the card is drawn again when the captain changes that rule.
+  it("makes Always allow this tool the default on a send's own question while the action asks, and follows the rule", async () => {
+    let rule: "ask" | "allow" = "ask";
+    const asked: [string, string | undefined, string][] = [];
+    const h = setup(fakeCrewmate(), {
+      integrations: {
+        forTask: () => {
+          throw new Error("no crewmate calls here");
+        },
+        actionRule: (id, connection, action) => {
+          asked.push([id, connection, action]);
+          return rule;
+        },
+      },
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Answer Lena",
+      intent: intentOf("answer Lena"),
+    });
+    await tick();
+    const send = { ...ask("ia-send-own", 2), confirm: { ...question, tool: "send_message" } };
+    h.tasks.delivery.keepWriteAsk(taskId, send);
+    h.supervisor.integrationAsks.askIntegration(taskId, send);
+    const cardId = `integration-ask-${send.id}`;
+    const drawn = () => {
+      const card = h.supervisor.cards.get(cardId);
+      return {
+        buttons: card?.actions.map(
+          (action) => `${action.label} ${action.variant}${action.default ? " (default)" : ""}`,
+        ),
+        body: card?.body ?? "",
+      };
+    };
+    const words = { asker: "Gmail", action: "Send an email" };
+
+    expect(drawn().buttons).toEqual([
+      "Allow once secondary",
+      "Always allow for these recipients ghost",
+      "Always allow this tool primary (default)",
+      "Don't allow secondary",
+    ]);
+    expect(drawn().body).toContain(escapeCardText(integrationsConfirmSendAsks(words)));
+    expect(drawn().body).not.toContain(
+      escapeCardText(integrationsConfirmKeeps({ asker: "Gmail" })),
+    );
+    // The rule is read for the connection the ask was made through, never another by the same id.
+    expect(asked).toContainEqual(["google", "google#1", "send_message"]);
+
+    rule = "allow";
+    h.supervisor.integrationAsks.redrawQuestions();
+    expect(drawn().buttons).toEqual([
+      "Allow once primary (default)",
+      "Always allow for these recipients ghost",
+      "Always allow this tool ghost",
+      "Don't allow secondary",
+    ]);
+    expect(drawn().body).toContain(escapeCardText(integrationsConfirmSendAllowed(words)));
+
+    rule = "ask";
+    h.supervisor.integrationAsks.redrawQuestions();
+    expect(drawn().buttons?.find((button) => button.endsWith("(default)"))).toBe(
+      "Always allow this tool primary (default)",
+    );
+  });
+
+  // INF-9048: "Reads and step questions keep Allow once", and so does a question kept before
+  // the app named the call it asks about, whatever the action's rule. The captain's answer on
+  // its review: "Keep Allow once when Infinitary did not ask about that send".
+  it("keeps Allow once the default on a read step's question, a read's, one kept before it named its call, and a send the app ran with no card of its own", async () => {
+    const h = setup(fakeCrewmate(), {
+      integrations: {
+        forTask: () => {
+          throw new Error("no crewmate calls here");
+        },
+        actionRule: () => "ask",
+      },
+    });
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Answer Lena",
+      intent: intentOf("answer Lena"),
+    });
+    await tick();
+    const step = {
+      ...ask("ia-step", 2),
+      confirm: { ...question, tool: "get_message", step: "get_message" },
+    };
+    const read = {
+      ...ask("ia-read", 3),
+      action: "read_message",
+      label: "Read a message",
+      effect: "reads" as const,
+      confirm: { ...question, tool: "get_thread" },
+    };
+    const older = { ...ask("ia-older", 4), confirm: question };
+    const unasked = {
+      ...ask("ia-unasked", 5),
+      confirm: { ...question, tool: "send_message", unasked: true as const },
+    };
+    for (const kept of [step, read, older, unasked]) {
+      h.tasks.delivery.keepWriteAsk(taskId, kept);
+      h.supervisor.integrationAsks.askIntegration(taskId, kept);
+      const card = h.supervisor.cards.get(`integration-ask-${kept.id}`);
+      expect(card?.actions.find((action) => action.default)?.label).toBe("Allow once");
+      expect(card?.body).toContain(escapeCardText(integrationsConfirmKeeps({ asker: "Gmail" })));
+    }
   });
 
   // INF-7093's review: a panel's Don't allow turns its ask down as Not now

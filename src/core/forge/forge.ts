@@ -206,6 +206,13 @@ export type ForgePull = {
    */
   maintainerCanModify?: true;
   readiness: ForgeReadiness;
+  /**
+   * Whether a person's review still holds it (docs/forge.md, "A review the
+   * host requires"), read only for an open pull request its host does not
+   * read clean; absent where the host has no reviews or it was not read. A
+   * failed read is `unknown`, never `none`.
+   */
+  review?: import("@shared/pullReview").PullReview;
   mergeable?: boolean | null;
   mergeableState?: string;
   /**
@@ -622,6 +629,14 @@ export interface Forge {
    * may skip it. GitHub only (FI3-1571 piece 2); absent elsewhere.
    */
   branchRules?(branch: string): Promise<ForgeRuleset[]>;
+  /**
+   * Whether the host's own rules ask for a person's approval before a change
+   * merges into `branch` (docs/forge.md, "A project whose merges need a
+   * review"): GitHub's rule sets with a required approval or code owner
+   * review, GitLab's approval rules. False when no rule the app can read
+   * asks for one; a failed read throws. Absent where the host has none.
+   */
+  reviewRequired?(branch: string): Promise<boolean>;
   /**
    * Merge the change with squash past the rules this sign-in may skip, only
    * while its head is still `headSha`, and read the result. Sent once and

@@ -5,7 +5,6 @@ import type {
   PanelTaskRow,
 } from "@infinitary/contracts";
 import {
-  countsAsWorking,
   foldForSearch,
   NOW_GROUP_TITLES,
   NOW_GROUPS,
@@ -15,6 +14,7 @@ import {
   taskStatusOf,
   WORKING_RESTS,
   type WorkingRest,
+  workingCountsOf,
   workingRestOf,
 } from "@infinitary/ui";
 import * as m from "./messages.generated";
@@ -495,7 +495,7 @@ export type ProjectChip = { id: string | null; key: string };
 
 /**
  * The project chips: the project key as the filter handle, only for
- * projects with rows, and only when more than one has any.
+ * non-archived projects with rows, and only when more than one has any.
  */
 export function projectChipsOf(board: PanelTaskBoard): ProjectChip[] {
   const groups = groupsOf(board);
@@ -504,7 +504,9 @@ export function projectChipsOf(board: PanelTaskBoard): ProjectChip[] {
       .filter((task) => groups.get(task.id) != null || isPinned(task))
       .map((task) => task.projectId),
   );
-  const projects = board.projects.filter((project) => withRows.has(project.id));
+  const projects = board.projects.filter(
+    (project) => !project.archived && withRows.has(project.id),
+  );
   if (projects.length < 2) return [];
   return [
     { id: null, key: m.nowPanelBoardAllProjects() },
@@ -737,11 +739,13 @@ export function leftOutDone(board: PanelTaskBoard, projectId: string | null = nu
  * What the collapsed panel says it holds, in order of who moves next
  * (INF-8181's plan): how many tasks wait on the captain, the part that
  * matters while any do, how many could not start while any could not, and
- * how many are working. A zero waiting count is said only on rest while
- * any task could not start, so the narrowest rail still draws that news.
- * Each task counts by its own state (`nowGroupOf`): a parent the Working
- * group shows only beside a working child is not working itself (FI3-1049),
- * and a task resting at Working's end is not working (`countsAsWorking`).
+ * how many are working now and, while any are, how many stand idle. A zero
+ * waiting count is said only on rest while any task could not start, so the
+ * narrowest rail still draws that news. Each task counts by its own state
+ * (`workingCountsOf`): a parent the Working group shows only beside a working
+ * child counts as itself (FI3-1049), a task resting at Working's end counts
+ * in none, and the rest of Working splits by its row's mark, ember working
+ * now and cyan idle (INF-9261).
  * Focused on a project, only its tasks count, as the top bar's pill counts
  * them (src/shared/projectFocus.ts).
  */
@@ -753,14 +757,9 @@ export function summaryOf(
   board: PanelTaskBoard,
   projectId: string | null = null,
 ): PanelSummaryPart[] {
-  let waiting = 0;
-  let working = 0;
   const tasks =
     projectId === null ? board.tasks : board.tasks.filter((task) => task.projectId === projectId);
-  for (const task of tasks) {
-    if (nowGroupOf(task) === "waiting") waiting += 1;
-    else if (countsAsWorking(task)) working += 1;
-  }
+  const { waiting, working, idle } = workingCountsOf(tasks);
   const failed = failedStartCount(tasks);
   return [
     {
@@ -769,6 +768,7 @@ export function summaryOf(
     },
     ...(failed > 0 ? [{ text: m.nowPanelSummaryFailed({ count: failed }) }] : []),
     { text: m.nowPanelSummaryWorking({ count: working }) },
+    ...(idle > 0 ? [{ text: m.nowPanelSummaryIdle({ count: idle }) }] : []),
   ];
 }
 

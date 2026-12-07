@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "docs-site-vietnamese",
+      "reason": "Publishes the documentation site in Vietnamese beside its other languages; nothing in the app changes."
+    }
+  ]
+}

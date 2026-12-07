@@ -7,10 +7,11 @@
 //   node scripts/shard-balance.ts <index>/<count> [file ...]   prints a group's files
 //
 // The times are tests/helpers/shardTimings.json, written by
-// scripts/shard-timings.ts from a vitest JSON report. The branch check's
-// reader step splits a wide change's tests into parts the same way
-// (scripts/unit-repeats.ts, reachParts), weighing its integration and browser
-// files by tests/helpers/reachTimings.json as well.
+// scripts/shard-timings.ts from a vitest JSON report and rebuilt once a day
+// from the newest passed merge batch (.github/workflows/test-times.yml). The
+// branch check's reader step splits a wide change's tests into parts the same
+// way (scripts/unit-repeats.ts, reachParts), weighing its integration and
+// browser files by tests/helpers/reachTimings.json as well.
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -25,8 +26,9 @@ export const SHARD_TIMINGS_FILE = fileURLToPath(
 
 /**
  * The measured times of the integration and browser files, which the unit
- * groups' record leaves out so those groups keep vitest's own split; only the
- * branch check's reader step weighs its parts by them (INF-5493).
+ * groups' record leaves out so the integration groups keep vitest's own
+ * split; the branch check's reader step weighs its parts by them (INF-5493),
+ * and its three browser groups split by them (INF-9365).
  */
 export const REACH_TIMINGS_FILE = fileURLToPath(
   new URL("../tests/helpers/reachTimings.json", import.meta.url),

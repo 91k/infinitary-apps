@@ -29,6 +29,7 @@ import {
   type ThinkingLevel,
 } from "../session/session";
 import type { CrewmateToolDelegate } from "../session/tools";
+import { UseOnRefusal } from "./crewMachines";
 
 /**
  * The home's stand-in for a crewmate's conversation held on a computer that
@@ -592,12 +593,25 @@ export class PlacedSession implements ModelSession {
       this.prompts.delete(asked.orderId);
       if (event.outcome === "failed") {
         // An update's save there stopped it before its model took it: its words go again.
-        asked.reject(event.unstarted ? new StoppedBeforeStartError() : new Error(error));
+        asked.reject(
+          event.leftOut
+            ? new UseOnRefusal(this.link.task)
+            : event.unstarted
+              ? new StoppedBeforeStartError()
+              : new Error(error),
+        );
         return;
       }
-      // A turn cut off by a quit there is its task's failed turn, whose words go again.
+      // A turn a stop or crash there cut is cut as the home's own quit cuts
+      // one (`cut`); one whose end never arrived is its task's failed turn.
+      // Either way its words go again.
       if (event.outcome === "interrupted" && knownFailure === undefined)
-        this.emit({ type: "turn_failed", taskId: this.link.task, error: error as string });
+        this.emit({
+          type: "turn_failed",
+          taskId: this.link.task,
+          error: error as string,
+          ...(unheard ? {} : { cut: true as const }),
+        });
       this.unreadPrompt = event.promptUnread === true;
       asked.resolve(this.unreadPrompt ? "unread" : undefined);
       return;
@@ -608,11 +622,13 @@ export class PlacedSession implements ModelSession {
       this.emit(
         unheard
           ? { type: "continuation_ended", unheard: true, promptUnread: true }
-          : {
-              type: "continuation_ended",
-              ...(error !== undefined && knownFailure === undefined ? { error } : {}),
-              ...(event.promptUnread ? { promptUnread: true } : {}),
-            },
+          : event.leftOut
+            ? { type: "continuation_ended", leftOut: true, promptUnread: true }
+            : {
+                type: "continuation_ended",
+                ...(error !== undefined && knownFailure === undefined ? { error } : {}),
+                ...(event.promptUnread ? { promptUnread: true } : {}),
+              },
       );
   }
 

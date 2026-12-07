@@ -46,6 +46,7 @@ const TEXT_SIZE = {
   ko: "글자 크기",
   "pt-BR": "Tamanho do texto",
   ru: "Размер текста",
+  vi: "Cỡ chữ",
   "zh-Hans": "文字大小",
   "zh-Hant": "文字大小",
 };
@@ -59,6 +60,7 @@ const PAUSED = {
   ko: "일시 중지됨",
   "pt-BR": "Pausado",
   ru: "На паузе",
+  vi: "Đã tạm dừng",
   "zh-Hans": "已暂停",
   "zh-Hant": "已暫停",
 };

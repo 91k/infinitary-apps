@@ -276,13 +276,27 @@ export function whenFrameHoldsFocus(
   else otherwise?.();
 }
 
+/**
+ * Whether the frame holds the window's focus now or within
+ * GESTURE_FOCUS_FRAMES animation frames, for a gate that may wait on the
+ * main process. After the shell put focus on a frame element itself, the
+ * page goes on naming that frame when the captain's click moves focus
+ * straight into another one (`focusFrame`, `giveFocusBack`), so a page that never names
+ * this frame asks where Chromium itself has focus (`inf:frames:focused`),
+ * which only his click or key moves into a frame (FRAME_ALLOW).
+ */
 export function frameHoldsFocus(frame: () => HTMLIFrameElement | null): Promise<boolean> {
   return new Promise((resolve) =>
     whenFrameHoldsFocus(
       frame,
       () => resolve(true),
       GESTURE_FOCUS_FRAMES,
-      () => resolve(false),
+      () => resolve(chromiumFocusIn(frame())),
     ),
   );
+}
+
+async function chromiumFocusIn(frame: HTMLIFrameElement | null): Promise<boolean> {
+  if (!frame?.name) return false;
+  return (await window.infinitary.plugins.focusedFrame()) === frame.name;
 }

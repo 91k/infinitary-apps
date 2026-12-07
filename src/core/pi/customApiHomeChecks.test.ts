@@ -22,21 +22,24 @@ const line = (id: string, context = 65536): Model => ({ id, context, output: 102
 /**
  * One OpenAI-compatible server both computers reach: it lists `listed` (or
  * has no list at all), refuses each model in `refused`, reads the check's
- * picture for each model in `pictures`, and logs each check request's model
- * and key.
+ * picture for each model in `pictures`, holds each check request for the
+ * model in `held` until `release`, and logs each check request's model and key.
  */
 async function gateway(options: {
   listed?: readonly string[];
   refused?: ReadonlySet<string>;
   pictures?: ReadonlySet<string>;
+  held?: string;
 }) {
   const checks: { model: string; key: string }[] = [];
+  let released = false;
+  const holding: (() => void)[] = [];
   const server = createServer((req, res) => {
     let raw = "";
     req.on("data", (chunk) => {
       raw += chunk;
     });
-    req.on("end", () => {
+    req.on("end", async () => {
       if (req.method === "GET") {
         if (!options.listed) {
           res.writeHead(404);
@@ -50,6 +53,8 @@ async function gateway(options: {
       const body = JSON.parse(raw || "{}") as { model?: string };
       const model = body.model ?? "";
       checks.push({ model, key: req.headers.authorization?.split(" ")[1] ?? "" });
+      if (model === options.held && !released)
+        await new Promise<void>((resolve) => holding.push(resolve));
       if (options.refused?.has(model)) {
         res.writeHead(400, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: { message: "This model is not offered." } }));
@@ -83,6 +88,11 @@ async function gateway(options: {
       ),
     ],
     sent: () => checks.length,
+    /** Answers the held model's requests, and every later one at once. */
+    release: () => {
+      released = true;
+      for (const resolve of holding.splice(0)) resolve();
+    },
   };
 }
 const servers: Server[] = [];
@@ -236,6 +246,38 @@ it("checks there a model its list does not name, a line that differs there, and 
     resized: "here",
     unchecked: "here",
   });
+});
+
+it("leaves a model whose own check is still running there to that check when the first model passes, so one refused there never counts", async () => {
+  // INF-8364's plan, parts 2 and 4 together: Save there checks several models
+  // at once, so the home's first model can pass while another model's own
+  // check is still waiting for its answer.
+  const home = await gateway({ listed: ["alpha", "beta", "gamma"] });
+  const models = [line("alpha"), line("beta"), line("gamma")];
+  const homeChecks = homeChecksOf(await homeSaves(home.baseUrl, models));
+
+  const api = await gateway({
+    listed: ["alpha", "beta", "gamma"],
+    refused: new Set(["beta"]),
+    held: "beta",
+  });
+  const there = vault();
+  const connected = await there.vault.customConnect({
+    ...connection(api.baseUrl, THERE_KEY, models),
+    home: "acct-home-gateway",
+    homeChecks,
+  });
+  const draftId = connected.view?.draftId ?? "";
+  const beta = there.vault.customCheck(draftId, "beta");
+  await expect.poll(() => api.checkedWith(THERE_KEY)).toEqual(["beta"]);
+  await there.vault.customCheck(draftId, "alpha");
+  api.release();
+  const view = await beta;
+
+  expect(marks(view)).toEqual({ alpha: "here", beta: "no", gamma: "home" });
+  await expect(there.vault.customSave(draftId, false)).rejects.toThrow(
+    "Check every saved model before using this connection.",
+  );
 });
 
 it("checks every model there when the first model the home checked fails there, or the server has no model list", async () => {

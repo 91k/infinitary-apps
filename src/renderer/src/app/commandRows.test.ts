@@ -147,6 +147,13 @@ describe("command search's list", () => {
       },
       { id: "cards.next", label: "Show the next card", keys: "⇧⌘]", refusal: null },
       { id: "cards.next-new", label: "Show the next new card", keys: "⌥⇧⌘]", refusal: null },
+      // INF-8704's approved plan: one command switches the card stack to its list and back.
+      {
+        id: "cards.view",
+        label: "Switch between the card stack and the card list",
+        keys: "⇧⌘U",
+        refusal: null,
+      },
       { id: "cards.minimize", label: "Put card aside", keys: "⇧⌘M", refusal: null },
       // INF-4002: put every card aside, or bring them back, with ⌥ beside ⇧⌘M.
       {
@@ -163,12 +170,33 @@ describe("command search's list", () => {
       },
       {
         id: "cards.decline",
-        label: "Decline every choice on the card",
+        label: "End the card with none of its choices",
         keys: undefined,
         refusal: null,
       },
       { id: "cards.maximize", label: "Maximize or restore card", keys: undefined, refusal: null },
       { id: "cards.find", label: "Find in this card", keys: "⌘F", refusal: null },
+      // INF-8998's plan: Vim's / is a command of its own, with no key in Legacy.
+      {
+        id: "cards.find-or-task",
+        label: "Find in this card or a task",
+        keys: undefined,
+        refusal: null,
+      },
+      // INF-9440's plan: moving a cursor in the card, with no key in Legacy.
+      {
+        id: "cards.cursor",
+        label: "Move a cursor in the card",
+        keys: undefined,
+        refusal: null,
+      },
+      // INF-9001's plan: picking words by keys, with no key in Legacy.
+      {
+        id: "cards.select-words",
+        label: "Select words in the card",
+        keys: undefined,
+        refusal: null,
+      },
       // The approved desktop annotation plan makes Point at a searchable keyboard command.
       {
         id: "cards.point-at",
@@ -215,12 +243,16 @@ describe("command search's list", () => {
       ["cards.previous", "⇧⌘["],
       ["cards.next", "⌘J"],
       ["cards.next-new", "⌥⇧⌘]"],
+      ["cards.view", "⇧⌘U"],
       ["cards.minimize", "⇧⌘M"],
       ["cards.minimize-all", "⌥⇧⌘M"],
       ["cards.done", undefined],
       ["cards.decline", undefined],
       ["cards.maximize", undefined],
       ["cards.find", "⌘F"],
+      ["cards.find-or-task", undefined],
+      ["cards.cursor", undefined],
+      ["cards.select-words", undefined],
       ["cards.point-at", keyHint("cards.point-at", bindings)],
       ["cards.thread", "⌘\\"],
       ["cards.sound", undefined],
@@ -382,5 +414,13 @@ it("looks up the same selected row ID or no row after list changes", () => {
     const expected = draw(2) === 0 ? -1 : draw(rows.length + 1);
     if (expected !== -1) rows.splice(expected, 0, selected);
     expect(selectedSearchIndex(rows, selected)).toBe(expected);
+  }
+});
+
+// INF-9684 part decline-words: command search finds Decline under dismiss, close, settled and no longer needed.
+it("finds cards.decline under dismiss, close, settled and no longer needed", () => {
+  for (const query of ["dismiss", "close", "settled", "no longer needed"]) {
+    const matched = commandRows(query, () => null, DEFAULT_BINDINGS).map((row) => row.id);
+    expect(matched, `query "${query}" should match cards.decline`).toContain("cards.decline");
   }
 });

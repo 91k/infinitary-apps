@@ -1,10 +1,36 @@
+import * as m from "@shared/i18n/messages.generated";
 import { providerLabel } from "@shared/modelSlots";
 import type { TaskWait } from "@shared/taskWaits";
 import type { AccountHold, WorkPosture } from "@shared/workPosture";
 import type { TaskRecord } from "../storage/taskRecords";
 
 /** The posture owner supplies these from the same snapshot, including simultaneous jobs and holds. */
-export type TaskWaitFacts = { job: boolean; timerOwned: boolean; hold?: AccountHold };
+export type TaskWaitFacts = {
+  job: boolean;
+  timerOwned: boolean;
+  hold?: AccountHold;
+  /**
+   * When its oldest running job started: the host's own, or the client's reported work.
+   * A time that already happened, so it is the wait's `since`, never a `next` event;
+   * background work has no scheduled end.
+   */
+  jobSince?: number;
+};
+
+/**
+ * A task another one waits on, by key, marked when it cannot end by itself:
+ * dropped, or open with nothing running yet (INF-8950 finding 7), so a
+ * reader of the wait sees it will not close until someone starts it.
+ */
+export function waitedTaskWords(
+  task: Pick<TaskRecord, "key" | "id" | "status" | "activity">,
+): string {
+  const key = task.key || task.id;
+  if (task.status === "dropped") return `${key} (dropped)`;
+  if (task.status === "open" && task.activity !== "starting")
+    return m.taskWaitNotStarted({ task: key });
+  return key;
+}
 
 /** Pure projection of owner-held facts. No reads, command parsing or scheduling. */
 export function taskWaitsOf(input: {
@@ -24,7 +50,7 @@ export function taskWaitsOf(input: {
   const waits: TaskWait[] = holding.map((task) => ({
     id: `dependency:${task.id}`,
     kind: "dependency",
-    label: `${task.key || task.id}${task.status === "dropped" ? " (dropped)" : ""}`,
+    label: waitedTaskWords(task),
     taskKeys: [task.key || task.id],
     ...(since[task.key || task.id] !== undefined ? { since: since[task.key || task.id] } : {}),
   }));
@@ -65,7 +91,9 @@ export function taskWaitsOf(input: {
       label: ownsBack && back ? back.waitingFor : "Background work",
       ...(ownsBack && back
         ? { since: back.at, next: { kind: "check-back" as const, at: back.until } }
-        : {}),
+        : facts?.jobSince !== undefined
+          ? { since: facts.jobSince }
+          : {}),
     });
   const hold = facts?.hold ?? posture?.hold;
   if (hold?.class === "no_headroom")

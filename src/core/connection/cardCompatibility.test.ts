@@ -361,6 +361,46 @@ describe("a past card's task key", () => {
   });
 });
 
+/**
+ * INF-9315 part 1 (`past-card-files.md`): a past card carries its latest version's files for the
+ * captain; an older desktop reads past cards strictly, so it gets the card without `files` when
+ * its hello does not list `past-card-files`.
+ */
+describe("a past card's files", () => {
+  const past = pastCardSchema.parse({
+    id: "letter-card",
+    taskId: "t1",
+    author: "crewmate",
+    title: "The letter to the landlord is ready",
+    meta: "crewmate",
+    body: "<p>Save the letter, then send it from your own mail.</p>",
+    actions: [],
+    files: [
+      {
+        id: "t1-0123456789abcdef0123456789abcdef",
+        name: "landlord-letter.txt",
+        bytes: 184,
+        sha256: "a".repeat(64),
+        path: "/cards/t1-0123456789abcdef0123456789abcdef.file",
+      },
+    ],
+    ending: { how: "chose", at: 1, label: "Got it", by: "captain" },
+    answers: [],
+    messages: [],
+  });
+
+  it("reaches a reader that lists the change", () => {
+    expect(pastCardFor("inf:cards:past", past, ["past-card-files"])).toEqual(past);
+  });
+
+  it("leaves files out for an older reader, on each reply that holds a past card", () => {
+    const { files: _files, ...older } = past;
+    for (const channel of ["inf:cards:show", "inf:cards:past", "inf:cards:show-past"]) {
+      expect(pastCardFor(channel, past, [CHOICE_ATTACHMENTS, "past-card-task-key"])).toEqual(older);
+    }
+  });
+});
+
 // INF-7521's approved plan, part 1 (`sent-pictures.md`): a captain's line and
 // a past card's choice carry the pictures they sent, which an older desktop's
 // strict decoder cannot read, so a view that does not list the change gets

@@ -199,8 +199,33 @@ function left(dataDir: string): string[] {
   }
 }
 
-/** Whether a POSIX process is stopped, by its state as `ps` reads it. */
+/**
+ * Whether every thread of a POSIX process is stopped. On Linux a SIGSTOP stops a process only once
+ * the kernel next runs the thread it chose to take it, and each other thread goes on until then,
+ * so `kill` returns while a run's reading thread may still read its folder; `ps` reads only the
+ * main thread's state, so each thread's own state is read there instead.
+ */
 function stopped(pid: number): boolean {
+  if (process.platform === "linux") {
+    let threads: string[];
+    try {
+      threads = readdirSync(`/proc/${pid}/task`);
+    } catch {
+      return false;
+    }
+    return (
+      threads.length > 0 &&
+      threads.every((thread) => {
+        try {
+          const stat = readFileSync(`/proc/${pid}/task/${thread}/stat`, "utf8");
+          // The state follows the command's name, which may itself hold ") ".
+          return stat.slice(stat.lastIndexOf(")") + 2).startsWith("T");
+        } catch {
+          return false;
+        }
+      })
+    );
+  }
   return spawnSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" })
     .stdout.trim()
     .startsWith("T");
@@ -757,6 +782,9 @@ describe("a run that does not answer, ended by force", () => {
       const dataDir = scratchDir("run-force-");
       const { run, pid } = await stuckRun(dataDir, STARTED);
       process.kill(pid, "SIGSTOP");
+      // Asked only once the run is stopped: its reading, still going until then, would read the
+      // stop within its time and end the run, as asked.
+      await expect.poll(() => stopped(pid)).toBe(true);
       // Less than a second of its time is left from the start, so nothing is ever woken for it.
       let woken = 0;
       try {
@@ -767,7 +795,9 @@ describe("a run that does not answer, ended by force", () => {
         ).toBe("withdrawn");
         expect(woken).toBe(0);
       } finally {
-        process.kill(pid, "SIGCONT");
+        // Only a run not yet reaped is let go on: its number is this test's until then, and a run
+        // gone already leaves the failed expectation above as the test's failure.
+        if (run.exitCode === null && run.signalCode === null) process.kill(pid, "SIGCONT");
       }
       await pause(500);
       expect(run.exitCode).toBeNull();

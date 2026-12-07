@@ -7,7 +7,8 @@ import {
 } from "@shared/cardSections";
 import { inLanguage } from "@shared/i18n/current";
 import { formatNumber, pluralCategory } from "@shared/i18n/format";
-import { languageFormatTag } from "@shared/i18n/languages";
+import { isPseudoLanguage, languageFormatTag } from "@shared/i18n/languages";
+import { CATALOG_LANGUAGES } from "@shared/i18n/messages.generated";
 import type { RunbookManifest } from "@shared/runbooks";
 import {
   checkPartials,
@@ -15,6 +16,7 @@ import {
   parseSectionTemplate,
   type SectionTemplate,
 } from "@shared/sectionFill";
+import { zodRefusal } from "@shared/zodRefusal";
 import { type ZodType, z } from "zod";
 import { presentationHtmlText, presentationMarkdownText } from "../forge/presentationText";
 import { runbookPath } from "./runbookFiles";
@@ -23,10 +25,10 @@ import { runbookPath } from "./runbookFiles";
  * The languages a runbook's foot words may come in: the app's catalog
  * languages, never a pseudo-language (docs/i18n.md, "The shipped languages").
  */
-const WORD_LANGUAGES = ["en", "ar", "de", "es", "fr", "ja", "ko", "pt-BR", "zh-Hans", "zh-Hant"];
+const WORD_LANGUAGES: readonly string[] = CATALOG_LANGUAGES.filter((tag) => !isPseudoLanguage(tag));
 const PLURAL_FORMS = ["zero", "one", "two", "few", "many", "other"] as const;
 
-type Message =
+export type Message =
   | string
   | ({ plural: "count" } & Partial<Record<(typeof PLURAL_FORMS)[number], string>>);
 
@@ -65,14 +67,14 @@ export type CardSectionDefinition = {
  * the app's default sections, which every bundle carries as a generated copy
  * of `resources/card-sections` (`src/core/forge/appCardSections.generated.json`).
  */
-type SectionFiles = {
+export type SectionFiles = {
   /** A file's text by its path inside the folder. */
   text(file: string, what: string): string;
   /** The `messages` folder's file names, or undefined when there is none. */
   messageNames(): string[] | undefined;
 };
 
-function folderFiles(root: string): SectionFiles {
+export function folderFiles(root: string): SectionFiles {
   return {
     text(file, what) {
       const path = runbookPath(root, file);
@@ -115,8 +117,11 @@ function template(files: SectionFiles, file: string, what: string): SectionTempl
   }
 }
 
-/** A runbook's foot words, one file per language in its `messages` folder. */
-function readMessages(files: SectionFiles): Record<string, Record<string, Message>> {
+/**
+ * A runbook's words, one file per language in its `messages` folder. Which
+ * placeholders a message may fill is up to what uses it (`checkFills`).
+ */
+export function readMessages(files: SectionFiles): Record<string, Record<string, Message>> {
   const names = files.messageNames();
   if (!names) return {};
   const messages: Record<string, Record<string, Message>> = {};
@@ -138,15 +143,35 @@ function readMessages(files: SectionFiles): Record<string, Record<string, Messag
       throw new Error(
         `messages/${name}: each message is words, or {"plural": "count"} with one string per plural form.`,
       );
-    for (const [key, message] of Object.entries(read.data)) {
-      const forms = typeof message === "string" ? [message] : Object.values(message);
-      for (const form of forms)
-        if (/\{(?!count\})[^}]*\}/.test(form))
-          throw new Error(`messages/${name}: ${key} may fill only {count}.`);
-    }
     messages[tag] = read.data as Record<string, Message>;
   }
   return messages;
+}
+
+/**
+ * Refuse a message under `key`, in any language, that fills a placeholder
+ * other than `allowed`, or is a plural form where plain words are needed.
+ */
+export function checkFills(
+  messages: Readonly<Record<string, Readonly<Record<string, Message>>>>,
+  key: string,
+  allowed: readonly string[],
+): void {
+  for (const [tag, words] of Object.entries(messages)) {
+    const message = words[key];
+    if (message === undefined) continue;
+    if (!allowed.includes("count") && typeof message !== "string")
+      throw new Error(`messages/${tag}.json: ${key} must be plain words.`);
+    const forms = typeof message === "string" ? [message] : Object.values(message);
+    for (const form of forms)
+      for (const [, name] of form.matchAll(/\{([^}]*)\}/g))
+        if (!allowed.includes(name ?? ""))
+          throw new Error(
+            allowed.length
+              ? `messages/${tag}.json: ${key} may fill only ${allowed.map((one) => `{${one}}`).join(" and ")}.`
+              : `messages/${tag}.json: ${key} may fill nothing.`,
+          );
+  }
 }
 
 /**
@@ -217,9 +242,11 @@ function readSections(
     }
     if (declaration.foot) {
       const english = messages.en ?? {};
-      for (const name of [declaration.foot.label, declaration.foot.value])
+      for (const name of [declaration.foot.label, declaration.foot.value]) {
         if (english[name] === undefined)
           throw new Error(`${where}'s foot names ${name}, which messages/en.json does not give.`);
+        checkFills(messages, name, ["count"]);
+      }
     }
     return {
       declaration,
@@ -234,26 +261,6 @@ function readSections(
   });
 }
 
-function pathOf(path: readonly PropertyKey[]): string {
-  // i18n-exempt: part of a refusal served to the crewmate
-  return path.length ? path.map(String).join(".") : "the data";
-}
-
-type Issue = { path: readonly PropertyKey[]; message: string; errors?: Issue[][] };
-
-/**
- * The deepest reason zod gives: for a value that matches none of a schema's
- * alternatives, zod says only "Invalid input", so the alternative with the
- * fewest problems speaks instead.
- */
-function deepest(issue: Issue, prefix: readonly PropertyKey[] = []): Issue {
-  const at = [...prefix, ...issue.path];
-  const options = issue.errors?.filter((option) => option.length > 0) ?? [];
-  if (!options.length) return { ...issue, path: at };
-  const closest = options.reduce((best, option) => (option.length < best.length ? option : best));
-  return deepest(closest[0] as Issue, at);
-}
-
 /** A section's data checked against its schema: undefined when it matches, else what is wrong and where. */
 export function sectionDataRefusal(
   definition: CardSectionDefinition,
@@ -261,9 +268,8 @@ export function sectionDataRefusal(
 ): string | undefined {
   const read = definition.schema.safeParse(data);
   if (read.success) return undefined;
-  const issue = deepest(read.error.issues[0] as Issue);
   // i18n-exempt: served to the crewmate as a tool answer
-  return `the ${definition.declaration.title} section's data does not match ${definition.schemaFile}: at ${pathOf(issue.path)}, ${issue.message.replace(/^Invalid input: /, "")}.`;
+  return `the ${definition.declaration.title} section's data does not match ${definition.schemaFile}: ${zodRefusal(read.error, { input: data, root: "the data" })}`;
 }
 
 function lookupList(data: unknown, path: string): unknown[] | undefined {

@@ -58,6 +58,11 @@ export function homeChecks(definition: CustomHomeConnection) {
   );
 }
 
+/** The first model whose check counts on the first mate's computer, which Save checks first. */
+export function homeAnchorId(definition: CustomHomeConnection | undefined): string | undefined {
+  return definition?.models.find((line) => line.homeCheck?.counts)?.id;
+}
+
 /**
  * The lines in the order Save checks them: the first line the home checked
  * goes first, since once it passes there the others it checked may count
@@ -68,7 +73,7 @@ export function homeCheckedFirst(
   definition: CustomHomeConnection | undefined,
 ): FormModel[] {
   const named = rows.filter((row) => row.id.trim());
-  const anchor = definition?.models.find((line) => line.homeCheck?.counts)?.id;
+  const anchor = homeAnchorId(definition);
   return [
     ...named.filter((row) => row.id.trim() === anchor),
     ...named.filter((row) => row.id.trim() !== anchor),

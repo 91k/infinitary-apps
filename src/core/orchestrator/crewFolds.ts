@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
+import type { TaskPlan } from "@shared/taskPlan";
 import type { SessionEvent } from "../session/session";
+import { savedPlanText } from "./savedPlan";
 
 /**
  * A fold a crewmate's conversation made that its next input still has to
@@ -68,7 +70,9 @@ export function handedFold(fold: FoldToTell, served: string, steered = false): F
 
 /**
  * What a crewmate is told after its conversation folded, or, on a computer
- * that cannot tell the app it folded, that it may have.
+ * that cannot tell the app it folded, that it may have. A task's saved plan
+ * rides along whole, since no summary was seen to keep its list (INF-9143)
+ * and a by-key read does not carry it.
  */
 export function foldRecoveryText(input: {
   told: "folded" | "maybe";
@@ -76,13 +80,19 @@ export function foldRecoveryText(input: {
   taskKey: string;
   /** Where the whole conversation is saved, on the computer it runs on. */
   saved?: string;
+  /** The task's saved plan, and the time its age is told at. */
+  plan?: { saved: TaskPlan; now: number };
 }): string {
   // i18n-exempt: served to a crewmate, never shown to a person
   const reread = `read your task's record with tasks (key ${input.taskKey}): your brief, the captain's replies under your cards, and the cards you still have open. Carry on from those, not from the summary alone, and do not redo work the record shows done.${input.saved ? ` Your whole conversation, before the summary too, is saved at ${input.saved}; read only the parts you need.` : ""}`;
   // i18n-exempt: served to a crewmate, never shown to a person
+  const plan = input.plan
+    ? ` Your ${savedPlanText(input.plan.saved, input.plan.now)}. The summary may not hold it: if an item has moved, send the whole list with note_progress before you go on.`
+    : "";
+  // i18n-exempt: served to a crewmate, never shown to a person
   return input.told === "folded"
-    ? `Your conversation was folded into a summary since your last input, so it may have lost details of your task. Before you go on, ${reread}`
-    : `This computer cannot tell the app when your conversation is folded into a summary. If yours was folded since your last input, then before you go on, ${reread}`;
+    ? `Your conversation was folded into a summary since your last input, so it may have lost details of your task. Before you go on, ${reread}${plan}`
+    : `This computer cannot tell the app when your conversation is folded into a summary. If yours was folded since your last input, then before you go on, ${reread}${plan}`;
 }
 
 function sha256(text: string): string {

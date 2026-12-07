@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
+import type { CutOff } from "@shared/authFailure";
 import { CLAUDE_CLIENT_MISSING_TEXT } from "@shared/claudeClient";
 import { HERE } from "@shared/deviceNames";
 import type { AuthNotice, AuthPromptView } from "@shared/providers";
@@ -21,6 +22,7 @@ import type {
   RenewReason,
 } from "../accounts/credentialHealth";
 import { CredentialHealthService } from "../accounts/credentialHealthService";
+import { checkMissingLogin } from "../accounts/loginMissing";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
 import { createNormalizerState, fmEventsFromClaudeMessage } from "../claude/claudeEvents";
 import { claudeAvailableModels } from "../claude/claudeModels";
@@ -1353,6 +1355,54 @@ describe("a typed cut-off on the account", () => {
     expect(vault.servesSync(id)).toBe(true);
   });
 
+  it("reads the store again when the client finds no login, and records a sign-out only where the store holds none", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const record = (accountId: string, cutOff: CutOff) => vault.noteCutOff(accountId, cutOff);
+    const heard: string[] = [];
+    vault.onCutOffChange((accountId) => heard.push(accountId));
+
+    // The client could not reach its store: macOS refused its Keychain lookup.
+    world.facts.health = { state: "degraded", reason: "keychain_unavailable" };
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.connectedSync(id)).toBe(true);
+    expect(await vault.health(id)).toMatchObject({
+      state: "degraded",
+      reason: "keychain_unavailable",
+    });
+    const [degraded] = await vault.views();
+    expect(degraded).toMatchObject({ connected: true });
+    expect(degraded?.needsReauth).toBeUndefined();
+    expect(degraded?.cutOff).toBeUndefined();
+
+    // The store still holds the login: nothing to record.
+    world.facts.health = { state: "healthy", authType: "oauth" };
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.servesSync(id)).toBe(true);
+    expect(heard).toEqual([]);
+
+    // The store holds no login at all: that is the lost sign-in.
+    world.facts.health = { state: "unsigned" };
+    world.facts.stamp = {};
+    await checkMissingLogin(vault, id, record);
+    expect(vault.cutOff(id)?.class).toBe("signed_out");
+    expect(vault.connectedSync(id)).toBe(false);
+    expect(heard).toEqual([id]);
+  });
+
+  it("asks nothing of an account it does not hold when a client finds no login", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const record = vi.fn();
+    await checkMissingLogin(vault, "acct_gone", record);
+    expect(record).not.toHaveBeenCalled();
+    expect(vault.cutOff("acct_gone")).toBeUndefined();
+    expect(vault.cutOff(id)).toBeUndefined();
+    expect(vault.servesSync(id)).toBe(true);
+  });
+
   it("clears a sign-out when the same login is accepted again, without a rewrite", async () => {
     const world = claudeWorld();
     const { vault, id } = await signedInClaude(world);
@@ -1581,6 +1631,44 @@ describe("a typed cut-off on the account", () => {
     reopened.onLoginChange((accountId) => afterRestart.push(accountId));
     await reopened.health(id, { refresh: true });
     await vi.waitFor(() => expect(afterRestart).toEqual([id]));
+  });
+
+  // INF-8652 part 1: Claude's 429 wait is kept on the account's own row on
+  // this computer, survives a restart, ends with a login change and never
+  // touches a sibling account.
+  it("keeps Claude's saved wait on the account's row across a restart until the login changes", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const sibling = (await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).id;
+    await vault.health(id, { refresh: true });
+    const until = world.facts.now + 3_600_000;
+    vault.setQuotaWait(id, { until, login: "login-a" });
+
+    const reopened = world.open();
+    expect(reopened.quotaWait(id)).toEqual({ until, login: "login-a" });
+    expect(reopened.quotaWait(sibling)).toBeUndefined();
+    const row = (
+      JSON.parse(readFileSync(join(world.paths.accountsDir, "registry.json"), "utf8")) as {
+        accounts: { id: string; quotaWait?: unknown }[];
+      }
+    ).accounts.find((account) => account.id === id);
+    expect(row?.quotaWait).toEqual({ until, login: "login-a" });
+
+    world.facts.stamp = { login: "login-b", written: "file:2", client: "2.1.234" };
+    await reopened.health(id, { refresh: true });
+    expect(reopened.quotaWait(id)).toBeUndefined();
+    expect(world.open().quotaWait(id)).toBeUndefined();
+  });
+
+  it("moves an account's accepted mark on each accepted turn, and only that account's", async () => {
+    const world = claudeWorld();
+    const { vault, id } = await signedInClaude(world);
+    const sibling = (await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge())).id;
+    expect(vault.acceptedMark(id)).toBe(0);
+    vault.noteAccepted(id);
+    vault.noteAccepted(id);
+    expect(vault.acceptedMark(id)).toBe(2);
+    expect(vault.acceptedMark(sibling)).toBe(0);
   });
 
   it("holds a spent allowance until its reset without withholding the account", async () => {

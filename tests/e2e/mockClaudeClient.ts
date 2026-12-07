@@ -61,6 +61,12 @@ export type MockClaudeClientOptions = {
    */
   listModelsFile?: string;
   listModelsHangMs?: number;
+  /**
+   * A file the stub appends one line to for each model-list read it answers
+   * (`initialize`), and one naming any other message a catalog session sent
+   * it (`message user`), so a spec counts the reads and proves none ran a turn.
+   */
+  listModelsLog?: string;
   /** Run a turn session on a real client against the mock provider (turn mode, above). */
   turns?: MockClaudeTurns;
 };
@@ -164,11 +170,12 @@ export function writeMockClaudeClient(dir: string, options: MockClaudeClientOpti
     version: options.version ?? "99.0.0",
     listing: options.listModelsFile ?? null,
     hangMs: options.listModelsHangMs ?? 0,
+    readsLog: options.listModelsLog ?? null,
   };
   if (!options.turns) {
     return writeClientScript(
       dir,
-      `const { email, plan, version, listing, hangMs, turns } = ${JSON.stringify({ ...settings, turns: null })};`,
+      `const { email, plan, version, listing, hangMs, readsLog, turns } = ${JSON.stringify({ ...settings, turns: null })};`,
     );
   }
   const prepared = boxedExecutables();
@@ -218,7 +225,7 @@ function writeClientScript(dir: string, initialization: string): string {
     path,
     `#!/usr/bin/env node
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { delimiter, isAbsolute, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 
@@ -297,7 +304,9 @@ if (turns !== null && runsTurns) {
       } catch {
         return;
       }
-      if (message.type !== "control_request" || message.request?.subtype !== "initialize") return;
+      const initialize = message.type === "control_request" && message.request?.subtype === "initialize";
+      if (readsLog) appendFileSync(readsLog, initialize ? "initialize\\n" : "message " + message.type + "\\n");
+      if (!initialize) return;
       process.stdout.write(
         JSON.stringify({
           type: "control_response",
@@ -396,7 +405,7 @@ if (!home) { process.stderr.write("no HOME\\n"); process.exit(2); }
 let settings;
 try { settings = JSON.parse(readFileSync(join(home, ${JSON.stringify(STATE_DIR)}, "options.json"), "utf8")); }
 catch { process.stderr.write("unconfigured HOME\\n"); process.exit(2); }
-const { email, plan, version, listing, hangMs, turns } = settings;
+const { email, plan, version, listing, hangMs, readsLog, turns } = settings;
 `,
   );
   const launcher = process.platform === "win32" ? path : join(dir, "claude-stub");
@@ -728,6 +737,35 @@ function seedClaudeCredentialFile(
   );
 }
 
+/**
+ * The SDK's stream-json session as the installed client answers it, in a
+ * wrapper's own source: `initialize` is refused, so a catalog read fails as
+ * it does against the plain stub, and the usage read (`get_usage`, the idle
+ * renewal step, `src/core/claude/claudeUsageRead.ts`) runs `onUsage` before
+ * it is answered, as the real client refreshes its sign-in before sending
+ * that read. No turn ever runs.
+ */
+function usageSessionSource(onUsage: string): string {
+  return `if (args.includes("--input-format")) {
+  const answer = (request_id, response) =>
+    process.stdout.write(JSON.stringify({ type: "control_response", response: { request_id, ...response } }) + "\\n");
+  const lines = createInterface({ input: process.stdin });
+  lines.on("line", (line) => {
+    let message;
+    try { message = JSON.parse(line); } catch { return; }
+    if (message.type !== "control_request") return;
+    const subtype = message.request?.subtype;
+    if (subtype === "get_usage") {
+      ${onUsage}
+      answer(message.request_id, { subtype: "success", response: { rate_limits_available: false, rate_limits: null } });
+      return;
+    }
+    answer(message.request_id, { subtype: "error", error: "Not answered by this stand-in: " + subtype });
+  });
+  lines.on("close", () => process.exit(0));
+} else {`;
+}
+
 /** The installed client owns this renewal/login rewrite, not the app. */
 export function writeRenewingClaudeClient(dir: string, client: string, requests: string): void {
   writeFileSync(
@@ -736,23 +774,23 @@ export function writeRenewingClaudeClient(dir: string, client: string, requests:
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { createInterface } from "node:readline";
 const home = process.env.HOME;
 const dir = process.env.CLAUDE_CONFIG_DIR || (home ? join(home, ".claude") : undefined);
 const args = process.argv.slice(2);
-if (dir && args[0] === "auth" && args[1] === "status") {
-  appendFileSync(${JSON.stringify(requests)}, JSON.stringify(args) + "\\n");
-  writeFileSync(join(dir, ".credentials.json"), JSON.stringify({
-    claudeAiOauth: {
-      accessToken: "renewed-token",
-      refreshToken: "stub-refresh-2",
-      expiresAt: Date.now() + 3600000,
-      refreshTokenExpiresAt: Date.now() + 30 * 24 * 3600000,
-      subscriptionType: "max",
-    },
-  }), { mode: 0o600 });
+${usageSessionSource(`appendFileSync(${JSON.stringify(requests)}, JSON.stringify([subtype]) + "\\n");
+      if (dir) writeFileSync(join(dir, ".credentials.json"), JSON.stringify({
+        claudeAiOauth: {
+          accessToken: "renewed-token",
+          refreshToken: "stub-refresh-2",
+          expiresAt: Date.now() + 3600000,
+          refreshTokenExpiresAt: Date.now() + 30 * 24 * 3600000,
+          subscriptionType: "max",
+        },
+      }), { mode: 0o600 });`)}
+  const run = spawnSync(process.execPath, [${JSON.stringify(client)}, ...args], { stdio: "inherit" });
+  process.exit(run.status ?? 0);
 }
-const run = spawnSync(process.execPath, [${JSON.stringify(client)}, ...args], { stdio: "inherit" });
-process.exit(run.status ?? 0);
 `,
     { mode: 0o755 },
   );
@@ -766,6 +804,7 @@ export function writeRefusedClaudeClient(dir: string, client: string): void {
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { createInterface } from "node:readline";
 const home = process.env.HOME;
 const dir = process.env.CLAUDE_CONFIG_DIR || (home ? join(home, ".claude") : undefined);
 const args = process.argv.slice(2);
@@ -786,10 +825,11 @@ const write = (accessToken) =>
       subscriptionType: "max",
     },
   }), { mode: 0o600 });
-if (file && args[0] === "auth" && args[1] === "status" && current() !== "fresh-token") write("refused-" + Date.now());
-if (file && args[0] === "auth" && args[1] === "login") write("fresh-token");
-const run = spawnSync(process.execPath, [${JSON.stringify(client)}, ...args], { stdio: "inherit" });
-process.exit(run.status ?? 0);
+${usageSessionSource(`if (file && current() !== "fresh-token") write("refused-" + Date.now());`)}
+  if (file && args[0] === "auth" && args[1] === "login") write("fresh-token");
+  const run = spawnSync(process.execPath, [${JSON.stringify(client)}, ...args], { stdio: "inherit" });
+  process.exit(run.status ?? 0);
+}
 `,
     { mode: 0o755 },
   );

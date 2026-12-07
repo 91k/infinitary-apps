@@ -10,6 +10,7 @@ import { inLanguage } from "./i18n/current.ts";
 import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
 import type { KeptOutsideData } from "./savedOutsideData";
+import { BUILD_ROW_ALWAYS_FIELD, BUILD_ROW_ALWAYS_VALUE, BUILD_ROW_FIELD } from "./writeAsk";
 
 /**
  * Integrations (docs/integrations.md): a connection to something outside
@@ -79,6 +80,21 @@ export const integrationActionNameSchema = z
   .string()
   .regex(/^[a-z][a-z0-9_]{0,47}$/, "an action is named in lowercase words joined by underscores");
 
+/**
+ * Google's choice values with a fixed meaning (Google's approval guide,
+ * "ApprovalChoice"): Allow once runs this call only, Don't allow ends it,
+ * Always allow this tool covers every later call of the tool, and every
+ * other value is an Always choice Google keeps for some later calls.
+ */
+export const PLACE_ALLOW_ONCE = "ALLOW_ONCE";
+export const PLACE_DENY_ONCE = "DENY_ONCE";
+export const PLACE_TOOL_ALWAYS = "ALLOW_TOOL_ALWAYS";
+
+/** Whether a choice on a place's question is one the place keeps for later calls. */
+export function isPlaceAlwaysChoice(value: string): boolean {
+  return value !== PLACE_ALLOW_ONCE && value !== PLACE_DENY_ONCE;
+}
+
 export const integrationActionViewSchema = z
   .object({
     name: integrationActionNameSchema,
@@ -87,6 +103,12 @@ export const integrationActionViewSchema = z
     effect: integrationEffectSchema,
     enabled: z.boolean(),
     rule: integrationRuleSchema,
+    /**
+     * The newest Always choice the captain sent to the place's question about
+     * the call this action is named for (INF-9048): the place that keeps it,
+     * the choice's label as the place worded it, and when it was sent.
+     */
+    placeKept: z.strictObject({ asker: z.string(), label: z.string(), at: z.number() }).optional(),
   })
   .strict();
 export type IntegrationActionView = z.infer<typeof integrationActionViewSchema>;
@@ -152,6 +174,12 @@ export const INTEGRATION_NAME_MAX = 64;
 
 /** One name shared by saved settings, Settings and the crew's lookup. */
 export const integrationNameSchema = z.string().trim().min(1).max(INTEGRATION_NAME_MAX);
+
+/**
+ * One browser sign-in's attempt: Cancel and Open the page again name it so
+ * they act on that attempt alone, never on a later one for the same name.
+ */
+export const integrationSignInAttemptSchema = z.string().min(1).max(64);
 
 /** Why the app gave an existing connection a distinct name (INF-882). */
 export const integrationRenameSchema = z.strictObject({
@@ -404,10 +432,15 @@ export const integrationsViewSchema = z
       .optional(),
     /**
      * A sign-in waiting for the person's browser that said which page it
-     * opened (an MCP server's): the name it is for, and the page's address.
+     * opened (an MCP server's): the name it is for, its attempt and the
+     * page's address. An older home names no attempt.
      */
     signingIn: z
-      .object({ name: integrationNameSchema, page: z.string().min(1).max(8192) })
+      .object({
+        name: integrationNameSchema,
+        attempt: integrationSignInAttemptSchema.optional(),
+        page: z.string().min(1).max(8192),
+      })
       .strict()
       .optional(),
   })
@@ -524,10 +557,13 @@ export type IntegrationMcpAdd = z.infer<typeof integrationMcpAddSchema>;
 
 /**
  * How Settings adds an MCP server: `signIn` lets a server that asks for a
- * sign-in open it in the person's browser. The first mate's addition never
- * passes it.
+ * sign-in open it in the person's browser, under the window's own
+ * `attempt` when it names one (the `integration-sign-in-attempts` contract
+ * change). The first mate's addition never passes it.
  */
-export const integrationAddHowSchema = z.object({ signIn: z.literal(true) }).strict();
+export const integrationAddHowSchema = z
+  .object({ signIn: z.literal(true), attempt: integrationSignInAttemptSchema.optional() })
+  .strict();
 export type IntegrationAddHow = z.infer<typeof integrationAddHowSchema>;
 
 /** The words Settings -> Integrations shows, and the host card's button that opens it. */
@@ -707,6 +743,17 @@ export function integrationHostArrival(
       return { kind, host: value.slice(prefix.length) };
   }
   return undefined;
+}
+
+/**
+ * The sign-in a card's `signIn` names, as Settings -> Integrations starts
+ * it. GitHub's kind name, "github", means github.com: GitHub signs in on its
+ * public host, and the kind name is no address, so taken as one it opened
+ * GitHub Enterprise's key form for https://github/. Every other kind that
+ * signs in by its name (gitlab, bitbucket, github-enterprise, google) keeps it.
+ */
+export function integrationSignIn(signIn: string): string {
+  return signIn.trim().toLowerCase() === "github" ? INTEGRATIONS_SIGN_IN_HOST : signIn;
 }
 
 /**
@@ -1029,6 +1076,8 @@ export function integrationApprovalsTitle(count: number, place: string): string 
  * than taking the earlier reading of the boxes.
  */
 export const ALLOW_FIELD = "inf-allow-";
+/** What a ticked Allow box sends; an unticked one sends no value. */
+export const ALLOW_VALUE = "allow";
 export function allowFieldOf(askId: string): string {
   return `${ALLOW_FIELD}${askId}`;
 }
@@ -1041,6 +1090,46 @@ export function notAllowedAsks(
     .map((answer) => answer.name.slice(ALLOW_FIELD.length));
 }
 export const NOT_ALLOWED_WHY = "The captain did not allow this one.";
+
+/** The values a row's question on an approval card offers, or undefined for any other question. */
+function rowValuesOf(
+  name: string,
+  offerChoices: (askId: string) => readonly string[],
+): readonly string[] | undefined {
+  if (name.startsWith(ALLOW_FIELD)) return [ALLOW_VALUE];
+  // The From now on box's prefix starts with the offer row's own, so it is read first.
+  if (name.startsWith(BUILD_ROW_ALWAYS_FIELD)) return [BUILD_ROW_ALWAYS_VALUE];
+  if (name.startsWith(BUILD_ROW_FIELD)) return offerChoices(name.slice(BUILD_ROW_FIELD.length));
+  return undefined;
+}
+
+/**
+ * The rows of an approval card whose answer a click carries reads as no
+ * choice the card offers: an Allow box sends its one value or none, an offer
+ * row at most one of the choices its offer declares (`offerChoices`, none for
+ * a row the card does not list), its From now on box its one value or none.
+ * The click is refused before any row is taken (`CardActions.act`), since
+ * `notAllowedAsks` reads only an empty box as unticked and `buildRowChoiceOf`
+ * an unknown pick as the choice the row comes picked with, so such an answer
+ * would run a write or file a task the captain never ticked.
+ */
+export function unreadableRowAnswers(
+  answers: readonly { name: string; values: readonly string[]; written?: string }[] | undefined,
+  offerChoices: (askId: string) => readonly string[],
+): string[] {
+  return (answers ?? [])
+    .filter((answer) => {
+      const offered = rowValuesOf(answer.name, offerChoices);
+      return (
+        offered !== undefined &&
+        (answer.written !== undefined ||
+          answer.values.length > 1 ||
+          answer.values.some((value) => !offered.includes(value)))
+      );
+    })
+    .map((answer) => answer.name);
+}
+
 /** The words on a row of that card: its box, and its state either way. */
 export const ASK_ROW_WORDS = {
   allow: "Allow",

@@ -537,7 +537,7 @@ function replyWords(
 
 /**
  * A move to another model, as the timeline and the feed say it
- * (`CrewTurns.recordServedModel`), each model by the name the captain
+ * (`CrewServing.recordServedModel`), each model by the name the captain
  * knows it by: the backend's own fallback names the model whose safeguards
  * stopped a reply.
  */

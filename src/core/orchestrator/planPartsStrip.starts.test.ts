@@ -123,7 +123,8 @@ describe("the plan card's strip of when each part and step starts", () => {
       "Starts when you approve this plan",
       "Starts after all of these:",
       "you finish “Ask Google to verify the app's sign-in”",
-      "part 2 merges",
+      // The merged need words what must see the merge, from its why (INF-8804).
+      "part 2 merges, for a release that holds the guard",
       "Asks you after part 1 merges",
     ]);
     expect(strip(body)).toContain(`<strong>${SIGN_IN.title}</strong>`);
@@ -134,7 +135,7 @@ describe("the plan card's strip of when each part and step starts", () => {
     expect(lines(inLanguage("de", () => wordSaidMarks(strip(body)))).slice(3)).toEqual([
       "Startet, sobald all das erledigt ist:",
       "du „Ask Google to verify the app's sign-in“ erledigt hast",
-      "Teil 2 zusammengeführt ist",
+      "Teil 2 zusammengeführt ist (für a release that holds the guard)",
       "Fragt dich, sobald Teil 1 zusammengeführt ist",
     ]);
     // INF-7986's plan, the captain's pick "A Gantt chart, each part a bar across moments": each

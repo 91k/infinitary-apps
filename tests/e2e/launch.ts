@@ -120,6 +120,30 @@ export function packagedEntry(appDir = builtAppDir(), devFlavor = false, version
 }
 
 /**
+ * A test-only main entry that removes Playwright's
+ * `BoundaryEventDispatchTracksNodeRemoval` override (microsoft/playwright#38568)
+ * so Chromium dispatches pointer boundary events on node removal as the
+ * installed app does.
+ */
+export function shippedChromiumEntry(appDir = builtAppDir()): string {
+  const entry = join(scratchDir("infinitary-shipped-chromium-entry-"), "entry.mjs");
+  writeFileSync(
+    entry,
+    `
+    import { app } from "electron";
+    const kept = app.commandLine
+      .getSwitchValue("disable-features")
+      .split(",")
+      .filter((feature) => feature && feature !== "BoundaryEventDispatchTracksNodeRemoval");
+    app.commandLine.appendSwitch("disable-features", kept.join(","));
+    app.setAppPath(${JSON.stringify(appDir)});
+    await import(${JSON.stringify(pathToFileURL(join(appDir, "out/main/index.js")).href)});
+  `,
+  );
+  return entry;
+}
+
+/**
  * The app's one-minute tick shortened to two seconds, for a journey that
  * waits on one of its passes - a redelivery after a restart, a check's
  * reread, a placement sweep (docs/architecture.md, "One clock"). A spec
@@ -447,6 +471,10 @@ export function hermeticEnv(input: {
     // The served starter list is asked of the same unused port, so every
     // journey starts on the shipped starter map (docs/model-lists.md).
     INFINITARY_STARTERS_URL: "http://127.0.0.1:9/infinitary-starters.json",
+    // Phone card pushes, withdrawals and letter reads go to the same unused
+    // port, never to Infinitary's real relay (docs/phone-push.md); a spec that
+    // tests pushes names its own stand-in in `env`.
+    INFINITARY_PUSH_RELAY_URL: "http://127.0.0.1:9/v1/push",
     // A task browser resolves only the names a spec gives it, so no page
     // reaches a real network (docs/task-browser.md, "Where a page may go").
     INFINITARY_TASK_BROWSER_HOSTS: "{}",

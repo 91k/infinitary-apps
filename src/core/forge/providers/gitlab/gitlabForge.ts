@@ -25,6 +25,7 @@ import { GitLabAttachments, gitlabStoryDestination } from "./attachments";
 import { GITLAB_READ_MAX_BYTES, GitLabClient, type GitLabOptions } from "./client";
 import { GitLabContributions } from "./contributions";
 import { GitLabProjects } from "./projects";
+import { gitlabDraftAsks, gitlabReview, gitlabRulesRequire } from "./reviews";
 import { GitLabWorkflows } from "./workflows";
 
 /**
@@ -81,6 +82,9 @@ type MergeRequestJson = {
   merge_commit_sha?: string | null;
   squash_commit_sha?: string | null;
   merge_error?: string | null;
+  /** The people asked to review it. */
+  reviewers?: { username?: string }[];
+  author?: { username?: string } | null;
 };
 
 type PipelineJson = {
@@ -548,6 +552,26 @@ export class GitLabForge implements Forge {
     const request = await this.mergeRequest(number);
     const merged = request.state === "merged";
     const mergedSha = request.merge_commit_sha ?? request.squash_commit_sha;
+    const readiness = readinessOf(request);
+    const open = request.state === "opened" || request.state === "locked";
+    // Only a merge request GitLab does not read clean may be held by a review.
+    const read =
+      open && readiness !== "clean"
+        ? await gitlabReview(request.detailed_merge_status, request.reviewers, (part) =>
+            this.read(`${this.mergeRequestPath(number)}/${part}`),
+          )
+        : undefined;
+    // A draft's eligible approvers: who its rules let approve once it is
+    // ready, which GitLab requests from no one (docs/forge.md, "A project
+    // whose merges need a review").
+    const asks =
+      read && readiness === "draft"
+        ? await gitlabDraftAsks(
+            () => this.read(`${this.mergeRequestPath(number)}/approval_rules`),
+            request.author?.username,
+          )
+        : undefined;
+    const review = read && asks ? { ...read, asks, asksEligible: true as const } : read;
     return {
       number: request.iid,
       url: request.web_url,
@@ -568,10 +592,20 @@ export class GitLabForge implements Forge {
             headRepoId: request.source_project_id,
           }
         : {}),
-      readiness: readinessOf(request),
+      readiness,
+      ...(review ? { review } : {}),
       mergeable: null,
       mergeableState: request.detailed_merge_status ?? request.merge_status,
     };
+  }
+
+  /**
+   * Whether one of the project's approval rules asks for an approval before
+   * a change merges into `branch`: a rule for every branch, for every
+   * protected branch, or naming this one.
+   */
+  async reviewRequired(branch: string): Promise<boolean> {
+    return gitlabRulesRequire(await this.read(`${this.projectPath()}/approval_rules`), branch);
   }
 
   async close(change: ForgeChange): Promise<void> {

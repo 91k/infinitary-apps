@@ -30,6 +30,7 @@ import { isFeedbackRequest } from "@shared/feedback";
 import { ridingAndMore } from "@shared/pictureSets";
 import type { ServedOrigin } from "@shared/servedFrame";
 import type { Through } from "@shared/through";
+import type { CaptainInputPlace } from "../devices/captainPlaces";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
 import type { InboxRow, WAKE_ENVELOPE_VERSION } from "../storage/inboxStore";
 import {
@@ -41,11 +42,18 @@ import {
 } from "./captainWakes";
 import { DELIVERY_WORDS, type DeliveryFacts } from "./deliveryWakes";
 import {
+  briefedFilesLine,
   briefedPicturesLine,
+  type HandedFile,
   type HandedPicture,
+  handedFilesLines,
   handedPicturesLines,
+  type MissingFile,
   morePicturesFirstmateHint,
+  pendingFilesLine,
   pendingPicturesLine,
+  type ReferencedFile,
+  referencedFilesLines,
 } from "./handedPictures";
 import type { HoldWay } from "./holds";
 import { IDLE_WORDS, type IdleFacts } from "./idleWakes";
@@ -122,6 +130,8 @@ type CarrierFacts =
       through?: Through;
       /** The captain pressed Suggest tags, which sent these words (docs/task-tags.md, "Suggesting tags"). */
       tagSuggestion?: TagSuggestionFacts;
+      /** Where the captain wrote from (docs/devices.md, "Where the captain is"); absent with one computer. */
+      place?: CaptainInputPlace;
     }
   | {
       /** Guidance whose pictures a legacy durable copy could not keep, and says so. */
@@ -139,6 +149,18 @@ type CarrierFacts =
       pending?: number;
       /** How many past those that ride the task's brief delivers, for a task not yet placed for its start. */
       briefed?: number;
+      /** Attached non-text or >5 MB files delivered into the task's hand-over folder. */
+      handedFiles?: HandedFile[];
+      /** Attached files whose kept copy was gone or changed. */
+      missingFiles?: MissingFile[];
+      /** Attached files still crossing to the task's hand-over folder. */
+      pendingFiles?: number;
+      /** Attached files the task's brief will deliver at start. */
+      briefedFiles?: number;
+      /** >25 MB files staying on their computer, referenced by path and sha256. */
+      referencedFiles?: ReferencedFile[];
+      /** The machine id where the steered task runs, for same-computer vs cross-computer reference wording. */
+      taskMachine?: string;
     }
   | {
       /**
@@ -248,6 +270,7 @@ export function captainTurn(
   askId?: string,
   through?: Through,
   tagSuggestion?: TagSuggestionFacts,
+  place?: CaptainInputPlace,
 ): TypedWake {
   return {
     facts: {
@@ -258,6 +281,7 @@ export function captainTurn(
       ...(askId ? { askId } : {}),
       ...(through ? { through } : {}),
       ...(tagSuggestion ? { tagSuggestion } : {}),
+      ...(place ? { place } : {}),
     },
   };
 }
@@ -330,7 +354,17 @@ const CARRIER_WORDS: KindWords<CarrierFacts> = {
       facts.attachments.length ? `\n\n[attached: ${attachmentWords(facts.attachments)}]` : "\n"
     }${facts.handed?.length ? `\n${handedPicturesLines(facts.handed)}` : ""}${
       facts.pending ? `\n${pendingPicturesLine(facts.pending, Boolean(facts.handed?.length))}` : ""
-    }${facts.briefed ? `\n${briefedPicturesLine(facts.briefed)}` : ""}`,
+    }${facts.briefed ? `\n${briefedPicturesLine(facts.briefed)}` : ""}${
+      facts.handedFiles?.length || facts.missingFiles?.length
+        ? `\n${handedFilesLines(facts.handedFiles ?? [], facts.missingFiles ?? [])}`
+        : ""
+    }${facts.pendingFiles ? `\n${pendingFilesLine(facts.pendingFiles)}` : ""}${
+      facts.briefedFiles ? `\n${briefedFilesLine(facts.briefedFiles)}` : ""
+    }${
+      facts.referencedFiles?.length
+        ? `\n${referencedFilesLines(facts.referencedFiles, facts.taskMachine)}`
+        : ""
+    }`,
   "kept-merge-guidance": (facts, wake) =>
     `${
       typeof facts.guidance === "string"
@@ -457,8 +491,25 @@ export function withAttachmentsKept(
   attachments: readonly AttachmentRef[],
   pending = 0,
   briefed = 0,
+  fileCounts?: {
+    pendingFiles?: number;
+    briefedFiles?: number;
+    referencedFiles?: readonly ReferencedFile[];
+    taskMachine?: string;
+  },
 ): TypedWake {
-  const more = { ...(pending ? { pending } : {}), ...(briefed ? { briefed } : {}) };
+  const more = {
+    ...(pending ? { pending } : {}),
+    ...(briefed ? { briefed } : {}),
+    ...(fileCounts?.pendingFiles ? { pendingFiles: fileCounts.pendingFiles } : {}),
+    ...(fileCounts?.briefedFiles ? { briefedFiles: fileCounts.briefedFiles } : {}),
+    ...(fileCounts?.referencedFiles?.length
+      ? {
+          referencedFiles: [...fileCounts.referencedFiles],
+          ...(fileCounts.taskMachine ? { taskMachine: fileCounts.taskMachine } : {}),
+        }
+      : {}),
+  };
   if (typeof body === "string") {
     return {
       facts: { kind: "attachments-kept", guidance: body, attachments: [...attachments], ...more },
@@ -476,23 +527,33 @@ export function withAttachmentsKept(
 }
 
 /**
- * A recorded steer's body once its pictures past those that ride crossed to the task's folder:
- * its `attachments-kept` wrapper names those that arrived and counts those that did not, under
- * any response wrapper around it.
+ * A recorded steer's body once its pictures past those that ride and any attached files crossed
+ * to the task's folder: its `attachments-kept` wrapper names those that arrived and counts or
+ * names those that did not, under any response wrapper around it.
  */
 export function withHandedNamed(
   body: WakeBody,
   handed: readonly HandedPicture[],
   missing = 0,
+  files?: { handedFiles?: readonly HandedFile[]; missingFiles?: readonly MissingFile[] },
 ): WakeBody {
   if (typeof body === "string") return body;
   const named = (facts: WakeFacts): WakeFacts => {
     if (facts.kind === "attachments-kept") {
-      const { pending: _crossing, handed: _none, ...kept } = facts;
+      const {
+        pending: _crossing,
+        handed: _none,
+        pendingFiles: _crossingFiles,
+        handedFiles: _noneFiles,
+        missingFiles: _noneMissing,
+        ...kept
+      } = facts;
       return {
         ...kept,
         ...(handed.length ? { handed: [...handed] } : {}),
         ...(missing ? { pending: missing } : {}),
+        ...(files?.handedFiles?.length ? { handedFiles: [...files.handedFiles] } : {}),
+        ...(files?.missingFiles?.length ? { missingFiles: [...files.missingFiles] } : {}),
       };
     }
     if (

@@ -546,8 +546,16 @@ declare module "@infinitary/contracts" {
     nextBatchAt: number | null;
     /** When the captain paused new batches, or null while they form; absent from a home before batch controls. */
     paused?: number | null;
+    /** Waiting-line practice ran against a verified snapshot of the currently held batch. */
+    practiceOnHeld?: boolean;
     /** The approved changes waiting, in approval order. */
-    line: (PanelBatchTask & { at: number; afterKey: string | null; fix: boolean })[];
+    line: (PanelBatchTask & {
+      at: number;
+      afterKey: string | null;
+      fix: boolean;
+      practice?: "fits" | "rebuilding" | "waiting-repair";
+      practiceAheadKey?: string | null;
+    })[];
     open: {
       number: number | null;
       url: string | null;
@@ -1438,6 +1446,7 @@ declare module "@infinitary/contracts" {
   export type PanelChangeSetting =
     | "account-pause"
     | "account-prefer"
+    | "account-use-on"
     | "account-rename"
     | "ambient-away"
     | "ambient-music"
@@ -1459,6 +1468,7 @@ declare module "@infinitary/contracts" {
     | "decision-use-off"
     | "device-fix-work"
     | "device-keep"
+    | "device-rename"
     | "device-try-again"
     | "dictation"
     | "firstmate-account"
@@ -1471,6 +1481,7 @@ declare module "@infinitary/contracts" {
     | "kept-job-check"
     | "language"
     | "model-pins"
+    | "models-check"
     | "notifications"
     | "panel"
     | "panel-collapse"
@@ -1553,7 +1564,7 @@ declare module "@infinitary/contracts" {
     /** It is collapsed now: its page runs on, out of sight. */
     collapsed: boolean;
     /**
-     * What it holds, drawn by the app in its header while it is collapsed: at most three parts of at
+     * What it holds, drawn by the app in its header while it is collapsed: at most four parts of at
      * most 32 characters, such as \`[{ text: "2 waiting", strong: true }, { text: "1 working" }]\`. One
      * of them may be a line instead (\`PanelSummaryLine\`), such as \`[{ line: "merged", lead: "FI3-12",
      * tone: "ok" }, { text: "now" }]\`: it takes the title's place while it shows. Null clears it.

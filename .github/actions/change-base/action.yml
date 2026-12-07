@@ -26,13 +26,26 @@ runs:
         # (docs/forge.md, "A change rebuilt while it waits"). No checkout
         # fetches that ref, so the remote lists it; its commit is already here
         # when the branch holds it. A pull request never asks, as below.
+        # The branch checkout saves no sign-in, and GitHub refused an unsigned
+        # list, so the run's token rides this list alone. A list still refused
+        # after three tries fails the step for a rerun: read as built on none,
+        # a branch on a practice version would test every change it carries.
         practice=
         if [ "$EVENT" != pull_request ]; then
-          if listed=$(git ls-remote origin 'refs/infinitary/practice/*'); then
-            practice=$(printf '%s\n' "$listed" | cut -f1)
-          else
-            echo "::warning title=Practice versions unread::Could not list the practice versions, so this check treats the branch as built on none."
-          fi
+          auth=$(printf 'x-access-token:%s' "$BATCH_RUNS_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          for try in 1 2 3; do
+            if listed=$(GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL:-https://github.com}/.extraheader" \
+              GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" git ls-remote origin 'refs/infinitary/practice/*'); then
+              practice=$(printf '%s\n' "$listed" | cut -f1)
+              break
+            fi
+            if [ "$try" = 3 ]; then
+              echo "::error title=Practice versions unread::Could not list the practice versions after three tries; run this check again."
+              exit 1
+            fi
+            sleep $((try * ${PRACTICE_LIST_PAUSE_SECONDS:-10}))
+          done
         fi
         for batch in $(git for-each-ref --format='%(objectname)' refs/remotes/origin/infinitary-batch/) $practice; do
           if [ "$batch" != "$base" ] && git merge-base --is-ancestor "$base" "$batch" 2>/dev/null && git merge-base --is-ancestor "$batch" HEAD 2>/dev/null; then

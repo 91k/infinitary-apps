@@ -11,9 +11,10 @@ import {
   validResourceMemory,
 } from "@shared/resources";
 import { hostPlatform } from "../platform";
+import { DiskBrake } from "./diskBrake";
 import type { DiskTaskFolders } from "./diskFolders";
-import type { VolumeRead } from "./diskVolumes";
-import { DiskWatch, type DiskWatchOptions } from "./diskWatch";
+import { DiskVolumeReader, type VolumeRead } from "./diskVolumes";
+import { DiskWatch, type DiskWatchOptions, diskPaths } from "./diskWatch";
 import { ProcessAttribution, type ProcessReading, processResources } from "./processResources";
 import { processRoots } from "./processRoots";
 import { folderOwners, readWorkingFolders } from "./workingFolders";
@@ -51,6 +52,7 @@ export class ResourceSampler {
   private sequence = 0;
   private readonly attribution = new ProcessAttribution();
   private readonly disk: DiskWatch | undefined;
+  private readonly brake?: DiskBrake;
   private pending: Promise<ResourceObservation> | undefined;
   private lastProcesses: ProcessReading[] | null = null;
   private processWindow: ProcessWindow | undefined;
@@ -66,7 +68,35 @@ export class ResourceSampler {
     | undefined;
 
   constructor(private readonly options: ResourceSamplerOptions = {}) {
-    this.disk = options.disk ? new DiskWatch(options.disk) : undefined;
+    const disk = options.disk;
+    this.disk = disk ? new DiskWatch(disk) : undefined;
+    // Mac only. A pause needs every open writer of the file, and on Linux a program
+    // that refuses to list its open files leaves that inventory incomplete.
+    if (disk?.pauses && hostPlatform() === "darwin") {
+      this.brake = new DiskBrake({ pauses: disk.pauses, tasks: () => this.diskTasks() });
+      const reader = new DiskVolumeReader(disk.discovery);
+      const attribution = new ProcessAttribution();
+      this.brake.start(
+        () => reader.read(diskPaths(disk.roots, this.diskTasks())),
+        async () => {
+          const tasks = this.diskTasks();
+          const processes = (await options.processes?.()) ?? [];
+          return {
+            processes,
+            owners: attribution.owners(
+              processes,
+              processRoots.read(),
+              processRoots.readGroups(),
+              await this.folderOwners(processes, tasks),
+            ),
+          };
+        },
+      );
+    }
+  }
+
+  dispose(): void {
+    this.brake?.dispose();
   }
 
   /**

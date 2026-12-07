@@ -120,7 +120,7 @@ test("the Inbox and Secrets cards and a panel's call open their own place in Set
       // Turning it on stays the captain's own switch.
       await expect(toggle).not.toBeChecked();
       await expect(
-        page.locator("[data-forge-key-form], [data-forge-flow], [data-device-sign-in-provider]"),
+        page.locator("[data-forge-key-form], [data-code-step], [data-sign-in-there]"),
       ).toHaveCount(0);
       await leaveSettings(page);
     });

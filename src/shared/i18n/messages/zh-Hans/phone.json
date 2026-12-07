@@ -158,7 +158,7 @@
   "phoneComputerShowHint": "显示这台电脑",
   "phoneComputerTitle": "你的电脑",
   "phoneCrewSummaryOpenTask": "打开任务",
-  "phoneFilterCounts": "{waiting} 个等你处理 · {working} 个进行中",
+  "phoneFilterCounts": "{waiting} 个等你处理 · {working} 个进行中 · {idle} 个空闲",
   "phoneFilterProject": "项目",
   "phoneFilterTitle": "筛选",
   "phoneFilterWaitingElsewhere": {

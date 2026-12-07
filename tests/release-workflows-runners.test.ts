@@ -3,6 +3,7 @@ import { chmodSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "
 import { availableParallelism } from "node:os";
 import { basename, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { selectLanes } from "../scripts/check-lanes.mjs";
 import { sharesOneApp } from "../scripts/e2e-alone.ts";
 import { budget, linuxParts } from "../scripts/journey-budget.ts";
 import {
@@ -316,6 +317,95 @@ describe("each Mac job's kind", () => {
     );
   });
 
+  // INF-9239's approved choice: every batch Mac lane runs on the compute Macs'
+  // release_split queue (falling back to split) even while MAC_QUEUES.native
+  // stays on GitHub's macos-15 for crew requests and releases.
+  it("runs every batch Mac lane on release_split while keeping MAC_QUEUES.native on GitHub's Macs", () => {
+    const batch = loadYamlFile(".github/workflows/batch-checks.yml") as {
+      jobs: Record<string, { with: Record<string, string> }>;
+    };
+    const verify = jobs("verify.yml").lane!;
+    const placeBatch = (
+      named: Record<string, string>,
+      retry?: string,
+    ): { lanes: string[]; placed: Record<string, unknown> } => {
+      const vars = { MAC_QUEUES: JSON.stringify(named) };
+      const passed = batch.jobs[retry ? "mac-retry" : "sweep"]!.with;
+      const needs = { "read-mac-retry": { outputs: { lanes: JSON.stringify([retry]) } } };
+      const inputs = {
+        mac_runner: workflowValue(passed.mac_runner!, { vars }),
+        native_runner: workflowValue(passed.native_runner!, { vars }),
+        lanes: passed.lanes ? (workflowValue(passed.lanes, { needs }) as string) : "",
+      };
+      // verify.yml's request job selects the named lanes (scripts/check-lanes.mjs).
+      const request = inputs.lanes
+        ? { outputs: { lanes: JSON.stringify(selectLanes(JSON.parse(inputs.lanes)).lanes) } }
+        : {};
+      const lanes = workflowValue(String(verify.strategy?.matrix?.lane), {
+        inputs,
+        vars,
+        needs: { request },
+      }) as string[];
+      const placed = Object.fromEntries(
+        lanes.map((lane) => [
+          lane,
+          workflowValue(verify["runs-on"]!, { inputs, vars, matrix: { lane } }),
+        ]),
+      );
+      return { lanes, placed };
+    };
+
+    const { lanes, placed } = placeBatch({
+      native: "macos-15",
+      release_split: "mini-mac-release-split",
+      split: "mini-mac-split",
+    });
+    expect(lanes).toEqual(["linux-checks", "mac", "parallel", "desktop-1", "desktop-2"]);
+    expect(placed).toEqual({
+      "linux-checks": "ubuntu-24.04",
+      mac: "mini-mac-release-split",
+      parallel: "mini-mac-release-split",
+      "desktop-1": "mini-mac-release-split",
+      "desktop-2": "mini-mac-release-split",
+    });
+    const parallelFiles = (["parallel", "mac"] as const).flatMap((lane) => {
+      const args = journeysRun(lane, { cores: "4", hosted: false }).split(" ");
+      expect(args.filter((word) => word.startsWith("--project="))).toEqual([
+        "--project=styles",
+        "--project=renderer",
+        "--project=application",
+      ]);
+      return args.filter((word) => word.startsWith("/tests/"));
+    });
+    expect(parallelFiles.toSorted()).toEqual(laneFiles("parallel").map(fileArgument).toSorted());
+
+    expect(placeBatch({ native: "macos-15", split: "mini-mac-split" }).placed).toEqual({
+      "linux-checks": "ubuntu-24.04",
+      mac: "mini-mac-split",
+      parallel: "mini-mac-split",
+      "desktop-1": "mini-mac-split",
+      "desktop-2": "mini-mac-split",
+    });
+
+    // Without either split queue, the batch falls back to MAC_QUEUES.native
+    // and its allocation retry keeps the same routing.
+    const fallback = placeBatch({ native: "macos-15" });
+    expect(fallback.lanes).toEqual([
+      "linux-checks",
+      "mac",
+      "parallel-1",
+      "parallel-2",
+      "parallel-3",
+      "parallel-4",
+      "desktop-1",
+      "desktop-2",
+    ]);
+    expect(fallback.placed["parallel-1"]).toBe("macos-15");
+    expect(placeBatch({ native: "macos-15" }, "parallel-1").placed).toEqual({
+      "parallel-1": "macos-15",
+    });
+  });
+
   // INF-5571's approved plan, part 5: a publishing release's signed installer
   // build asks for the release_build queue, which the placement service starts
   // before release_sign, so it no longer waits behind the signing job. A dry
@@ -470,6 +560,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "release.yml:resolve",
     "release.yml:notes",
     "release.yml:phone",
+    "release.yml:zip",
     // INF-2498's plan, piece 2: the uploads, on a machine GitHub hosts.
     "release.yml:upload",
     "ios-release.yml:resolve",
@@ -497,6 +588,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // The swept batch and main's sort of each push (INF-2430's plan, piece 3).
     "main.yml:sort",
     "main.yml:covered",
+    // Main's mark of a push a batch partly covered.
+    "main.yml:partial",
     // Main's stop on a push that merged an outside pull request (INF-6982).
     "main.yml:outside",
     // Main's last job, which dispatches its alpha cut (INF-3738).
@@ -540,6 +633,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // An outside contributor's pull request reads what its change reaches
     // on GitHub's machines alone (docs/public-ci.md, "Outside contributors").
     "contributors.yml:paths",
+    "contributor-stop.yml:watch",
+    "contributor-stop.yml:stop",
     // The contributor agreement check, which holds a write token for an
     // outside pull request (docs/public-ci.md, "Outside contributors").
     "contributor-agreement.yml:check",
@@ -571,6 +666,9 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "mac-placement-probe.yml:on-failure",
     "mac-placement-probe.yml:verdict",
   ];
+  // INF-9050 (arm64-build-check): ARM64 Linux package jobs always run on
+  // GitHub's free ubuntu-24.04-arm runner, never on x64 LINUX_RUNNER.
+  const hostedAlwaysArm64 = ["linux-packages.yml:build-arm64", "linux-packages.yml:check-arm64"];
   // DOP-251's plan: each kind is one stage of moving Linux jobs to the Mac
   // mini's Linux guests (docs/testing.md, "Each Linux job's kind").
   const queues: Record<string, string[]> = {
@@ -584,6 +682,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "docs-site.yml:build-and-check",
       // INF-7175: a dealt phone check's join of its jobs' part times reads small JSON files with plain Node.
       "phone.yml:part-times",
+      // The measured test times' daily refresh rebuilds two JSON records with plain Node.
+      "test-times.yml:refresh",
     ],
     light_gate: ["journeys.yml:replace-older-request"],
     // The batch's watch polls its run for about 40 minutes, so the project's
@@ -610,6 +710,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "ci.yml:code-checks",
       "ci.yml:reached-tests",
       "ci.yml:reached-tests-parts",
+      "ci.yml:reached-tests-wide-parts",
       "ci.yml:browser-tests",
       "ci.yml:build",
       // The batch's regeneration of the phone's generated files, which installs as the code checks do.
@@ -657,6 +758,11 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
           expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04");
           continue;
         }
+        if (hostedAlwaysArm64.includes(`${file}:${id}`)) {
+          expect(hosted, name).toBe("ubuntu-24.04-arm");
+          expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe("ubuntu-24.04-arm");
+          continue;
+        }
         // INF-2539's audit: one hosted image everywhere, never the moving `ubuntu-latest`.
         expect(hosted, name).toMatch(/^ubuntu-2\d\.04$/);
         expect(runner({ LINUX_RUNNER: "shell-pc-linux" }), name).toBe(
@@ -701,6 +807,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "linux-startup.yml:runtime-facts",
     "linux-packages.yml:build",
     "linux-packages.yml:check",
+    ...hostedAlwaysArm64,
     ...gate,
     ...hostedAlways,
   ])

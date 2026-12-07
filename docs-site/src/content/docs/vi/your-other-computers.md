@@ -1,0 +1,237 @@
+---
+source:
+  start:
+    "f7e8a7ed6ca46fe3"
+  "#the-computer-where-your-first-mate-lives":
+    "4b2f3b5445024d6a"
+  "#add-a-computer":
+    "8957e4e89d89c750"
+  "#control-your-first-mate-from-another-computer":
+    "6611076f89277d62"
+  "#rename-a-computer":
+    "b1feef273d5da84f"
+  "#a-computer-that-runs-work":
+    "356750b387362295"
+  "#disk-space-on-a-computer-that-runs-work":
+    "3f75e051c41b4c21"
+  "#move-a-task-to-another-computer":
+    "459a5044ad06307a"
+  "#files-on-another-computer":
+    "d6e1536f63b7c2d1"
+  "#move-your-first-mate":
+    "5f6f7c66559a76f4"
+  "#keep-a-copy-on-another-computer":
+    "f1c10ea3e6bea4e4"
+  "#take-over":
+    "61da125faf22be56"
+  "#if-the-lost-computer-comes-back":
+    "1e3636cfd5fa6a15"
+  "#how-computers-find-each-other":
+    "f5243383ae11e415"
+title: Các máy tính khác của bạn
+description: Thêm các máy tính khác của bạn để điều khiển thuyền phó từ bất kỳ máy nào trong số đó, để chúng chạy công việc của các dự án, và giữ một bản sao có thể tiếp quản.
+---
+
+Thuyền phó của bạn sống trên một máy tính.
+Các tác vụ, thẻ và cuộc trò chuyện của thuyền phó được giữ ở đó.
+Từ bất kỳ máy tính nào bạn thêm, bạn có thể điều khiển thuyền phó, và bất kỳ máy tính nào bạn thêm cũng có thể chạy công việc của một dự án.
+
+Bạn tìm thấy tất cả những điều này trong Cài đặt → **Thiết bị**, dưới **Thiết bị của bạn**.
+Mở Cài đặt bằng ⌘, (Ctrl+, trên Linux và Windows).
+
+## Máy tính nơi thuyền phó của bạn sống {#the-computer-where-your-first-mate-lives}
+
+Hãy chọn một máy tính luôn bật càng nhiều càng tốt.
+Các máy tính khác và điện thoại của bạn cần máy đó thức, với Infinitary đang mở.
+
+Khi máy đó ngủ hoặc ở ngoài tầm với:
+
+- Máy tính khác hiển thị những gì nó thấy lần cuối, và ghi “Đã tắt thay đổi”.
+  Tin nhắn bạn gõ ở đó không được gửi, và lời của bạn vẫn nằm trong ô tin nhắn cho đến khi máy tính kia trở lại.
+- Tự động hóa chỉ chạy khi Infinitary đang mở ở đó và máy tính đang thức.
+  Một lần chạy bị lỡ trong lúc đó sẽ diễn ra một lần khi máy trở lại.
+
+## Thêm một máy tính {#add-a-computer}
+
+1. Trên máy tính nơi thuyền phó của bạn sống, mở Cài đặt → **Thiết bị**.
+2. Nhấn **+ Một máy tính**.
+3. Gõ địa chỉ của máy tính kia và nhấn **Thêm máy này**.
+
+Thêm một máy tính bằng địa chỉ của nó là cách nên bắt đầu: khi đó máy tính này tự cập nhật cho máy kia và tự liên lạc với nó, không cần bạn đến máy đó sau khi thiết lập.
+Hãy gõ địa chỉ bạn dùng với SSH cho máy tính kia, chẳng hạn `you@mini.local`.
+Đăng nhập từ xa phải được bật ở máy đó; trên Linux là máy chủ SSH của nó.
+Các máy tính trên cùng mạng được liệt kê dưới **Trên mạng này**, để bạn có thể chọn một máy.
+Bạn cũng có thể nhờ thuyền phó thêm một máy tính, và thuyền phó sẽ đề xuất địa chỉ.
+
+Trên một máy Mac hoặc máy tính Linux x64 mới, lần mở Infinitary đầu tiên hiển thị địa chỉ cần gõ: hãy chọn **Thiết lập từ máy tính của thuyền phó**.
+Nó hiển thị trước tiên địa chỉ mạng riêng của máy tính này, chẳng hạn của Tailscale, rồi đến địa chỉ trên mạng cục bộ, mỗi địa chỉ kèm **Sao chép**.
+Khi máy tính nơi thuyền phó của bạn sống thêm máy này, cửa sổ đó tự mở thuyền phó của bạn, miễn là trong đó chưa có gì được thiết lập.
+Một cửa sổ mà bạn đã đăng nhập, đã thêm một dự án hoặc đã trò chuyện với thuyền phó của nó thì giữ thuyền phó riêng của nó, và một cửa sổ cạnh một Infinitary mà bạn tự khởi động từ Terminal cũng vậy.
+Nếu Infinitary đang đóng trên máy tính đó khi nó được thêm, Infinitary sẽ mở thuyền phó của bạn vào lần khởi động tiếp theo, bất kể trong đó đã thiết lập gì.
+Một PC Windows và một máy tính Linux Arm thì tham gia bằng **Dán liên kết**.
+
+Dưới ô địa chỉ, **Không thể bật Đăng nhập từ xa ở máy đó?** đưa ra hai cách khác.
+Mỗi cách đều thêm cùng một loại máy tính.
+
+**Dán một liên kết vào Infinitary ở máy đó**, khi bạn đang ngồi ở máy tính đó, hoặc đó là một PC Windows.
+Sao chép liên kết, rồi mở Infinitary trên máy tính kia lần đầu tiên.
+Dưới **Thuyền phó của bạn đang ở trên máy tính khác**, chọn **Dán liên kết**, dán vào và nhấn **Tiếp tục**.
+Infinitary hỏi một lần có điều khiển thuyền phó của bạn từ đó không; hãy nhấn **Điều khiển từ đây**.
+
+**Chạy một lệnh ở máy đó**, khi bạn có thể gõ trong Terminal ở máy đó nhưng Đăng nhập từ xa đang tắt.
+Sao chép lệnh và chạy nó một lần trong Terminal trên máy tính kia, dưới tên người dùng sẽ chạy công việc của máy đó.
+Lệnh này lấy Infinitary từ máy tính này, nên cả hai cần cùng một mạng.
+
+Khi thuyền phó của bạn sống trên một PC Windows, **+ Một máy tính** chỉ đưa ra liên kết và lệnh.
+
+Một liên kết hoặc lệnh chỉ dùng được một lần, trong mười phút, và bạn có thể nhấn **Dừng máy này** trước lúc đó.
+Bạn cũng có thể tham gia từ máy tính kia: ở lần mở đầu tiên, chọn **Tham gia bằng địa chỉ** và gõ địa chỉ của máy tính nơi thuyền phó của bạn sống.
+
+## Điều khiển thuyền phó từ một máy tính khác {#control-your-first-mate-from-another-computer}
+
+Khi một máy tính đã tham gia, mở Infinitary ở đó sẽ hiển thị thuyền phó của bạn.
+Phía trên cửa sổ ghi “Đang điều khiển thuyền phó của bạn trên” và tên của máy tính đó.
+Các thẻ, tác vụ và cuộc trò chuyện của bạn vẫn ở trên máy tính nơi thuyền phó của bạn sống.
+
+Mỗi máy tính giữ Giao diện, Bàn phím và Bảng riêng của mình.
+Các chủ đề và phong cách nhạc riêng của bạn là ngoại lệ: mọi máy tính đều hiển thị cùng những chủ đề và phong cách đó, được giữ trên máy tính nơi thuyền phó của bạn sống, và mỗi máy tính vẫn tự chọn cái nó dùng và phát.
+Khi bạn nhờ thuyền phó đổi một trong các cài đặt đó từ một máy tính, thuyền phó đọc và đổi cài đặt trên chính máy tính đó, trừ khi bạn nêu tên máy khác.
+Các mục Cài đặt khác được đọc và thay đổi trên máy tính nơi thuyền phó của bạn sống.
+
+Để dừng, mở Cài đặt → **Thiết bị** trên máy tính đó và nhấn **Rời khỏi**.
+Để cắt một máy tính khỏi máy tính nơi thuyền phó của bạn sống, mở menu của nó, ba dấu chấm trên hàng của nó, và chọn **Gỡ bỏ**.
+Một máy tính chỉ dùng để điều khiển thuyền phó cần một liên kết mới để quay lại.
+
+## Đổi tên một máy tính {#rename-a-computer}
+
+Mọi máy tính bạn thêm, điện thoại của bạn và máy tính nơi thuyền phó của bạn sống đều có thể mang một tên do bạn chọn.
+Mở menu trên hàng của nó, ba dấu chấm, và chọn **Đổi tên**, hoặc nhờ thuyền phó đổi tên.
+Gõ tên và nhấn Enter: mọi nơi trong Infinitary sau đó hiển thị tên này, và tên gốc của nó vẫn chọn được nó khi bạn yêu cầu.
+Để trống tên để quay lại tên gốc.
+Một tên mà thiết bị khác của bạn đang dùng sẽ bị từ chối.
+
+## Một máy tính chạy công việc {#a-computer-that-runs-work}
+
+Bất kỳ máy tính nào bạn thêm cũng có thể chạy công việc của một dự án, không cần mở cửa sổ nào ở đó.
+Máy đó đăng nhập vào các gói đăng ký riêng của nó, và một tác vụ chạy ở đó chỉ dùng những gói đó.
+Hãy đăng nhập cho máy đó vào một gói đăng ký trong Cài đặt → **Trí tuệ**, nơi các đăng nhập của mỗi máy tính được liệt kê dưới tên của máy.
+Sau đó giao cho nó một dự án.
+
+Trong Cài đặt → **Dự án**, mở một dự án và đặt **Chạy trên**: **Tự động**, **Máy tính này**, hoặc một trong **Máy tính của bạn**.
+Khi máy tính đó ở ngoài tầm với, các tác vụ của dự án sẽ chờ, và không bao giờ chạy trên máy tính này thay thế.
+
+Một máy tính cũng có thể chạy công việc dưới tên một người dùng khác trên máy tính nơi thuyền phó của bạn sống.
+Nhấn **+ Chạy dưới tên người dùng khác** để tạo lệnh của nó.
+
+Gỡ bỏ một máy tính chạy công việc sẽ mang công việc chưa gộp của nó về trước.
+
+Một máy tính Linux đã tham gia chạy Infinitary từ một gói cài đặt có thể tự cập nhật nếu nó chạy được một bản sao mà không cần tắt sandbox.
+Khi đó Thiết bị ghi rằng máy chạy một bản sao Infinitary riêng.
+Gói cài đặt và lệnh `infinitary` vẫn ở phiên bản đã cài; gỡ bỏ máy tính sẽ xóa bản sao và để lại gói cài đặt.
+Một máy tính không giữ được bản sao riêng vẫn cần một cú nhấp và mật khẩu tài khoản để cập nhật gói Ubuntu.
+
+**Khởi động lại Infinitary** trên hàng của một máy tính sẽ khởi động lại Infinitary ở đó, như khi thoát rồi mở lại, mà không thay đổi gì ở đó.
+Công việc của thủy thủ đoàn máy đó được lưu trước, tối đa một phút, và **Khởi động lại sau** để việc khởi động lại diễn ra trong lúc lưu.
+Một máy tính bạn đã thêm bằng địa chỉ sẽ khởi động lại qua SSH của bạn, cách này vẫn hoạt động ngay cả khi Infinitary ở đó bị treo.
+Thuyền phó cũng có thể khởi động lại một máy khi bạn yêu cầu.
+
+Thuyền phó biết những máy tính nào của bạn nó liên lạc được bằng khóa SSH của bạn: những máy bạn đã thêm bằng địa chỉ.
+Một máy tính mà Infinitary phải tự cho khóa của mình vào bằng mật khẩu thì không nằm trong số đó.
+Trên một trong các máy đó, thuyền phó dùng trước các thao tác trong Cài đặt như cập nhật hoặc khởi động lại.
+Với một bước không có thao tác nào đảm nhận, chẳng hạn đọc một nhật ký ở đó, thuyền phó bắt đầu một tác vụ trên máy tính nơi nó sống, tác vụ này làm đúng bước đó qua SSH của bạn và không động đến mọi thứ khác ở đó.
+
+## Dung lượng đĩa trên một máy tính chạy công việc {#disk-space-on-a-computer-that-runs-work}
+
+Hoạt động cảnh báo một lần khi một ổ đĩa đầy nhanh đến mức sẽ hết chỗ trong vòng hai giờ hoặc còn trống dưới 20 GiB, ngay cả khi thủy thủ đoàn đang nghỉ.
+Thuyền phó liên hệ với thủy thủ có tác vụ đang ghi tệp đó, hoặc hỏi bạn khi thủy thủ đoàn không xử lý được.
+Một cảnh báo không ngăn các tác vụ mới bắt đầu.
+Nếu dung lượng trống xuống dưới 10 GiB trên máy Mac, Infinitary có thể tạm dừng một chương trình của tác vụ có tệp cứ lớn dần và sẽ làm đầy đĩa trong vòng 30 phút.
+Hoạt động và hồ sơ tác vụ cho bạn biết chương trình nào đã tạm dừng. Các tác vụ khác vẫn tiếp tục chạy, và một ổ đĩa sắp đầy nhưng ổn định thì không làm tạm dừng gì cả.
+Thủy thủ có thể kết thúc hoặc tiếp tục chương trình đã tạm dừng. Infinitary không bao giờ tự động cho nó chạy tiếp.
+
+## Chuyển một tác vụ sang máy tính khác {#move-a-task-to-another-computer}
+
+Một tác vụ đã bắt đầu có thể chuyển sang một máy tính khác chạy công việc.
+Mở hồ sơ của nó và nhấn **Chuyển sang một máy tính**, rồi chọn nơi nó sẽ đến.
+Tác vụ giữ nguyên mã, nhánh, tệp và hồ sơ của nó.
+Tác vụ chuyển đi khi thủy thủ của nó làm xong việc đang làm; cho đến lúc đó bạn có thể nhấn **Hủy chuyển**.
+
+## Tệp trên một máy tính khác {#files-on-another-computer}
+
+Một thủy thủ có thể sao chép một tệp từ một máy tính khác của bạn vào tác vụ của mình, để đọc.
+Thủy thủ chỉ đọc: không có gì được ghi lên máy tính khác.
+Mỗi bản sao thêm một dòng vào Hoạt động của tác vụ, nêu tên tệp và máy tính mà tệp đến từ đó.
+
+## Chuyển thuyền phó của bạn {#move-your-first-mate}
+
+Trong menu của một máy tính chạy công việc, ba dấu chấm trên hàng của nó, **Chuyển thuyền phó của bạn sang đây** sẽ chuyển thuyền phó của bạn sang đó.
+Trước tiên, một danh sách hiển thị bất cứ điều gì cản trở.
+[Bí mật](/vi/secrets/#when-your-first-mate-moves) của bạn đi theo khi bạn xác nhận trên máy tính mà thuyền phó rời đi, và bạn đăng nhập lại vào các gói đăng ký của mình ở đó.
+Khi danh sách cho biết một máy tính thiếu dung lượng đĩa mà việc chuyển cần, **Tìm dung lượng để giải phóng** dưới dòng đó sẽ nhờ thuyền phó tìm ở đó; thẻ của thuyền phó liệt kê những gì có thể xóa, và không có gì bị xóa trừ khi bạn chọn.
+
+## Giữ một bản sao trên máy tính khác {#keep-a-copy-on-another-computer}
+
+Một máy tính chạy công việc có thể giữ một bản sao trực tiếp của hồ sơ thuyền phó.
+Nếu sau đó máy tính nơi thuyền phó của bạn sống bị mất, hoặc ở ngoài tầm với quá lâu, máy tính đó có thể [tiếp quản](#take-over).
+
+1. Trên máy tính nơi thuyền phó của bạn sống, mở Cài đặt → **Thiết bị** và chọn máy tính kia.
+2. Mở menu của nó, ba dấu chấm trên hàng của nó, và chọn **Giữ một bản sao ở đây**.
+
+Máy đó tạo một bản sao đầy đủ, rồi nhận từng thay đổi mà thuyền phó lưu.
+Hàng của nó cho biết bản sao đang ở đâu, chẳng hạn **Bản sao đã đồng bộ** hoặc **Bản sao đang bắt kịp · 3 thay đổi**, và khi máy ở ngoài tầm với, **Bản sao từ** một thời điểm.
+Bạn có thể giữ bản sao trên nhiều máy tính.
+
+Bản sao chứa các tác vụ, thẻ, cuộc trò chuyện, kiến thức và tự động hóa của thuyền phó.
+Máy tính đó không bao giờ mở bản sao cho đến khi nó tiếp quản.
+Tự bản thân bản sao không chứa dự án, đăng nhập hay Bí mật nào của bạn:
+
+- Khi máy tiếp quản, mỗi dự án được clone lại từ nơi lưu trữ dự án.
+  Một dự án chỉ được giữ trên máy tính đã mất sẽ bắt đầu ở đó trống rỗng.
+- **Sẵn sàng tiếp quản**, trong menu của máy, liệt kê những gì máy tính đó vẫn cần, chẳng hạn một đăng nhập riêng vào từng gói đăng ký mà thuyền phó dùng, và vào nơi lưu trữ các dự án của bạn.
+  Mỗi mục có một nút, chẳng hạn **Đăng nhập vào GitHub ở đó**, để bắt đầu việc đăng nhập đó từ cửa sổ này.
+- **Giữ Bí mật ở đó**, trong cùng danh sách, giữ Bí mật của bạn cùng bản sao khi bạn xác nhận trên chính máy tính đó.
+  Xem [Bí mật](/vi/secrets/#when-your-first-mate-moves).
+
+**Ngừng giữ bản sao**, trong danh sách đó, sẽ kết thúc việc giữ bản sao, và máy tính đó xóa bản sao của mình khi nó trong tầm với.
+
+Trước một lần gộp, một lần đẩy lên hoặc một lần dùng bí mật, thuyền phó chờ cho đến khi mọi bản sao trong tầm với có đủ mọi thay đổi cho đến lúc đó.
+Nhờ vậy một máy tính tiếp quản biết những gì đã được làm, và không làm lại.
+
+## Tiếp quản {#take-over}
+
+Khi máy tính nơi thuyền phó của bạn sống ở ngoài tầm với, một máy tính giữ bản sao có thể tiếp quản: thuyền phó của bạn khởi động ở đó từ bản sao của máy.
+Không có gì tự tiếp quản, và không có bộ hẹn giờ nào quyết định: chỉ cú nhấp của bạn mới quyết định.
+
+Mở Infinitary trên một máy tính giữ bản sao, và mở Cài đặt → **Thiết bị**.
+Dưới **Đang điều khiển**, **Tiếp quản** cho biết bản sao này từ lúc nào, và liệu máy tính của thuyền phó có báo rằng nó sắp ngủ hoặc rằng Infinitary đã thoát ở đó hay không.
+Nó cũng liệt kê từng bản sao khác, đánh dấu **có thể mới hơn** khi bản sao đó có thể chứa nhiều thay đổi hơn.
+Nếu có một bản sao mới hơn trong tầm với, máy tính này lấy bản sao đó về trước.
+
+1. Nhấn **Tiếp quản**.
+2. Nhấn **Tiếp quản** lần nữa để xác nhận, hoặc **Ở lại** để giữ mọi thứ như cũ.
+3. Trên máy Mac, xác nhận bằng Touch ID hoặc mật khẩu của bạn; trên PC Windows, bằng Windows Hello hoặc mật khẩu Windows của bạn.
+
+Thuyền phó của bạn sau đó khởi động trên máy tính này, và máy này trở thành máy tính nơi thuyền phó của bạn sống.
+Các máy tính khác và điện thoại của bạn tự tìm thấy thuyền phó ở đó, không cần liên kết mới.
+Một thẻ ở đó hỏi từng đăng nhập mà máy còn thiếu, và bạn thêm lại Bí mật của mình trừ khi máy đã giữ chúng.
+
+Điện thoại của bạn cũng có thể yêu cầu một máy tính tiếp quản.
+Khi máy tính của bạn ở ngoài tầm với, hãy chạm vào dòng dưới thanh trên cùng của điện thoại báo điều đó, hoặc mở Cài đặt của điện thoại và chạm **Máy tính của bạn**.
+Điện thoại đưa ra **Tiếp quản** cho từng máy tính giữ bản sao, rồi yêu cầu Face ID hoặc mật mã của bạn.
+
+### Nếu máy tính đã mất quay lại {#if-the-lost-computer-comes-back}
+
+Máy tính đã mất thôi là máy tính của thuyền phó khi nó quay lại, và thay vào đó giữ một bản sao.
+Dưới **Đã nhường quyền**, Cài đặt → **Thiết bị** của máy đó liệt kê những gì nó đã lưu sau bản sao, những thứ chưa bao giờ đến được thuyền phó của bạn.
+Máy giữ hồ sơ đó để riêng, và không có gì mở lại nó.
+
+Nếu cả hai máy tính đều trả lời như thuyền phó của bạn, Cài đặt → **Thiết bị** hỏi dưới **Hai thuyền phó**: **Giữ bản này**, hoặc giữ bản kia.
+Các lần gộp, lần đẩy lên và lần dùng bí mật sẽ chờ cho đến khi bạn chọn, và bản bạn không giữ sẽ dừng và giữ một bản sao của bản kia.
+
+## Cách các máy tính tìm thấy nhau {#how-computers-find-each-other}
+
+Cài đặt → **Thiết bị** hiển thị **Cách các thiết bị khác tìm thấy máy tính này**: **Trên mạng này** và **Trên mạng riêng của bạn**.
+**Qua internet** ghi “Không bao giờ. Infinitary không mở máy tính này ra internet.”
+Để điều khiển thuyền phó từ nơi khác, hãy đặt cả hai máy tính trên cùng một mạng riêng.
+
+Xem thêm [iPhone và iPad](/vi/iphone-and-ipad/) và [Khắc phục sự cố](/vi/troubleshooting/).

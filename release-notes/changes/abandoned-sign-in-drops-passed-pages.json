@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "abandoned-sign-in-drops-passed-pages",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A sign-in you leave unfinished no longer gives the task your other sign-ins",
+      "body": "When you return control of a task's browser and no sign-in is kept, such as one you left unfinished, the pages you passed through now open signed out for that task. Before, the task could keep opening them with the sign-ins this computer keeps, such as a sign-in service another kept site uses. The page you left stays as it is and is not loaded again.",
+      "noPicture": "No screen changes: a task's browser opens those pages signed out.",
+      "noDocsSite": "The crew's browser page already says a browser using a signed-in site opens only that site and its sign-in pages; this fix makes it hold after an unfinished sign-in.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

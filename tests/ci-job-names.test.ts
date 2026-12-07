@@ -425,6 +425,24 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },
+  {
+    file: "contributor-stop.yml",
+    trigger: "Pull request",
+    scenario: {
+      github: {
+        event_name: "workflow_run",
+        repository: "infinitary-labs/infinitary-apps",
+        event: {
+          workflow_run: {
+            path: ".github/workflows/contributors.yml",
+            event: "pull_request",
+            head_repository: { full_name: "contributor/infinitary-apps" },
+          },
+        },
+      },
+      needs: { watch: { outputs: { failed: "true" } } },
+    },
+  },
   // The failed-check note (failed-checks.yml, docs/public-ci.md "Outside
   // contributors"): a check workflow finishing for an outside pull request,
   // and a dry run started by hand.
@@ -524,6 +542,18 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
   },
   {
     file: "waiting-on-author.yml",
+    trigger: "Manual request",
+    scenario: { github: { event_name: "workflow_dispatch" } },
+  },
+  // The measured test times' refresh (test-times.yml, docs/test-cohorts.md
+  // "Balanced groups"): its daily run, and a run started by hand.
+  {
+    file: "test-times.yml",
+    trigger: "Daily",
+    scenario: { github: { event_name: "schedule" } },
+  },
+  {
+    file: "test-times.yml",
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" } },
   },

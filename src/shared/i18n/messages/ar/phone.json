@@ -178,7 +178,7 @@
   "phoneComputerShowHint": "يعرض هذا الحاسوب",
   "phoneComputerTitle": "حاسوبك",
   "phoneCrewSummaryOpenTask": "فتح المهمة",
-  "phoneFilterCounts": "{waiting} بانتظارك · {working} قيد العمل",
+  "phoneFilterCounts": "{waiting} بانتظارك · {working} قيد العمل · {idle} خامل",
   "phoneFilterProject": "المشروع",
   "phoneFilterTitle": "تصفية",
   "phoneFilterWaitingElsewhere": {

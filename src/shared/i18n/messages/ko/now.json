@@ -166,6 +166,10 @@
     "plural": "count",
     "other": "{count}개 시작 못 함"
   },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "other": "{count}개 유휴"
+  },
   "nowPanelSummaryWaiting": {
     "plural": "count",
     "other": "{count}개 대기 중"

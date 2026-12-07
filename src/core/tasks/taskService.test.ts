@@ -12,7 +12,6 @@ import type { WorkShape } from "../../shared/routingPolicy";
 import { initOverflowDir, MESSAGE_EXCERPT_LIMIT } from "../overflow";
 import { KeptTaskRecords } from "../storage/keptTaskRecords";
 import { savedDeliveryReader } from "../storage/taskDeliveryFields";
-import type { TaskRecord } from "../storage/taskRecords";
 import { seedProject } from "../workspace/seedProject";
 import { condenseActivity } from "./recordActivity";
 import { reportEntryOf } from "./reportEntry";
@@ -728,6 +727,42 @@ describe("TaskService (task-system P0)", () => {
     });
   });
 
+  // INF-6845's approved plan, piece 3: "A task saved before the change with
+  // an issue link still loads"; the link an older build kept with the task's
+  // contract facts reads as gone, and the row's next write drops it.
+  it("reads a task an older build saved with an issue link without it, and drops it at its next write", () => {
+    const { db, tasks } = setup();
+    const shape = {
+      kind: "reproduce",
+      kind_source: "firstmate:build-row",
+      deliverable: "answer",
+      internal_step: true,
+    } as const;
+    seedTask(tasks, {
+      id: "linked",
+      title: "Reproduce the negative reading",
+      status: "completed",
+      shape,
+    });
+    const issue = { number: 224, url: "https://github.com/octo/meter/issues/224" };
+    db.prepare(
+      "UPDATE task_contracts SET value_json = json_set(value_json, '$.issue', json(?)) WHERE task_id = ?",
+    ).run(JSON.stringify(issue), "linked");
+    const savedIssue = () =>
+      db
+        .prepare("SELECT json_extract(value_json, '$.issue') FROM task_contracts WHERE task_id = ?")
+        .pluck()
+        .get("linked");
+    expect(JSON.parse(String(savedIssue()))).toEqual(issue);
+
+    expect(tasks.get("linked")?.shape).toMatchObject(shape);
+    expect(tasks.get("linked")?.shape).not.toHaveProperty("issue");
+
+    tasks.placement.recordShape("linked", { deliverable: "answer" }, null);
+    expect(savedIssue()).toBeNull();
+    expect(tasks.get("linked")?.shape).toMatchObject(shape);
+  });
+
   it("interrupts a turn a dead process left running at boot, and only then", () => {
     const { db, tasks } = setup();
     seedTask(tasks, { id: "run", title: "running", status: "running", worktreeDir: "/wt/run" });
@@ -1192,12 +1227,12 @@ describe("reading many tasks (INF-940)", () => {
       status: "active",
     });
 
-    const reads: [string, () => TaskRecord[], string[]][] = [
+    const reads: [string, () => readonly { id: string }[], string[]][] = [
       ["list", () => tasks.list(), ["stepped", "plan", "scratch", "piece", "shipped"]],
       ["listLive", () => tasks.listLive(), ["stepped", "plan", "scratch", "piece"]],
       [
-        "listLiveOrClosedSince",
-        () => tasks.listLiveOrClosedSince(closedAt),
+        "liveOrClosedSinceIds",
+        () => tasks.liveOrClosedSinceIds(closedAt).map((id) => ({ id })),
         ["stepped", "plan", "scratch", "piece", "shipped"],
       ],
       [
@@ -1208,7 +1243,7 @@ describe("reading many tasks (INF-940)", () => {
       ["children", () => tasks.graph.children(plan.id), ["stepped", "piece"]],
     ];
     for (const [name, read, oldestFirst] of reads) {
-      let rows: TaskRecord[] = [];
+      let rows: readonly { id: string }[] = [];
       // Each read runs cold, building every record from its statements.
       KeptTaskRecords.of(db).forgetAll();
       const ran = statementsRun(db, () => {

@@ -67,6 +67,9 @@ describe("FirstmateAgent", () => {
       "move_task",
       "open_work",
       "personalize",
+      // Every client is served it, since it reads only an answer a tool
+      // already gave (src/core/session/answerPages.ts), never a file.
+      "read_more",
       "record_knowledge",
       "settle_task",
       "spawn_crewmate",
@@ -1431,7 +1434,7 @@ describe("FirstmateAgent", () => {
         [{ ...appearance, theme: "light" }],
         expect.objectContaining({
           kind: "firstmate",
-          wake: "other",
+          wake: "captain", // the steered message makes it the captain's (INF-8837)
           action: "theme",
           evidence: "switch to the light theme",
         }),

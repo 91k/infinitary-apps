@@ -258,21 +258,62 @@ describe("Flagship", () => {
     expect(flagship.sibling("acct_a")).toEqual({ id: "acct_b", label: "Work #2" });
   });
 
-  // The captain's claude-seat-mix answer: the seat never moves by itself
-  // between a work seat and a personal plan.
-  it("never moves the seat by itself to a sibling on the other side, work or personal", () => {
-    const sides: Record<string, "work" | "personal"> = {
-      acct_a: "personal",
-      acct_b: "work",
-      acct_c: "personal",
-    };
+  // INF-8296's plan: the target is the sibling with the most room, not the
+  // first one connected, so the next run-out comes as late as it can.
+  it("moves the seat to the sibling with the most measured room, not the first connected", () => {
+    const flagship = new Flagship({
+      vault: vaultOf([
+        {
+          id: "acct_a",
+          providerId: "anthropic-claude",
+          label: "Personal A",
+          enabled: true,
+          connected: true,
+          via: "own-folder",
+        },
+        {
+          id: "acct_b",
+          providerId: "anthropic-claude",
+          label: "Personal B",
+          enabled: true,
+          connected: true,
+          via: "own-folder",
+        },
+        {
+          id: "acct_c",
+          providerId: "anthropic-claude",
+          label: "Personal C",
+          enabled: true,
+          connected: true,
+          via: "own-folder",
+        },
+      ]),
+      settings: settingsOf("acct_a"),
+      quota: {
+        latest: () =>
+          snapshot([
+            { accountId: "acct_a", percent: 0 },
+            { accountId: "acct_b", percent: 12 },
+            { accountId: "acct_c", percent: 70 },
+          ]),
+      },
+      baseRuntime,
+    });
+    expect(flagship.sibling("acct_a")).toEqual({ id: "acct_c", label: "Personal C" });
+    expect(flagship.sibling("acct_a", "measured")).toEqual({ id: "acct_c", label: "Personal C" });
+  });
+
+  // The captain's account Use on ask: the first mate's seat, tied to no
+  // project, never moves by itself onto an account limited to some projects.
+  it("never moves the seat by itself to a sibling whose Use on is Selected projects", () => {
+    const useOns: Record<string, string[]> = { acct_b: ["proj_work"] };
     const vault = {
       ...vaultOf([
         { id: "acct_a", providerId: "openai-codex", label: "Own Max", enabled: true },
         { id: "acct_b", providerId: "openai-codex", label: "Work seat", enabled: true },
         { id: "acct_c", providerId: "openai-codex", label: "Own Pro", enabled: true },
       ]),
-      planSideSync: (accountId: string) => sides[accountId],
+      limitedToSync: (accountId: string) => useOns[accountId],
     };
     const quota = (c: number) => ({
       latest: () =>
@@ -627,7 +668,11 @@ describe("an Antigravity account seats the Firstmate through the installed progr
 
   function flagshipOver(pool: FakeAccount[]) {
     const settings = settingsOf();
-    const vault = vaultOf(pool);
+    const vault = {
+      ...vaultOf(pool),
+      pinnedAccount: (providerId: string) =>
+        pool.find((account) => account.providerId === providerId)?.id,
+    };
     return {
       settings,
       vault,

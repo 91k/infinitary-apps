@@ -108,6 +108,21 @@
   color: var(--fg-3);
 }
 
+/* Your first mates (components/devices/DevicesTab, "Your first mates"): the window shows one at a
+   time, so the shown row keeps the full look and the one glowing dot, and every other row is gray -
+   its name in --fg-3 and its dot --idle. A first mate that does not answer from here keeps its
+   --warn dot, the one fact about a row not shown that still needs color. */
+[data-first-mates] .fm-devices-row:not([data-first-mate-shown]) .fm-devices-name {
+  color: var(--fg-3);
+}
+
+[data-first-mates]
+  .fm-devices-row:not([data-first-mate-shown])
+  .fm-devices-dot:not([data-tone="warn"]) {
+  background: var(--idle);
+  box-shadow: none;
+}
+
 /* Each part of the detail line moves to the next line whole; a part wider than the row wraps inside itself. */
 .fm-devices-detail-part {
   display: inline-block;

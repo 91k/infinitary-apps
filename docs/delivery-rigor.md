@@ -172,7 +172,7 @@ No agent judges it, the same way none judges the model tier or the care.
 
 An operation is not classified: R12 requests medium after a named model, premium, escalation and a program’s declared intelligence.
 Its brief says the effect is the deliverable: make it, check it took, commit and push nothing, open no pull request, and stop and report if code must change.
-The captain’s words authorize only the goal’s named effects; keychain, signing, outside writes, payments and browser handoffs retain their existing consent requirements.
+The captain’s own words naming an effect, never a goal standing in for them, are their yes to every step it needs, including steps a project’s own instructions say to ask the captain before; keychain, signing, outside writes, payments, browser handoffs and anything beyond the named effects retain their existing consent requirements, and the outcome note names the steps that ran under the ask.
 Its own project’s forge writes go at once, while outside-project writes still ask, and it has no prepare/open/check change tools.
 An operation has no delivery, autonomy or care policy, and no merge card; its factual outcome note stays until the captain closes it.
 So a merge is never an operation's effect, past the branch rules included: the first mate is told so where it declares the constraint, and the crewmate is told never to merge from its shell (`docs/forge.md`, "A merge past the branch rules").

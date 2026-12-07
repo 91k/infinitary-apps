@@ -67,7 +67,7 @@ describe("dispatchBase working branch", () => {
       pool: false,
       workingBranch: () => "staging",
     });
-    expect((await service.dispatchBase(dir, "origin", { hostDefault: true })).sha).toBe(main);
+    expect(await service.projectFilesHead(dir, false)).toBe(main);
   });
 
   // Work merged into the working branch has landed: the done-close fact and

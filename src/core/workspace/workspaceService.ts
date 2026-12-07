@@ -790,6 +790,15 @@ export class WorkspaceService {
   }
 
   /**
+   * The commit a project's own `.infinitary` files are read at: the host's
+   * default branch even while a working branch is set (docs/forge.md, "The
+   * working branch").
+   */
+  async projectFilesHead(repoDir: string, fetch: boolean): Promise<string> {
+    return (await this.dispatchBase(repoDir, "origin", { fetch, hostDefault: true })).sha;
+  }
+
+  /**
    * Where a new task starts (captain's board answer, 2026-09-23: "fetch the
    * default branch at dispatch"). The branch is the working branch when one
    * is set, otherwise the host default. With an `origin`, it is fetched -

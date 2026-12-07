@@ -154,6 +154,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | plan (a task's steps) | план | |
 | plan (subscription) | тариф | Kept apart from a task's "план". |
 | Point at | Указать | The button; in a sentence "укажите на него". |
+| polkit authentication agent (Linux, the desktop program that asks for the password) | агент аутентификации polkit | The technical name Linux guides use; never an AI agent ("ИИ-агент"). |
 | port (a computer's SSH port) | порт | "его порт, если это не 22". |
 | PR #N | PR #N | Stays as is, in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Премиум / Сложная / Обычная / Простая, Сложность | How hard the task is, agreeing with "задача"; never a reasoning word. |

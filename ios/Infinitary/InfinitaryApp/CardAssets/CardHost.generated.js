@@ -69286,7 +69286,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `o tripulante disse que a correção mudou o trabalho aprovado`;
       case "ru":
-        return `её член экипажа сообщил, что исправление изменило одобренную работу`;
+        return `член экипажа сообщил, что исправление изменило одобренную работу`;
       case "vi":
         return `thủy thủ cho biết bản sửa đã thay đổi công việc đã phê duyệt`;
       case "zh-Hans":

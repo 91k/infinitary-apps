@@ -597,15 +597,15 @@ function renderBatchRepairRefused(
   const answers =
     facts.role === "fix"
       ? facts.other
-        ? `${facts.other}'s crewmate can rebuild the fix on ${rebuildBase} and confirm or approve a new version, or you can withdraw the declaration with check_change batch.fix false or answer the hold another way.`
-        : `Rebuild your fix on ${rebuildBase}, push and confirm or approve a new version, or withdraw the declaration with check_change batch.fix false.`
+        ? `${facts.other}'s crewmate can rebuild the fix on ${rebuildBase} and confirm or approve a new version, or you can withdraw the declaration with ${appTool("check_change")} batch.fix false or answer the hold another way.`
+        : `Rebuild your fix on ${rebuildBase}, push and confirm or approve a new version, or withdraw the declaration with ${appTool("check_change")} batch.fix false.`
       : facts.cause === "approval"
         ? facts.other
-          ? `${facts.other}'s crewmate can re-approve the held version ${facts.head}, or you can send ${facts.other} back from the held batch with check_change batch.sendBack.`
-          : `Re-approve the held version ${facts.head} with show_merge_card, or let the batch's repair send your change back from the held batch (approving a new version waits in line for the next batch).`
+          ? `${facts.other}'s crewmate can re-approve the held version ${facts.head}, or you can send ${facts.other} back from the held batch with ${appTool("check_change")} batch.sendBack.`
+          : `Re-approve the held version ${facts.head} with ${appTool("show_merge_card")}, or let the batch's repair send your change back from the held batch (approving a new version waits in line for the next batch).`
         : facts.other
-          ? `Send ${facts.other} back from the held batch with check_change batch.sendBack, or ask the first mate with report needs_firstmate to try the held batch again if the cause can clear.`
-          : `Let the batch's repair send your change back from the held batch, or ask the first mate with report needs_firstmate to try the held batch again if the cause can clear (approving a new version waits in line for the next batch).`;
+          ? `Send ${facts.other} back from the held batch with ${appTool("check_change")} batch.sendBack, or ask the first mate with ${appTool("report")} needs_firstmate to try the held batch again if the cause can clear.`
+          : `Let the batch's repair send your change back from the held batch, or ask the first mate with ${appTool("report")} needs_firstmate to try the held batch again if the cause can clear (approving a new version waits in line for the next batch).`;
   // i18n-exempt: served to a crewmate, never shown to a person (docs/i18n.md, "What stays English")
   return `${subject} at ${facts.head} could not be carried in ${what}the held batch${batch}: ${facts.reason}. Nothing was pushed and the batch stays held at ${facts.held}. ${answers}`;
 }
@@ -804,8 +804,8 @@ function renderDependencyClosed(facts: Extract<WakeFacts, { kind: "dependency-cl
   // A program the crewmate started (docs/programs.md, "Starting a program"): its end is its answer.
   if (facts.dependency.program)
     return facts.closed === "done"
-      ? `Your program ${name} finished. Read its result with tasks key ${key}, then carry on from where you stopped.`
-      : `Your program ${name} stopped. Read why with tasks key ${key}, then carry on from where you stopped.`;
+      ? `Your program ${name} finished. Read its result with ${appTool("tasks")} key ${key}, then carry on from where you stopped.`
+      : `Your program ${name} stopped. Read why with ${appTool("tasks")} key ${key}, then carry on from where you stopped.`;
   if (facts.wait === "baseline") {
     return facts.closed === "done"
       ? `${name}, the separately owned work your failing checks waited on, is done. Bring your change up to date and read the checks again.`
@@ -1293,7 +1293,7 @@ export const DELIVERY_WORDS: KindWords<DeliveryFacts> = {
     `${facts.base.key} "${facts.base.title}" is now approved to merge at ${facts.to}, a newer version than ${facts.from}, the one your branch builds on. Bring your branch onto ${facts.to} with only your own commits (git fetch origin ${facts.base.branch}, then git rebase --onto ${facts.to} ${facts.from}), check your change again and push. If the captain's merge approval of your change stands, declare that push with ${appTool("check_change")} conflictRepair, giving ${facts.to} as newBase; otherwise show your merge card again at the new version. A merge card at a version that does not hold ${facts.to} is refused, and the batch would leave such a version out.`,
   // i18n-exempt: served to the crewmate as its steer, stays English
   "base-closed-unmerged": (facts) =>
-    `${facts.base.key} "${facts.base.title}" closed without merging (${facts.closed}), and your branch builds on its approved version ${facts.base.head}${facts.base.newer ? `, or on its newer approved version ${facts.base.newer} if you brought it onto that one` : ""}, so your branch carries work that will not merge and the batch leaves your change out while it does. Stop building on it and report to the first mate with needs_firstmate, naming ${facts.base.key}: it decides whether your task goes on rebuilt without that work, waits for the work that replaces ${facts.base.key}, or is dropped. Put up no merge card until it answers.`,
+    `${facts.base.key} "${facts.base.title}" closed without merging (${facts.closed}), and your branch builds on its approved version ${facts.base.head}${facts.base.newer ? `, or on its newer approved version ${facts.base.newer} if you brought it onto that one` : ""}, so your branch carries work that will not merge and the batch leaves your change out while it does. Stop building on it and ${appTool("report")} to the first mate with needs_firstmate, naming ${facts.base.key}: it decides whether your task goes on rebuilt without that work, waits for the work that replaces ${facts.base.key}, or is dropped. Put up no merge card until it answers.`,
   "wait-moved": (facts) =>
     `${facts.replaced.key} "${facts.replaced.title}", which you heard was dropped, goes on in ${facts.dependency.key} "${facts.dependency.title}", so your task waits on ${facts.dependency.key} now and its close steers you. If you carried on without that work, check what your task still needs from it.`,
   "merge-line": (facts) =>

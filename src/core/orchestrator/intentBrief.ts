@@ -1158,7 +1158,7 @@ export function basisSectionParts(
   }
   if (!builderBasis && facts.carried?.length) lines.push("", BRIEF_CARRIED_LEAD, ...facts.carried);
   if (!facts.userWords && !facts.outcome && !facts.card && !facts.cardFile) {
-    lines.push("", `Read it with the tasks query, key ${facts.key}.`);
+    lines.push("", `Read it with the ${appTool("tasks")} query, key ${facts.key}.`);
   }
   // An unsafe data reader's choice, answers and replies sit inline between reader-data marks.
   if (lines.some((line) => typeof line === "string" && holdsReaderData(line)))
@@ -1184,7 +1184,7 @@ export function basisSectionParts(
 export function renderReviewedPlanSection(builderKey: string, facts: ApprovalFacts): string {
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   return approvalSection(
-    `${builderKey} is built on ${facts.key} "${facts.title}". When it is a plan the captain approved, a finding it answers for this very case is settled. Read it with tasks, key ${facts.key}, when a finding turns on it.`,
+    `${builderKey} is built on ${facts.key} "${facts.title}". When it is a plan the captain approved, a finding it answers for this very case is settled. Read it with ${appTool("tasks")}, key ${facts.key}, when a finding turns on it.`,
     facts,
     "The captain's latest submitted settings/answers on it:",
     BRIEF_CARRIED_LEAD,
@@ -1201,7 +1201,7 @@ export function renderReviewedPlanSection(builderKey: string, facts: ApprovalFac
 export function renderAnswerBasisSection(facts: ApprovalFacts & { pictures?: string[] }): string {
   // i18n-exempt: served to the crewmate in its brief, stays English
   const section = approvalSection(
-    `This work is built on ${facts.key} "${facts.title}". What the captain chose on its card is below; read its reports with tasks, key ${facts.key}, when your work turns on them.`,
+    `This work is built on ${facts.key} "${facts.title}". What the captain chose on its card is below; read its reports with ${appTool("tasks")}, key ${facts.key}, when your work turns on them.`,
     facts,
     "The captain's latest submitted settings/answers on it (supersede earlier values):",
     APPROVAL_WORDS_LEAD,
@@ -1661,7 +1661,7 @@ function assignedValidationLines(validation: LiveValidation | undefined): string
     `Assigned live-validation record: ${JSON.stringify(served)}`,
     ...(left.length
       ? [
-          `The builder's task record, this review's parent, also holds ${left.join(" and ")}, left out here; read them with tasks only when a finding turns on them.`,
+          `The builder's task record, this review's parent, also holds ${left.join(" and ")}, left out here; read them with ${appTool("tasks")} only when a finding turns on them.`,
         ]
       : []),
   ];

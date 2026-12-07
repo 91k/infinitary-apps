@@ -1,5 +1,29 @@
 ---
-source: 6298f79a1d1c8bf2
+source:
+  start:
+    "989446edf4bba757"
+  "#what-you-need":
+    "d78ccea7d31cbdb1"
+  "#1-install-infinitary":
+    "a8986359157edc55"
+  "#2-start-it":
+    "06c78753821318b5"
+  "#3-let-your-other-computer-in":
+    "c72bf6daf023e320"
+  "#4-make-a-link":
+    "fc29f647be5f206e"
+  "#5-join-from-your-other-computer":
+    "f6f020334a5a6d56"
+  "#6-connect-a-subscription":
+    "303332e2e33e7a8c"
+  "#if-your-other-computer-already-has-a-first-mate":
+    "aea009c1af082418"
+  "#update-it":
+    "46c844f4a66cc1c1"
+  "#stop-it":
+    "410b23e22dddaa67"
+  "#when-something-goes-wrong":
+    "c13851b777e93360"
 title: Компьютер без экрана
 description: Запустите Infinitary командой на сервере Linux или другом компьютере, за которым никто не сидит, чтобы старпом жил там, и управляйте им со своего Mac, компьютера с Linux или Windows.
 ---
@@ -19,7 +43,7 @@ description: Запустите Infinitary командой на сервере 
 
 ## Что понадобится {#what-you-need}
 
-- **Компьютер с Linux, процессором x64 и systemd**, например с Ubuntu или Fedora.
+- **Компьютер с Linux, процессором x64 или ARM64 и systemd**, например с Ubuntu или Fedora.
   В Ubuntu 24.04 или 26.04 и в Fedora пакет сам устанавливает всё остальное, что нужно там Infinitary.
 - **Обычный пользователь на этом компьютере, не root.**
   Для каждого шага ниже входите под этим пользователем по SSH.
@@ -46,7 +70,7 @@ sudo apt install ./infinitary-*.deb
 В Fedora установите .rpm так же, командой `sudo dnf install ./infinitary-*.rpm`.
 Пакет также устанавливает git и Xvfb, которые нужны Infinitary для работы там.
 
-В другой системе Linux на x64 скачайте AppImage и разрешите его запуск командой `chmod +x`.
+В другой системе Linux на x64 или ARM64 скачайте AppImage и разрешите его запуск командой `chmod +x`.
 Для него должны быть установлены git, Xvfb и FUSE 2, а также библиотеки, которые есть на настольном компьютере, но часто отсутствуют на сервере, например GTK 3.
 Везде, где на этой странице написано `infinitary`, вводите вместо этого путь к файлу AppImage.
 

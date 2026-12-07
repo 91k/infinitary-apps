@@ -1,5 +1,35 @@
 ---
-source: 30c80dd96979cd70
+source:
+  start:
+    "af6a28a5aeffad70"
+  "#getting-it":
+    "bdcf9aaa5370aeb3"
+  "#join-your-computer":
+    "980a5ef60c911993"
+  "#look-around-a-sample":
+    "713dc2a4a62d330a"
+  "#more-than-one-computer":
+    "9d8c6a349f2d62d9"
+  "#what-it-shows":
+    "d188846b2dd4392d"
+  "#open-a-cards-files":
+    "4587eb2ada3869a4"
+  "#your-phones-own-theme":
+    "30937530742d2a87"
+  "#read-a-card-on-an-open-foldable-iphone":
+    "9259d8f54a0ee6a1"
+  "#talk-to-your-first-mate":
+    "06967864c42e18e7"
+  "#infinitary-on-your-home-screen":
+    "b204efba7410bbd9"
+  "#shortcuts-and-siri":
+    "87b7285fd69ba52f"
+  "#settings-on-the-phone":
+    "7ff5290fa5aced0a"
+  "#when-your-computer-is-out-of-reach":
+    "a7f9c33d0dd52724"
+  "#leave-or-remove":
+    "059e1311ef9c76b1"
 title: iPhone и iPad
 description: Установите Infinitary для iPhone и iPad из App Store, затем подключитесь к своему компьютеру, чтобы читать карточки и отправлять сообщения.
 ---
@@ -74,6 +104,7 @@ Infinitary на iPhone и iPad показывает старпома, котор
 **Открыть** загружает файл с компьютера и показывает, сколько уже получено, а **Отменить** останавливает загрузку.
 Затем файл открывается в просмотрщике телефона, где **Поделиться** отправляет его в другое приложение, в «Файлы» или, если это изображение или видео, в «Фото».
 Телефон хранит файл, только пока он открыт в просмотрщике.
+Прошлая карточка, на которую вы уже ответили, сохраняет те же строки из своей последней версии, поэтому её файлы можно открыть снова и позже.
 
 ## Собственная тема телефона {#your-phones-own-theme}
 

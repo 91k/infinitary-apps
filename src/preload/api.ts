@@ -365,6 +365,20 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       onNearby: (listener) => subscribe("inf:devices:nearby", listener),
       addresses: () => invoke("inf:devices:addresses"),
       onAddresses: (listener) => subscribe("inf:devices:addresses", listener),
+      tailscale: () => invoke("inf:devices:tailscale:get"),
+      tailscaleDevices: () => invoke("inf:devices:tailscale:devices"),
+      setTailscale: (enabled: boolean, target?: string) =>
+        invoke("inf:devices:tailscale:set", target ? { enabled, deviceId: target } : { enabled }),
+      logoutTailscale: (target?: string) =>
+        target
+          ? invoke("inf:devices:tailscale:logout", { deviceId: target })
+          : invoke("inf:devices:tailscale:logout"),
+      onTailscale: (listener) => subscribe("inf:devices:tailscale", listener),
+      onTailscaleDevices: (listener) => subscribe("inf:devices:tailscale:devices", listener),
+      localTailscale: () => invoke("inf:devices:local-tailscale:get"),
+      setLocalTailscale: (enabled) => invoke("inf:devices:local-tailscale:set", { enabled }),
+      logoutLocalTailscale: () => invoke("inf:devices:local-tailscale:logout"),
+      onLocalTailscale: (listener) => subscribe("inf:devices:local-tailscale", listener),
       setAddress: (address) =>
         readableRequest("inf:devices:address:set", () =>
           invoke("inf:devices:address:set", address),
@@ -381,6 +395,9 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       cancelHomeAt: (address) => invoke("inf:devices:home-at-cancel", address),
       joinHeld: (choice) => invoke("inf:devices:join-held", choice),
       leave: () => invoke("inf:devices:leave"),
+      firstMates: () => invoke("inf:devices:first-mates"),
+      onFirstMates: (listener) => subscribe("inf:devices:first-mates", listener),
+      showFirstMate: (id) => invoke("inf:devices:show-first-mate", id),
       takeOver: () => invoke("inf:devices:take-over"),
       setUpWork: () => invoke("inf:devices:set-up-work"),
       setUpHere: (reads) => invoke("inf:devices:set-up-here", reads),
@@ -420,8 +437,17 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
       saveFile: (cardId, fileId) =>
         readableRequest("inf:cards:save-file", () => invoke("inf:cards:save-file", cardId, fileId)),
       savePicture: (name, source) => invoke("inf:cards:save-picture", name, source),
+      viewFile: (cardId, fileId) => invoke("inf:cards:view-file", cardId, fileId),
+      viewPiece: (viewId, offset) => invoke("inf:cards:view-piece", viewId, offset),
+      closeView: (viewId) => invoke("inf:cards:view-close", viewId),
       savedFiles: (cardId, fileIds) => invoke("inf:cards:saved-files", cardId, fileIds),
       openSavedFile: (cardId, fileId) => invoke("inf:cards:open-saved-file", cardId, fileId),
+      saveTaskFiles: (taskId, files, name) =>
+        readableRequest("inf:cards:save-task-files", () =>
+          invoke("inf:cards:save-task-files", taskId, files, name),
+        ),
+      savedTaskFiles: (taskId, files) => invoke("inf:cards:saved-task-files", taskId, files),
+      openTaskFolder: (taskId) => invoke("inf:cards:open-task-folder", taskId),
       saveFiles: (cardId, fileIds, name) =>
         readableRequest("inf:cards:save-files", () =>
           invoke("inf:cards:save-files", cardId, fileIds, name),
@@ -888,6 +914,10 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
           ? invoke("inf:forges:sign-in-cli", address, deviceId)
           : invoke("inf:forges:sign-in-cli", address),
       cancel: (deviceId) => invoke("inf:forges:cancel", ...optionalTail(deviceId)),
+      setCommitIdentity: (host, identity, revision, deviceId) =>
+        deviceId
+          ? invoke("inf:forges:commit-identity", host, identity, revision, deviceId)
+          : invoke("inf:forges:commit-identity", host, identity, revision),
       signOut: (host, deviceId) =>
         deviceId
           ? invoke("inf:forges:sign-out", host, deviceId)
@@ -981,6 +1011,10 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         invoke("inf:plugins:integrations", extensionId, request, options),
       changeSetting: (extensionId, action, value) =>
         invoke("inf:plugins:settings:change", extensionId, action, value),
+      viewKeptFile: (extensionId, fileId) =>
+        invoke("inf:plugins:view-kept-file", extensionId, fileId),
+      saveKeptFile: (extensionId, fileId) =>
+        invoke("inf:plugins:save-kept-file", extensionId, fileId),
       invoke: (extensionId, action, input, options) =>
         invoke("inf:plugins:invoke", extensionId, action, input, options),
       db: {

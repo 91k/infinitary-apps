@@ -70,7 +70,7 @@ export function packInvokeFrames(
 
 /**
  * The requests a view may send in parts: those that carry a message's pictures and pasted
- * files. Any other request is read as it came, whatever its arguments hold.
+ * files, and a window's answer that carries a panel's picture. Any other request is read as it came, whatever its arguments hold.
  */
 export const STAGED_CHANNELS: ReadonlySet<string> = new Set([
   "inf:converse",
@@ -78,6 +78,8 @@ export const STAGED_CHANNELS: ReadonlySet<string> = new Set([
   "inf:cards:act",
   "inf:cards:note-done",
   "inf:task:steer",
+  // A panel's picture the window took for its first mate (`window-panel-capture.md`).
+  "inf:own-window:answer",
 ]);
 
 /** The `stage` frame a view sends ahead of its request, naming that request's id. */

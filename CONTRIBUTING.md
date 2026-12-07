@@ -70,6 +70,8 @@ Each account without write access to the project may have at most 3 pull request
 The maintainers' crew writes every catalog language for each change that adds or rewords English, in the app catalog and on the docs site (`docs/i18n.md`, "Translating").
 Native speakers are welcome to send corrections as pull requests touching only their language's lines (under `src/shared/i18n/messages/<tag>/` or `docs-site/src/content/docs/<tag>/`) and its glossary (`.claude/skills/infinitary-design/copy/glossary/<tag>.md`).
 When a correction changes a term in the glossary, update every place that uses that term in the same pull request so the wording stays consistent.
+A new language is welcome as one pull request once its issue is accepted: its catalog folder, its docs site pages and words, its phone strings and its glossary (`docs/i18n.md`, "Adding a language").
+The maintainers' crew keeps that pull request up to date with `main`, writing your language for whatever `main` added meanwhile, and writes it in every later change once it merges (`docs/outside-intake.md`, "Carrying it to the merge").
 
 ## Reporting a security issue
 

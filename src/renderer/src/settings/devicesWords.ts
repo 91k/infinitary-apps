@@ -304,8 +304,9 @@ export function deviceIdentity(device: DeviceView, now: number): string {
   }
   // A Mac added by its address is named by it (components/devices/DevicesTab).
   if (device.remoteLogin) return `${whatDevice(device)} · ${device.remoteLogin}${tail}`;
-  const reached =
-    device.reachedOn === "local"
+  const reached = device.tailscaleCaller
+    ? m.settingsDevicesReachedTailscaleAs({ name: device.tailscaleCaller })
+    : device.reachedOn === "local"
       ? WAYS_WORDS.reachedLocal
       : device.reachedOn === "private"
         ? WAYS_WORDS.reachedPrivate

@@ -5,6 +5,12 @@ import Observation
 @MainActor @Observable public final class ReadOnlySession {
     /// The last authenticated route, separate from saved preference. Never a route merely attempted.
     public private(set) var reachedAddress: String?
+    /// True when the current authenticated connection reached the computer through the phone's embedded Tailscale device.
+    public private(set) var reachedOverTailscale = false
+    /// True when Tailscale in this app is enabled, so each dial round schedules Tailscale attempts 1.5 s after direct.
+    @ObservationIgnored public var tailscaleEnabledProvider: (@MainActor () -> Bool)?
+    /// Supplies the embedded Tailscale loopback proxy when the Tailscale step starts (1.5 s into a round), waiting for a starting device within the round.
+    @ObservationIgnored public var tailscaleProxyProvider: (@MainActor () async -> PhoneTailscaleProxy?)?
     public private(set) var mac: JoinedMac
     /// What the screens show: the home's last snapshot with the captain's pending intents folded over it (INF-2553).
     public private(set) var cards: [PhoneCard] = [] { didSet { settleHome() } }
@@ -13,7 +19,11 @@ import Observation
     public private(set) var pastCards: [PhoneCard] = [] { didSet { homeReadings.settleCardTasks(board: board, cards: cards + pastCards) } }
     public var showCardID: String?
     @ObservationIgnored private var threadRevisions: [String: Int] = [:]
-    public private(set) var board: PhoneBoard? { didSet { settleHome() } }
+    public private(set) var board: PhoneBoard? {
+        // The board's first read, or a project losing its pill, can move the focus the conversation reads for, which
+        // `settleHome` works out first.
+        didSet { settleHome(); readStripForFocus() }
+    }
     /// INF-2820 piece 2, the captain's "Its own, saved on the phone for each computer": the project last picked in the
     /// Filter sheet for this computer, kept on the phone by its pin; `projectFocus` is the one that holds.
     public var savedProjectFocus: String? {
@@ -23,6 +33,7 @@ import Observation
             // earlier project holds it again.
             if savedProjectFocus != oldValue { letThrough = PhoneProjectFocus.LetThrough() }
             settleHome()
+            readStripForFocus()
         }
     }
     /// The held cards the captain pointed at under the focus that holds now (`pointAt`).
@@ -31,6 +42,10 @@ import Observation
     private let homeReadings = PhoneHomeReadings()
     /// The project the phone is focused on now (`PhoneProjectFocus.held`), or nil for All projects.
     public var projectFocus: String? { homeReadings.projectFocus }
+    /// The project the conversation's reads ask for (docs/project-focus.md): the focus that holds, once the board is
+    /// read. Before then the saved focus may name a project that lost its pill, and as Home holds nothing back until
+    /// the board is read, the conversation shows every project too.
+    public var conversationFocus: String? { board == nil ? nil : projectFocus }
     /// The projects the Filter sheet offers; none before the board is read.
     public var projectPills: PhoneProjectFocus.Pills { homeReadings.projectPills }
     /// Whether the bar offers Filter, apart from the pills' counts, which change far more often.
@@ -42,6 +57,8 @@ import Observation
     public private(set) var stripPage: [PhoneConversationRound]?
     /// The last turn as `stripPage` was read, which says which of its messages were sent since (`sentSince`).
     public private(set) var stripReadAt: PhoneLastTurn?
+    /// The project `stripPage` was read for (`conversationFocus`).
+    @ObservationIgnored private var stripFocus: String?
     /// Moves each time the newest rounds read differently, so an open Conversation reads its newest page again.
     public private(set) var conversationRevision = 0
     @ObservationIgnored private var stripReading: Task<Void, Never>?
@@ -291,6 +308,7 @@ import Observation
     @ObservationIgnored private var transport: PinnedTransport?
     /// The address the current connection was dialed at: the route it reached once it turns In reach.
     @ObservationIgnored private var serving: String?
+    @ObservationIgnored private var servingOverTailscale = false
     @ObservationIgnored private var epoch: String?
     @ObservationIgnored private var sequence = 0
     @ObservationIgnored private var nextID = 0
@@ -542,10 +560,13 @@ import Observation
         PhoneConversation.strip(turn: lastTurn, page: stripPage, readAt: stripReadAt)
     }
 
-    /// One page of the conversation, newest first, older than `before` when given.
-    public func readConversation(before: PhoneConversationRound? = nil, limit: Int) async throws -> PhoneConversationPage {
+    /// One page of the conversation, newest first, older than `before` when given; with `projectId`, only the rounds
+    /// about that project and those about no project (docs/project-focus.md).
+    public func readConversation(before: PhoneConversationRound? = nil, limit: Int,
+                                 projectId: String?) async throws -> PhoneConversationPage {
         var query: [String: Any] = ["limit": limit]
         if let before { query["before"] = ["at": before.at, "id": before.id] }
+        if let projectId { query["projectId"] = projectId }
         return try await request(.conversation, args: [query], as: PhoneConversationPage.self)
     }
 
@@ -555,14 +576,17 @@ import Observation
         guard stripReading == nil else { stripOwed = true; return }
         let current = generation
         let turn = lastTurn
+        let focus = conversationFocus
         stripReading = Task { [weak self] in
             guard let self else { return }
             do {
-                let page = try await self.readConversation(limit: PhoneConversation.roundsAtRest).rounds
-                // A page read across a message sent meanwhile cannot say which messages it holds; the turn's change
-                // owes a read after this one.
-                if current == self.generation, PhoneConversation.sentSince(turn, self.lastTurn) == 0 {
+                let page = try await self.readConversation(limit: PhoneConversation.roundsAtRest, projectId: focus).rounds
+                // A page read across a message sent meanwhile cannot say which messages it holds, and one read for a
+                // focus since left is about another project; the turn's or the focus's change owes a read after it.
+                if current == self.generation, PhoneConversation.sentSince(turn, self.lastTurn) == 0,
+                   focus == self.conversationFocus {
                     self.stripReadAt = self.lastTurn
+                    self.stripFocus = focus
                     if page != self.stripPage { self.stripPage = page; self.conversationRevision += 1 }
                 }
             } catch PhoneError.refused, PhoneError.invalidReply {
@@ -571,6 +595,11 @@ import Observation
             self.stripReading = nil
             if self.stripOwed { self.stripOwed = false; self.readStrip() }
         }
+    }
+
+    /// The strip's rounds again once the focus moved off the one they were read for.
+    private func readStripForFocus() {
+        if conversationFocus != stripFocus { readStrip() }
     }
 
     public func readPast(_ id: String) async throws {
@@ -596,7 +625,7 @@ import Observation
         held = nil
         syncedCards = []; activity = []; syncedBoard = nil; syncedTurn = nil; notice = nil; firstmateBusy = false; firstmateObserved = false; firstmateFolding = false
         syncedThreads = [:]; pastCards = []; showCardID = nil; threadRevisions = [:]; seenCards = []
-        stripPage = nil; stripReadAt = nil; conversationReadable = true
+        stripPage = nil; stripReadAt = nil; stripFocus = nil; conversationReadable = true
         ledger.clear(); owedSightings = []; restorers = [:]; changeNotice = nil; takenBack = [:]; refold()
         notified = [:]; awaited = []; primed = false; workRevision += 1
         wakeReachWaiters()
@@ -1092,7 +1121,7 @@ import Observation
         replacement?.transport?.close(); replacement = nil
         finishLeave(PhoneError.unavailable)
         failCalls(); notice = nil; access = "read"; firstmateBusy = false; firstmateObserved = false; firstmateFolding = false
-        socket?.cancel(with: .goingAway, reason: nil); socket = nil; serving = nil
+        socket?.cancel(with: .goingAway, reason: nil); socket = nil; serving = nil; servingOverTailscale = false
         transport?.close(); transport = nil
         // A deliberate close has nothing to be patient about: the words follow at once, so a reopen reads Reaching
         // until its dial is in reach rather than an In reach no connection backs.
@@ -1149,10 +1178,21 @@ import Observation
         if let error { continuation?.resume(throwing: error) } else { continuation?.resume() }
     }
 
-    private func alive(_ current: Int) -> Bool { !Task.isCancelled && !removed && current == generation }
+    func alive(_ current: Int) -> Bool { !Task.isCancelled && !removed && current == generation }
 
-    /// Each round dials every saved and nearby address together, keeps the first whose WebSocket opens and greets
-    /// only that one. "Out of reach" is said once a whole round failed; until then the words say it is reaching.
+    var dialPhone: PhoneIdentity? { phone }
+
+    func recordDialFailure(status: Int?) -> Bool {
+        if status == 401 { refused += 1 } else if status != nil { refused = 0 }
+        guard refused >= 2 else { return false }
+        removed = true; clearContent(); contact = "removed"
+        finishLeave(); onRemoved?()
+        return true
+    }
+
+    /// Each round dials saved and nearby addresses directly first, and when Tailscale in this app is running joins
+    /// Tailscale attempts after `PhoneTailscaleRoutePolicy.tailscaleLead` (1.5 s) in the same `dialLimit` round so
+    /// whichever opens first wins. "Out of reach" is said once a whole round failed; until then the words say it is reaching.
     private func run(generation current: Int) async {
         var attempt = 0
         while alive(current) {
@@ -1165,7 +1205,7 @@ import Observation
             woken = false
             // A replacement that opened while its doubted connection was cut is served without dialing again.
             var dialed = replacement; replacement = nil
-            if dialed == nil, let sampleHome { dialed = Dialed(address: sampleHome.address, transport: nil, socket: sampleHome.connect()) }
+            if dialed == nil, let sampleHome { dialed = Dialed(address: sampleHome.address, transport: nil, socket: sampleHome.connect(), overTailscale: false) }
             if dialed == nil { dialed = await dial(PhoneAddresses.preferred(mac.addresses + discoveries), generation: current) }
             guard alive(current) else { dialed?.transport?.close(); return }
             if let dialed, await serve(dialed, generation: current) {
@@ -1188,70 +1228,10 @@ import Observation
         return .milliseconds(Int(min(longestWait, doubling * random) * 1000))
     }
 
-    private struct Dialed: @unchecked Sendable { let address: String; let transport: PinnedTransport?; let socket: any PhoneSocket }
-    private enum Dial: Sendable { case opened(Dialed), failed(status: Int?), timedOut }
-    private struct Attempt: Sendable { let address: String; let transport: PinnedTransport; let delay: Duration }
-
-    private nonisolated static func open(_ attempt: Attempt) async -> Dial {
-        if attempt.delay > .zero { try? await Task.sleep(for: attempt.delay) }
-        if Task.isCancelled { attempt.transport.close(); return .failed(status: nil) }
-        guard let socket = try? attempt.transport.socket(at: attempt.address) else {
-            attempt.transport.close(); return .failed(status: nil)
-        }
-        do {
-            try await attempt.transport.opened()
-            return .opened(Dialed(address: attempt.address, transport: attempt.transport, socket: socket))
-        } catch {
-            return .failed(status: (socket.response as? HTTPURLResponse)?.statusCode)
-        }
-    }
-
-    /// The private network dials first and the rest `privateLead` later; nothing else orders the addresses.
-    private func dial(_ addresses: [String], generation current: Int) async -> Dialed? {
-        guard let phone else { return nil }
-        let lead = addresses.contains(where: PhoneAddresses.isPrivate) ? Self.privateLead : .zero
-        let attempts = addresses.map { address in
-            Attempt(address: address, transport: PinnedTransport(pin: mac.pin, phone: phone, purpose: .connection),
-                    delay: PhoneAddresses.isPrivate(address) ? .zero : lead)
-        }
-        guard !attempts.isEmpty else { return nil }
-        var kept: PinnedTransport?
-        defer { for attempt in attempts where attempt.transport !== kept { attempt.transport.close() } }
-        return await withTaskGroup(of: Dial.self) { group in
-            for attempt in attempts { group.addTask { await Self.open(attempt) } }
-            group.addTask { try? await Task.sleep(for: Self.dialLimit); return .timedOut }
-            var left = attempts.count
-            for await outcome in group {
-                guard alive(current) else { break }
-                switch outcome {
-                case .opened(let dialed):
-                    group.cancelAll()
-                    kept = dialed.transport
-                    return dialed
-                case .failed(let status):
-                    if status == 401 { refused += 1 } else if status != nil { refused = 0 }
-                    if refused >= 2 {
-                        group.cancelAll()
-                        removed = true; clearContent(); contact = "removed"
-                        finishLeave(); onRemoved?()
-                        return nil
-                    }
-                    left -= 1
-                    if left == 0 { group.cancelAll(); return nil }
-                case .timedOut:
-                    group.cancelAll()
-                    return nil
-                }
-            }
-            group.cancelAll()
-            return nil
-        }
-    }
-
     /// Greets the opened socket and reads it until it ends; true when the computer was in reach on it.
     private func serve(_ dialed: Dialed, generation current: Int) async -> Bool {
         let (address, transport, socket) = (dialed.address, dialed.transport, dialed.socket)
-        self.socket = socket; self.transport = transport; serving = address; cutting = nil
+        self.socket = socket; self.transport = transport; serving = address; servingOverTailscale = dialed.overTailscale; cutting = nil
         var reached = false
         var hello: [String: Any] = ["t": "hello", "protocolVersion": PhoneContract.version,
             "as": "view", "viewFloor": PhoneContract.viewFloor, "system": "ios", "spellings": ["inf"],
@@ -1349,7 +1329,7 @@ import Observation
         failCalls(); firstmateBusy = false; firstmateObserved = false; firstmateFolding = false
         transport?.close()
         guard current == generation else { return reached }
-        self.socket = nil; self.transport = nil; serving = nil; checking = nil
+        self.socket = nil; self.transport = nil; serving = nil; servingOverTailscale = false; checking = nil
         if doubted === socket { doubted = nil; replacing?.cancel(); replacing = nil }
         return reached
     }
@@ -1686,6 +1666,7 @@ import Observation
     private func reachRoute() {
         guard let address = serving else { return }
         if reachedAddress != address { reachedAddress = address }
+        if reachedOverTailscale != servingOverTailscale { reachedOverTailscale = servingOverTailscale }
         let preferred = Array(PhoneAddresses.preferred(mac.addresses + [address]).prefix(25))
         if mac.addresses != preferred {
             mac.addresses = preferred

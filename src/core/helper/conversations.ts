@@ -31,14 +31,14 @@ import { diskPausesAt } from "../placed/diskPauses";
 import { type AccountPool, AccountSelector } from "../routing/accountRouter";
 import type { SessionBinding } from "../session/session";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
-import { resolveCommitName } from "../workspace/commitName";
+import { sessionCommitName } from "../workspace/commitName";
 import type { ComputerAccounts } from "./accounts";
 import { ComputerBrowsers, type ComputerBrowsersOptions } from "./browsers";
 import { claudeFoldersHere } from "./claudeFolders";
 import { computerForgesDir, computerKnownHosts } from "./forges";
 import type { OwnAccounts } from "./ownAccounts";
 import { PersonalCopy } from "./personalCopy";
-import { PlacedTasks } from "./placedTasks";
+import type { PlacedTasks } from "./placedTasks";
 import { readOnRefusal } from "./readOnRefusal";
 import { SessionHost } from "./sessionHost";
 import { PLACED_TOOL_WAIT_MS } from "./toolWait";
@@ -251,6 +251,11 @@ export type ComputerBrowserParts = Pick<
 export async function startConversations(options: {
   source?: import("../selfSource/resolve").SelfSourceReader;
   dataDir: string;
+  /**
+   * The run's own task folders' writer, whose open tasks the resource sample
+   * reads, so a close saved here leaves that list.
+   */
+  tasks: PlacedTasks;
   /** A disposable policy payload, supplied only by unpackaged work helpers. */
   placedClaudePolicy?: string;
   load?: import("../placed/loadLine").LoadLine;
@@ -311,7 +316,7 @@ export async function startConversations(options: {
     knownHosts: () => computerKnownHosts(options.dataDir),
   });
   copies.sweep();
-  const tasks = new PlacedTasks(options.dataDir, copies.worktreesDir);
+  const tasks = options.tasks;
   let host: SessionHost | undefined;
   const jobs = new JobManager({
     // Each job's row in its task's folder, so the next start can tell the
@@ -359,10 +364,12 @@ export async function startConversations(options: {
     log(`could not remove the Secrets runs an earlier start left: ${messageOf(error)}`),
   );
   const claudeFolders = claudeFoldersHere(options.dataDir, defaultClaudeConfigDir);
+  const forgeStore = new ForgeSignInStore(computerForgesDir(options.dataDir));
   host = new SessionHost({
     tasks,
     copies,
-    commitName: resolveCommitName,
+    commitName: (cwd, taskId) =>
+      sessionCommitName(cwd, { taskId }, (host) => forgeStore.commitIdentity(host)),
     secretRunsDir,
     personal: new PersonalCopy(join(options.dataDir, "personal")),
     ...(options.source ? { source: options.source } : {}),

@@ -579,6 +579,42 @@
       <string>%2$@ partent avec votre choix</string>
     </dict>
   </dict>
+  <key>cardClaudeSwitchIdle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld tâche inactive, qui part aussi avec le clic :</string>
+      <key>many</key>
+      <string>%1$ld tâches inactives, qui partent aussi avec le clic :</string>
+      <key>other</key>
+      <string>%1$ld tâches inactives, qui partent aussi avec le clic :</string>
+    </dict>
+  </dict>
+  <key>cardClaudeSwitchStopped</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld tâche arrêtée jusqu'à la réinitialisation :</string>
+      <key>many</key>
+      <string>%1$ld tâches arrêtées jusqu'à la réinitialisation :</string>
+      <key>other</key>
+      <string>%1$ld tâches arrêtées jusqu'à la réinitialisation :</string>
+    </dict>
+  </dict>
   <key>cardConsentRunbookPanels</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2305,6 +2341,60 @@
       <string>%1$ld au travail</string>
       <key>other</key>
       <string>%1$ld au travail</string>
+    </dict>
+  </dict>
+  <key>projectSummaryIdle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld inactive</string>
+      <key>many</key>
+      <string>%1$ld inactives</string>
+      <key>other</key>
+      <string>%1$ld inactives</string>
+    </dict>
+  </dict>
+  <key>projectSummaryWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld vous attend</string>
+      <key>many</key>
+      <string>%1$ld vous attendent</string>
+      <key>other</key>
+      <string>%1$ld vous attendent</string>
+    </dict>
+  </dict>
+  <key>projectSummaryWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld en cours</string>
+      <key>many</key>
+      <string>%1$ld en cours</string>
+      <key>other</key>
+      <string>%1$ld en cours</string>
     </dict>
   </dict>
   <key>projectsContributionBuildLocally</key>

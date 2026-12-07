@@ -114,6 +114,8 @@ On the bare desktop stage, scroll or drag to pan, pinch or hold Command while sc
 On Windows and Linux, hold Ctrl to zoom with the wheel; hold Shift to pan sideways with a vertical wheel.
 The camera stays between fit and full size and stops panning at the room edges, without scroll bars.
 A still press opens the crewmate under it; a drag does not open one.
+The pointer stays the arrow at rest, since the bare stage is every empty spot of the window; only while a press drags the scene does the whole window show the closed hand, which goes on release, when the pointer leaves the window or when the window loses focus (INF-10031, the captain's "arrow at rest, hand only while dragging").
+`tests/e2e/crew-camera-cursor.spec.ts` reads the cursor at rest, during a drag, after release and after the pointer leaves mid-drag.
 The panels, cards, message box and top bar keep their own input.
 The untouched view follows the room; after an input, resizing or changing panels preserves the chosen point at the room's middle where the bounds allow.
 Once moved, the camera no longer follows the message box's vertical lift, so opening or closing a card does not move it.

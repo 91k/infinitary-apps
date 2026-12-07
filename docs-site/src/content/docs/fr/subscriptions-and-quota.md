@@ -5,11 +5,11 @@ source:
   "#add-a-subscription":
     "94df10e72b4de4bf"
   "#name-your-accounts":
-    "56bca856585f99c8"
+    "3efac4dd913976b8"
   "#more-than-one-claude-subscription":
     "4d8701f23ec98b6f"
   "#your-google-ai-plan-through-antigravity":
-    "929b90bc58499424"
+    "552d473a0cd328bf"
   "#read-your-plans-allowance":
     "768b25fe184bdda6"
   "#claude-code-access-through-a-hub":
@@ -27,9 +27,11 @@ source:
   "#sign-in-again":
     "8db1c0aa66b73938"
   "#custom-api":
-    "77daca82a3b2677b"
+    "2e1518e1d11daa32"
+  "#your-organizations-certificates":
+    "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "fda4c9a1d406c7f4"
+    "702798c5e936302b"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -79,6 +81,7 @@ Quand un compte Claude a épuisé son quota, ses tâches passent d’elles-même
 Votre second fait de même, uniquement vers un compte réglé sur **Tous les projets**, et Activité le signale à chaque fois ; rien ne revient en arrière quand le premier compte est réinitialisé.
 Lorsque vous déplacez votre second vers un autre fournisseur depuis une carte de pause, une carte propose de revenir dès que le compte d’origine peut à nouveau servir ; choisissez **Rester sur** pour garder le fournisseur actuel afin que les reprises suivantes ne reposent plus la question.
 Si aucun compte que le projet peut utiliser n’a de quota, le travail attend la réinitialisation.
+Quand votre second propose sur une carte de déplacer le travail Claude en attente vers un autre compte, la carte compte à part les tâches arrêtées jusqu’à la réinitialisation et les tâches inactives, qui partent avec le même clic.
 
 ## Plus d’un abonnement Claude {#more-than-one-claude-subscription}
 
@@ -113,11 +116,15 @@ Votre second peut aussi l’utiliser : choisissez un modèle Gemini sous **Modè
 Tant qu’il fonctionne avec Antigravity, votre second ne lit pas lui-même Gmail, Agenda ni d’autres contenus Google, car Antigravity garde sa propre copie de la conversation, que **Supprimer le contenu Google** n’atteint pas ; vos équipiers continuent de les lire.
 Avant la connexion, Infinitary affiche ce que disent les conditions de Google : elles permettent à une autre app d’exécuter Antigravity sans modification, et si Google estime qu’un usage enfreint ses conditions, il peut suspendre votre accès à Antigravity, ce dont vous pouvez faire appel.
 La propre connexion Google d'Antigravity connecte chaque compte dans son propre dossier dans Infinitary, séparé de la connexion Antigravity de votre terminal, de sorte qu'Infinitary ne voit jamais votre mot de passe ni vos jetons.
+Vous pouvez connecter plusieurs comptes Antigravity — chacun doit être votre propre forfait Google AI — et chaque ligne affiche le niveau du forfait et le nom que vous lui donnez, jamais votre adresse Google.
+Un seul compte Antigravity est actif à la fois sur chaque ordinateur, et Infinitary ne bascule jamais tout seul d’un compte à l’autre.
+Dès qu’un ordinateur en a deux ou plus, **Intelligence** dans les Réglages les affiche en un seul groupe marqué **un à la fois**, avec un point allumé à côté du compte utilisé et **inactif** sur les autres.
+Pour changer, appuyez sur le point d’un autre compte ou choisissez **Définir comme actif** dans son menu et confirmez, ou cliquez sur la carte de changement lorsque le compte actif est épuisé.
 Les comptes Antigravity existants continuent d'utiliser la connexion de votre terminal jusqu'à ce que vous vous reconnectiez une fois sur la carte affichée par Infinitary.
-Infinitary demande à Antigravity quels modèles Gemini votre forfait propose au démarrage, toutes les quelques heures et quand vous ouvrez **Intelligence** dans les Réglages, sans envoyer de message, donc un modèle que Google ajoute à votre forfait apparaît tout seul.
+Infinitary demande à Antigravity quels modèles Gemini votre forfait actif propose au démarrage, toutes les quelques heures et quand vous ouvrez **Intelligence** dans les Réglages, sans envoyer de message, donc un modèle que Google ajoute à votre forfait actif apparaît tout seul ; les autres lignes Antigravity ne sont vérifiées que lorsque vous choisissez **Rechercher de nouveaux modèles** dans leur menu.
 Les modèles Orchestrator d’Antigravity sont écartés car ils ne fonctionnent que dans Antigravity.
-Pour utiliser un autre compte Google, choisissez **Se connecter avec un autre compte Google** dans le menu du compte ; cela se connecte dans le dossier propre à cette ligne et laisse l'Antigravity de votre terminal inchangé.
-Son allocation est lue toutes les cinq minutes pendant que votre équipage ou votre second y travaille, et quand vous ouvrez **Intelligence**.
+Pour utiliser un autre compte Google sur une ligne existante, choisissez **Se connecter avec un autre compte Google** dans le menu du compte ; cela se connecte dans le dossier propre à cette ligne et laisse l'Antigravity de votre terminal inchangé.
+L’allocation du compte actif est lue toutes les cinq minutes pendant que votre équipage ou votre second y travaille ; les autres comptes Antigravity ne sont lus que lorsque vous ouvrez **Intelligence** ou appuyez sur **Actualiser**, et une fois lorsque le compte actif est épuisé afin que la carte de changement puisse en proposer un qui a de la marge.
 
 ## Lire l’allocation de votre forfait {#read-your-plans-allowance}
 
@@ -250,8 +257,18 @@ Votre second vous le demande aussi sur une carte, qui nomme l’ordinateur quand
 Si votre organisation fait tourner son propre serveur d’IA, choisissez **API personnalisée** sous **Ajouter un compte**.
 Donnez-lui un nom, l’adresse du serveur, une clé si elle en demande une, et les modèles à utiliser.
 **Récupérer depuis le serveur** liste les modèles du serveur : tapez dans **Filtrer les modèles** pour réduire la liste, appuyez sur un modèle pour l’ajouter ou appuyez de nouveau pour le retirer, ou appuyez sur **Ajouter les N affichés** pour ajouter chaque modèle de chat que la liste affiche.
+Chaque modèle ajouté depuis la liste reprend les tailles de contexte et de sortie que le serveur indique. Quand sa liste de modèles n’en indique aucune, comme celle d’un serveur LiteLLM, Infinitary lit aussi une fois les informations de modèles de LiteLLM pour obtenir les tailles ; une taille que vous tapez l’emporte toujours.
+Quand le serveur n’indique aucune taille, un modèle dont le profil de raisonnement en indique dans le catalogue propose **Utiliser ces tailles**, qui remplit les deux pour que vous les modifiiez ; les limites de votre serveur peuvent être plus basses que celles du catalogue.
 **Enregistrer** vérifie chaque modèle avant que votre équipage puisse l’utiliser.
 Vous choisissez ensuite sur le tableau **Modèles** si votre équipage utilise ces modèles.
+
+### Les certificats de votre organisation {#your-organizations-certificates}
+
+Si le serveur de votre organisation utilise un certificat de sa propre autorité de certification, **Enregistrer** indique que le certificat du serveur n’a pas pu être vérifié et affiche **Certificats de l’organisation**.
+Choisissez-y le fichier du certificat CA de votre organisation : un fichier `.pem`, `.crt` ou `.cer`, y compris sous la forme binaire qu’exporte Windows.
+Infinitary liste chaque certificat CA du fichier et nomme chaque certificat qu’il écarte : le certificat propre d’un serveur, un certificat expiré ou une seconde copie.
+Cochez **J’approuve ces certificats uniquement pour cette connexion privée** et appuyez sur **Enregistrer** : seuls les certificats CA listés sont enregistrés, et seule cette connexion leur fait confiance.
+Si le fichier est refusé, la ligne sous le champ dit pourquoi, par exemple une clé privée dans le fichier ou un lot PKCS #7.
 
 ### Le raisonnement sur votre propre serveur {#reasoning-on-your-own-server}
 
@@ -263,6 +280,9 @@ Si aucune réponse ne montre que le réglage change le raisonnement du modèle, 
 Choisissez **Celui du modèle · rien n’est envoyé** pour ignorer la détection. Avec ce choix ou si rien n’est trouvé, Infinitary n’envoie aucun réglage.
 Le tableau **Modèles** affiche alors son raisonnement comme **Celui du modèle** : le modèle raisonne, ou non, selon son serveur.
 Si **Enregistrer** voit le modèle raisonner malgré tout, sa ligne affiche **Raisonne de lui-même**.
+
+**Conservation du cache** ne propose que les options que permettent le protocole du modèle et son **Profil de raisonnement**, et une ligne en dessous dit pourquoi les autres sont désactivées.
+Sur Chat Completions ou Responses, **Courte** et **Longue** demandent un profil qui y met en cache, même si le serveur peut mettre en cache de lui-même ; sur Anthropic Messages, **Longue** demande un profil avec un cache d’une heure ; un profil choisi auquel manque une option le dit.
 
 ### L’allocation d’une API personnalisée {#a-custom-apis-allowance}
 

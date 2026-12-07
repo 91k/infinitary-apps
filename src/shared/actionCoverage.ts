@@ -97,6 +97,11 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     // i18n-exempt: an inventory reason the channel parity test reads, never shown
     "Stops reporting and forgets the connection's kept headers on the captain's click in Settings",
   ],
+  "inf:devices:tailscale:logout": [
+    "consent",
+    // i18n-exempt: an inventory reason the channel parity test reads, never shown
+    "Signs this computer's built-in Tailscale device out on the captain's click in Settings -> Devices",
+  ],
   "inf:converse": ["not-a-setting", "Conversation, not an app setting"],
   "inf:conversation:take-back": ["not-a-setting", "Conversation, not an app setting"],
   "inf:projects:suggest-tags": [
@@ -610,11 +615,23 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
   ],
   "inf:devices:leave": [
     "destructive",
-    `${HERE.This} stops controlling the other ${COMPUTER.one} and starts over at its first launch`,
+    `${HERE.This} stops controlling the shown first mate and shows the one shown before it`,
+  ],
+  "inf:devices:show-first-mate": [
+    "window",
+    `Which first mate the window on this ${COMPUTER.one} shows; the first mate's tools do not reach that window`,
   ],
   "inf:devices:set-up-work": [
     "window",
     `The window of a ${COMPUTER.one} sets up its own work half there; device-fix-work asks it from the first mate's computer`,
+  ],
+  "inf:devices:local-tailscale:set": [
+    "window",
+    `Turns ${HERE.this}'s own built-in Tailscale device on or off from its window; device-tailscale asks for the home ${COMPUTER.one}'s`,
+  ],
+  "inf:devices:local-tailscale:logout": [
+    "window",
+    `Signs ${HERE.this}'s own built-in Tailscale device out of its Tailscale account from its window`,
   ],
   "inf:devices:open-sharing": [
     "window",
@@ -640,9 +657,30 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
     "window",
     "Saves the picture or recording the picture viewer shows into Downloads on the computer whose window asked",
   ],
+  "inf:cards:view-file": [
+    "window",
+    "Opens a card's file in the file viewer of the window the captain pressed View in",
+  ],
+  "inf:cards:view-close": ["window", "Closes the file viewer of the window the captain is at"],
+  "inf:plugins:view-kept-file": [
+    "window",
+    "Opens a file a panel kept in the file viewer of the window whose panel the captain pressed",
+  ],
+  "inf:plugins:save-kept-file": [
+    "window",
+    "Saves a file a panel kept into Downloads on the computer whose window asked",
+  ],
   "inf:cards:save-files": [
     "window",
     "Saves a card's files into one new folder in Downloads on the computer whose window asked",
+  ],
+  "inf:cards:save-task-files": [
+    "window",
+    "Saves a task's card files into one new folder in Downloads on the computer whose window asked",
+  ],
+  "inf:cards:open-task-folder": [
+    "window",
+    "Opens the folder Save all made for a task's files on the computer whose window asked",
   ],
   "inf:cards:open-saved-file": [
     "window",

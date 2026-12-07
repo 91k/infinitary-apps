@@ -15,6 +15,7 @@ import {
   antigravityTokenFile,
   writeAntigravityFolder,
 } from "./antigravityFolder";
+import { ANTIGRAVITY_WORDS } from "./antigravitySession";
 import { readUsageReport, STOP_GRACE_MS } from "./antigravityUsage";
 
 /**
@@ -119,15 +120,19 @@ describe("signing in to Antigravity", () => {
       expect(statSync(geminiDir).mode & 0o777).toBe(0o700);
     }
     expect(backend.binding(ref)).toEqual({ via: "antigravity-folder", geminiDir });
-    // A new account signs directly into its own folder with file-token storage forced.
-    expect(agy.log()).toEqual([
+    // A new account asks the program its version on its own folder, then
+    // signs directly into that folder, each with file-token storage forced.
+    const switches = expect.objectContaining({
+      AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
+      AGY_CLI_DISABLE_AUTO_UPDATE: "true",
+      AGY_CLI_HIDE_ACCOUNT_INFO: "true",
+    });
+    expect(agy.log().filter((entry) => entry.args || entry.code || entry.method)).toEqual([
+      expect.objectContaining({ args: ["acp", "--gemini-dir", geminiDir], env: switches }),
+      expect.objectContaining({ method: "initialize" }),
       expect.objectContaining({
         args: ["acp", "--login", "--gemini-dir", geminiDir],
-        env: expect.objectContaining({
-          AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1",
-          AGY_CLI_DISABLE_AUTO_UPDATE: "true",
-          AGY_CLI_HIDE_ACCOUNT_INFO: "true",
-        }),
+        env: switches,
       }),
       { code: "4/0Abc-code" },
     ]);
@@ -232,6 +237,78 @@ describe("signing in to Antigravity", () => {
       state: "degraded",
       detail: antigravityMissingText(),
     });
+  });
+});
+
+/**
+ * Intent: outside issue #691 - on a Mac with agy 1.4.11, choosing Google
+ * sign-in opened an address from the program's help text and asked for a
+ * code; the reporter expected to be told to update Antigravity and no
+ * browser. A program older than `AGY_OLDEST_SERVED` is refused with the
+ * same words a session's start says, before its own sign-in runs.
+ *
+ * The usage text is a real reading: agy 1.5.25 run with an unknown flag,
+ * its flag name swapped to the reported `-login`. 1.4.11's text reportedly
+ * names an address and 1.5.25's names none, so one documentation line at a
+ * placeholder address stands in for it.
+ */
+describe("refusing an Antigravity too old to sign in", () => {
+  const HELP_LINK = "https://example.com/antigravity/cli-docs";
+  const OLD_USAGE = `${readFileSync(
+    join(import.meta.dirname, "../../../tests/fixtures/antigravity/agy-unknown-flag-usage.txt"),
+    "utf8",
+  ).replace("-no-such-flag", "-login")}\nDocumentation: ${HELP_LINK}\n`;
+  const OLD_LOGIN = { stderr: OLD_USAGE, exit: 2 };
+  const ranLogin = (log: Record<string, unknown>[]) =>
+    log.some((entry) => Array.isArray(entry.args) && entry.args.includes("--login"));
+
+  async function signIn(scenario: AgyCommandScenario) {
+    const agy = program(scenario);
+    const backend = new AntigravityAuthBackend({ program: agy.program });
+    const login = bridge("4/0Abc-code");
+    const error = await backend.login({ ...account(), type: "oauth", bridge: login.value }).then(
+      () => undefined,
+      (caught: Error) => caught.message,
+    );
+    return { ...login, error, log: agy.log() };
+  }
+
+  it("says to update a program with no `acp` mode, opening nothing and asking no code", async () => {
+    // The stand-in with no `acp` scenario exits on a plain `agy acp`, as a
+    // program with no `acp` mode does.
+    const run = await signIn({ login: OLD_LOGIN });
+    expect(run.opened).toEqual([]);
+    expect(run.prompts).toEqual([]);
+    expect(run.error).toBe(ANTIGRAVITY_WORDS.old);
+    expect(ranLogin(run.log)).toBe(false);
+  });
+
+  it("says to update a program that names a version older than 1.5.1, before its own sign-in", async () => {
+    const run = await signIn({ acp: { version: "1.4.11", turns: [] }, login: OLD_LOGIN });
+    expect(run.opened).toEqual([]);
+    expect(run.prompts).toEqual([]);
+    expect(run.error).toBe(ANTIGRAVITY_WORDS.old);
+    expect(ranLogin(run.log)).toBe(false);
+  });
+
+  it("opens no address from usage text when the program refuses the sign-in's flag", async () => {
+    // A program that names no version passes the version check, so only its
+    // answer to `acp --login` shows it lacks the sign-in.
+    const run = await signIn({ acp: { turns: [] }, login: OLD_LOGIN });
+    expect(ranLogin(run.log)).toBe(true);
+    expect(run.opened).toEqual([]);
+    expect(run.notices.map((notice) => notice.kind)).not.toContain("auth_url");
+    expect(run.prompts).toEqual([]);
+    expect(run.error).toBe(ANTIGRAVITY_WORDS.old);
+  });
+
+  it("still signs in on a program that names 1.5.1", async () => {
+    const run = await signIn({
+      acp: { version: "1.5.1", turns: [] },
+      login: { stdout: LOGIN_WORDS, readCode: true, exit: 0 },
+    });
+    expect(run.error).toBeUndefined();
+    expect(run.opened).toEqual([LINK]);
   });
 });
 
@@ -343,7 +420,8 @@ describe("checking Antigravity's sign-in first", () => {
       bridge: bridge("4/0Abc-code").value,
     });
 
-    expect(methods(agy.log())).toHaveLength(checks);
+    // Only the version question before the program's own sign-in: no session opened.
+    expect(methods(agy.log()).slice(checks)).toEqual(["initialize"]);
     expect(ranLogin(agy.log())).toBe(true);
     expect(agy.log()).toContainEqual(
       expect.objectContaining({
@@ -382,16 +460,23 @@ describe("checking Antigravity's sign-in first", () => {
       const ref = account();
       seedFolderAccount(ref);
 
-      await backend.login({ ...ref, type: "oauth", again: true, bridge: bridge().value });
+      const refused = await backend
+        .login({ ...ref, type: "oauth", again: true, bridge: bridge().value })
+        .then(
+          () => undefined,
+          (caught: Error) => caught.message,
+        );
 
       const log = agy.log();
       const opened = log.some((entry) => typeof entry.created === "string");
       const context = JSON.stringify({ index, acp, log });
-      if (!ranLogin(log)) expect(opened, context).toBe(true);
+      // A program that exits at `initialize` has no `acp` mode: too old to sign in.
+      if (refused !== undefined) expect(refused, context).toBe(ANTIGRAVITY_WORDS.old);
+      else if (!ranLogin(log)) expect(opened, context).toBe(true);
       expect(methods(log), context).not.toContain("session/prompt");
     }
-    // 40 sign-ins, each starting the stand-in program up to twice; the fastest
-    // of three Mac runs took 13.1 s (docs/test-cohorts.md, "Budgets").
+    // 40 sign-ins, each starting the stand-in program up to three times; the fastest
+    // of three Mac runs took 24.1 s (docs/test-cohorts.md, "Budgets").
   }, 70_000);
 });
 

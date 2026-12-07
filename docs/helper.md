@@ -680,6 +680,10 @@ The birth tick reaches the wall clock through `/proc/uptime`.
 The Mac adapter adds swap occupancy from `vm.swapusage`, independently of installed memory; Linux reads SwapTotal minus SwapFree from `/proc/meminfo`.
 None of these additions changes placement, its margins, sampling cadence or process priority.
 
+The open tasks come from memory: `PlacedTasks` scans every task folder's `state.json` once, at its first read after a start, and keeps the set current as it makes a task's folder, saves its state or removes it, so a sample reads no task's state.
+A closed task opens no more, so its state is never read again for the set; the folders themselves stay (`docs/task-retention.md`).
+The helper's run and its conversations share the one `PlacedTasks`, so a close the conversations save leaves the set at once.
+
 The home tells each memory warning on a computer once: one Activity line naming the computer and what holds the most memory, and one durable first-mate wake, when the warning begins.
 Later readings in the same warning tell nothing more, except a first turn to critical; a missing reading does not establish recovery.
 A warning ends only after the computer reads normal following 30 minutes without pressure, and only then can a new one begin ([heavy-runs.md](heavy-runs.md), "Capacity and pressure").
@@ -976,7 +980,7 @@ The home's own working copies and each computer's that runs work go by the same 
   A task with no project gets one of this computer's own default workspace, started at the commit of the home's that it was sent first (below, "Seeding").
   `inf:working-copy:install` installs its dependencies as the home installs a new one's.
   A conversation opens only once its working copy is here.
-  It opens with its shell carrying the commit name this computer's saved git settings give in that working copy, or Infinitary when they give none (`resolveCommitName`, `src/core/workspace/commitName.ts`), as `GIT_AUTHOR_*` and `GIT_COMMITTER_*`, which outrank a `-c user.name` and every saved setting.
+  It opens with its shell carrying the connection’s explicit commit name, or the name Git resolves for that working copy (Infinitary when none is configured), on this computer (`sessionCommitName`, `src/core/workspace/commitName.ts`), as `GIT_AUTHOR_*` and `GIT_COMMITTER_*`, which outrank a `-c user.name` and every saved setting.
 - **Pushing.**
   The crewmate pushes from it in its own shell, with the app's own git there, which answers GitHub with this computer's own sign-in (`configureComputerGit`); nothing of the home's sign-in is here.
 - **What it holds.**

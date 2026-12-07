@@ -7,12 +7,13 @@ import { openCommandDoor } from "@core/axi/commandDoor";
 import { startConnection } from "@core/connection/connection";
 import { changesWithout } from "@core/connection/contractChanges";
 import type { LocalDoorRun } from "@core/connection/localDoor";
+import { shellSignIn } from "@core/devices/addressSignIn";
 import { ownComputerName } from "@core/devices/computerName";
 import { homeFinder } from "@core/devices/findHome";
 import { JoinedHome } from "@core/devices/joinedHome";
 import { dueMove, type FolderMove } from "@core/folderMove/due";
 import { startInBackground } from "@core/helper/background";
-import { windowFromWork } from "@core/helper/fromWindow";
+import { grantFollowed } from "@core/helper/fromWindow";
 import { restartOwnJob } from "@core/helper/runAgent";
 import { type RunPipes, watchRunForce } from "@core/helper/runForce";
 import { watchRunStop } from "@core/helper/windowsTask";
@@ -28,11 +29,11 @@ import {
   UnsupportedSavedDataError,
 } from "@core/storage/savedDataCompatibility";
 import { keepRecordBeforeSourceRun } from "@core/storage/sourceRunCopy";
+import { createViewTailscaleDialer } from "@core/tailscale/clientDialer";
 import { DEV_STARTER_SETTING, markStarted } from "@core/update/devStarter";
 import { createInstalledUpdateChecker } from "@core/update/updateChecker";
 import { crewWorkHeldThere } from "@core/update/updateHold";
 import { configureWindowsGit, findWindowsGit } from "@core/windowsGit";
-import type { CardOverlayAbsence } from "@shared/cardOverlay";
 import { APP_IDENTITIES, OWN_IDENTITY, readSpellings, runLabelOf } from "@shared/codeNames";
 import { settingFrom } from "@shared/envSettings";
 import { computerLanguagesArgument } from "@shared/fonts";
@@ -67,9 +68,10 @@ import {
   startedHere,
 } from "./besideRun";
 import { followWindowMenu } from "./browserMenu";
-import { type CardOverlayHost, startCardOverlay } from "./cardOverlayWindow";
+import { type CardOverlayHost, cardOverlayAbsence, startCardOverlay } from "./cardOverlayWindow";
 import { disableChromiumFeatures } from "./chromiumFeatures";
 import { commandStarter } from "./commandStarter";
+import { windowFileViews } from "./frames/fileViews";
 import { frameFontFiles } from "./frames/fontFiles";
 import { frameLibPins } from "./frames/frameLibFiles";
 import { FrameMountRegistry } from "./frames/frameMounts";
@@ -237,18 +239,6 @@ let computerLanguages: readonly string[] = [];
 
 /** The key reminder's switch and the keys pressed, made once userData is decided (./keyReminders.ts). */
 let keyReminders: KeyReminderStore | null = null;
-
-/**
- * Why this desktop has no card overlay (docs/card-overlay.md): only a Mac
- * and a Windows PC on x64 have it, and a windowless run shows no window.
- * The x64 build on a Windows PC on Arm runs translated and reports it.
- */
-function cardOverlayAbsence(windowless: boolean): CardOverlayAbsence | null {
-  if (windowless) return "unsupported";
-  if (hostPlatform() === "darwin") return null;
-  if (hostPlatform() !== "win32") return "unsupported";
-  return app.runningUnderARM64Translation || process.arch === "arm64" ? "arm" : null;
-}
 
 /**
  * What every app page learns from its preload's argv before its first paint:
@@ -1203,6 +1193,10 @@ export async function startApp(
       if (!windowless) void voicePlace();
       const voiceHost = {
         ...host,
+        // The shell is made below, before any core starts.
+        get notifications() {
+          return shell.ownNotifications;
+        },
         voice: {
           modelReady: () => voiceModel.modelReady(),
           ensureModel: (progress: Parameters<VoiceModelService["ensureModel"]>[0]) =>
@@ -1271,7 +1265,9 @@ export async function startApp(
       const shell: Shell = new Shell({
         keyReminders: () => keyReminders,
         keySystem: desktop.keys,
+        dialTailscale: createViewTailscaleDialer(dataDir, app.isPackaged, process.resourcesPath),
         joined: new JoinedHome(join(dataDir, "joined")),
+        signIn: shellSignIn(dataDir, app.isPackaged),
         // Beside a run: its local door, its pictures, and this window's own look.
         ...(besideRun
           ? {
@@ -1295,6 +1291,7 @@ export async function startApp(
                 ...(answerWaitMs === undefined ? {} : { answerWaitMs }),
                 presence: host.presence,
                 chooseFiles: async (choice) => (await host.browser?.chooseFiles?.(choice)) ?? [],
+                ...(host.capture ? { capturePanel: host.capture.capturePanel } : {}),
                 // Only a window installs an update on a Mac that updates itself.
                 installsUpdates: Boolean(host.macUpdates),
                 programReplaced,
@@ -1423,9 +1420,11 @@ export async function startApp(
             ...(standInSpelling ? { speaks: standInSpelling } : {}),
             ...(commandDoor ? { command: commandDoor.serve } : {}),
           });
+          core.services.tailscale.onIncomingSocket((socket) => connection.acceptSocket?.(socket));
           return {
             ...connection,
             close: async () => {
+              await core.services.tailscale.close();
               commandDoor?.close();
               await connection.close();
             },
@@ -1586,6 +1585,7 @@ export async function startApp(
           panelLibrary: (version) => shell.panelLibrary(version),
         },
       });
+      const fileViews = windowFileViews(shell, frameLib.pins);
       const reminders = new KeyReminderStore(join(app.getPath("userData"), "key-reminders.json"));
       keyReminders = reminders;
       reminders.subscribe((value) => broadcast("inf:keyboard:reminders", value));
@@ -1616,6 +1616,7 @@ export async function startApp(
         cardOverlay,
         host,
         frameMounts,
+        fileViews,
         voice: { place: voicePlace, helper: voiceHelper },
         reset: resets.inApp(shell, secrets?.authentication),
       });
@@ -1625,6 +1626,7 @@ export async function startApp(
         fonts: frameFontFiles,
         pictures: () => shell.pictures(),
         lib: frameLib,
+        views: fileViews,
       });
       // A 5-minute setInterval fires once late after a sleep and then drifts,
       // which is exactly when a reading is most likely to be both wrong and
@@ -1784,13 +1786,4 @@ export async function startApp(
       });
     });
   }
-}
-
-/**
- * Whether this computer's work keeps a grant its window would follow: one
- * neither left nor kept beside its own first mate (`JoinedHome.keepOwn`).
- */
-function grantFollowed(workDir: string, joined: JoinedHome): boolean {
-  const found = windowFromWork(workDir, joined.leftDeviceId());
-  return Boolean(found && found.grant.deviceId !== joined.keptOwnDeviceId());
 }

@@ -28,6 +28,8 @@ source:
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
     "a7f9c33d0dd52724"
+  "#tailscale-in-this-app":
+    "92123e0341046ac6"
   "#leave-or-remove":
     "059e1311ef9c76b1"
 title: iPhone và iPad
@@ -182,6 +184,12 @@ Khi bật thông báo, điện thoại hiển thị một thông báo cho mỗi 
 Khi bạn đang ở một máy tính hiển thị thuyền phó, điện thoại giữ im lặng; các thẻ đến trong lúc đó sẽ tới điện thoại khi bạn rời đi, sau năm phút không dùng bàn phím hay chuột hoặc ngay khi màn hình khóa, còn thẻ bạn đã xem ở đó sẽ không bao giờ tới.
 Khi lưu nhiều hơn một máy tính, mỗi máy gửi thông báo riêng, và thông báo ghi tên máy tính đã gửi nó; chạm vào thông báo sẽ hiển thị máy tính đó và mở thẻ.
 Mỗi máy tính vẫn tiếp tục gửi thông báo trong khi bạn hiển thị máy khác: điện thoại để lại cho máy đó một ghi chú niêm phong qua trạm chuyển tiếp của Infinitary mỗi khi quyền thông báo được gia hạn, và chỉ máy tính đó mới đọc được.
+
+## Tailscale trong ứng dụng này {#tailscale-in-this-app}
+
+Nếu iPhone hoặc iPad của bạn đã dùng một ứng dụng VPN khác, iOS chỉ cho phép một ứng dụng VPN chạy cùng lúc. Mở **Cài đặt → Thiết bị** trong Infinitary và bật **Tailscale trong ứng dụng này** (tắt theo mặc định) để tham gia mạng Tailscale ngay bên trong Infinitary, không cần cài ứng dụng Tailscale và không chiếm khe VPN của iOS. Nếu lần tham gia đầu tiên qua liên kết không thành công trước khi máy tính của bạn trả lời và liên kết có mang địa chỉ Tailscale trong khi Tailscale đang tắt, dòng lỗi tham gia sẽ đề xuất **Bật Tailscale trong ứng dụng này** để bạn đăng nhập và thử lại liên kết khi Tailscale đã chạy.
+
+Đăng nhập trên trang của Tailscale trong cửa sổ trình duyệt ngay trong ứng dụng; cần có tài khoản Tailscale miễn phí, và Infinitary tham gia với tên `infinitary-` cộng tên thiết bị của bạn với tính năng tải nhật ký Tailscale đã tắt; máy chủ điều phối của Tailscale vẫn biết tên thiết bị, địa chỉ và thời điểm thiết bị trực tuyến. Infinitary thử các địa chỉ trực tiếp đã lưu của máy tính trước và bắt đầu địa chỉ Tailscale sau 1,5 giây trong cùng vòng để tuyến nào mở được trước sẽ thắng, rồi quay lại thử trực tiếp trước ở lần kết nối lại tiếp theo. Phím tắt, nhiều máy tính và tham gia qua liên kết đều hoạt động qua đây; **Tiếp quản** vẫn kết nối trực tiếp. Khi kết nối theo cách này, dòng trạng thái hiển thị **Trực tiếp qua Tailscale**, và khi khóa hết hạn ứng dụng sẽ nhắc **Đăng nhập lại**.
 
 ## Rời khỏi hoặc gỡ bỏ {#leave-or-remove}
 

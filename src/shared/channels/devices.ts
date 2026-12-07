@@ -25,6 +25,7 @@ import {
   PAIRING_LINK_ALSO_MAX,
   thisMacSchema,
 } from "../devices";
+import { firstMatesViewSchema } from "../firstMates";
 import {
   forgeBrowserSignInSchema,
   forgeCliSignInResultSchema,
@@ -66,6 +67,7 @@ import {
   standbyReadySchema,
   standbyViewsSchema,
 } from "../standby";
+import { deviceTailscaleSchema, tailscaleStatusSchema } from "../tailscale";
 import { windowAnswerSchema, windowAskSchema } from "../windowAsks";
 import { workSetupReportSchema } from "../workSetup";
 import { type ChannelDeclaration, okSchema } from "./common";
@@ -304,6 +306,56 @@ export const deviceChannels = {
     reach: "views",
     request: z.tuple([]),
     response: ownComputerNamesSchema,
+  },
+  // Built-in Tailscale device (INF-9620 part 1): off by default, toggled from
+  // Settings -> Devices (for the home or any connected computer) or via the
+  // first mate's consent card.
+  "inf:devices:tailscale:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:devices:tailscale:devices": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(deviceTailscaleSchema),
+  },
+  "inf:devices:tailscale:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      z.strictObject({
+        enabled: z.boolean(),
+        deviceId: z.string().min(1).max(64).optional(),
+      }),
+    ]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:devices:tailscale:logout": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.strictObject({ deviceId: z.string().min(1).max(64) }).optional()]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:work:tailscale": {
+    effect: "read",
+    surface: "core",
+    reach: "work",
+    request: z.tuple([tailscaleStatusSchema]),
+    response: z.strictObject({ ok: z.literal(true) }),
+  },
+  "inf:view:tailscale": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([tailscaleStatusSchema]),
+    response: z.strictObject({ ok: z.literal(true) }),
   },
   // A computer that runs work out of reach is removed when it is back, or
   // now, as the captain chose; with neither it is refused, so he is asked
@@ -665,9 +717,48 @@ export const deviceChannels = {
     request: z.tuple([]),
     response: thisMacSchema,
   },
-  // Joins Firstmate on another Mac with a link its person pasted at this
-  // app's first launch, after they confirmed it. On success the shell stops
-  // this Mac's own Firstmate and the window starts over as the other Mac's.
+  // The first mates this computer keeps and which one its window shows
+  // (docs/view.md, "Several first mates"); a read also checks again
+  // whether each kept one answers from here, as the list opens.
+  "inf:devices:first-mates": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([]),
+    response: firstMatesViewSchema,
+  },
+  // Shows another kept first mate, or this computer's own: the window starts
+  // over on it, and this computer's own first mate keeps running.
+  "inf:devices:show-first-mate": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: z.object({ shown: z.boolean() }),
+  },
+  // Built-in Tailscale controls for THIS controlling computer's own device
+  // (separate from the home's switch in `inf:devices:tailscale:*`).
+  "inf:devices:local-tailscale:get": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:devices:local-tailscale:set": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.strictObject({ enabled: z.boolean() })]),
+    response: tailscaleStatusSchema,
+  },
+  "inf:devices:local-tailscale:logout": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([]),
+    response: tailscaleStatusSchema,
+  },
+  // Joins Firstmate on another Mac with a link its person pasted, after they
+  // confirmed it. On success the window starts over as the other Mac's; this
+  // Mac's own Firstmate and every kept first mate stay, except at a first
+  // launch where nothing was done yet, where its own Firstmate stops
+  // (docs/view.md, "Several first mates").
   "inf:devices:join": {
     effect: "change",
     surface: "host",
@@ -737,8 +828,9 @@ export const deviceChannels = {
     request: z.tuple([remoteLoginAddressSchema, joinAtOptionsSchema.optional()]),
     response: linkAtAnswerSchema,
   },
-  // Leave: this Mac stops controlling the other one and returns to its own
-  // first launch, telling that Mac first when it is in reach.
+  // Leave: this Mac stops controlling the shown first mate, telling its
+  // computer first when it is in reach, and shows the one shown before it,
+  // else its own, else its own first launch.
   "inf:devices:leave": {
     effect: "change",
     surface: "host",

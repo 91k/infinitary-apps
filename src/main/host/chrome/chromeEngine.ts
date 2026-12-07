@@ -559,7 +559,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
         cookies: context.cookies,
         clipboard: options.clipboard,
         grants: context.grants,
-        restoreForCapture: options.platform === "linux",
+        pictureFromStream: options.platform === "linux",
         showWindow: (shown) => showWindow(state, info.targetId, sessionId, shown),
         close: () => release(state, context),
       }).catch(() => undefined);
@@ -595,7 +595,7 @@ export function createChromeEngine(options: ChromeEngineOptions): ChromeEngine {
       cookies: context.cookies,
       clipboard: options.clipboard,
       grants: context.grants,
-      restoreForCapture: options.platform === "linux",
+      pictureFromStream: options.platform === "linux",
       showWindow: (shown) => showWindow(state, info.targetId, sessionId, shown),
       close: () => {
         void state.pipe

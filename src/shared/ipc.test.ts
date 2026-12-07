@@ -340,6 +340,7 @@ describe("ipc contract", () => {
       "inf:app:start-here",
       "inf:app:stop-command",
       "inf:cards:open-saved-file",
+      "inf:cards:open-task-folder",
       // A card's file saved into the Downloads of the computer whose window
       // the captain clicked Save in (docs/card-authoring.md, "Files for the captain").
       "inf:cards:save-file",
@@ -347,13 +348,25 @@ describe("ipc contract", () => {
       "inf:cards:save-files",
       // The picture viewer's Save to Downloads, into that computer's Downloads.
       "inf:cards:save-picture",
+      // Save all on a task's Files tab: every listed file of its cards into one new folder there
+      // (docs/task-card-tabs.md, "The Files tab").
+      "inf:cards:save-task-files",
       "inf:cards:saved-files",
+      "inf:cards:saved-task-files",
       // The card a click on its notification asked this window to open (docs/view.md, "Notifications").
       "inf:cards:take-notified",
+      // The file viewer's view of a card's file, served in a frame of this window's own until it
+      // closes (docs/card-authoring.md, "Files for the captain").
+      "inf:cards:view-close",
+      "inf:cards:view-file",
+      "inf:cards:view-piece",
       // The window's unsent message lent to the card overlay, and words the overlay kept with
       // no window to take them (docs/card-overlay.md, "The message box").
       "inf:composer:lent",
       "inf:composer:take-kept",
+      // The approved plan for several first mates on a desktop: the list this computer
+      // keeps and the switch between them (docs/view.md, "Several first mates").
+      "inf:devices:first-mates",
       // Following along once this computer's first mate's computer added it, at the first
       // launch (docs/view.md, "Following along").
       "inf:devices:follow-added",
@@ -361,12 +374,16 @@ describe("ipc contract", () => {
       "inf:devices:join-at",
       "inf:devices:join-held",
       "inf:devices:leave",
+      "inf:devices:local-tailscale:get",
+      "inf:devices:local-tailscale:logout",
+      "inf:devices:local-tailscale:set",
       // Sharing settings and what this computer reads of itself for Set up from your first
       // mate's computer (docs/view.md, "Set up from your first mate's computer").
       "inf:devices:open-sharing",
       "inf:devices:set-up-here",
       // Try again on a Mac whose work could not be set up (docs/view.md, "A Mac that runs work").
       "inf:devices:set-up-work",
+      "inf:devices:show-first-mate",
       // Take over from the copy this Mac keeps (docs/devices.md, "Taking over").
       "inf:devices:take-over",
       "inf:devices:this-mac",
@@ -397,6 +414,10 @@ describe("ipc contract", () => {
       "inf:overlay:shape",
       "inf:overlay:start",
       "inf:overlay:wide",
+      // A panel's kept file in the same viewer, and its Save into Downloads on the computer whose
+      // window asked (docs/personal-panels.md, "Files a panel shows").
+      "inf:plugins:save-kept-file",
+      "inf:plugins:view-kept-file",
       // The save sheet for Secrets history, metadata only, on the window the
       // captain chose it in (docs/secrets.md).
       "inf:secrets:export",
@@ -430,6 +451,8 @@ describe("ipc contract", () => {
       // The window told to open the card a click on its notification asked for (docs/view.md, "Notifications").
       "inf:cards:notified",
       "inf:devices:this-mac",
+      "inf:devices:first-mates",
+      "inf:devices:local-tailscale",
       "inf:keyboard:command",
       // INF-3547's accepted plan, piece 2: a movement key handed to the frame holding focus.
       "inf:keyboard:move",
@@ -602,6 +625,10 @@ describe("ipc contract", () => {
       "inf:devices:sign-ins",
       "inf:devices:sign-out",
       "inf:devices:stop",
+      "inf:devices:tailscale:devices",
+      "inf:devices:tailscale:get",
+      "inf:devices:tailscale:logout",
+      "inf:devices:tailscale:set",
       "inf:devices:try-again",
       "inf:devices:update",
       "inf:devices:update-app",
@@ -610,6 +637,7 @@ describe("ipc contract", () => {
       "inf:feed:recent",
       "inf:forges:cancel",
       "inf:forges:changes",
+      "inf:forges:commit-identity",
       "inf:forges:list",
       "inf:forges:projects",
       "inf:forges:projects-listed",
@@ -674,6 +702,9 @@ describe("ipc contract", () => {
       "inf:plugins:files",
       "inf:plugins:integrations",
       "inf:plugins:invoke",
+      // A panel's kept file, read by the window whose panel page the captain pressed, as
+      // `inf:cards:file` is (docs/personal-panels.md, "Files a panel shows").
+      "inf:plugins:kept-file",
       "inf:plugins:library",
       "inf:plugins:personal:list",
       "inf:plugins:personal:mounts",
@@ -782,6 +813,7 @@ describe("ipc contract", () => {
       "inf:usage:tasks",
       "inf:usage:wrapped",
       "inf:view:answer",
+      "inf:view:tailscale",
       "inf:window:front",
       "inf:window:someone-here",
     ]);
@@ -845,6 +877,7 @@ describe("ipc contract", () => {
       "inf:work:speed",
       "inf:work:speed-note",
       "inf:work:start-program",
+      "inf:work:tailscale",
       "inf:work:tasks",
       "inf:work:typeface",
       "inf:work:use-integration",

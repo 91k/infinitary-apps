@@ -71,6 +71,25 @@ export function customUnprofiledRetentions(
   return protocol === "anthropic-messages" ? ["none", "short"] : ["none"];
 }
 /**
+ * Why a model line's Cache retention field turns options off, from the line's
+ * protocol and its picked profile's retentions (absent with no profile).
+ * Absent when every option is offered.
+ */
+export type CustomCacheReason =
+  | { kind: "needs-caching-profile" }
+  | { kind: "needs-long-profile" }
+  | { kind: "profile-lacks"; off: ("short" | "long")[] };
+export function customCacheReason(
+  protocol: z.infer<typeof customProtocolSchema>,
+  profileRetentions: readonly z.infer<typeof customCacheRetentionSchema>[] | undefined,
+): CustomCacheReason | undefined {
+  const offered = profileRetentions ?? customUnprofiledRetentions(protocol);
+  const off = (["short", "long"] as const).filter((retention) => !offered.includes(retention));
+  if (off.length === 0) return undefined;
+  if (profileRetentions) return { kind: "profile-lacks", off };
+  return off.includes("short") ? { kind: "needs-caching-profile" } : { kind: "needs-long-profile" };
+}
+/**
  * A model saved without a cache setting: Claude's Messages format caches by
  * Pi's own default (short); the OpenAI formats stay off until a profile unlocks it.
  */
@@ -84,6 +103,14 @@ export const customCapabilityProfileSchema = z.object({
   label: z.string(),
   protocol: customProtocolSchema,
   cacheRetentions: z.array(customCacheRetentionSchema),
+  /**
+   * The catalog entry's context window and output limit, only when it states
+   * both and the output leaves room for input. An offer the person may take for
+   * a line no server sized, never a size applied on its own.
+   */
+  sizes: z
+    .object({ context: z.number().int().positive(), output: z.number().int().positive() })
+    .optional(),
 });
 export type CustomCapabilityProfile = z.infer<typeof customCapabilityProfileSchema>;
 /**
@@ -218,6 +245,8 @@ export const customHeaderInputSchema = z.object({
   secret: z.boolean(),
 });
 export type CustomHeaderInput = z.infer<typeof customHeaderInputSchema>;
+/** The most CA certificates one private connection trusts. */
+export const CUSTOM_API_MAX_CERTIFICATES = 8;
 export const CUSTOM_API_MAX_HEADERS = 20;
 export const customApiInputSchema = z.object({
   label: z.string().trim().min(1).max(64),
@@ -349,10 +378,34 @@ export const customCertificateViewSchema = z.object({
   validFrom: z.string(),
   validTo: z.string(),
 });
+export type CustomCertificateView = z.infer<typeof customCertificateViewSchema>;
+/** Why a chosen certificate file is refused whole; the form words each one. */
+export const customCertificateRefusalSchema = z.enum([
+  "unreadable",
+  "private-key",
+  "pkcs7",
+  "server-only",
+  "expired",
+  "too-many",
+  "duplicate",
+  "too-large",
+]);
+export type CustomCertificateRefusal = z.infer<typeof customCertificateRefusalSchema>;
+/** A certificate in a chosen file that is left out: never shown for approval, saved or trusted. */
+export const customCertificateSkipSchema = z.object({
+  subject: z.string(),
+  reason: z.enum(["server", "expired", "duplicate"]),
+});
+export type CustomCertificateSkip = z.infer<typeof customCertificateSkipSchema>;
 export const customApiReviewSchema = z.object({
   destination: z.string(),
   certificates: z.array(customCertificateViewSchema),
   suggestion: z.string().optional(),
+  skipped: z.array(customCertificateSkipSchema).optional(),
+  /** The reviewed CA certificates alone, as PEM: what Save sends in place of the file. */
+  pem: z.string().optional(),
+  /** The file was refused whole (category `certificate-policy`), for this reason. */
+  certificateRefusal: customCertificateRefusalSchema.optional(),
 });
 export type CustomApiReview = z.infer<typeof customApiReviewSchema>;
 export const customApiViewSchema = z.object({

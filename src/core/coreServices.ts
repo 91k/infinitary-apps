@@ -91,6 +91,7 @@ import type { SettledBeforeAct } from "./standby/settled";
 import type { ActivityStore } from "./storage/activityStore";
 import type { AppDatabase } from "./storage/db";
 import type { SettingsStore } from "./storage/settingsStore";
+import type { TailscaleService } from "./tailscale/tailscaleService";
 import type { CrewLiveText } from "./tasks/crewTranscript";
 import type { KeptFilesControl } from "./tasks/homeTaskFiles";
 import type { KeptRunning } from "./tasks/keptRunning";
@@ -322,6 +323,7 @@ export type CoreServices = {
   nearbyMacs: NearbyMacs;
   /** This computer's Bonjour announcement to a phone on its list; stopped at dispose. */
   homeAnnouncement: HomeAnnouncement;
+  tailscale: TailscaleService;
   /** The door a phone signed in over SSH asks for a link at; closed at dispose. */
   phoneDoor?: PhoneDoor;
   /**

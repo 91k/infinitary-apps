@@ -3,7 +3,7 @@ source:
   start:
     "0c94c7b0c508c877"
   "#a-tasks-own-browser":
-    "4ae29374ba9b3d6c"
+    "61545bfb88717a0f"
   "#watch-it-work":
     "5c437ad4a0b07294"
   "#take-control":
@@ -39,6 +39,8 @@ Ein Kauf, eine Buchung oder alles andere, das dich bindet, bleibt immer deine Sa
 Der Browser läuft auf dem Computer, auf dem die Aufgabe läuft, und gehört genau zu dieser einen Aufgabe.
 Er startet leer und bei nichts angemeldet und ist von deinem eigenen Browser getrennt, sodass er nie die Anmeldungen, den Verlauf oder die gespeicherten Passwörter deines eigenen Browsers nutzt.
 Ist auf diesem Computer Google Chrome oder Microsoft Edge installiert, läuft der Browser der Aufgabe darin, auf dieselbe Weise getrennt; sonst nutzt er den von Infinitary.
+Sein Fenster bleibt minimiert, und die Bilder, die das Crewmitglied von der Seite macht, holen es nie auf deinen Bildschirm.
+Es kann kurz erscheinen, wenn eine Website eine zweite Seite öffnet, und unter Linux auch, wenn der Browser startet.
 Nichts, was eine Seite verlangt, öffnet sich in deinem eigenen Browser oder in einer anderen App.
 
 Der Browser eines Crewmitglieds darf Folgendes öffnen:

@@ -17,6 +17,7 @@ import type {
   OpenCardFileResult,
   PictureSaveSource,
   SavedCardFiles,
+  TaskFileRef,
 } from "./cardFiles";
 import type { CardNote } from "./cardNotes";
 import type {
@@ -70,8 +71,11 @@ import type {
 import type { DictationSettings } from "./dictation";
 import type { CrewCounts, FmEvent } from "./events";
 import type { FeedLine } from "./feed";
+import type { FileViewAnswer } from "./fileViewer";
+import type { FirstMatesView } from "./firstMates";
 import type { CrewWord, FirstRunView } from "./firstRun";
 import type {
+  CommitIdentity,
   ForgeBrowserSignIn,
   ForgeChangesView,
   ForgeCliSignInResult,
@@ -181,6 +185,7 @@ import type { SummaryPoint, SummaryPointView } from "./summaryPoint";
 import type { TagCheckChange, TagCheckRead, TagCheckView } from "./tagCheck";
 import type { TagSuggestionRequest, TagSuggestionResult } from "./tagSuggestion";
 import type { ProjectTagChange, ProjectTagChangeResult } from "./tags";
+import type { DeviceTailscale, TailscaleStatus } from "./tailscale";
 import type { TakeBackResult } from "./takeBack";
 import type {
   BrowserMenuPick,
@@ -652,6 +657,18 @@ export type FirstmateApi = {
     addresses: () => Promise<DeviceAddresses>;
     /** Where devices find this Mac, whole, after it reads differently: a choice, or this Mac's network moving. */
     onAddresses: (listener: (addresses: DeviceAddresses) => void) => () => void;
+    /** Built-in Tailscale device status and controls for the home computer. */
+    tailscale: () => Promise<TailscaleStatus>;
+    tailscaleDevices: () => Promise<DeviceTailscale[]>;
+    setTailscale: (enabled: boolean, deviceId?: string) => Promise<TailscaleStatus>;
+    logoutTailscale: (deviceId?: string) => Promise<TailscaleStatus>;
+    onTailscale: (listener: (status: TailscaleStatus) => void) => () => void;
+    onTailscaleDevices: (listener: (devices: DeviceTailscale[]) => void) => () => void;
+    /** Built-in Tailscale device status and controls for this controlling computer. */
+    localTailscale: () => Promise<TailscaleStatus>;
+    setLocalTailscale: (enabled: boolean) => Promise<TailscaleStatus>;
+    logoutLocalTailscale: () => Promise<TailscaleStatus>;
+    onLocalTailscale: (listener: (status: TailscaleStatus) => void) => () => void;
     /** One of this Mac's own private addresses, or null to take the first. */
     setAddress: (address: string | null) => Promise<DeviceAddresses>;
     /** Where a project's next task starts: a computer that runs work by its id, or null for this Mac. */
@@ -669,8 +686,17 @@ export type FirstmateApi = {
     homeAt: (address: string, options?: HomeAtOptions) => Promise<HomeAtAnswer>;
     /** Cancel: the setup under way at that address stops at its next step. */
     cancelHomeAt: (address: string) => Promise<{ ok: true }>;
-    /** Stops controlling the other Mac and returns this app to its own first launch. */
+    /**
+     * Leaves the first mate the window shows and keeps every other
+     * (docs/view.md, "Several first mates"): the window shows the most
+     * recently shown other, else this computer's own, else its first launch.
+     */
     leave: () => Promise<{ ok: true }>;
+    /** The first mates this computer keeps; asking checks again whether each answers from here. */
+    firstMates: () => Promise<FirstMatesView>;
+    onFirstMates: (listener: (view: FirstMatesView) => void) => () => void;
+    /** Shows another kept first mate, or this computer's own (`own`); false while it cannot switch. */
+    showFirstMate: (id: string) => Promise<{ shown: boolean }>;
     /**
      * Takes over as the first mate's computer from the copy this Mac keeps,
      * once confirmed with Touch ID or the password (docs/devices.md, "Taking over").
@@ -779,12 +805,27 @@ export type FirstmateApi = {
      * as its own file named for `name`, into this computer's Downloads.
      */
     savePicture: (name: string, source: PictureSaveSource) => Promise<CardFileSaved>;
+    /**
+     * View on a card file's row: opens the file in the app's own viewer,
+     * judged by its own first bytes, or says why it opened none.
+     */
+    viewFile: (cardId: string, fileId: string) => Promise<FileViewAnswer>;
+    /** A PDF's piece, base64, for its view's frame. */
+    viewPiece: (viewId: string, offset: number) => Promise<string>;
+    /** The viewer closed: its view answers nothing from now on. */
+    closeView: (viewId: string) => Promise<{ ok: true }>;
     /** Save all: every named file into one new Downloads folder named `name` (the task's title). */
     saveFiles: (cardId: string, fileIds: string[], name: string) => Promise<CardFilesSaved>;
     /** Only this computer's saved display names, and a folder if Save all made one. */
     savedFiles: (cardId: string, fileIds: string[]) => Promise<SavedCardFiles>;
     /** Open a locally saved card file, or its Save all folder when fileId is null. */
     openSavedFile: (cardId: string, fileId: string | null) => Promise<OpenCardFileResult>;
+    /** Save all on a task's Files tab: every named file of its cards into one new Downloads folder named `name`. */
+    saveTaskFiles: (taskId: string, files: TaskFileRef[], name: string) => Promise<CardFilesSaved>;
+    /** The folder Save all made for exactly these files of the task, if this computer's window made one. */
+    savedTaskFiles: (taskId: string, files: TaskFileRef[]) => Promise<SavedCardFiles>;
+    /** Open the folder Save all made for the task's files. */
+    openTaskFolder: (taskId: string) => Promise<OpenCardFileResult>;
     /**
      * A proof log a merge card names, by its kept file name, for the log
      * reader: its kind and its text as base64 (docs/card-authoring.md "Proof
@@ -1255,6 +1296,12 @@ export type FirstmateApi = {
     signInWithKey: (input: ForgeKeySignIn, deviceId?: string) => Promise<ForgeKeySignInResult>;
     signInWithCli: (address: string, deviceId?: string) => Promise<ForgeCliSignInResult>;
     cancel: (deviceId?: string) => Promise<ForgesView>;
+    setCommitIdentity: (
+      host: string,
+      identity: CommitIdentity | null,
+      revision: string,
+      deviceId?: string,
+    ) => Promise<ForgesView>;
     signOut: (host: string, deviceId?: string) => Promise<ForgesView>;
     /** The person's open proposed changes there, newest first (the `forge.changes` read). */
     changes: () => Promise<ForgeChangesView>;
@@ -1383,6 +1430,15 @@ export type FirstmateApi = {
       action: string,
       value: Record<string, unknown>,
     ) => Promise<{ ok: true } | { ok: false; text: string }>;
+    /**
+     * A panel page's Show on a file its server kept (`PanelProps.files.show`,
+     * docs/personal-panels.md "Files a panel shows"): opens it in the app's
+     * own viewer, judged by its own first bytes, or says why it opened none.
+     * Its pieces and Close are the card viewer's (`cards.viewPiece`, `cards.closeView`).
+     */
+    viewKeptFile: (extensionId: string, fileId: string) => Promise<FileViewAnswer>;
+    /** The viewer's Save to Downloads on a panel's kept file, never over another file. */
+    saveKeptFile: (extensionId: string, fileId: string) => Promise<CardFileSaved>;
     invoke: (
       extensionId: string,
       action: string,

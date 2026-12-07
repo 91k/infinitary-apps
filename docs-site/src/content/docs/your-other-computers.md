@@ -34,12 +34,12 @@ Remote Login must be on there; on Linux, its SSH server.
 Computers on the same network are listed under **On this network**, so you can pick one.
 You can also ask your first mate to add a computer, and it recommends the address.
 
-On a new Mac or x64 Linux computer, Infinitary's first launch shows the address to type: choose **Set up from your first mate's computer**.
+On a new Mac or x64 or ARM64 Linux computer, Infinitary's first launch shows the address to type: choose **Set up from your first mate's computer**.
 It shows this computer's private network address first, such as Tailscale's, then its address on the local network, each with **Copy**.
 Once the computer where your first mate lives adds it, that window opens your first mate by itself, as long as nothing was set up in it yet.
 A window where you already signed in, added a project or talked to its first mate keeps its own first mate, and so does a window beside an Infinitary you started yourself from Terminal.
 If Infinitary was closed on that computer when it was added, it opens your first mate the next time it starts, whatever was set up in it.
-A Windows PC and an Arm Linux computer join with **Paste its link** instead.
+A Windows PC joins with **Paste its link** instead.
 
 Under the address, **Can't turn on Remote Login there?** offers two other ways.
 Each adds the same kind of computer.
@@ -72,6 +72,20 @@ Other Settings sections are read and changed on the computer where your first ma
 To stop, open Settings → **Devices** on that computer and press **Leave**.
 To cut a computer off from the computer where your first mate lives, open its menu, the three dots on its row, and choose **Remove**.
 A computer that only controls your first mate needs a new link to come back.
+
+## Keep several first mates
+
+A computer can keep several first mates, such as its own and one on another computer, and its window shows one at a time.
+To add one, open Settings → **Devices** and, under **Add another first mate**, choose **Paste its link** or **Join by its address**.
+Your other first mates stay, and a first mate on this computer keeps running.
+At a first launch where nothing was set up yet, joining replaces this computer's own first mate instead, and the question before the join says which it does.
+A computer that has its own first mate, or runs work for one, only controls the first mates it adds, and their work does not run there.
+
+With more than one, the top left of the window names the first mate shown.
+Press it, or ⌘I (Ctrl+I on Linux and Windows), to switch: the menu lists each first mate and whether it answers from here, then **Add another first mate** and **Manage first mates**.
+While another first mate is shown, the one on this computer sends its cards as notifications; click one to show that first mate.
+
+**Leave** acts on the first mate shown, and the window then shows the one you showed before it.
 
 ## Rename a computer
 
@@ -204,5 +218,14 @@ Merges, pushes and uses of a secret wait until you choose, and the one you do no
 Settings → **Devices** shows **How other devices find this computer**: **On this network** and **On your private network**.
 **Over the internet** reads "Never. Infinitary does not open this computer to the internet."
 To control your first mate from somewhere else, put both computers on the same private network.
+
+
+## Built-in Tailscale
+
+You can also join a computer running Infinitary directly to your Tailscale network without installing the separate Tailscale app on it. Open **Settings → Devices** and turn on **Tailscale**, then sign in on Tailscale’s page. From the computer where your first mate lives or any controlling computer, you can also turn built-in Tailscale on, sign it in, and sign it out on each connected computer’s own row in **Settings → Devices**.
+
+While built-in Tailscale is on, this computer appears in your tailnet as `infinitary-<computer>`, new pairing links include its Tailscale address, and a controlling or work computer with built-in Tailscale turned on dials it directly through its own device when local addresses do not answer. Admission still requires Infinitary’s own pairing and pinned device keys; the Tailscale caller name is shown only for context.
+
+Tailscale sees only that this computer is online on your tailnet and relays encrypted WireGuard packets when direct peer-to-peer cannot connect; it never sees your tasks, messages, files, or keys, and Tailscale log upload is compiled out.
 
 See also [iPhone and iPad](/iphone-and-ipad/) and [Troubleshooting](/troubleshooting/).

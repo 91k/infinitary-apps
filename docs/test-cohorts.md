@@ -39,6 +39,7 @@ A spy (`vi.spyOn`) still keeps the object it replaced a method on until it is re
 `integration` and non-Linux `probe` runs hold to the same 2 GiB shares, each worker's share holding the programs its file starts as well as the worker: four integration workers on a 2-core, 8 GB Linux place with no swap ran the quick check's programs and the phone's generated-file checks beside Vitest's own 1.4 GiB process with as little as 278 MiB free, and a SIGKILL ended that process, most likely from the kernel's out-of-memory killer (INF-5632), so two run there.
 The guard checks environment names and clock/timer identities after each test and after file teardown; it fails rather than silently repairing a leak.
 Module mocks, stubbed globals/environment, and the Claude SDK's import-time `NoDefaultCurrentDirectoryInExePath` write belong in `unit-isolated`, never on an environment allowlist.
+The guard clears `NoDefaultCurrentDirectoryInExePath` before its snapshot, so that write fails on a computer whose shell already sets it to `1`, as crew shells do, and not only on CI (`tests/run-temp-root.test.ts`).
 New unit files default to guarded sharing; add state-mutating files to the isolated list.
 
 
@@ -156,6 +157,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/pi/customApiKeptChecks.test.ts` | a real shell runs the token command of the seeded Saves, against a stand-in gateway on a local port | 5 s default (Mac slowest case 0.19 s) |
 | `src/core/placed/fseventsdRestart.integration.test.ts` | a real shell executes the Mac restart command with a sampled process row and disposable tools; no actual stop | 5 s default |
 | `src/core/placed/loadLine.integration.test.ts` | real native wrappers, command processes, process groups and two-second admission/lifetime cadence | 35 s |
+| `src/core/runbooks/cleanupProcessReads.integration.test.ts` | real programs planted with tokens in their name, arguments and environment, and every process read the served cleanup skills name (`ps`, `lsof`, `readlink`, and `vmmap` and `footprint` on a Mac) run against them | 10 s for the planting and reads (Mac 1.3 s) |
 | `src/core/workspace/worktreePool.test.ts` | real git, real pnpm, at the run's own priority | 15 s for the file; the real-pnpm measurement test is 600 s |
 | `src/core/orchestrator/changeChecks.test.ts` | real git at the run's own priority | 5 s default (Mac slowest case 0.59 s) |
 | `src/core/orchestrator/changeChecks.watch.test.ts` | real git at the run's own priority | 5 s default (Mac slowest case 0.36 s) |
@@ -186,7 +188,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/folderMove/takeOver.integration.test.ts` | real Node processes holding a scratch older folder by its locks, `ps` on a Mac or `/proc` on Linux, and the ordinary stop and a forced one: taking over from an older copy before the one-time move | 10 s |
 | `src/core/tasks/taskTemp.integration.test.ts` | a vite build and the Electron binary: a closed task's temporary folder and leftover files on a scratch work folder | 5 s default (Mac fastest per case 0.12 s, the bundle 0.55 s) |
 | `src/core/standby/sealedSecrets.integration.test.ts` | a vite build and the Electron binary: the hybrid standby seal made, sealed and opened inside Electron's own runtime | 5 s default (Mac fastest 1.2 s, the bundle included) |
-| `src/core/antigravity/antigravityAccount.integration.test.ts` | a scripted stand-in for the Antigravity program's sign-in, its protocol for the sign-in check and its usage report, run as a real child process | 5 s default; the silent check case 10 s (Mac fastest 1.06 s) and the check's property test 70 s (Mac fastest 13.1 s) |
+| `src/core/antigravity/antigravityAccount.integration.test.ts` | a scripted stand-in for the Antigravity program's sign-in, its protocol for the sign-in check and its usage report, run as a real child process | 5 s default; the silent check case 10 s (Mac fastest 1.06 s) and the check's property test 70 s (Mac fastest 24.1 s) |
 | `src/core/antigravity/antigravityHelper.integration.test.ts` | the real helper and session host with a scripted ACP subprocess: fresh admission, reattachment, and event replay after a downgrade | 5 s default |
 | `src/core/antigravity/antigravityPlaced.integration.test.ts` | the placed session contract using a scripted ACP subprocess, with real process and session records | 5 s default |
 | `src/core/antigravity/antigravitySession.integration.test.ts` | a scripted stand-in for the Antigravity program run as a real child process, which calls the app's tool server over loopback HTTP | 5 s default (Mac slowest case 0.45 s) |
@@ -314,6 +316,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/generate-self-source.test.ts` | node, git archive | 60 s |
 | `src/core/sql/sqlService.test.ts` | a forked SQL process, bundled with vite | 5 s default (60 s on the bundling `beforeAll`, kept) |
 | `src/core/files/fileReachLocks.integration.test.ts` | the forked process a file is set aside in and a Node process holding a database open, both bundled with vite, and a fresh Node reader | 5 s default (Mac fastest per case 0.43 s; 60 s on the bundling `beforeAll`) |
+| `src/core/personal/panelKeptFiles.integration.test.ts` | the forked process a file is set aside in, bundled with vite, and a database held open in the test's own process | 5 s default (60 s on the bundling `beforeAll`) |
 | `src/core/program/programRunner.test.ts` | a forked program process per program, the entry as it stands | 5 s default |
 | `src/core/program/programRunner.crew.test.ts` | a forked program process per program under a crew supervisor, real git for its project | 5 s default (Mac slowest case 0.9 s) |
 | `src/core/claude/claudeToolSurface.test.ts` | the Claude client, through the SDK, and boxed on the seat's harness against a local stub API | 180 s on each client run |
@@ -371,6 +374,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/forge/providers/plainGit.test.ts` | real git, at the run's own priority | 5 s default (five times its slowest is 2.5 s) |
 | `tests/bench-patch-pool.test.ts` | real git, python3's tomllib (benchmark tooling, `scripts/bench/`) | 5 s default |
 | `src/core/personal/personalExtensions.test.ts` | real git, at the run's own priority | 5 s default |
+| `src/core/personal/personalExtensionsKeptFiles.test.ts` | real git and the real panel process, at the run's own priority | 5 s default |
 | `tests/test-workload.test.ts` | node | 5 s default |
 | `src/core/jobs/jobManager.test.ts` | bash jobs, the login shell | 5 s default |
 | `src/core/personal/workspace.test.ts` | real git, at the run's own priority | 5 s default |
@@ -407,7 +411,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/install-clones.test.ts` | `cp -c`, tar, the installed ONNX runtime files, APFS's private size through koffi | 5 s default |
 | `src/core/claude/claudeLoginProbe.test.ts` | the installed Claude client | 5 s default |
 | `src/core/personal/panelInstructions.test.ts` | real git, at the run's own priority | 5 s default |
-| `src/core/pi/customApiCertificates.integration.test.ts` | a local HTTPS server and the custom-API certificate review | 5 s default |
+| `src/core/pi/customApiCertificates.integration.test.ts` | a local HTTPS server, OpenSSL writing the certificate files `make-certs.sh` makes, and the custom-API certificate review | 5 s default; 15 s to make the files |
 | `tests/e2e/scenarios/mergeShell.test.ts` | disposable git commits and rebases through both merge scripts, with inline output or a job receipt and exit | 5 s default |
 | `src/core/integrations/providers/mcp/mcpIntegration.test.ts` | a stand-in MCP server in both protocol eras, as a Node child over stdio at the run's own priority and on a local HTTP server, through the integrations service | 10 s (Mac slowest per-case minimum 1.39 s, four child starts) |
 | `src/core/claude/claudeCli.test.ts` | stub client executables | 5 s default |
@@ -422,7 +426,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/main/host/darwinSecretCustody.scratch.test.ts` | `security` on a scratch keychain file (opt-in, `INFINITARY_SCRATCH_KEYCHAIN_PROBE=1`), Secrets custody through the real Security.framework binding | 5 s default (Mac 0.2 s) |
 | `src/main/host/darwinFreshAuthentication.test.ts` | macOS LocalAuthentication with its prompt refused (macOS only) | 5 s default |
 | `src/main/host/linuxSecretCustody.test.ts` | a private session bus and gnome-keyring under a scratch HOME, driven from a Node child; on a throwaway GitHub-hosted runner `apt-get` installs them first (Linux only, a probe) | 450 s on the install (Linux hosted runner 90 s); 5 s default for the tests (Linux slowest 0.4 s) |
-| `src/main/host/linuxFreshAuthentication.test.ts` | stand-in `pkcheck` and `pkaction` scripts, and the system's polkit where installed (Linux only) | 5 s default |
+| `src/main/host/linuxFreshAuthentication.test.ts` | stand-in `pkcheck`, `pkaction` and `busctl` scripts, and the system's polkit where installed (Linux only) | 5 s default |
 | `src/core/secrets/protected.test.ts` | `/bin/sh` recipients started from private copies, `mkfifo` | 5 s default |
 | `src/main/host/chrome/chromeEngine.integration.test.ts` | the installed Google Chrome, started on its private pipe against a local site and the real connection guard; skipped where Chrome is not installed, or on a Linux computer with no display (a probe) | 15 s (Mac slowest case 3.4 s, the rest about 1.1 s) |
 | `src/main/host/keychainProcess.integration.test.ts` | bundled native-reader orchestration in real child processes, with blocked-call stand-ins | 5 s default |

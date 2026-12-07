@@ -36,6 +36,19 @@
   margin-top: 6px;
 }
 
+/* Add another first mate sits under the first mates box, at its left edge: the box's own edge
+   separates them, so the first launch's centered group under a hairline would float beside it. */
+[data-first-mates-add] .fm-join-group {
+  width: 100%;
+  align-items: flex-start;
+  padding-top: 0;
+  border-top: 0;
+}
+
+[data-first-mates-add] .fm-join-row {
+  justify-content: flex-start;
+}
+
 .fm-devices-box > .fm-devices-row:first-child {
   border-top: 0;
 }
@@ -57,6 +70,23 @@
   background: var(--warn);
 }
 
+.fm-devices-tailscale-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 6px;
+}
+
+.fm-devices-tailscale-warn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 6px;
+  font-size: var(--text-sm);
+  color: var(--warn);
+}
+
 .fm-devices-text {
   display: flex;
   flex-direction: column;
@@ -76,6 +106,21 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--fg-3);
+}
+
+/* Your first mates (components/devices/DevicesTab, "Your first mates"): the window shows one at a
+   time, so the shown row keeps the full look and the one glowing dot, and every other row is gray -
+   its name in --fg-3 and its dot --idle. A first mate that does not answer from here keeps its
+   --warn dot, the one fact about a row not shown that still needs color. */
+[data-first-mates] .fm-devices-row:not([data-first-mate-shown]) .fm-devices-name {
+  color: var(--fg-3);
+}
+
+[data-first-mates]
+  .fm-devices-row:not([data-first-mate-shown])
+  .fm-devices-dot:not([data-tone="warn"]) {
+  background: var(--idle);
+  box-shadow: none;
 }
 
 /* Each part of the detail line moves to the next line whole; a part wider than the row wraps inside itself. */
@@ -597,4 +642,14 @@ select.fm-runs-on {
 
 .fm-devices-notice[data-tone="warn"] .fm-devices-notice-text {
   color: var(--warn);
+}
+
+.fm-devices-tailscale-peer {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--line-1);
+}
+
+.fm-devices-tailscale-peer > .fm-devices-row {
+  padding-inline: 0;
+  padding-bottom: 0;
 }

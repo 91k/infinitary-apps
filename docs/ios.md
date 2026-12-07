@@ -69,7 +69,7 @@ Its words are the catalog's `phoneSample*` messages in the phone's language, its
 Answering a card takes it off the stack and moves its task to Done; a reply under a card joins its thread; a message to the first mate gets one fixed reply saying it stayed on the phone; a started task's Crewmate tab reads an empty session; any other ask is refused with a line saying the sample cannot do it.
 Settings → Devices shows no notification section, since the sample sends none.
 A line under the bar says it is a sample with **Leave the sample**, and Your computer shows only the sample with the same control; leaving, or joining a computer, returns to the first screen, and opening it again starts over.
-On an iPad's keyboard Tab or Down rings the first screen's get-Infinitary link, Tab and the arrows move the ring between it and the sample row, and Return or Space presses the ringed one, through the scene's keyboard owner (`PhoneBrowsingKeys`) as a Settings page's stops do; on Your computer the same keyboard owner takes Return and Space, so either leaves, and on General, when it offers no update, either opens the privacy policy.
+On an iPad's keyboard Tab or Down rings the first screen's get-Infinitary link, Tab and the arrows move the ring between it, the sample row, and the join error's **Turn on Tailscale in this app** button while it shows, and Return or Space presses the ringed one, through the scene's keyboard owner (`PhoneBrowsingKeys`) as a Settings page's stops do; on Your computer the same keyboard owner takes Return and Space, so either leaves, and on General, when it offers no update, either opens the privacy policy.
 The `sample` part (`PhoneJourney+Sample.swift`) drives it on the iPhone and the iPad, from the first screen through a message, a card, a task's Crewmate tab, Tasks, Activity, Settings and both ways out, opening and leaving by keys on the iPad.
 Pressing Return on General opens the public privacy policy page, so the part does it only when `phone.yml`'s `site_visit` input asks, for an approved proof run, and then reads Safari's address field and the page's heading; an ordinary run stays off the site.
 
@@ -161,7 +161,7 @@ URLSession's WebSocket reports no bytes before a whole message arrives, so silen
 The phone works out its preferred address order once a connection first reaches its address, not on every frame (INF-2773).
 Each round dials every saved and nearby address together (INF-2157): private IPv4 candidates first and the rest a quarter second later (`ReadOnlySession.privateLead`, RFC 8305's attempt delay), so the private network wins when both answer.
 The first attempt whose WebSocket opens (`PinnedTransport.opened`, after the pinned TLS, the phone's key and the upgrade) is kept and greeted; the others are closed before any hello, so each round makes one welcomed connection.
-A round fails once every attempt failed or none opened within `ReadOnlySession.dialLimit`, which cancels the transport too, so a stalled TLS handshake does not inherit the socket's longer lifetime.
+A round dials saved and nearby addresses directly first, and when Tailscale in this app is enabled, asks for its proxy after `PhoneTailscaleRoutePolicy.tailscaleLead` (1.5 s) in the same `ReadOnlySession.dialLimit` round — waiting for a starting device until the round ends — so whichever opens first wins; the round fails once every attempt failed or none opened within `ReadOnlySession.dialLimit`, cancelling its transports so a stalled TLS handshake does not inherit the socket's longer lifetime.
 Failed rounds wait 2, 4 and 8 s and so on, each up to a quarter longer at random, never past `ReadOnlySession.longestWait`, so a computer that comes back is found within 15 s.
 A welcome that replays brings every push the phone missed, so once the phone has read everything since its last reload, the board included, it says In reach at once and sends only the scene's two small reads and any read a cut left unanswered; a reload, or a change whose result was lost, reads everything first.
 `contact` is where the connection is and gates reads and changes; `reach` is what the reach line and the Settings button's value say.
@@ -563,7 +563,7 @@ With a card up, a flat Duo with Split at the fold on folds its side panel by def
 Folded, the card uses its own reading width like a book and the available width on its side, spanning the inactive fold.
 An iPad on its side folds the panel only when the stage cannot fit the card, using the Mac's 560-point threshold for a regular or unspecified card and 720 for an explicitly wider one, inside the stage gutters.
 On the open Duo, Show panels beside Settings returns to the split layout; Fold panels takes it away again, and Tab and Return operate the same button.
-On Home with a card showing, the same app-owned responder as crew browsing lets Tab draw the panel button’s focus ring and Return press it, yielding to text editing, sheets and a shown bring card's tick rows, which take those keys for themselves.
+On Home with a card showing, the same app-owned responder as crew browsing lets Tab draw the panel button’s focus ring and Return press it, and while the join error’s **Turn on Tailscale in this app** button shows (on any tab, and on Home whenever crew browsing does not hold the keys) the same responder rings and presses it too, yielding to text editing on every tab, sheets and a shown bring card's tick rows, which take those keys for themselves.
 Explicitly shown panels stay open when new cards arrive, and the device remembers the choice across cards.
 Without a card the panel shows; a new card waits until the panel keyboard closes before folding it automatically.
 On the open Duo, when the pager and message box are on the same page, they share a row if they both fit and stack if they do not.
@@ -737,7 +737,7 @@ Task moves (`moves`) are not offered to a panel on the phone yet, so its page re
 ## Talk and tasks
 
 The message box keeps the conversation's last two rounds above its native multiline field, by the Mac's rules and in its Chat layout (`docs/composer.md`, "The last turn" and "The conversation"; INF-1517, INF-1771, INF-6337): the captain's words in a grey bubble on the right, each reply beside the first mate's mark on the left, the older round at half strength and only the newest while a card is up or the box stands at the top for Apple Pencil.
-A round is a message to the first mate, the captain's press of a card's own button, or a line typed under a card; the strip reads the newest two from the computer's paged conversation (`inf:conversation:thread`, limit 2) on reach, after each message or reply, and when the cards or a card's thread change, and takes each message's reply line from the last turn, which a live reply reaches first (`PhoneConversation.strip` in the kit, its test `PhoneConversationTests`).
+A round is a message to the first mate, the captain's press of a card's own button, or a line typed under a card; the strip reads the newest two from the computer's paged conversation (`inf:conversation:thread`, limit 2) on reach, after each message or reply, when the cards or a card's thread change, and when the phone's project focus moves, and takes each message's reply line from the last turn, which a live reply reaches first (`PhoneConversation.strip` in the kit, its test `PhoneConversationTests`).
 A computer from before the conversation refuses that read, and the strip then shows the last turn's two messages as before.
 A card round is one row drawn as the Mac's (INF-8555's plan): at the row's trailing edge the Mac's card mark with two lines, 14 points at the default text size and growing with the text, in the title's secondary colour and silent to VoiceOver, 6 points, the card's title, 8 points, then Chose “…” for a pressed button or the typed words, both in the filled bubble (INF-9586's plan) (`CardRoundRow`, `CardMark`).
 The row's first 24 points are the first mate's logo column and hold only its mark, so the card mark never stands where the logo does; the bubble keeps its words up to 55% of the row, the name takes the room left after the logo column and the gap, and each cuts on a whole word.
@@ -865,6 +865,7 @@ While a project is focused, a row under the top bar shows on every tab, under th
 The focus is saved on the phone for each kept computer, by its pin, and nothing is written to the computer; it holds before the board is read, so a relaunch opens on it, and lets go once its project gets no pill.
 Focused, Tasks lists only the project's tasks in every group, Pinned and Earlier included, the tag row reads that project's tags, Activity keeps only the lines about its tasks and the lines about no task, the crew scene lights it, and a panel that reads the board hears it as `view.focusedProjectId`.
 Home holds back the cards about other projects' tasks until the captain picks their project or All projects (piece 3, the captain's answer "cards: hold"; `docs/project-focus.md`, "On the phone"): they leave the row, the pager's count and the NEW count, nothing is written, and a card pointed at, from a notification's or the notice's tap, a Tasks row, a record's Cards row or a Conversation tile, comes forward with the focus kept until the focus changes.
+Once the board is read, the strip and the Conversation sheet read only the rounds about the focused project and those about no project, and the sheet's Waiting on you leaves out the cards Home holds back, as a Mac window does (`docs/project-focus.md`, "The conversation").
 The message box and a card's reply carry `focusedProjectId` while a project is focused and nothing at All projects; a reading-only phone sends its words alone.
 Notifications, the badge, the Mac's own focus and the computer groups are unchanged.
 
@@ -1218,7 +1219,8 @@ Nothing waits on the job, and no desktop release reads the tag: `scripts/resolve
 
 ## App Store releases
 
-The App Store step submits a version of the phone app that testers already had on TestFlight for Apple's review, and the version goes live as soon as Apple approves it, the first one too (the captain's pick on INF-7401).
+The App Store step submits a version of the phone app that Apple already confirmed on TestFlight for Apple's review, and the version goes live as soon as Apple approves it, the first one too (the captain's pick on INF-7401).
+It does not wait for TestFlight's Beta App Review, which Apple runs apart from App Review, but refuses a build that review rejected (the captain's pick on INF-9858).
 The app is free, in the Productivity category with Developer Tools second, on iPhone and iPad only.
 `.github/workflows/app-store.yml` runs the shared review-submission tool, `kunchenguid/app-review-submit`, pinned by commit, for release operations; the project holds its settings, words and pictures in `packaging/app-store/`:
 
@@ -1244,13 +1246,15 @@ It turns each picture through ImageIO (`scripts/app-store-opaque.swift`) into th
 
 ### A version's listing record
 
-A version reaches Apple only through its listing record, which merges first: the change that adds `manifests/<version>.json` is how the captain approves the version's words, pictures and build.
-The crewmate preparing it writes each language's What's New, commits, and runs the tool's `compute-manifest` on that clean commit with the version, the TestFlight build testers have had (`ios-release.yml`, "TestFlight releases"), `--release-type AFTER_APPROVAL`, `--first-release` for the first version or `--baseline-version` with the live one after, and the captain's approval words; it commits the record beside them.
+A version reaches Apple only through its listing record, which merges first: the change that adds `manifests/<version>.json` fixes the version's words, pictures and build.
+The captain's ask to submit a phone version is the only yes it needs (the captain's answer on INF-9858): no card asks for the What's New words or the record's merge, which merges on its own once its checks pass under the first mate's standing direction.
+The crewmate preparing it writes each language's What's New itself, commits, and runs the tool's `compute-manifest` on that clean commit with the version, the TestFlight build testers have had (`ios-release.yml`, "TestFlight releases"), `--release-type AFTER_APPROVAL`, `--first-release` for the first version or `--baseline-version` with the live one after, and the captain's ask as the approval words; it commits the record beside them.
 Every job of the step checks out the commit that last changed that record, so a later push to main changes nothing that goes to Apple, and refuses a record whose release type is not `AFTER_APPROVAL` (`node scripts/app-store.ts release`) before it opens the journal or reaches Apple.
 
 ### The step
 
-The step is dispatched from main with the version twice and one mode, and each dispatch asks the captain first:
+The step is dispatched from main with the version twice and one mode; once the record merges, the crewmate that prepared it dispatches verify, create-version, assemble and submit in that order, each after the last passed, with no further card, and stops only on a failure (a first version skips create-version).
+Its outcome note shows the What's New that went to Apple.
 
 1. **verify** checks the record against the listing and pictures, and the evidence, with no App Store Connect key.
 2. **create-version** creates the version in App Store Connect and writes its build, listing in every language, pictures and review notes; it never submits.
@@ -1272,7 +1276,7 @@ The Apple key reaches neither the evidence nor verify, which `tests/app-store.te
 
 Every mode but create-version needs fresh evidence, which `node scripts/app-store.ts evidence` gathers in the same job and the tool refuses after six hours:
 
-- **phone-check**: Apple confirmed the record's build on TestFlight, read as the desktop's phone order reads it (`testFlightBuilds` in `scripts/phone-order.ts`: the release run's availability job or a later status check passed, whatever the run's end); outside testers had it, which the external testing job of that run or a later status check says in its log: the line that starts with the build ends with the review state approved, ready for external testing or in external testing ("External testing" above), never a group name's words; and the first attempt of the `ios-release.yml` run that built it uploaded it and passed every dealt phone check job, whose logs show the sample part's pass on the iPhone and the iPad ended with 0.
+- **phone-check**: Apple confirmed the record's build on TestFlight, read as the desktop's phone order reads it (`testFlightBuilds` in `scripts/phone-order.ts`: the release run's availability job or a later status check passed, whatever the run's end); Beta App Review did not reject it, which the external testing job of that run or a later status check would end a log line with ("External testing" above), so a build still waiting for that review passes; and the first attempt of the `ios-release.yml` run that built it uploaded it and passed every dealt phone check job, whose logs show the sample part's pass on the iPhone and the iPad ended with 0.
   GitHub keeps job logs for the project's log retention, so an older build needs a new TestFlight build.
 - **listing-pages**: every page each listing names answers.
 - **pairing-video**: the help site's iPhone and iPad page embeds the video the review notes send reviewers to, `docs-site/public/videos/join-your-computer.mp4` (`docs/docs-site.md`, "Videos").
@@ -1812,6 +1816,28 @@ Other workflows' operator-controlled overrides must never point at either phone 
 The disposable guests have no captain signing material; the ordinary GitHub job token permits checkout and result uploads.
 Every run and attempt has its own concurrency group, so the places may check independently without a shared one-at-a-time line.
 
+### Tailscale in this app
+
+Settings → Devices includes **Tailscale in this app**, off by default (`PhoneTailscaleSection`, `PhoneTailscaleController` in `InfinitaryKit`).
+Turning it on joins the person's Tailscale network from inside Infinitary using embedded `libtailscale` (`tsnet`, BSD-3-Clause, built by `scripts/build-phone-tailscale.sh` with `-tags ios,ts_omit_logtail` so Tailscale log upload is compiled out).
+A phone kept on another VPN app can then reach its paired computer without installing the Tailscale app and without taking iOS's single VPN slot.
+Sign-in opens Tailscale's own page in an in-app browser sheet (`SFSafariViewController`), never a typed key, and names the device `infinitary-` plus the phone's name (`PhoneTailscaleStore.deviceHostname`).
+Its state lives in `Application Support/InfinitaryTailscale`, excluded from backups (`isExcludedFromBackup = true`) and protected after first unlock (`completeUntilFirstUserAuthentication`).
+Tailscale's coordination server still learns device names, addresses, and when devices are online.
+Saved addresses are always dialed directly first; when Tailscale in this app is enabled, the phone asks for its loopback SOCKS5 proxy (`ProxyConfiguration(socksv5Proxy:)`) after a 1.5 s lead (`PhoneTailscaleRoutePolicy.tailscaleLead`) in the same dial round — waiting for a starting device until the round ends — and dials the computer's Tailscale address (`100.64.0.0/10` or `.ts.net`) inside `PinnedTransport`, keeping TLS 1.3, the phone's client key, and the computer's pinned SPKI key unchanged (`PhoneTailscaleRoutePolicy`).
+When a join by link fails before any route answers preflight and the link carries a Tailscale address while Tailscale in this app is not running, the error banner offers **Turn on Tailscale in this app** (reachable from the keyboard on both the first screen and a joined computer's screen) with the same in-app sign-in sheet and retries the unspent link once signed in; dismissing the sign-in sheet without signing in while no computer is joined turns Tailscale back off and forgets the link.
+The next reconnect always tries direct saved addresses first again.
+Joining by link, several kept computers (`Stay on my choice`), and Shortcuts all use this fallback; **Take over** stays direct and never routes through Tailscale.
+The embedded Tailscale device runs while Infinitary is in front or a Shortcut runs, and stops with the connection when background time ends.
+When connected through the embedded Tailscale device, the reach line reads **Live over Tailscale** (`phoneReachLiveTailscale`).
+An expired key prompts **Sign in again** in the in-app sheet, and a person without an account sees that a free Tailscale account is needed with a link to `https://login.tailscale.com/start`.
+Simulator journeys exercise this surface through `PhoneTailscaleStandIn` (`INFINITARY_TEST_TAILSCALE`).
+
+App Review and export compliance notes:
+- **App Review**: Embedded userspace `libtailscale` (`tsnet`) uses no `NEPacketTunnelProvider` and no VPN entitlement; when turned on, it runs while Infinitary is in front or a Shortcut runs, reaching Tailscale's coordination server, its relays, and the person's own paired computer so the phone can still connect when another VPN app holds iOS's VPN slot.
+  `NSAllowsArbitraryLoads` remains required because iOS treats `100.64.0.0/10` as non-local even after `PinnedTransport` verifies the computer's pinned SPKI key over TLS 1.3.
+- **Export compliance**: WireGuard encryption in `libtailscale` and TLS 1.3 in `PinnedTransport` are standard, publicly available open-source encryption used solely for authenticated private device connectivity; `ITSAppUsesNonExemptEncryption` remains `false`, and App Store Connect's first submission with `libtailscale` should confirm standard encryption if prompted.
+
 ## Generated and bundled assets
 
 The phone's `Assets.xcassets/AppIcon.appiconset` contains a flat, opaque 1024-pixel render of the existing design asset `.claude/skills/infinitary-design/assets/app-icon.svg`.
@@ -1821,7 +1847,7 @@ To regenerate it, create an empty temporary folder outside the project, set `HOM
 The renderer never launches the product or reads its saved data.
 The app bundles BoringSSL as a dependency of `swift-certificates`, which builds the phone's self-signed sign-in certificate using a CryptoKit P-256 key.
 Connections use iOS `URLSession` TLS in `PinnedTransport`; bundled BoringSSL does not provide the app's TLS transport.
-`ITSAppUsesNonExemptEncryption` remains false for this sign-in and secure-connection use; revisit the declaration whenever the cryptography or its uses change.
+`ITSAppUsesNonExemptEncryption` remains false for this sign-in, TLS 1.3, and standard WireGuard (`libtailscale`) private-connection use; revisit the declaration whenever the cryptography or its uses change.
 The release-tool tests exercise version validation, Apple readiness and processing reads, the workflow's actual conditions, and archive/export/upload through disposable stand-in commands.
 They run in the existing Linux PR cohorts; no secret or signing access is needed.
 Set `INFINITARY_PHONE_RELEASE_EVIDENCE` to a folder outside the project to retain their non-secret command transcripts; the stand-in uploader's success is never proof of a real Apple upload.

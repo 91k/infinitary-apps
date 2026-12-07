@@ -28,6 +28,8 @@ source:
     "7ff5290fa5aced0a"
   "#when-your-computer-is-out-of-reach":
     "a7f9c33d0dd52724"
+  "#tailscale-in-this-app":
+    "92123e0341046ac6"
   "#leave-or-remove":
     "059e1311ef9c76b1"
 title: iPhone y iPad
@@ -183,6 +185,11 @@ Mientras estás en un computador que muestra a tu primer oficial, tu teléfono s
 Con más de una computadora conservada, cada una envía las suyas, y la notificación nombra la computadora de la que viene; al tocarla, se muestra esa computadora y se abre la tarjeta.
 Cada computadora sigue enviándolas mientras muestras otra: tu teléfono le deja una nota sellada a través del relé de Infinitary cada vez que se renueva su permiso de notificaciones, y solo esa computadora puede leerla.
 
+## Tailscale en esta app {#tailscale-in-this-app}
+
+Si tu iPhone o iPad ya usa otra app de VPN, iOS solo permite ejecutar una app de VPN a la vez. Abre **Configuración → Dispositivos** en Infinitary y activa **Tailscale en esta app** (desactivado de forma predeterminada) para unirte a tu red de Tailscale directamente dentro de Infinitary, sin tener instalada la app de Tailscale y sin ocupar el espacio de VPN de iOS. Si tu primera unión por enlace falla antes de que tu ordenador responda y el enlace incluye una dirección de Tailscale con Tailscale desactivado, el error ofrece **Activar Tailscale en esta app** para iniciar sesión y reintentar el enlace cuando Tailscale esté en marcha.
+
+Inicia sesión en la página de Tailscale dentro de la hoja del navegador integrado; hace falta una cuenta gratuita de Tailscale, e Infinitary se une como `infinitary-` más el nombre de tu dispositivo con el envío de registros de Tailscale desactivado; el servidor de coordinación de Tailscale sigue conociendo los nombres de dispositivos, sus direcciones y cuándo están en línea. Infinitary prueba primero las direcciones directas guardadas de tu ordenador e inicia la dirección de Tailscale 1,5 segundos después en la misma ronda para que gane la que abra primero, volviendo a directo primero en la siguiente reconexión. Atajos, varios ordenadores y unirse por enlace funcionan a través de ella; **Tomar el relevo** sigue siendo directo. Cuando se conecta así, la línea de estado muestra **En línea por Tailscale**, y una clave caducada muestra **Volver a iniciar sesión**.
 ## Salir o quitar {#leave-or-remove}
 
 Para dejar de mostrar tu computadora, abre Configuración en el teléfono, toca **Tu computadora** y elige **Salir** con el nombre de tu computadora.

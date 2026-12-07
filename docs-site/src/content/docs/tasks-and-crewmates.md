@@ -15,6 +15,7 @@ Tasks, on the right of the window, lists your tasks by where they stand:
 - **Waiting on you**: a card on the task needs your decision.
 - **Working**: a crewmate is on it now.
   A task only someone else can move, such as another project's maintainers, lists last under **waiting on others**, and one you put off until you say lists under **put off by you**; neither counts as working.
+  A task you put off leaves **put off by you** once it goes back to work on its own.
 - **Queued**: it starts by itself once what it waits on is done, such as another task.
 - **Backlog**: it waits for you to start it.
   Press **Start** on its row when you want it to begin.
@@ -89,6 +90,7 @@ Under its title is a row of tabs:
 
 - **Info**: what you asked, where it stands, its tags, and how it is delivered.
 - **Cards**: the cards the task has shown you, with how many.
+- **Files**: every file, picture, recording and sound clip on the task's cards, each once, with how many. Save or open the files, save them all at once, and open the pictures and recordings in the picture viewer. A file that is a PDF, a recording, a picture or a sound has **View**, which opens it in the app's own viewer.
 - **Activity**: every line the task has written, in order.
 - **Crewmate**: the crewmate's own session, line by line, as it works.
 - **Browser**: a page the crewmate opened in its own browser, when it has one.

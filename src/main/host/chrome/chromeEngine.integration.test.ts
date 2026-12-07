@@ -88,6 +88,7 @@ document.getElementById('facts').textContent = JSON.stringify({
   "/asks": `<!doctype html><title>Asks</title><button id="notify" onclick="Notification.requestPermission().then((a) => { document.getElementById('said').textContent = 'answer ' + a + ', now ' + Notification.permission })">Notify</button><p id="said"></p>`,
   "/cookie": `<!doctype html><title>Cookie</title><script>document.cookie = "club=member; path=/"</script>`,
   "/stored": `<!doctype html><title>Stored</title><script>localStorage.setItem("session", "sam")</script>`,
+  "/long": `<!doctype html><title>Long</title><style>body{margin:0} .band{height:1000px;border-bottom:4px solid #000}</style><div class="band" style="background:#e5484d">top</div>${Array.from({ length: 11 }, (_, at) => `<div class="band">band ${at}</div>`).join("")}<div role="button" aria-label="Green" style="width:300px;height:120px;background:#30a46c"></div>`,
   "/show": `<!doctype html><title>Show</title><p id="v"></p><script>document.getElementById("v").textContent = "stored " + localStorage.getItem("session")</script>`,
 };
 
@@ -354,6 +355,45 @@ describe.skipIf(!chrome)("Google Chrome as the task browser's second engine", ()
     page.close();
     await running.stop();
     expect(existsSync(join(dir, "downloads"))).toBe(false);
+  });
+
+  // INF-9921's approved plan, approach stop-flashes: on Linux a picture
+  // never brings Chrome's minimized window onto the screen, which it did
+  // for every picture before; Mac and Windows never did.
+  it("takes every picture of a long page without bringing its window onto the screen", async () => {
+    const { open } = await opening();
+    const running = engine();
+    const page = await running.open(open);
+    await page.load(local("/long"));
+    const reading = running.pages()[0];
+    if (!reading) throw new Error("no page");
+    await reading.evaluate("window.scrollTo(0, 3000)");
+    let pictured = false;
+    let shown = 0;
+    const watching = (async () => {
+      while (!pictured) {
+        if (await reading.shown()) shown += 1;
+      }
+    })();
+    const view = await page.capture({ fullPage: false });
+    const whole = await page.capture({ fullPage: true });
+    // After the whole page, the page is back at its own size and scroll.
+    const after = await reading.evaluate("JSON.stringify([innerWidth, innerHeight, scrollY])");
+    const green = await page.capture({ fullPage: false, target: await targetNamed(page, "Green") });
+    pictured = true;
+    await watching;
+    expect(shown).toBe(0);
+    expect(view).toMatchObject({ width: 1280, height: 800 });
+    // The page is taller than the whole-page cap of 8,000 rows.
+    expect(whole).toMatchObject({ width: 1280, height: 8000 });
+    expect(JSON.parse(String(after))).toEqual([1280, 800, 3000]);
+    // Its first row is the page's red top, as Chrome itself reads the picture.
+    const top = await reading.evaluate(
+      `new Promise((done) => { const image = new Image(); image.onload = () => { const canvas = document.createElement("canvas"); canvas.width = image.width; canvas.height = image.height; const context = canvas.getContext("2d"); context.drawImage(image, 0, 0); done(Array.from(context.getImageData(640, 0, 1, 1).data).join(",")); }; image.src = "data:image/png;base64,${Buffer.from(whole?.png ?? []).toString("base64")}"; })`,
+    );
+    expect(top).toBe("229,72,77,255");
+    expect(green).toMatchObject({ width: 300, height: 120 });
+    page.close();
   });
 
   it("types and clicks with real input, and asks the core about every request", async () => {

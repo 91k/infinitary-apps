@@ -51,6 +51,11 @@ export const PANEL_CHANGES = {
   "device-update": ["other-computer", "Installs a new version on another computer"],
   "device-sign-in": ["credential", "Signs another computer in to a subscription"],
   "device-address": ["not-a-setting", "A link carries every address; nothing is chosen"],
+  "device-tailscale": [
+    "consent",
+    // i18n-exempt: inventory reason read by panel-changes check, never shown
+    "Joins or leaves the person's Tailscale network; requires the captain's click in Settings -> Devices",
+  ],
   theme: true,
   font: true,
   panel: true,
@@ -82,6 +87,10 @@ export const PANEL_CHANGES = {
   "integration-action-rule": ["consent", "An action's allowance is the captain's consent"],
   "integration-key": ["credential", "An integration's key"],
   "integration-check": true,
+  "forge-commit-identity": [
+    "consent",
+    "Commit attribution requires an explicit identity from the person",
+  ],
   "forge-sign-out": ["credential", "Ends a project host's sign-in"],
   diagnostics: ["consent", "Diagnostics is the captain's consent to share"],
   contribution: ["consent", "Contribution is the captain's consent to share"],

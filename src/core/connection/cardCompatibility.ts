@@ -21,6 +21,7 @@ import { contractChange, listsChange } from "./contractChanges";
 import { type JournalEntry, pushFrameIn } from "./journal";
 import { type ActionReads, frameWithoutUnreadActions } from "./taskAllow";
 
+export const FORGE_COMMIT_IDENTITY = contractChange("forge-commit-identity");
 /** The ambient music's switch and volume in the look (`ambient-music.md`). */
 export const AMBIENT_MUSIC = contractChange("ambient-music");
 export const AMBIENT_PAUSE = contractChange("ambient-pause");
@@ -58,6 +59,8 @@ export const COMPUTER_UPDATING = contractChange("computer-updating");
 export const COMPUTER_RESTARTING = contractChange("computer-restarting");
 /** A device's own name beside the name the person chose for it (`device-saved-names.md`). */
 export const DEVICE_SAVED_NAMES = contractChange("device-saved-names");
+/** Built-in Tailscale device support (`computer-tailnet.md`). */
+export const COMPUTER_TAILNET = contractChange("computer-tailnet");
 /** The answers and push of where devices find a home, which an older desktop reads strictly. */
 const ADDRESS_CHANNELS = new Set(["inf:devices:addresses", "inf:devices:address:set"]);
 
@@ -91,6 +94,7 @@ const DEVICE_FIELDS = [
   "packageLineUbuntu",
   "updateLetGo",
   "ownName",
+  "tailscaleCaller",
 ];
 
 /** A skipped question's answer marked as a skip (`card-answer-skipped.md`). */
@@ -289,6 +293,18 @@ export function threadLinesFor(
  */
 export function lookFor(channel: string, value: unknown, unread: readonly string[]): unknown {
   if (unread.length === 0 || !value || typeof value !== "object") return value;
+  if (
+    unread.includes("commitIdentity") &&
+    ["inf:forges", "inf:forges:list", "inf:forges:cancel", "inf:forges:sign-out"].includes(
+      channel,
+    ) &&
+    "signIns" in value &&
+    Array.isArray(value.signIns)
+  )
+    return {
+      ...value,
+      signIns: value.signIns.map((row) => without(row, ["commitIdentity", "identityRevision"])),
+    };
   if (channel === "inf:settings:appearance:get" || ADDRESS_CHANNELS.has(channel))
     return without(value, unread);
   if (devicesRead(channel, unread)) {
@@ -385,6 +401,8 @@ export type CardReads = {
   files: boolean;
   /** Whether the view reads a card file's origin (`MERGE_CARD_FILES`). */
   fileOrigins: boolean;
+  /** Whether the view reads what a card file's bytes said it is (`CARD_FILE_KIND`). */
+  fileKinds?: boolean;
   through: boolean;
   skipped: boolean;
   /** Whether the view reads a note's place and page (`card-note-places.md`). */
@@ -431,9 +449,13 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       ...(reads.ended ? { ended } : {}),
       ...(reads.files && files
         ? {
-            files: reads.fileOrigins
-              ? files
-              : (files as { origin?: unknown }[]).map(({ origin: _origin, ...file }) => file),
+            files: (files as { origin?: unknown; kind?: unknown }[]).map(
+              ({ origin, kind, ...file }) => ({
+                ...file,
+                ...(reads.fileOrigins && origin !== undefined ? { origin } : {}),
+                ...(reads.fileKinds && kind !== undefined ? { kind } : {}),
+              }),
+            ),
           }
         : {}),
       ...(reads.liveReads && live ? { reads: live } : {}),
@@ -455,6 +477,7 @@ function readsEveryCardField(reads: CardReads): boolean {
     reads.ended &&
     reads.files &&
     reads.fileOrigins &&
+    reads.fileKinds === true &&
     reads.liveReads &&
     reads.answeredByCrewmate &&
     reads.planSteps === true &&
@@ -521,20 +544,69 @@ export function cardPushFor(
     : spelled;
   if (!readsEveryLineField(reads, sharedCards) && THREAD_CHANNELS.has(entry.channel)) {
     const frame = JSON.parse(text);
+    const payload = threadAnswerFor(entry.channel, frame.payload, reads, sharedCards);
     return JSON.stringify({
       ...frame,
-      payload: threadAnswerFor(entry.channel, frame.payload, reads, sharedCards),
+      payload: reads.fileKinds ? payload : withoutFileKinds(payload),
     });
   }
-  if (readsEveryCardField(reads) || entry.channel !== "inf:cards") return text;
+  if (!readsEveryCardField(reads) && entry.channel === "inf:cards") {
+    const frame = JSON.parse(text);
+    return JSON.stringify({ ...frame, payload: legacyCardSnapshot(frame.payload, reads) });
+  }
+  if (reads.fileKinds || !carriesFileKinds(entry.channel) || !text.includes('"kind"')) return text;
   const frame = JSON.parse(text);
-  return JSON.stringify({ ...frame, payload: legacyCardSnapshot(frame.payload, reads) });
+  return JSON.stringify({ ...frame, payload: withoutFileKinds(frame.payload) });
+}
+
+/** What a card file's bytes said it is (`card-file-kind.md`). */
+export const CARD_FILE_KIND = contractChange("card-file-kind");
+
+/**
+ * The requests and pushes whose answers may hold a card's files: a card, a
+ * past card, or a task's cards in its detail read for its Files tab.
+ */
+export function carriesFileKinds(channel: string): boolean {
+  return channel.startsWith("inf:cards") || channel.startsWith("inf:tasks");
+}
+
+const isCardFile = (value: Record<string, unknown>): boolean =>
+  typeof value.id === "string" &&
+  typeof value.sha256 === "string" &&
+  typeof value.path === "string" &&
+  typeof value.bytes === "number";
+
+/**
+ * A value as a view without `card-file-kind` reads it: every card file in
+ * it without its `kind`, which such a view's strict card file schema
+ * refuses, wherever the file sits - a card, a past card, a task's cards.
+ * Anything without one comes back as the same value.
+ */
+export function withoutFileKinds(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const items = value.map(withoutFileKinds);
+    return items.some((item, index) => item !== value[index]) ? items : value;
+  }
+  if (!value || typeof value !== "object") return value;
+  const record = value as Record<string, unknown>;
+  if ("kind" in record && isCardFile(record)) {
+    const { kind: _kind, ...file } = record;
+    return file;
+  }
+  let changed = false;
+  const entries = Object.entries(record).map(([field, inner]) => {
+    const read = withoutFileKinds(inner);
+    if (read !== inner) changed = true;
+    return [field, read] as const;
+  });
+  return changed ? Object.fromEntries(entries) : value;
 }
 
 /** A look pushed to a view, without the choices it cannot read (`lookFor`). */
 function lookPushFor(entry: JournalEntry, spelling: Spelling, unread: readonly string[]): string {
   const spelled = pushFrameIn(entry, spelling);
   const looks =
+    entry.channel === "inf:forges" ||
     entry.channel === "inf:shell:preferences" ||
     entry.channel === "inf:plugins:personal" ||
     ADDRESS_CHANNELS.has(entry.channel) ||

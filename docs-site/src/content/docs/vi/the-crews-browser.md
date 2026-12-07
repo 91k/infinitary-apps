@@ -3,7 +3,7 @@ source:
   start:
     "0c94c7b0c508c877"
   "#a-tasks-own-browser":
-    "4ae29374ba9b3d6c"
+    "61545bfb88717a0f"
   "#watch-it-work":
     "5c437ad4a0b07294"
   "#take-control":
@@ -39,6 +39,8 @@ Một lần mua hàng, một lần đặt chỗ hay bất cứ điều gì khác
 Trình duyệt chạy trên máy tính nơi tác vụ chạy, và thuộc về riêng tác vụ đó.
 Nó bắt đầu trống và chưa đăng nhập vào đâu cả, tách biệt với trình duyệt của bạn, nên không bao giờ dùng các đăng nhập, lịch sử hay mật khẩu đã lưu của trình duyệt của bạn.
 Khi Google Chrome hoặc Microsoft Edge được cài trên máy tính đó, trình duyệt của tác vụ chạy trong đó, cũng tách biệt như vậy; nếu không, nó dùng trình duyệt riêng của Infinitary.
+Cửa sổ của nó luôn được thu nhỏ, và việc thủy thủ chụp ảnh trang không bao giờ đưa nó lên màn hình của bạn.
+Nó có thể hiện ra trong chốc lát khi một trang web mở trang thứ hai, và trên Linux cũng vậy khi trình duyệt mở ra.
 Không có gì mà một trang yêu cầu được mở trong trình duyệt của bạn hay trong ứng dụng khác.
 
 Trình duyệt của một thủy thủ có thể mở:

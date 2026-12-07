@@ -14,7 +14,9 @@ The model rides as its own field, never inside the meta text.
 A crewmate's card from a task sorted as a quick answer wears the Quick answer mark, "Quick answer", right after the kind chip (INF-4344): `<Badge tone="outline">` in the UI face, a quiet outline chip that is never cut short, never a control and no Tab stop, so it says the card is a quick answer and Look deeper gives a fuller one.
 The app sets it from the task's recorded kind, never the author and never the card's words; the crewmate's own closing line, beginning "Quick answer.", says what it did not check and what Look deeper adds.
 On the phone the same words sit right after the kind label, in the model chip's outline capsule.
-A card about a task leads its meta line with that task's key as a quiet key link, then a middle dot, then the meta words (`../core/TaskKey`, "The card's own key"): the key keeps its whole width and is a Tab stop between the kind chip and Maximize, the meta words beside it give way, and a click or Enter on it opens the task's record in front of the card, which Hide returns to.
+A card about a task leads its meta line with that task's key as a quiet key link, then a middle dot, then the meta words (`../core/TaskKey`, "The card's own key"): the key keeps its whole width and is two Tab stops between the kind chip and Maximize, its project part at full strength and its number dim, so the card's project reads at a glance when several projects send cards (`../core/TaskKey`, "Two parts").
+The meta words beside it give way.
+Resting on the project part opens the project's summary and on the number part the task's, and a click or Enter on either opens the task's record in front of the card, which Hide returns to.
 Every card about a task has it the same way, and a card about no task draws none; the key rides as its own field too, never inside the meta text.
 A card from a task that runs on another computer names where it runs right after the meta line, in the meta line's voice, "Fix the footer · on Mac mini" (`../devices/RunsOn.prompt.md`).
 The place rides as its own field too: the meta line gives way first, and the place keeps its whole words, cut only when they are longer than all the room there is.
@@ -179,6 +181,7 @@ A crewmate's card may carry files for the captain - a form to fill in, a documen
 Each is one row of host chrome in the same place and style as a live attachment, above it when a card has both: the micro label `FILE`, the file's own name in mono `--fg-1` (`BIR_FORM_USA_filled.docx`), then in `--fg-3` its size after `·` (`48 KB`), then, pushed right, a small `secondary` Button `Save`.
 On a merge card each row then says where its file came from, in `--fg-2` after `·`: `in the change`, `made from this version` or `made from an earlier version`; the rows come from the change's story, never from the card's own files.
 The name gives way with an ellipsis and the whole name on hover; the button never does.
+When the file's own bytes say it is a PDF, a recording, a picture or a sound the viewer draws, a small `ghost` Button `View` sits before `Save` and opens it in the app's file viewer (`FileViewer.prompt.md`); every other row keeps `Save` alone.
 `Save` is reached with Tab like every button and draws the focus ring.
 While it saves, the button reads `Saving` and is off; once saved, the line after the size reads `· saved in Downloads as <name>`, the name the file took there, and the same focused button becomes `Open`.
 `Open` opens the saved file on this computer and stays across restarts.

@@ -19,6 +19,8 @@ import {
 } from "./AllowanceReaderSheet";
 import { ownFolderSignIn, rowView } from "./accountRows";
 import type { ModelCheckLine } from "./modelChecks";
+import { OneActiveStop } from "./OneActiveStop";
+import { type OneActiveSeat, oneActiveCaption, saysNotActive } from "./oneActiveGroup";
 import { CREDITS_SITE, CREW_PREFERRED_MARK, SUBSCRIPTIONS_WORDS } from "./subscriptionsWords";
 
 /**
@@ -121,6 +123,9 @@ export function savedResetItem(
  * its own identity), the same on this Mac and on a computer that runs work:
  * Prefer for crew work and Paused are on/off settings, drawn as switches at
  * the menu's top (design skill RowMenu, "Settings"); Rename is an action.
+ * A provider that runs one account at a time offers Make active instead,
+ * an action whose detail names the account it replaces (`replaces`: the
+ * provider and its account in use, absent while none is).
  * `off` dims each, saying why, while that computer cannot take them yet.
  */
 export function accountSettingItems(
@@ -131,6 +136,7 @@ export function accountSettingItems(
     onSetEnabled: (enabled: boolean) => void;
   },
   off?: string,
+  replaces?: { provider: string; active?: string },
 ): { prefer: RowMenuItem | null; paused: RowMenuItem; rename: RowMenuItem | null } {
   const dim = off ? { detail: off, disabled: true } : {};
   const oneActive = isOneActiveProvider(account.providerId);
@@ -141,6 +147,19 @@ export function accountSettingItems(
         : {
             id: "make-active",
             label: m.settingsSubscriptionsMenuMakeActive(),
+            ...(replaces
+              ? {
+                  detail:
+                    replaces.active === undefined
+                      ? m.settingsSubscriptionsMenuMakeActiveNoneDetail({
+                          provider: replaces.provider,
+                        })
+                      : m.settingsSubscriptionsMenuMakeActiveDetail({
+                          active: replaces.active,
+                          provider: replaces.provider,
+                        }),
+                }
+              : {}),
             onSelect: on.onTogglePin,
             ...(account.enabled ? {} : { disabled: true }),
             ...dim,
@@ -248,6 +267,8 @@ export function AccountRow({
   off = {},
   arrived = false,
   place,
+  seat,
+  onArmSwitch,
 }: {
   account: AccountView;
   providerName: string;
@@ -315,6 +336,13 @@ export function AccountRow({
    * this computer where it lives, its name on a computer that controls it.
    */
   place?: string;
+  /** Its seat in its provider's one-at-a-time group; absent outside one (`oneActiveSeats`). */
+  seat?: OneActiveSeat;
+  /**
+   * Arms the group's switch confirm for this account (its hollow stop's
+   * press); absent where it cannot switch now, as when it is paused.
+   */
+  onArmSwitch?: () => void;
 }) {
   const [renameValue, setRenameValue] = useState(account.label);
   const [resetArmed, setResetArmed] = useState(false);
@@ -365,10 +393,16 @@ export function AccountRow({
         : undefined;
   const repeatedFit = useOverflowTitle(repeated);
 
+  const notActive = saysNotActive(seat, view);
+  if (notActive) view.verdict = { text: m.settingsSubscriptionsNotActive(), tone: "neutral" };
+
   const own = accountSettingItems(
     account,
     { onTogglePin, onStartRename, onSetEnabled },
     off.settings,
+    isOneActiveProvider(account.providerId)
+      ? { provider: providerName, ...(seat?.active ? { active: seat.active } : {}) }
+      : undefined,
   );
   const items: RowMenuItem[] = accountMenu(
     [
@@ -432,6 +466,8 @@ export function AccountRow({
         data-hold={standingCutOff(account, Date.now())?.class}
         data-paused={account.enabled ? undefined : "true"}
         data-arrived={arrived ? "" : undefined}
+        data-one-active={seat?.place}
+        data-not-active={notActive ? "" : undefined}
       >
         <span className="fm-subs-dot">
           <StatusDot
@@ -441,50 +477,62 @@ export function AccountRow({
             focusable
           />
         </span>
-        <span className="fm-subs-prov">{providerName}</span>
-        <div className="fm-subs-who">
-          {renaming ? (
-            // Wraps inside its own column, so a cramped row stacks the
-            // buttons under the input instead of overlapping the meters.
-            <form
-              style={{ display: "flex", gap: 6, flexWrap: "wrap", minWidth: 0 }}
-              onSubmit={(event: React.FormEvent) => {
-                event.preventDefault();
-                onRename(renameValue);
-              }}
-            >
-              <Input
-                value={renameValue}
-                onChange={(event) => setRenameValue(event.target.value)}
-                placeholder={m.settingsSubscriptionsRenamePlaceholder()}
-                maxLength={ACCOUNT_LABEL_MAX}
-                autoFocus
-                style={{ width: 140 }}
-              />
-              <Button variant="primary" size="sm" type="submit">
-                {m.settingsSubscriptionsRenameSave()}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={onCancelRename}>
-                {m.settingsSubscriptionsRenameCancel()}
-              </Button>
-            </form>
-          ) : (
-            <>
-              <span className="fm-subs-label">
-                <span className="fm-subs-name" data-account-name="">
-                  <span className="fm-subs-prov-inline">{providerName} · </span>
-                  {account.label}
-                </span>
-                {account.pinned &&
-                  (isOneActiveProvider(account.providerId) ? (
-                    <AccountMark
-                      words={m.settingsSubscriptionsActiveTagTitle()}
-                      data-active-account=""
-                      style={{ ...TAG_STYLE, color: "var(--accent)" }}
-                    >
-                      {m.settingsSubscriptionsActiveTag()}
-                    </AccountMark>
-                  ) : (
+        <span
+          className="fm-subs-prov"
+          data-repeat={seat && seat.place !== "first" ? "" : undefined}
+        >
+          {providerName}
+          {seat?.place === "first" && (
+            <span className="fm-subs-cap" data-one-active-caption="">
+              {oneActiveCaption(seat)}
+            </span>
+          )}
+        </span>
+        <div className="fm-subs-who" data-one-active-rail={seat?.place}>
+          {seat && (
+            <OneActiveStop
+              accountId={account.id}
+              account={account.label}
+              provider={providerName}
+              lit={seat.inUse}
+              {...(onArmSwitch ? { onArm: onArmSwitch } : {})}
+            />
+          )}
+          <div className="fm-subs-who-text">
+            {renaming ? (
+              // Wraps inside its own column, so a cramped row stacks the
+              // buttons under the input instead of overlapping the meters.
+              <form
+                style={{ display: "flex", gap: 6, flexWrap: "wrap", minWidth: 0 }}
+                onSubmit={(event: React.FormEvent) => {
+                  event.preventDefault();
+                  onRename(renameValue);
+                }}
+              >
+                <Input
+                  value={renameValue}
+                  onChange={(event) => setRenameValue(event.target.value)}
+                  placeholder={m.settingsSubscriptionsRenamePlaceholder()}
+                  maxLength={ACCOUNT_LABEL_MAX}
+                  autoFocus
+                  style={{ width: 140 }}
+                />
+                <Button variant="primary" size="sm" type="submit">
+                  {m.settingsSubscriptionsRenameSave()}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={onCancelRename}>
+                  {m.settingsSubscriptionsRenameCancel()}
+                </Button>
+              </form>
+            ) : (
+              <>
+                <span className="fm-subs-label">
+                  <span className="fm-subs-name" data-account-name="">
+                    <span className="fm-subs-prov-inline">{providerName} · </span>
+                    {account.label}
+                  </span>
+                  {/* A one-at-a-time provider's account in use shows by its lit stop, in a group. */}
+                  {account.pinned && !isOneActiveProvider(account.providerId) && (
                     <AccountMark
                       words={SUBSCRIPTIONS_WORDS.crewPreferredMarkTitle}
                       data-crew-preferred=""
@@ -496,30 +544,34 @@ export function AccountRow({
                     >
                       {CREW_PREFERRED_MARK}
                     </AccountMark>
-                  ))}
-                {isFlagship && (
-                  <AccountMark
-                    words={SUBSCRIPTIONS_WORDS.firstmateAccountTagTitle}
-                    data-firstmate-account=""
-                    style={{ ...TAG_STYLE, color: "var(--accent)" }}
-                  >
-                    {SUBSCRIPTIONS_WORDS.firstmateAccountTag}
-                  </AccountMark>
+                  )}
+                  {isFlagship && (
+                    <AccountMark
+                      words={SUBSCRIPTIONS_WORDS.firstmateAccountTagTitle}
+                      data-firstmate-account=""
+                      style={{ ...TAG_STYLE, color: "var(--accent)" }}
+                    >
+                      {SUBSCRIPTIONS_WORDS.firstmateAccountTag}
+                    </AccountMark>
+                  )}
+                  {view.reader && (
+                    <AccountMark
+                      words={m.settingsSubscriptionsReaderTagTitle()}
+                      data-reader-tag=""
+                      style={TAG_STYLE}
+                    >
+                      {m.settingsSubscriptionsReaderTag()}
+                    </AccountMark>
+                  )}
+                  {useOn && <UseOnTag useOn={account.useOn} projects={useOn.projects} />}
+                </span>
+                <span className="fm-subs-sub">{view.sub}</span>
+                {seat?.place === "first" && (
+                  <span className="fm-subs-cap-inline">{oneActiveCaption(seat)}</span>
                 )}
-                {view.reader && (
-                  <AccountMark
-                    words={m.settingsSubscriptionsReaderTagTitle()}
-                    data-reader-tag=""
-                    style={TAG_STYLE}
-                  >
-                    {m.settingsSubscriptionsReaderTag()}
-                  </AccountMark>
-                )}
-                {useOn && <UseOnTag useOn={account.useOn} projects={useOn.projects} />}
-              </span>
-              <span className="fm-subs-sub">{view.sub}</span>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </div>
         <div className="fm-subs-flow">
           {view.meters.map((meter) => (
@@ -597,6 +649,7 @@ export function AccountRow({
         <div
           className="fm-subs-model-check"
           data-model-check={account.id}
+          data-one-active-line={seat ? (seat.place === "last" ? "end" : "through") : undefined}
           data-outcome={modelCheck.state === "running" ? "running" : modelCheck.outcome}
           role="status"
         >

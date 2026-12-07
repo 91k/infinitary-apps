@@ -18,13 +18,13 @@ describe("local direct unit reach", () => {
       "tests/generate-self-source.test.ts",
       "tests/phone-order.test.ts",
     ]);
-    // INF-9437: unit-repeats.test imports unit-repeats (<= 40 test importers), which imports unit-reach.
+    // INF-9437: unit-repeats.test imports unit-repeats (under TWO_HOP_IMPORTER_CAP test importers), which imports unit-reach.
     expect(
       directUnitReach(["scripts/unit-reach.ts"], ["tests/unit-repeats.test.ts"], root),
     ).toEqual(["tests/unit-repeats.test.ts"]);
     // A middle module with more than TWO_HOP_IMPORTER_CAP test importers (src/core/storage/db.ts)
     // does not select arbitrary two-hop importers that have no explicit contract row.
-    expect(TWO_HOP_IMPORTER_CAP).toBe(40);
+    expect(TWO_HOP_IMPORTER_CAP).toBe(25);
     expect(
       directUnitReach(
         ["src/core/storage/migrations.ts"],
@@ -284,8 +284,10 @@ describe("local direct unit reach", () => {
       expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(contracts));
     }
     // PR 1589 gave the provider catalog an import that plain Node could not
-    // load; both integration tests reach providers.ts in two hops through
-    // tests/e2e/mockClaudeClient.ts (<= 40 importers).
+    // load; both integration tests reach providers.ts in two hops. The classifier's narrowest
+    // middle module has 20 test importers, the widest catch two-hop reach owns, which INF-9787's
+    // replay set the cap above; the contract test's, tests/e2e/mockClaudeClient.ts, has more,
+    // so it keeps a contract row.
     expect(directUnitReach(["src/shared/providers.ts"], readers, root)).toEqual([
       classifier,
       "src/core/claude/claudeSession.contract.integration.test.ts",
@@ -438,6 +440,22 @@ describe("local direct unit reach", () => {
     expect(
       directUnitReach(["src/shared/voice.ts"], ["src/core/core.capture.test.ts"], root),
     ).toEqual([]);
+  });
+
+  // INF-9787's replay: a Tailscale change's branch check failed these two tests, which it reached
+  // only through capped two-hop reach (coreServices.ts through a middle module with 7 test
+  // importers, dispatcher.ts through one with 1), so the tuned cap must keep them.
+  it("keeps the two-hop catches the replay saw under the tuned cap", () => {
+    expect(
+      directUnitReach(
+        ["src/core/coreServices.ts"],
+        ["tests/direction-lifecycle-eval.test.ts"],
+        root,
+      ),
+    ).toEqual(["tests/direction-lifecycle-eval.test.ts"]);
+    expect(
+      directUnitReach(["src/core/dispatcher.ts"], ["tests/reader-offer-eval.test.ts"], root),
+    ).toEqual(["tests/reader-offer-eval.test.ts"]);
   });
 
   it("leaves edited tests to their three rounds rather than adding a fourth", () => {

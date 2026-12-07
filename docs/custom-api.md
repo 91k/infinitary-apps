@@ -66,10 +66,10 @@ This is a transport lifetime, not the account Pause policy.
   This cannot identify every internal service or protect against a malicious approved server.
 - HTTPS explicitly uses Node's bundled normal roots with hostname/chain/expiry checks.
   Ambient extra roots and global-agent modifications do not grant approval.
-  Private HTTPS may append explicitly reviewed, locally supplied public PEM CAs to this transport only.
+  Private HTTPS may append explicitly reviewed, locally supplied public CAs to this transport only ("Organization certificates" below).
   Private keys, remote downloads and client certificates are refused.
   There is no certificate bypass.
-- The only request operations are `models` (GET), `chat/completions`, `responses` and `messages` (POST).
+- The only request operations are `models` and `model/info` (GET), `chat/completions`, `responses` and `messages` (POST).
   Callers cannot supply request headers or an alternate URL; the only extra headers are the connection's own, captured at construction ("Extra request headers" below).
   A no-key connection sends no Authorization header of its own, in any mode.
   A bearer key is printable ASCII, at most 8 KiB, without outer whitespace; shell/environment-looking values stay literal.
@@ -136,12 +136,21 @@ This is a transport lifetime, not the account Pause policy.
 4. Listing (`GET {base}/models`) runs only on Fetch from server or Save, which are approvals to send to the address.
    It is bounded and keeps each listed ID with the context and output limits the server states (FI3-412, captain: "most expose all model info via /v1/models including limits and names").
    The limit fields read are `context_length`, `context_window`, `max_context_length`, `max_model_len` and `max_input_tokens` for context, and `max_completion_tokens` and `max_output_tokens` for output.
-   They are read on the entry itself or under its `top_provider` or `metadata` object.
+   They are read on the entry itself or under its `top_provider`, `metadata` or `model_info` object (LiteLLM).
    When none of them states a size, the entry's nested `limit` object (OpenCode's list) gives it: `context`, or `input` when no `context` is stated, and `output`.
    A `{ data: [...] }` reply and a bare list are both accepted.
    A limit that is not a positive whole number is unknown, and so is an output limit that is not below the stated context.
    A bare `max_tokens` is not read; beside `max_input_tokens` (Anthropic's list) it is the output limit.
+   When the list answered and states no size for any model, as LiteLLM's `/v1/models` does, the owner asks the same approved address once for `GET {base}/model/info`, LiteLLM's model info, with the list's bounds, key and headers (outside issue #352).
+   Each `data[]` entry whose `model_name` is a listed ID gives that model the sizes its `model_info` object states, read by the same fields and rules as a list entry's own; the first entry of a name that states a size wins.
+   Only those sizes are read: `litellm_params` and every other field stay unread, and a name the list does not hold adds nothing.
+   A missing, refused or unreadable answer leaves the list as it was and never fails Fetch or Save; it neither renews a token command's token nor marks it failing.
    A model typed without limits takes the listed ones; a typed number always stands.
+   When a line has neither size, the server was asked (the draft read its list on Fetch from server or Save, or Save marked the line's sizes unknown) and stated none for it (the list, with its model info, holds no size for the line's ID), and its picked profile's catalog entry states a context window and an output limit, with the output below the context, the line offers that profile's sizes, naming the profile and both numbers (`CustomProfileSizes`).
+   That holds on every form, the connection file's Approve and the first mate's computer's Use included, since a size the file states is never blank.
+   One press of **Use these sizes** fills both fields as typed numbers the person can change, and moves focus to the context field; nothing fills without the press, and a line with either size typed, or whose ID the list sizes, gets no offer, even typed by hand after Fetch from server or with its listed sizes cleared.
+   The catalog states the model's own limits, and a gateway in front of it may cap requests lower, so the offer says the server's own limits may be lower, and Save's check is still what proves the line.
+   The profile list carries those sizes as `sizes` (`customCapabilityProfiles`); an entry stating only one, or an output that is not below the context, carries none.
    An entry typed `decision` or `embedding`, or whose `capabilities.tools.supported` is `false`, is listed as not a chat model: it shows **Not a chat model** and cannot be picked, by itself or by **Add N shown**, since every first mate and crew turn calls tools and its check could never pass.
    Typing its ID by hand still adds it, and Save's check decides.
    An entry's reasoning levels are read from five fields only: `reasoning.supported_efforts` (OpenRouter), `capabilities.reasoning.effort` (OpenCode and models.dev), each `capabilities.effort.<level>` whose `supported` is `true` (the Anthropic Models API), `capabilities.supports.reasoning_effort` (GitHub Copilot) and a flat `reasoning_levels`.
@@ -186,7 +195,7 @@ Every custom turn leaves a Usage record, even when the server reports no counts;
 A name or price stated on the model's line wins over the catalog, one price at a time: a price left blank takes the match's, else stays unknown.
 Four stated zeros price the model at nothing: its turns record a zero estimate from listed prices, which Usage and the cost limit count as priced (`PRICED_RECORD`), while any other zero stays a price nobody knew.
 An exact model-id match in Pi's catalog as this computer knows it (`CustomApiCatalog`: each Pi account's runtime and the custom catalog runtime, with the pi.dev catalog each last fetched, then the bundled list) supplies the model's display name and listed prices, where an entry listing every rate at zero lists none; the first match in catalog order wins if multiple providers list that id.
-Only descriptive and price metadata is borrowed: the approved destination, protocol, proven picture input and checked limits remain connection-owned.
+Only descriptive and price metadata is borrowed on its own: the approved destination, protocol, proven picture input and checked limits remain connection-owned, and a profile's catalog sizes reach a line only through the person's press of **Use these sizes** ("Setup, models and selection").
 Pi normalizes input, output, cache-read and cache-write counts and calculates each category once from its listed price.
 A presence-only observer restores missing categories to unknown after normalization and pricing; it never invents a cache count.
 When input and output are reported without a total, Pi's context-token calculation supplies the compactor's total before unknown category markers are restored.
@@ -225,6 +234,7 @@ Before a request, an absent or expired token runs the command; **Refresh after (
 The command may run for ten minutes, as Claude Code’s helper does; stdout is bounded by the existing 8 KiB bearer contract plus a line ending, validated as one token, and stderr and raw child errors are discarded.
 It receives no input, so an expired corporate sign-in must be renewed outside Infinitary.
 A 401 before a successful response runs it again and retries that identical request once; a second 401 fails safely, and a 403 never triggers renewal.
+The optional `model/info` request is the exception: its 401 neither runs the command again nor retries, since the model list just took the same token ("Setup, models and selection", item 4).
 Simultaneous requests share renewal and do not renew a token another request already replaced after a refusal.
 A caller’s cancellation stops its wait, and Disconnect closes the transport, stops everything the command started (its process group on macOS and Linux, its whole tree through taskkill on Windows, `runBoundedCommand`) and clears tokens.
 It runs with no console window on Windows.
@@ -268,13 +278,15 @@ Such a model reports `{ levels: [], fixed: "default" }` and its sessions open at
 Cache retention starts at None, including existing connections; a model on Anthropic Messages starts at Short, Pi's own default (`customDefaultCacheRetention`), with or without a profile.
 A Messages model with no profile may choose None or Short; Long needs a profile that supports it.
 Pi puts `cache_control` on the system prompt, the last tool and the last message, and reads `cache_read_input_tokens` and `cache_creation_input_tokens`; the presence observer counts those names, so neither count is reported as unknown.
-A selected compatible Pi catalog profile supplies its reasoning capability, level mapping and protocol compatibility, never its address, key, protocol, model ID or limits.
+A selected compatible Pi catalog profile supplies its reasoning capability, level mapping and protocol compatibility, never its address, key, protocol or model ID; its limits are only offered to a line the server left unsized, and fill it only on the person's press ("Setup, models and selection").
 The profile list reads the same catalog as the name and price lookup, so a model pi.dev lists appears once a runtime fetched it, with no new release; reading it waits on no network.
 Pi fetches a provider's pi.dev catalog only while it holds a credential for it, and no account signs in to Anthropic or plain OpenAI through Pi, so a catalog-only runtime (`createCatalogRuntime`) fetches the first-party provider's catalog for each protocol: `anthropic` for Anthropic Messages, `openai` for the OpenAI formats.
 Opening the form asks for both, since its protocol is not chosen yet, and a saved connection asks for its own at launch; the form asks for the profiles again when its protocol changes, so a catalog that landed meanwhile is listed.
 The request is pi.dev's unauthenticated one, at most every 4h, and the fetched catalog is kept in `custom-catalog-store.json` beside the app's `models.json`, so a later launch reads it offline (`docs/architecture.md` §16.3).
 The form uses the same typed reader locally or on the computer that runs work.
 Only cache retentions that profile supports are offered.
+The options a line's protocol and profile do not allow stay listed but off, and one line under the field names what would turn them on (`customCacheReason`, `CustomCacheField`).
+On Chat Completions or Responses with no profile, Short and Long need a profile that caches on that protocol, and the line adds that the server may still cache on its own; on Messages with no profile, Long needs a profile with a one-hour cache; a picked profile that lacks an option says it does not offer it; a field with nothing off shows no line.
 Save captures the profile and checks a synthetic tool/result roundtrip at every level the existing reasoning selector can offer, plus the optional picture request.
 The notice names possible charges, automatic server caching and the difference between accepted options and actual reasoning/cache hits.
 A successful ordinary check proves interoperability, not that reasoning ran or a cache hit occurred.
@@ -306,6 +318,25 @@ Cache retention is opt-in and independent of Responses storage consent; no-cache
 A requested session cache key never becomes server-saved conversation continuation or an affinity header.
 The one routing header sent is OpenCode's: a connection whose address is `opencode.ai` or one of its subdomains sends `x-opencode-session` on every check and chat request, carrying the conversation's ID (the check's own fingerprint during Save), because OpenCode refuses generation requests without it; a header of that name the person added is sent instead, and the model list never carries it.
 
+## Organization certificates
+
+A private HTTPS connection may trust its organization's own CA certificates, for that connection alone.
+The form's **Organization certificates** field appears when Save fails on an untrusted certificate in the organization class, and stays while a file is chosen or a saved connection keeps its certificates.
+
+- The form reads the chosen file's bytes (`customCertificateText` in `src/shared/customCertificateFile.ts`): PEM text as it is, UTF-16 text by its byte order mark, and a binary DER certificate, Windows' default `.cer` export, as one PEM block.
+  A file or the text made from it over 64 KiB is refused in the form.
+- The core reviews the text locally and sends nothing (`reviewCustomApiCertificateFile` in `customApiCertificates.ts`).
+  Outside certificate blocks it ignores blank lines, OpenSSL's `Bag Attributes` with its indented lines, `subject=` and `issuer=` lines, and `#` comment lines; any other line, or any other `BEGIN` block, refuses the file.
+- In the file, a server's own certificate (not a CA), a CA that has expired or is not valid yet, and a second copy of a certificate are left out.
+  The review names each by subject and reason (`skipped`), beside the CAs shown for approval.
+- A file is refused whole only for a closed reason, `certificateRefusal` (`customCertificateRefusalSchema`): unreadable, a private key, a PKCS #7 bundle (text, or binary by its signedData identifier), only server certificates, only expired or not yet valid CAs, more than 8 CAs, a duplicate (saved material only), or over 64 KiB.
+  The review answers the reason as data with category `certificate-policy`, never a thrown sentence, and `customApiFailures.ts` words each one in the person's language under the field.
+  A computer on an older version still throws its one sentence; the form shows its own "could not be read" sentence instead.
+- The review returns the kept CAs alone as PEM (`pem`), and Save sends that with the fingerprints the person approved, never the chosen file.
+  Saved material must hold only valid CAs, in the approved order: `approvedCustomApiCertificates` refuses anything else, and a CA that later expires refuses the connection's requests until a new file is approved.
+- Trust stays per connection, private mode only and appended to Node's normal roots, with hostname, chain and expiry checks on and no bypass.
+  The integration test reads files `tests/fixtures/custom-api-certificates/make-certs.sh` writes in the shapes exports take, and checks across every file of up to four certificates that only reviewed, approved, valid CAs are trusted, on a private connection only.
+
 ## Extra request headers
 
 An organization's server may need headers of its own on every request: a team or tenant ID, or a gateway credential.
@@ -333,6 +364,10 @@ The connection sends them on every request it makes - the model list, all check 
 
 All three protocols use text, pictures on models whose check proved picture input, ordinary function calls, plain system instructions, locally paired tool results and completed terminal replies.
 Pi builds requests directly from its transcript and reads complete assistant messages and events, including thinking signatures, tool arguments, error flags and cache usage.
+On Chat, a LiteLLM-style gateway in front of Claude sends Claude's thinking as `reasoning_content` plus `thinking_blocks`, signed thinking and redacted thinking, and Claude refuses a tool turn sent back without them ("Expected `thinking` or `redacted_thinking`, but found `tool_use`").
+Pi's Chat adapter, as this project patches it (`patches/@earendil-works__pi-ai@1.8.0.patch`), reads those blocks, streamed one entry per delta or whole in one entry, into the thinking block's saved signature, and sends them back unchanged as `thinking_blocks` on that assistant message, beside the `reasoning_content` replay.
+It merges streamed entries as LiteLLM's own stream builder does: text until a signature ends a block, a redacted block whole, thinking never signed dropped and the stream-only `index` not kept.
+Only an assistant message whose reply carried `thinking_blocks` sends them, so a server that never sends them sees no new field; a saved session keeps them, so a reopened session's next tool turn sends them too.
 The wrapper retains paired-history checks, safe names, checked input/output limits and all pictures in the current uncompacted conversation without rewriting the saved transcript.
 A tool call the app quit in the middle of reaches the paired-history check already answered as unknown, because the session answers it when the record reopens (`docs/architecture.md`, "Sessions").
 Chat requests usage and a terminal finish reason; Responses keeps the checked output cap.

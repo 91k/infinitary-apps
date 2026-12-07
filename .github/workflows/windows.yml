@@ -378,12 +378,19 @@ jobs:
       # electron-builder reads Electron's zip from the cache the install's
       # download step restored, checked first against Electron's own sums
       # (.github/actions/electron-download/zips.mjs), as the Linux packages do.
+      - name: Set up Go for built-in Tailscale helper
+        if: ${{ !inputs.update_check && !steps.reuse.outputs.run }}
+        uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
+        with:
+          go-version-file: tailscale-helper/go.mod
+          cache-dependency-path: tailscale-helper/go.sum
       - name: Build the installer
         id: installer
         if: ${{ !inputs.update_check && !steps.reuse.outputs.run }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          node scripts/build-tailscale.ts --target=win32-x64
           node .release-tooling/.github/actions/electron-download/zips.mjs win32 x64
           pnpm exec electron-builder --win --config electron-builder.win.yml --publish never \
             -c.extraMetadata.version="$VERSION" \

@@ -17,7 +17,7 @@ import {
 } from "@shared/taskPolicies";
 import { RIGOR_WORDS } from "@shared/vocabulary";
 import { resolveFirstmateCardId } from "../pi/cardTool";
-import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
+import { crewmateToolsFor } from "../pi/crewmateTaskTools";
 import type { PlacedHost } from "../placed/crewMachines";
 import { CrewPrograms, ProgramRunner } from "../program/programRunner";
 import { JobEnds, memoryJobRows } from "../session/conversationRules";
@@ -497,6 +497,8 @@ export class CrewSupervisor {
       workspace: options.workspace,
       repos: options.repos,
       cards: this.cards,
+      offeredAfterMerge: (cardId, offerId) =>
+        options.cardStore.offer(cardId, offerId)?.payload.afterMerge ?? [],
       askEnding: this.askEnding,
       asksMoved: () => this.hooks.asksMoved?.(),
       runtimeState: (taskId) => {
@@ -1432,7 +1434,7 @@ export class CrewSupervisor {
     const task = this.tasks.get(taskId);
     if (!task) return undefined;
     const personal = this.facts.isPersonalTask(taskId) ? this.options.personal : undefined;
-    return bindTools(CREWMATE_TOOLS, this.toolHooks.crewmateHooks(task, personal)).map(
+    return bindTools(crewmateToolsFor(), this.toolHooks.crewmateHooks(task, personal)).map(
       (tool) => tool.name,
     );
   }

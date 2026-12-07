@@ -1,6 +1,8 @@
-import { useState } from "react";
+import type { TailscaleStatus } from "@shared/tailscale";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../design";
 import type { ViewMac } from "../devices/viewWords";
+import { TailscaleWayRow } from "./DevicesLinks";
 import { joinedWhen } from "./devicesWords";
 import "./devices.css";
 import * as m from "@shared/i18n/messages.generated";
@@ -13,23 +15,88 @@ import { SteppedDownNote, TakeOverSection, TwoHomesNote } from "./TakeOverSectio
  * this one joined it and at what address, and Leave, which asks once in
  * place with Stay focused so Enter never leaves.
  */
-export function ControllingTab({ mac }: { mac: ViewMac }) {
+export function ControllingTab({
+  mac,
+  rowHidden = false,
+}: {
+  mac: ViewMac;
+  /** Your first mates lists this one with its Leave above, so only its notes show here. */
+  rowHidden?: boolean;
+}) {
   const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [localTailscale, setLocalTailscale] = useState<TailscaleStatus | null>(null);
+  const [localTailscaleBusy, setLocalTailscaleBusy] = useState(false);
+  const localPushes = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    const initialPushes = localPushes.current;
+    void window.infinitary.devices
+      .localTailscale()
+      .then((status) => {
+        if (active && localPushes.current === initialPushes) setLocalTailscale(status);
+      })
+      .catch(() => {});
+    const off = window.infinitary.devices.onLocalTailscale((status) => {
+      localPushes.current += 1;
+      setLocalTailscale(status);
+    });
+    return () => {
+      active = false;
+      off();
+    };
+  }, []);
+
   return (
     <>
-      <ControllingTabView
-        mac={mac}
-        now={Date.now()}
-        asking={asking}
-        leaving={leaving}
-        onAsk={setAsking}
-        onLeave={() => {
-          setLeaving(true);
-          // The window starts over as this Mac's own first launch.
-          void window.infinitary.devices.leave().catch(() => setLeaving(false));
-        }}
-      />
+      {!rowHidden && (
+        <ControllingTabView
+          mac={mac}
+          now={Date.now()}
+          asking={asking}
+          leaving={leaving}
+          onAsk={setAsking}
+          onLeave={() => {
+            setLeaving(true);
+            // The window starts over as this Mac's own first launch.
+            void window.infinitary.devices.leave().catch(() => setLeaving(false));
+          }}
+        />
+      )}
+      {localTailscale && (
+        <div className="fm-devices-box" data-local-tailscale="" style={{ marginTop: SECTION_GAP }}>
+          <TailscaleWayRow
+            tailscale={localTailscale}
+            busy={localTailscaleBusy}
+            title={m.settingsDevicesTailscaleThisComputerTitle()}
+            switchLabel={m.settingsDevicesTailscaleThisComputerSwitch()}
+            onToggle={(enabled) => {
+              const pushes = localPushes.current;
+              setLocalTailscaleBusy(true);
+              void window.infinitary.devices
+                .setLocalTailscale(enabled)
+                .then((status) => {
+                  if (localPushes.current === pushes) setLocalTailscale(status);
+                })
+                .catch(() => {})
+                .finally(() => setLocalTailscaleBusy(false));
+            }}
+            onLogout={() => {
+              const pushes = localPushes.current;
+              setLocalTailscaleBusy(true);
+              void window.infinitary.devices
+                .logoutLocalTailscale()
+                .then((status) => {
+                  if (localPushes.current === pushes) setLocalTailscale(status);
+                })
+                .catch(() => {})
+                .finally(() => setLocalTailscaleBusy(false));
+            }}
+            onOpenExternal={(url) => void window.infinitary.app.openExternal(url)}
+          />
+        </div>
+      )}
       {mac.carriedOn && <CarriedOnNote name={mac.name} />}
       {mac.twoHomes && <TwoHomesNote name={mac.name} other={mac.twoHomes.name} />}
       {mac.steppedDown && <SteppedDownNote steppedDown={mac.steppedDown} now={Date.now()} />}

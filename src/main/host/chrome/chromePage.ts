@@ -1,4 +1,3 @@
-import { setTimeout as delay } from "node:timers/promises";
 import {
   FORM_RESEND,
   type HostBrowserCookies,
@@ -14,6 +13,7 @@ import {
   layOut,
   type PageClipboard,
   type ProtocolPage,
+  pageDrawn,
   pageSend,
   pageStorage,
   prepareProtocolPage,
@@ -21,6 +21,7 @@ import {
   protocolMessage,
   protocolState,
   screencast,
+  streamCapture,
 } from "../pageProtocol";
 import type { CdpPipe } from "./cdpPipe";
 
@@ -78,8 +79,12 @@ export type ChromePageInput = {
   clipboard: PageClipboard;
   /** What the page's browser was let use (docs/task-browser.md, "A site's asks"). */
   grants: AskGrants;
-  /** Bring the page's own window forward, or put it back in the Dock. */
-  restoreForCapture: boolean;
+  /**
+   * Pictures come from the page's picture stream, never Chrome's screenshot,
+   * which Chrome on Linux never answers for a minimized window.
+   */
+  pictureFromStream: boolean;
+  /** Bring the page's own window forward, or put it back out of sight. */
   showWindow: (shown: boolean) => Promise<void>;
   /** How the page goes: its whole browser for the first page, its tab for a second one. */
   close: () => void;
@@ -106,9 +111,6 @@ export type ChromePage = {
   /** What an expression reads in the page's own document, as the built-in engine's page answers it. */
   evaluate: (expression: string) => Promise<unknown>;
 };
-
-/** How long pointer input waits for a frame before it goes anyway: a page Chrome stopped drawing still takes it. */
-const FRAME_WAIT_MS = 1_000;
 
 type LoadWait = {
   resolve: (outcome: HostLoadOutcome) => void;
@@ -477,16 +479,7 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
   prepared.catch(() => undefined);
 
   const commands = protocolCommands(shared, state);
-  // Two frames: the one in flight, then one drawn with the document as it is now.
-  const drawn = (): Promise<unknown> =>
-    Promise.race([
-      send("Runtime.evaluate", {
-        expression:
-          "new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))))",
-        awaitPromise: true,
-      }).catch(() => undefined),
-      new Promise((resolve) => setTimeout(resolve, FRAME_WAIT_MS)),
-    ]);
+  const drawn = (): Promise<unknown> => pageDrawn(send);
   const page: HostBrowserPage = {
     cookies: input.cookies,
     storage: pageStorage(send, true, async (origin) => {
@@ -540,40 +533,12 @@ export async function driveChromePage(input: ChromePageInput): Promise<ChromePag
       await nextLoad(SETTLE_MS);
     },
     ...commands,
-    capture: async (options) => {
-      if (!input.restoreForCapture) return withinCapture(() => commands.capture(options));
-      // On Linux an iconified window still sends screencast frames, but may
-      // never answer a PNG capture. Restore without asking for focus, and put
-      // it back even if the capture fails. Leave an already shown window alone.
-      const { windowId, bounds } = await withinCapture(() =>
-        pipe.send<{
-          windowId: number;
-          bounds: { windowState: string };
-        }>("Browser.getWindowForTarget", { targetId }),
-      );
-      if (bounds.windowState !== "minimized") return withinCapture(() => commands.capture(options));
-      const setWindow = (windowState: string) =>
-        withinCapture(async (signal) => {
-          await pipe.send("Browser.setWindowBounds", { windowId, bounds: { windowState } });
-          // The window manager applies the change after CDP acknowledges it.
-          // Wait for the actual state, otherwise the minimize can arrive while
-          // the earlier restore is still in flight and be ignored.
-          while (!signal.aborted) {
-            const { bounds } = await pipe.send<{ bounds: { windowState: string } }>(
-              "Browser.getWindowBounds",
-              { windowId },
-            );
-            if (bounds.windowState === windowState) return;
-            await delay(25, undefined, { signal });
-          }
-        });
-      try {
-        await setWindow("normal");
-        return await withinCapture(() => commands.capture(options));
-      } finally {
-        await setWindow("minimized");
-      }
-    },
+    capture: (options) =>
+      withinCapture((signal) =>
+        input.pictureFromStream
+          ? streamCapture(send, state, commands.box, options, signal)
+          : commands.capture(options),
+      ),
     // Chrome drops a pointer event that reaches a new document before its
     // first frame, so pointer input waits for the page to draw.
     click: async (point) => {

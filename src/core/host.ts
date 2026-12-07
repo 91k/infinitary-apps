@@ -67,8 +67,18 @@ export type HostNotifications = {
   supported: () => boolean;
   /** True while a host window has focus - focused means stay quiet. */
   focused: () => boolean;
-  /** Shows one; a click opens the window with `cardId`'s card in front. */
-  show: (notification: { title: string; body: string; cardId?: string }) => void;
+  /**
+   * Shows one; a click opens the window with `cardId`'s card in front. A
+   * click runs `opening` first, which answers true when the windows start
+   * over, as they do for a switch to another first mate: each takes the card
+   * as it starts (docs/view.md, "Several first mates").
+   */
+  show: (notification: {
+    title: string;
+    body: string;
+    cardId?: string;
+    opening?: () => Promise<boolean>;
+  }) => void;
 };
 
 /** Login item and dock: presence the shell owns and the core only toggles. */
@@ -142,18 +152,22 @@ export const absentKeychain: HostKeychain = {
   readGenericPassword: async () => ({ kind: "absent" }),
 };
 
+export type HostPanelShot = { png: Buffer; width: number; height: number };
+
 /**
  * A picture of one docked side panel as the captain sees it (talk-to-
  * personalize Step 4, `capture_panel`): the host finds `[data-side-panel]`
  * with that id and photographs a hidden copy in the asked-for token theme.
- * The live window's theme is not changed. Null when no such panel is
- * docked. An effect, not a policy: what to capture and when is the core's.
+ * The live window's theme is not changed. Null when the window draws no such
+ * panel; `no-window` when there is no window to look in, such as a first mate
+ * a command started with no window open beside it. An effect, not a policy:
+ * what to capture and when is the core's.
  */
 export type HostPanelCapture = {
   capturePanel: (input: {
     panelId: string;
     theme: "dark" | "light";
-  }) => Promise<{ png: Buffer; width: number; height: number } | null>;
+  }) => Promise<HostPanelShot | null | "no-window">;
 };
 
 /**

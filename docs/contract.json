@@ -860,6 +860,10 @@
               "windows",
               "ios"
             ]
+          },
+          "controls": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [
@@ -1569,6 +1573,10 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 100
+              },
+              "projectId": {
+                "type": "string",
+                "maxLength": 200
               }
             }
           }
@@ -12789,6 +12797,39 @@
                                 },
                                 "fixing": {
                                   "type": "boolean"
+                                },
+                                "review": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "taskId": {
+                                          "type": "string"
+                                        },
+                                        "key": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "title": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "taskId",
+                                        "key",
+                                        "title"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "required": [
@@ -12808,6 +12849,15 @@
                           "type": "boolean"
                         },
                         "passed": {
+                          "type": "boolean"
+                        },
+                        "passedChecks": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "fixJoins": {
                           "type": "boolean"
                         },
                         "checkingFix": {
@@ -14277,6 +14327,11 @@
                 "private"
               ]
             },
+            "tailscaleCaller": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
             "tasks": {
               "type": "integer",
               "minimum": 0,
@@ -14840,6 +14895,11 @@
                   "local",
                   "private"
                 ]
+              },
+              "tailscaleCaller": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
               },
               "tasks": {
                 "type": "integer",
@@ -15906,6 +15966,11 @@
                   "private"
                 ]
               },
+              "tailscaleCaller": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
+              },
               "tasks": {
                 "type": "integer",
                 "minimum": 0,
@@ -16945,6 +17010,611 @@
         ]
       }
     },
+    "inf:devices:tailscale:get": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "starting",
+              "needs-login",
+              "running",
+              "error"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "authUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "tailnet": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "dnsName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "ips": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "keyExpiry": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "magicDnsEnabled": {
+            "type": "boolean"
+          },
+          "httpsEnabled": {
+            "type": "boolean"
+          },
+          "certDomains": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "available",
+          "ips"
+        ]
+      }
+    },
+    "inf:devices:tailscale:devices": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "status": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "off",
+                    "starting",
+                    "needs-login",
+                    "running",
+                    "error"
+                  ]
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "authUrl": {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                "account": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "tailnet": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "deviceName": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "dnsName": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "ips": {
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "keyExpiry": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "magicDnsEnabled": {
+                  "type": "boolean"
+                },
+                "httpsEnabled": {
+                  "type": "boolean"
+                },
+                "certDomains": {
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 255
+                  }
+                },
+                "error": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "enabled",
+                "state",
+                "available",
+                "ips"
+              ]
+            },
+            "needsUpdate": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "deviceId",
+            "status"
+          ]
+        }
+      }
+    },
+    "inf:devices:tailscale:set": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "deviceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "enabled"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "starting",
+              "needs-login",
+              "running",
+              "error"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "authUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "tailnet": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "dnsName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "ips": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "keyExpiry": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "magicDnsEnabled": {
+            "type": "boolean"
+          },
+          "httpsEnabled": {
+            "type": "boolean"
+          },
+          "certDomains": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "available",
+          "ips"
+        ]
+      }
+    },
+    "inf:devices:tailscale:logout": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "deviceId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "deviceId"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "starting",
+              "needs-login",
+              "running",
+              "error"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "authUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "tailnet": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "dnsName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "ips": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "keyExpiry": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "magicDnsEnabled": {
+            "type": "boolean"
+          },
+          "httpsEnabled": {
+            "type": "boolean"
+          },
+          "certDomains": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "available",
+          "ips"
+        ]
+      }
+    },
+    "inf:work:tailscale": {
+      "effect": "read",
+      "reach": "work",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "starting",
+                  "needs-login",
+                  "running",
+                  "error"
+                ]
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "authUrl": {
+                "type": "string",
+                "maxLength": 2048
+              },
+              "account": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "tailnet": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "deviceName": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "dnsName": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "ips": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                }
+              },
+              "keyExpiry": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "magicDnsEnabled": {
+                "type": "boolean"
+              },
+              "httpsEnabled": {
+                "type": "boolean"
+              },
+              "certDomains": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 255
+                }
+              },
+              "error": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "enabled",
+              "state",
+              "available",
+              "ips"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
+    "inf:view:tailscale": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "off",
+                  "starting",
+                  "needs-login",
+                  "running",
+                  "error"
+                ]
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "authUrl": {
+                "type": "string",
+                "maxLength": 2048
+              },
+              "account": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "tailnet": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "deviceName": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "dnsName": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "ips": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 64
+                }
+              },
+              "keyExpiry": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "magicDnsEnabled": {
+                "type": "boolean"
+              },
+              "httpsEnabled": {
+                "type": "boolean"
+              },
+              "certDomains": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 255
+                }
+              },
+              "error": {
+                "type": "string",
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "enabled",
+              "state",
+              "available",
+              "ips"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      }
+    },
     "inf:devices:remove": {
       "effect": "change",
       "reach": "views",
@@ -17274,6 +17944,11 @@
               "local",
               "private"
             ]
+          },
+          "tailscaleCaller": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
           },
           "tasks": {
             "type": "integer",
@@ -17803,6 +18478,11 @@
               "private"
             ]
           },
+          "tailscaleCaller": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
           "tasks": {
             "type": "integer",
             "minimum": 0,
@@ -18289,6 +18969,11 @@
               "local",
               "private"
             ]
+          },
+          "tailscaleCaller": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
           },
           "tasks": {
             "type": "integer",
@@ -19128,6 +19813,11 @@
                   "local",
                   "private"
                 ]
+              },
+              "tailscaleCaller": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 255
               },
               "tasks": {
                 "type": "integer",
@@ -22293,6 +22983,43 @@
                                   "unknown"
                                 ]
                               },
+                              "commitIdentity": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "pattern": "^[^<>\\p{Cc}]+$"
+                                      },
+                                      "email": {
+                                        "type": "string",
+                                        "maxLength": 254,
+                                        "format": "email",
+                                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "email"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "unreadable"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "identityRevision": {
+                                "type": "string",
+                                "minLength": 64,
+                                "maxLength": 64
+                              },
                               "since": {
                                 "type": "integer",
                                 "minimum": 0,
@@ -23901,6 +24628,25 @@
                   "long"
                 ]
               }
+            },
+            "sizes": {
+              "type": "object",
+              "properties": {
+                "context": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "output": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "context",
+                "output"
+              ]
             }
           },
           "required": [
@@ -23982,6 +24728,45 @@
           },
           "suggestion": {
             "type": "string"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "subject": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "server",
+                    "expired",
+                    "duplicate"
+                  ]
+                }
+              },
+              "required": [
+                "subject",
+                "reason"
+              ]
+            }
+          },
+          "pem": {
+            "type": "string"
+          },
+          "certificateRefusal": {
+            "type": "string",
+            "enum": [
+              "unreadable",
+              "private-key",
+              "pkcs7",
+              "server-only",
+              "expired",
+              "too-many",
+              "duplicate",
+              "too-large"
+            ]
           }
         },
         "required": [
@@ -27298,6 +28083,9 @@
                             "minLength": 1,
                             "maxLength": 64
                           },
+                          "tailscale": {
+                            "type": "boolean"
+                          },
                           "privateSite": {
                             "type": "string",
                             "minLength": 1,
@@ -27685,6 +28473,16 @@
                       "change",
                       "made",
                       "earlier"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "pdf",
+                      "video",
+                      "picture",
+                      "sound",
+                      "other"
                     ]
                   }
                 },
@@ -28271,6 +29069,9 @@
               "updateNow": {
                 "type": "string"
               },
+              "tailscale": {
+                "type": "boolean"
+              },
               "privateSite": {
                 "type": "string"
               },
@@ -28849,6 +29650,9 @@
                               "minLength": 1,
                               "maxLength": 64
                             },
+                            "tailscale": {
+                              "type": "boolean"
+                            },
                             "privateSite": {
                               "type": "string",
                               "minLength": 1,
@@ -29236,6 +30040,16 @@
                         "change",
                         "made",
                         "earlier"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "pdf",
+                        "video",
+                        "picture",
+                        "sound",
+                        "other"
                       ]
                     }
                   },
@@ -30270,6 +31084,16 @@
                         "change",
                         "made",
                         "earlier"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "pdf",
+                        "video",
+                        "picture",
+                        "sound",
+                        "other"
                       ]
                     }
                   },
@@ -33815,6 +34639,16 @@
                         "made",
                         "earlier"
                       ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "pdf",
+                        "video",
+                        "picture",
+                        "sound",
+                        "other"
+                      ]
                     }
                   },
                   "required": [
@@ -35457,6 +36291,16 @@
                     "change",
                     "made",
                     "earlier"
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "pdf",
+                    "video",
+                    "picture",
+                    "sound",
+                    "other"
                   ]
                 }
               },
@@ -37761,6 +38605,25 @@
                   "long"
                 ]
               }
+            },
+            "sizes": {
+              "type": "object",
+              "properties": {
+                "context": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "output": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "context",
+                "output"
+              ]
             }
           },
           "required": [
@@ -37847,6 +38710,45 @@
           },
           "suggestion": {
             "type": "string"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "subject": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "enum": [
+                    "server",
+                    "expired",
+                    "duplicate"
+                  ]
+                }
+              },
+              "required": [
+                "subject",
+                "reason"
+              ]
+            }
+          },
+          "pem": {
+            "type": "string"
+          },
+          "certificateRefusal": {
+            "type": "string",
+            "enum": [
+              "unreadable",
+              "private-key",
+              "pkcs7",
+              "server-only",
+              "expired",
+              "too-many",
+              "duplicate",
+              "too-large"
+            ]
           }
         },
         "required": [
@@ -43693,6 +44595,43 @@
                     "unknown"
                   ]
                 },
+                "commitIdentity": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[^<>\\p{Cc}]+$"
+                        },
+                        "email": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "email"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "const": "unreadable"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                },
                 "projects": {
                   "type": "integer",
                   "minimum": 0,
@@ -44427,6 +45366,383 @@
                     "unknown"
                   ]
                 },
+                "commitIdentity": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[^<>\\p{Cc}]+$"
+                        },
+                        "email": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "email"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "const": "unreadable"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                },
+                "projects": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "since": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "applicationId": {
+                  "type": "string",
+                  "maxLength": 256
+                },
+                "server": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 32
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "browser": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "name"
+                  ]
+                },
+                "way": {
+                  "type": "string",
+                  "enum": [
+                    "cli"
+                  ]
+                }
+              },
+              "required": [
+                "host",
+                "name",
+                "login",
+                "state",
+                "projects",
+                "since"
+              ]
+            }
+          },
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "host": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 253
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "server": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 32
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "browser": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "name"
+                  ]
+                }
+              },
+              "required": [
+                "host",
+                "name"
+              ]
+            }
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "browser": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "kind",
+                "name"
+              ]
+            }
+          },
+          "flow": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253
+                  },
+                  "userCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "verificationUri": {
+                    "type": "string",
+                    "format": "uri"
+                  },
+                  "expiresAt": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "host",
+                  "userCode",
+                  "verificationUri",
+                  "expiresAt"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "host": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 253
+                  },
+                  "end": {
+                    "type": "string",
+                    "enum": [
+                      "expired",
+                      "failed"
+                    ]
+                  },
+                  "problem": {
+                    "type": "string",
+                    "enum": [
+                      "not-allowed",
+                      "client",
+                      "scope",
+                      "not-found",
+                      "unreachable",
+                      "answer"
+                    ]
+                  }
+                },
+                "required": [
+                  "host",
+                  "end"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "githubCli": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "signIns",
+          "hosts",
+          "flow",
+          "ended"
+        ]
+      }
+    },
+    "inf:forges:commit-identity": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200,
+                    "pattern": "^[^<>\\p{Cc}]+$"
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          }
+        ],
+        "items": false,
+        "minItems": 3,
+        "maxItems": 4
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "signIns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "host": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 253
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "login": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "needs_reauth",
+                    "unavailable",
+                    "unknown"
+                  ]
+                },
+                "commitIdentity": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[^<>\\p{Cc}]+$"
+                        },
+                        "email": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "email"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "const": "unreadable"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                },
                 "projects": {
                   "type": "integer",
                   "minimum": 0,
@@ -44695,6 +46011,43 @@
                     "unavailable",
                     "unknown"
                   ]
+                },
+                "commitIdentity": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[^<>\\p{Cc}]+$"
+                        },
+                        "email": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "email"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "const": "unreadable"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
                 },
                 "projects": {
                   "type": "integer",
@@ -71669,6 +73022,175 @@
                 },
                 "at": {
                   "type": "number"
+                },
+                "files": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                      },
+                      "bytes": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4096
+                      },
+                      "computer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "origin": {
+                        "type": "string",
+                        "enum": [
+                          "change",
+                          "made",
+                          "earlier"
+                        ]
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "pdf",
+                          "video",
+                          "picture",
+                          "sound",
+                          "other"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "bytes",
+                      "sha256",
+                      "path"
+                    ]
+                  }
+                },
+                "pictures": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "alt": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "width": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "height": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "demo": {
+                        "type": "object",
+                        "properties": {
+                          "src": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 1024
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "mp4",
+                              "gif"
+                            ]
+                          },
+                          "durationMs": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[0-9a-f]{64}$"
+                          },
+                          "caption": {
+                            "type": "string",
+                            "maxLength": 2000
+                          },
+                          "sound": {
+                            "type": "boolean",
+                            "const": true
+                          }
+                        },
+                        "required": [
+                          "src",
+                          "kind",
+                          "durationMs",
+                          "sha256",
+                          "caption"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "src",
+                      "alt",
+                      "width",
+                      "height"
+                    ]
+                  }
+                },
+                "sounds": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "src": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1024
+                      },
+                      "caption": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "durationMs": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "src",
+                      "caption",
+                      "durationMs"
+                    ]
+                  }
                 }
               },
               "required": [
@@ -118097,6 +119619,65 @@
         "type": "boolean"
       }
     },
+    "inf:plugins:kept-file": {
+      "effect": "read",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 48,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+          },
+          {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        ],
+        "items": false,
+        "minItems": 3,
+        "maxItems": 3
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "data": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "bytes",
+          "sha256",
+          "offset",
+          "data"
+        ]
+      }
+    },
     "inf:plugins:integrations": {
       "effect": "change",
       "reach": "views",
@@ -118557,6 +120138,57 @@
                 "required": [
                   "kind",
                   "status"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "capture-panel"
+                  },
+                  "picture": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "png": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 67108864
+                          },
+                          "width": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "height": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "png",
+                          "width",
+                          "height"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "no-panel",
+                          "no-window"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "picture"
                 ],
                 "additionalProperties": false
               },
@@ -119406,6 +121038,9 @@
                                   "minLength": 1,
                                   "maxLength": 64
                                 },
+                                "tailscale": {
+                                  "type": "boolean"
+                                },
                                 "privateSite": {
                                   "type": "string",
                                   "minLength": 1,
@@ -119770,6 +121405,16 @@
                             "change",
                             "made",
                             "earlier"
+                          ]
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "pdf",
+                            "video",
+                            "picture",
+                            "sound",
+                            "other"
                           ]
                         }
                       },
@@ -122723,6 +124368,16 @@
                           "minLength": 1,
                           "maxLength": 128
                         },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "pdf",
+                            "video",
+                            "picture",
+                            "sound",
+                            "other"
+                          ]
+                        },
                         "project": {
                           "type": "string",
                           "minLength": 1,
@@ -123982,6 +125637,16 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 128
+                            },
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "pdf",
+                                "video",
+                                "picture",
+                                "sound",
+                                "other"
+                              ]
                             },
                             "project": {
                               "type": "string",
@@ -133652,6 +135317,44 @@
                             "unknown"
                           ]
                         },
+                        "commitIdentity": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200,
+                                  "pattern": "^[^<>\\p{Cc}]+$"
+                                },
+                                "email": {
+                                  "type": "string",
+                                  "maxLength": 254,
+                                  "format": "email",
+                                  "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "email"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "string",
+                              "const": "unreadable"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "identityRevision": {
+                          "type": "string",
+                          "minLength": 64,
+                          "maxLength": 64
+                        },
                         "since": {
                           "type": "integer",
                           "minimum": 0,
@@ -137804,6 +139507,9 @@
                             "minLength": 1,
                             "maxLength": 64
                           },
+                          "tailscale": {
+                            "type": "boolean"
+                          },
                           "privateSite": {
                             "type": "string",
                             "minLength": 1,
@@ -138191,6 +139897,16 @@
                       "change",
                       "made",
                       "earlier"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "pdf",
+                      "video",
+                      "picture",
+                      "sound",
+                      "other"
                     ]
                   }
                 },
@@ -148259,6 +149975,43 @@
                     "unknown"
                   ]
                 },
+                "commitIdentity": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[^<>\\p{Cc}]+$"
+                        },
+                        "email": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "email"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "const": "unreadable"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "identityRevision": {
+                  "type": "string",
+                  "minLength": 64,
+                  "maxLength": 64
+                },
                 "projects": {
                   "type": "integer",
                   "minimum": 0,
@@ -149446,6 +151199,11 @@
                 "private"
               ]
             },
+            "tailscaleCaller": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
             "tasks": {
               "type": "integer",
               "minimum": 0,
@@ -150504,6 +152262,185 @@
         ]
       }
     },
+    "inf:devices:tailscale": {
+      "payload": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "starting",
+              "needs-login",
+              "running",
+              "error"
+            ]
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "authUrl": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "tailnet": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "dnsName": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "ips": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "keyExpiry": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "magicDnsEnabled": {
+            "type": "boolean"
+          },
+          "httpsEnabled": {
+            "type": "boolean"
+          },
+          "certDomains": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          "error": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "available",
+          "ips"
+        ]
+      }
+    },
+    "inf:devices:tailscale:devices": {
+      "payload": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "deviceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "status": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "off",
+                    "starting",
+                    "needs-login",
+                    "running",
+                    "error"
+                  ]
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "authUrl": {
+                  "type": "string",
+                  "maxLength": 2048
+                },
+                "account": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "tailnet": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "deviceName": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "dnsName": {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                "ips": {
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                },
+                "keyExpiry": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "magicDnsEnabled": {
+                  "type": "boolean"
+                },
+                "httpsEnabled": {
+                  "type": "boolean"
+                },
+                "certDomains": {
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 255
+                  }
+                },
+                "error": {
+                  "type": "string",
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "enabled",
+                "state",
+                "available",
+                "ips"
+              ]
+            },
+            "needsUpdate": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "deviceId",
+            "status"
+          ]
+        }
+      }
+    },
     "inf:home-move:progress": {
       "payload": {
         "type": "object",
@@ -151232,6 +153169,43 @@
                                   "unavailable",
                                   "unknown"
                                 ]
+                              },
+                              "commitIdentity": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "pattern": "^[^<>\\p{Cc}]+$"
+                                      },
+                                      "email": {
+                                        "type": "string",
+                                        "maxLength": 254,
+                                        "format": "email",
+                                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "email"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "unreadable"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "identityRevision": {
+                                "type": "string",
+                                "minLength": 64,
+                                "maxLength": 64
                               },
                               "since": {
                                 "type": "integer",
@@ -152619,6 +154593,32 @@
                   "kind",
                   "step"
                 ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "capture-panel"
+                  },
+                  "panelId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "dark",
+                      "light"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "panelId",
+                  "theme"
+                ]
               }
             ]
           }
@@ -153205,6 +155205,44 @@
                                   "unavailable",
                                   "unknown"
                                 ]
+                              },
+                              "commitIdentity": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 200,
+                                        "pattern": "^[^<>\\p{Cc}]+$"
+                                      },
+                                      "email": {
+                                        "type": "string",
+                                        "maxLength": 254,
+                                        "format": "email",
+                                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "email"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "unreadable"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "identityRevision": {
+                                "type": "string",
+                                "minLength": 64,
+                                "maxLength": 64
                               },
                               "since": {
                                 "type": "integer",
@@ -157922,6 +159960,44 @@
                           "unknown"
                         ]
                       },
+                      "commitIdentity": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200,
+                                "pattern": "^[^<>\\p{Cc}]+$"
+                              },
+                              "email": {
+                                "type": "string",
+                                "maxLength": 254,
+                                "format": "email",
+                                "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "email"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "string",
+                            "const": "unreadable"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "identityRevision": {
+                        "type": "string",
+                        "minLength": 64,
+                        "maxLength": 64
+                      },
                       "since": {
                         "type": "integer",
                         "minimum": 0,
@@ -159066,6 +161142,68 @@
           ]
         }
       },
+      "inf:sign-ins:commit-identity": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 253,
+              "pattern": "^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$"
+            },
+            {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "pattern": "^[^<>\\p{Cc}]+$"
+                    },
+                    "email": {
+                      "type": "string",
+                      "maxLength": 254,
+                      "format": "email",
+                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "email"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "ok"
+          ]
+        }
+      },
       "inf:sign-ins:forge-out": {
         "effect": "change",
         "request": {
@@ -159228,6 +161366,25 @@
                     "long"
                   ]
                 }
+              },
+              "sizes": {
+                "type": "object",
+                "properties": {
+                  "context": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "output": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "context",
+                  "output"
+                ]
               }
             },
             "required": [
@@ -159303,6 +161460,45 @@
             },
             "suggestion": {
               "type": "string"
+            },
+            "skipped": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "server",
+                      "expired",
+                      "duplicate"
+                    ]
+                  }
+                },
+                "required": [
+                  "subject",
+                  "reason"
+                ]
+              }
+            },
+            "pem": {
+              "type": "string"
+            },
+            "certificateRefusal": {
+              "type": "string",
+              "enum": [
+                "unreadable",
+                "private-key",
+                "pkcs7",
+                "server-only",
+                "expired",
+                "too-many",
+                "duplicate",
+                "too-large"
+              ]
             }
           },
           "required": [
@@ -165400,6 +167596,283 @@
           "required": [
             "dropped"
           ]
+        }
+      }
+    }
+  },
+  "tailscaleOrders": {
+    "change": "computer-tailnet",
+    "requests": {
+      "inf:tailscale:status": {
+        "effect": "read",
+        "request": {
+          "type": "array",
+          "items": false,
+          "maxItems": 0
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "off",
+                "starting",
+                "needs-login",
+                "running",
+                "error"
+              ]
+            },
+            "available": {
+              "type": "boolean"
+            },
+            "authUrl": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "account": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "tailnet": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "deviceName": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "dnsName": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "ips": {
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              }
+            },
+            "keyExpiry": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "magicDnsEnabled": {
+              "type": "boolean"
+            },
+            "httpsEnabled": {
+              "type": "boolean"
+            },
+            "certDomains": {
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "error": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "enabled",
+            "state",
+            "available",
+            "ips"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "inf:tailscale:set": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "enabled"
+              ]
+            }
+          ],
+          "items": false,
+          "minItems": 1,
+          "maxItems": 1
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "off",
+                "starting",
+                "needs-login",
+                "running",
+                "error"
+              ]
+            },
+            "available": {
+              "type": "boolean"
+            },
+            "authUrl": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "account": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "tailnet": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "deviceName": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "dnsName": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "ips": {
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              }
+            },
+            "keyExpiry": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "magicDnsEnabled": {
+              "type": "boolean"
+            },
+            "httpsEnabled": {
+              "type": "boolean"
+            },
+            "certDomains": {
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "error": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "enabled",
+            "state",
+            "available",
+            "ips"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "inf:tailscale:logout": {
+        "effect": "change",
+        "request": {
+          "type": "array",
+          "items": false,
+          "maxItems": 0
+        },
+        "response": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "off",
+                "starting",
+                "needs-login",
+                "running",
+                "error"
+              ]
+            },
+            "available": {
+              "type": "boolean"
+            },
+            "authUrl": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "account": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "tailnet": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "deviceName": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "dnsName": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "ips": {
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 64
+              }
+            },
+            "keyExpiry": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "magicDnsEnabled": {
+              "type": "boolean"
+            },
+            "httpsEnabled": {
+              "type": "boolean"
+            },
+            "certDomains": {
+              "maxItems": 8,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 255
+              }
+            },
+            "error": {
+              "type": "string",
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "enabled",
+            "state",
+            "available",
+            "ips"
+          ],
+          "additionalProperties": false
         }
       }
     }

@@ -14,24 +14,26 @@ import {
 } from "../../../tests/helpers/batchHost";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
 import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
-import { BRANCH, HEAD, home, REPO, STORY, TASK } from "../../../tests/helpers/ownBatchChangeHome";
+import {
+  BRANCH,
+  HEAD,
+  home,
+  keptMerge,
+  REPO,
+  STORY,
+  TASK,
+} from "../../../tests/helpers/ownBatchChangeHome";
 import { insertTask } from "../../../tests/helpers/prCiHarness";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { BATCH_WORDS } from "../batches/batches";
 import { LEFT_OUT_WORDS } from "../batches/combine";
 import { BATCH_CHECK, BATCH_WAITING_WORDS, presentationCommitMessage } from "../forge";
-import { CardStore } from "../storage/cardStore";
-import { InboxStore } from "../storage/inboxStore";
 import type { MergeAuthorization } from "../storage/taskRecords";
-import { askEndingOf } from "./askEnding";
-import { CardService } from "./cardService";
 import { BATCH_MERGE_WORDS } from "./changeMerge";
 import { BATCH_OPEN_WORDS } from "./changePublication";
 import { PROJECT_ABSENCE_WORDS } from "./checkChangeTool";
 import { MERGE_CARD_WORDS } from "./mergeCardSteps";
-import type { SettleServiceHost } from "./settleHost";
-import { createSettleOwners } from "./settleOwners";
 
 // Intent: the captain's approved plan for batches of their own, piece 1: "each change is a
 // pushed branch with its saved story and no pull request of its own. The merge click, or
@@ -76,62 +78,6 @@ function repairedProject() {
   git("checkout", "-q", BRANCH);
   git("rebase", "-q", "main");
   return { dir, approved, base, repaired: git("rev-parse", "HEAD") };
-}
-
-/**
- * The app's kept merge over the project's record (`createSettleOwners`), as the check
- * watch runs it once a change's checks settle; the cards it raised. `autonomy` is whether
- * the task merges on its own.
- */
-function keptMerge(at: ReturnType<typeof home>, { autonomy = false } = {}) {
-  const now = () => 20_000;
-  const cards = new CardService({
-    now,
-    tasks: at.tasks,
-    cardStore: new CardStore(at.db),
-    syncCaptainGate: () => {},
-    closeAnsweredTask: () => false,
-    settleFacts: () => undefined,
-    followupNotice: () => undefined,
-    broadcastCrewCounts: () => {},
-    broadcastEvent: () => {},
-    broadcastCards: () => {},
-    broadcastThread: () => {},
-  });
-  const host: SettleServiceHost = {
-    now,
-    tasks: at.tasks,
-    inbox: new InboxStore(at.db, { now }),
-    workspace: {} as SettleServiceHost["workspace"],
-    repos: at.repos,
-    cards,
-    askEnding: askEndingOf(at.tasks, cards),
-    runtimeState: () => "idle",
-    stopRuntime: () => undefined,
-    endLiveTask: () => {},
-    mergePullRequest: (taskId, guard, boundary) => at.service.merges.merge(taskId, guard, boundary),
-    isPersonalTask: () => false,
-    deliverableOf: () => "change",
-    taskDelivery: () => "queue-pr",
-    taskAutonomy: () => autonomy,
-    resolveTaskRef: (ref) => {
-      const record = at.tasks.resolve(ref);
-      if (!record) throw new Error(`Unknown task "${ref}".`);
-      return record;
-    },
-    notifyOp: () => {},
-    pokeInbox: () => {},
-    sweepGates: async () => {},
-    broadcastCrewCounts: () => {},
-    broadcastEvent: () => {},
-  };
-  const { kept, settle } = createSettleOwners(host);
-  return {
-    runMergeAuthorization: (taskId: string) => kept.runMergeAuthorization(taskId),
-    cards: () => cards.snapshot(),
-    stack: cards,
-    settle,
-  };
 }
 
 const QUESTION = "card-question";

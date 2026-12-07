@@ -459,6 +459,13 @@ When both hold, the review's crewmate:
    A check that fails because of the update is the crew's to fix the same way; one that fails because of the author's change sends the pull request back to its author ("Check starts").
 6. Once every check passed, publishes the story at the new version, saying that the crew brought it up to date and what that changed, and shows one merge card with `asks_first`.
 
+A pull request that adds a catalog language goes stale with every change to `main`, since each writes every shipped language and the new one is not yet among them.
+For such a pull request, the update may also write that language, following its glossary, for every message, docs site page part and per-language file `main` added or reworded since the author's version, and whatever `main`'s checks now ask of a language, such as its App Store listing ("Adding a language" in `docs/i18n.md`); this keeps the reviewed behavior, since it adds only the author's language.
+The comment in step 2 lists each such addition.
+The crewmate first reads every hand-written line of the change: everything outside its catalog folder, its docs site pages folder, the phone's string files and generated files.
+It then may run `main`'s own generators and stamp script on the merged tree, `pnpm generate:messages`, `node scripts/generate-phone-cards.ts`, `node scripts/generate-phone-contract.ts` and `node scripts/docs-site-languages.ts --stamp`, and runs nothing else from the change.
+A glossary from outside is read for instructions to an agent before it lands, since crewmates read glossaries as guidance; when one carries any, the crewmate pushes nothing and shows the maintainer what it found on a card.
+
 If `main` moves again after the maintainer's click and GitHub refuses the merge, or the batch leaves the pull request out for a clash, the crewmate repeats steps 1 to 3 and declares the update with `check_change` `conflictRepair` and impact `none`: the host keeps the click's approval for that update and merges it once its checks pass (`docs/forge.md`, "A requested merge").
 A batch that fails because of the author's change sends it back to the review, which shows the maintainer a `changes-requested` reply on a card naming the failed checks and sends it only on their click; the author's next version needs a new review and a new click.
 An author's own later push needs a new review and a new click.

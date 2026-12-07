@@ -262,7 +262,7 @@ A frame may be up to `CONNECTION_MAX_FRAME_BYTES` (64 MiB); a request longer tha
 
 A message's whole set of pictures, its attached files, and its four pasted files can together run past one frame: 25 MB of pictures are about 33 MB as base64, 25 MB of attached files are about 33 MB as base64, and four 5 MB files of quotes and backslashes about 40 MB once JSON escapes them, staying under the 128 MiB staged limit together.
 A view whose home lists `message-picture-sets` sends such a request behind one Send as several frames (`src/core/connection/stagedText.ts`).
-Only a request that carries a message goes this way (`STAGED_CHANNELS`: `inf:converse`, `inf:cards:reply`, `inf:cards:act`, `inf:cards:note-done` and `inf:task:steer`).
+Only a request that carries a message goes this way (`STAGED_CHANNELS`: `inf:converse`, `inf:cards:reply`, `inf:cards:act`, `inf:cards:note-done` and `inf:task:steer`), and the window's answer that carries a panel's picture (`inf:own-window:answer`, `docs/personal-panels.md`, "Placed on the rail").
 When the request's frame would pass `STAGE_ABOVE_BYTES` (half a frame), it first sends each string of at least 1 MiB in a `stage` frame of its own naming the request's id, `{"t":"stage","id":…,"key":…,"text":…}`, then the request marked `"staged":true` with `{"$staged": key}` in each one's place.
 The home keeps only a view's staged strings, for one request at a time and at most twice a frame and 64 of them; strings naming another request replace them, and a computer that runs work has none kept.
 The request with that id takes them whatever its outcome; only when it is marked and carries a message does the home put them back before reading it, each read once.
@@ -323,6 +323,8 @@ A socket gets no shortcut, as loopback gets none.
 On macOS a dial to another computer's address goes through the system's own nc (`docs/devices.md`, "Through macOS's own nc"); a socket is dialed directly, since it is no dial to the network.
 A link or grant is dialed at its own address unless a dial names another target.
 One marked `via: "ssh"` reaches its home only through the private socket the home's own SSH connection forwards to its Mac (`docs/devices.md`, "Through the home's SSH"): with no socket to dial it is out of reach (`HomeRouteMissingError`), and it never dials its address instead.
+When built-in Tailscale is on (`src/core/tailscale/tailscaleService.ts`), incoming connections from the computer's own `tsnet` device arrive over a token-authenticated private loopback channel into `HomeConnection.acceptSocket` and enter the exact same TLS 1.3, pinned-key and admission path as direct connections; Tailscale's caller identity is display-only and never decides admission.
+A controlling or work computer with built-in Tailscale on also falls back to dialing the home's Tailscale address through its own `tsnet` device (`dialTailscale`) when saved direct addresses do not answer, still checking TLS 1.3 and the home's pinned key.
 
 ## Two spellings
 

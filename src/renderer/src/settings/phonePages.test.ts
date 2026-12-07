@@ -106,9 +106,10 @@ describe("the phone's Intelligence page with a computer that runs work", () => {
     expect(groups[1]?.rows[1]?.signIn).toBe("Anmelden auf Mac mini.");
   });
 
-  // INF-9071 part 1: phone Intelligence shows Active for an active one-active row,
-  // and keeps the crew-preference star for spread providers.
-  it("shows Active on an active one-active row and keeps the star on spread providers", () => {
+  // INF-9589's approved plan, from the captain's ask to make clear that "active" holds within one
+  // provider: the phone draws a one-at-a-time provider's accounts as the same read-only group as
+  // Settings, with no Active mark, and keeps the crew-preference star for spread providers.
+  it("draws a one-at-a-time provider's accounts as one group and keeps the star on spread providers", () => {
     const { groups } = intelligencePage({
       accounts: [
         { ...account("acct_ag1", "Personal"), providerId: ANTIGRAVITY_PROVIDER_ID, pinned: true },
@@ -123,9 +124,25 @@ describe("the phone's Intelligence page with a computer that runs work", () => {
       now: NOW,
     });
     const rows = groups[0]?.rows ?? [];
-    expect(rows.find((row) => row.id === "acct_ag1")?.marks).toEqual(["Active"]);
-    expect(rows.find((row) => row.id === "acct_ag2")?.marks).toEqual([]);
+    const personal = rows.find((row) => row.id === "acct_ag1");
+    const work = rows.find((row) => row.id === "acct_ag2");
+    expect(personal?.marks).toEqual([]);
+    expect(personal?.group).toEqual({
+      place: "first",
+      inUse: true,
+      stop: "Personal, the active Antigravity account",
+      caption: "one at a time",
+      dimmed: false,
+    });
+    expect(work?.group).toEqual({
+      place: "last",
+      inUse: false,
+      stop: "Work, not active",
+      dimmed: true,
+    });
+    expect(work?.verdict?.text).toBe("not active");
     expect(rows.find((row) => row.id === "acct_cx1")?.marks).toEqual(["✱"]);
+    expect(rows.find((row) => row.id === "acct_cx1")?.group).toBeUndefined();
   });
 });
 

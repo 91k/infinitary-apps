@@ -4,7 +4,7 @@ import { type HomeLinkConnection, HomeOutOfReachError } from "@core/devices/home
 import type { JoinedHome } from "@core/devices/joinedHome";
 import { STOPPED_RUN_WAIT_MS } from "@core/helper/lock";
 import type { KickOutcome } from "@core/helper/runAgent";
-import type { HostNotifications, HostPresence } from "@core/host";
+import type { HostNotifications, HostPanelCapture, HostPresence } from "@core/host";
 import { AskedInstall } from "@core/update/homeUpdate";
 import type { UpdateChecker } from "@core/update/updateChecker";
 import type { CommandNotice } from "@shared/commandNotice";
@@ -112,6 +112,8 @@ export type BesideOptions = {
   presence: HostPresence;
   /** This program's own file picker, over its window. */
   chooseFiles: (options: { multiple: boolean }) => Promise<string[]>;
+  /** A picture of one panel as this program's window draws it (`HostPanelCapture`). */
+  capturePanel?: HostPanelCapture["capturePanel"];
   /**
    * Whether this window installs an update itself, for a first mate that
    * cannot replace the copy with no window (docs/alpha.md, "Saving work
@@ -799,6 +801,8 @@ export class BesideWindow {
         answer = { kind: "start-at-login", enabled: login.get() };
       } else if (ask.kind === "update")
         answer = { kind: "update", status: await this.ownUpdate(ask.step, ask.from, ask.now) };
+      else if (ask.kind === "capture-panel")
+        answer = { kind: "capture-panel", picture: await this.panelPicture(ask) };
       else answer = { kind: "choose-files", paths: await chooseFiles({ multiple: ask.multiple }) };
     } catch (error) {
       answer = { kind: "failed", message: (error as Error).message };
@@ -806,6 +810,23 @@ export class BesideWindow {
     await this.window.dispatch("inf:own-window:answer", [id, answer]).catch(() => {
       // The first mate left: its ask ended with the connection.
     });
+  }
+
+  /**
+   * One panel's picture for the first mate's crewmate: only this program
+   * draws the panels, so the capture is taken here (docs/personal-panels.md,
+   * "Placed on the rail"). Its PNG goes as base64, which the answer's
+   * connection sends in parts when it is longer than a frame.
+   */
+  private async panelPicture(
+    ask: Extract<OwnWindowAsk, { kind: "capture-panel" }>,
+  ): Promise<Extract<OwnWindowAnswer, { kind: "capture-panel" }>["picture"]> {
+    const capture = this.options.beside.capturePanel;
+    if (!capture) return "no-window";
+    const shot = await capture({ panelId: ask.panelId, theme: ask.theme });
+    if (shot === null) return "no-panel";
+    if (shot === "no-window") return shot;
+    return { png: shot.png.toString("base64"), width: shot.width, height: shot.height };
   }
 
   /**

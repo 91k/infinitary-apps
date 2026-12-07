@@ -66313,6 +66313,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Merged ${change} where the project lives`;
   }
+  function mergedFiledNoShownStep(input2) {
+    const steps2 = input2.steps;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بطاقة الدمج التي نقرتها ذكرت خطوات لما بعد الدمج، ولم يسجّل الدمج أيًا منها: ${steps2}. أُبلغ نائب القبطان.`;
+      case "de":
+        return `Die Karte zum Zusammenführen, die du angeklickt hast, nannte Schritte für nach dem Zusammenführen, und das Zusammenführen hat keinen davon angelegt: ${steps2}. Dein erster Offizier wurde informiert.`;
+      case "es":
+        return `La tarjeta de fusión en la que hiciste clic indicaba pasos para después de fusionar, y la fusión no registró ninguno: ${steps2}. Se avisó a tu primer oficial.`;
+      case "fr":
+        return `La carte de fusion sur laquelle vous avez cliqué listait des étapes pour après la fusion, et la fusion n’en a enregistré aucune : ${steps2}. Votre second a été prévenu.`;
+      case "ja":
+        return `クリックしたマージカードにはマージ後の手順が書かれていましたが、マージではどれも登録されませんでした: ${steps2}。一等航海士に伝えました。`;
+      case "ko":
+        return `클릭한 병합 카드에 병합 후 단계가 있었지만 병합에서 하나도 등록되지 않았어요: ${steps2}. 일등항해사에게 알렸어요.`;
+      case "pt-BR":
+        return `O cartão de mesclagem em que você clicou listava passos para depois da mesclagem, e a mesclagem não registrou nenhum deles: ${steps2}. Seu imediato foi avisado.`;
+      case "vi":
+        return `Thẻ gộp bạn đã bấm có liệt kê các bước sau khi gộp, nhưng lần gộp không tạo bước nào: ${steps2}. Thuyền phó của bạn đã được báo.`;
+      case "zh-Hans":
+        return `你点击的合并卡片列出了合并后的步骤，但合并没有登记其中任何一项：${steps2}。已告知你的大副。`;
+      case "zh-Hant":
+        return `你點擊的合併卡片列出了合併後的步驟，但合併沒有登記其中任何一項：${steps2}。已告知你的大副。`;
+      case "en-XA":
+        return `[Ţĥé ɱéŕĝé çáŕð ýöû çļîçķéð ļîšţéð šţéþš ƒöŕ áƒţéŕ ţĥé ɱéŕĝé, áñð ţĥé ɱéŕĝé ƒîļéð ñöñé öƒ ţĥéɱ: ${steps2}. Ýöûŕ ƒîŕšţ ɱáţé ŵáš ţöļð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The merge card you clicked listed steps for after the merge, and the merge filed none of them: ‬${steps2}‮. Your first mate was told.‬`;
+    }
+    return `The merge card you clicked listed steps for after the merge, and the merge filed none of them: ${steps2}. Your first mate was told.`;
+  }
   function mergedInCommit(input2) {
     const commit = input2.commit;
     switch (currentLanguage()) {
@@ -167550,6 +167580,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergedChangeSkippedReview,
     mergedChangeSkippedReviewUnnamed,
     mergedChangeWhereItLives,
+    mergedFiledNoShownStep,
     mergedInCommit,
     mergedInPull,
     mergedOn,
@@ -172608,6 +172639,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "mergedChangeSkippedReview": ["change", "place", "who"],
     "mergedChangeSkippedReviewUnnamed": ["change", "place"],
     "mergedChangeWhereItLives": ["change"],
+    "mergedFiledNoShownStep": ["steps"],
     "mergedInCommit": ["commit"],
     "mergedInPull": ["change"],
     "mergedOn": ["place"],

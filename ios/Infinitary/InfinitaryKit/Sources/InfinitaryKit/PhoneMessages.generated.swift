@@ -2262,6 +2262,7 @@ public enum PhoneMessages {
     public static func `mergedChangeSkippedReview`(`change`: String, `place`: String, `who`: String) -> String { PhoneWords.format("mergedChangeSkippedReview", [`change`, `place`, `who`]) }
     public static func `mergedChangeSkippedReviewUnnamed`(`change`: String, `place`: String) -> String { PhoneWords.format("mergedChangeSkippedReviewUnnamed", [`change`, `place`]) }
     public static func `mergedChangeWhereItLives`(`change`: String) -> String { PhoneWords.format("mergedChangeWhereItLives", [`change`]) }
+    public static func `mergedFiledNoShownStep`(`steps`: String) -> String { PhoneWords.format("mergedFiledNoShownStep", [`steps`]) }
     public static func `mergedInCommit`(`commit`: String) -> String { PhoneWords.format("mergedInCommit", [`commit`]) }
     public static func `mergedInPull`(`change`: String) -> String { PhoneWords.format("mergedInPull", [`change`]) }
     public static func `mergedOn`(`place`: String) -> String { PhoneWords.format("mergedOn", [`place`]) }
@@ -8574,6 +8575,7 @@ extension PhoneWords {
         "mergedChangeSkippedReview": ["change", "place", "who"],
         "mergedChangeSkippedReviewUnnamed": ["change", "place"],
         "mergedChangeWhereItLives": ["change"],
+        "mergedFiledNoShownStep": ["steps"],
         "mergedInCommit": ["commit"],
         "mergedInPull": ["change"],
         "mergedOn": ["place"],

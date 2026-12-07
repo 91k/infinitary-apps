@@ -2167,6 +2167,7 @@
 "mergedChangeSkippedReview" = "Đã gộp %1$@ trên %2$@. %2$@ cho phép tài khoản đăng nhập của bạn bỏ qua lượt rà soát đã yêu cầu %3$@";
 "mergedChangeSkippedReviewUnnamed" = "Đã gộp %1$@ trên %2$@. %2$@ cho phép tài khoản đăng nhập của bạn bỏ qua lượt rà soát bắt buộc";
 "mergedChangeWhereItLives" = "Đã gộp %1$@ tại nơi lưu trữ dự án";
+"mergedFiledNoShownStep" = "Thẻ gộp bạn đã bấm có liệt kê các bước sau khi gộp, nhưng lần gộp không tạo bước nào: %1$@. Thuyền phó của bạn đã được báo.";
 "mergedInCommit" = "Đã gộp trong commit %1$@";
 "mergedInPull" = "Đã gộp trong pull request %1$@";
 "mergedOn" = "Đã gộp trên %1$@";

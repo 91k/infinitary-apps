@@ -2167,6 +2167,7 @@
 "mergedChangeSkippedReview" = "Merged %1$@ on %2$@. %2$@ let your sign-in skip the review %3$@ was asked for";
 "mergedChangeSkippedReviewUnnamed" = "Merged %1$@ on %2$@. %2$@ let your sign-in skip the review it requires";
 "mergedChangeWhereItLives" = "Merged %1$@ where the project lives";
+"mergedFiledNoShownStep" = "The merge card you clicked listed steps for after the merge, and the merge filed none of them: %1$@. Your first mate was told.";
 "mergedInCommit" = "Merged in commit %1$@";
 "mergedInPull" = "Merged in pull request %1$@";
 "mergedOn" = "Merged on %1$@";

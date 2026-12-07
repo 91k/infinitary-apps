@@ -497,6 +497,8 @@ export class CrewSupervisor {
       workspace: options.workspace,
       repos: options.repos,
       cards: this.cards,
+      offeredAfterMerge: (cardId, offerId) =>
+        options.cardStore.offer(cardId, offerId)?.payload.afterMerge ?? [],
       askEnding: this.askEnding,
       asksMoved: () => this.hooks.asksMoved?.(),
       runtimeState: (taskId) => {

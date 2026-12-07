@@ -2167,6 +2167,7 @@
 "mergedChangeSkippedReview" = "%1$@ fusionnée sur %2$@. %2$@ a laissé votre connexion passer outre la revue demandée à %3$@";
 "mergedChangeSkippedReviewUnnamed" = "%1$@ fusionnée sur %2$@. %2$@ a laissé votre connexion passer outre la revue qu'il exige";
 "mergedChangeWhereItLives" = "%1$@ fusionnée là où le projet est hébergé";
+"mergedFiledNoShownStep" = "La carte de fusion sur laquelle vous avez cliqué listait des étapes pour après la fusion, et la fusion n’en a enregistré aucune : %1$@. Votre second a été prévenu.";
 "mergedInCommit" = "Fusionnée dans le commit %1$@";
 "mergedInPull" = "Fusionnée dans la demande de tirage %1$@";
 "mergedOn" = "Fusionnée sur %1$@";

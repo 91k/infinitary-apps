@@ -7,7 +7,11 @@
  * kind's words, are in `wakes.ts`.
  */
 
-import type { FiledAfterMergeStep, FirstmateAfterMergeStep } from "@shared/afterMerge";
+import type {
+  AfterMergeShown,
+  FiledAfterMergeStep,
+  FirstmateAfterMergeStep,
+} from "@shared/afterMerge";
 import { INTEGRATION_APPROVAL_WORDS } from "@shared/integrations";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { appTool } from "../axi/appToolWords";
@@ -42,6 +46,11 @@ export type DeliveryFacts =
       afterMerge?: FiledAfterMergeStep[];
       /** The steps its story left to the first mate, a change in the app (INF-3060's finding 4). */
       firstmateSteps?: FirstmateAfterMergeStep[];
+      /**
+       * The after-merge steps the clicked merge card showed when the merge
+       * filed none of them (`SettleService.unfiledShownSteps`).
+       */
+      unfiledSteps?: AfterMergeShown[];
     }
   | {
       /**
@@ -1160,6 +1169,23 @@ export function afterMergeWords(
     .join(" ");
 }
 
+/**
+ * The steps a clicked merge card showed that its merge filed none of: the
+ * captain approved the merge trusting they follow, so the wake hands them
+ * over whole for the first mate to carry or explain.
+ */
+function unfiledStepsWords(steps: readonly AfterMergeShown[]): string {
+  // i18n-exempt: served to the first mate's model, stays English
+  return `The merge card the captain clicked listed these after-merge steps, and the merge filed none of them, so nothing will do them unless you act: ${steps
+    .map(
+      (step) =>
+        `"${step.title}"${step.doer === "firstmate" ? " (yours, a change in the app)" : ""}${step.goal ? `: ${step.goal.replace(/\.+$/, "")}` : ""}${step.key ? ` (names ${step.key})` : ""}`,
+    )
+    .join(
+      "; ",
+    )}. Do or file each one that is still needed, and tell the captain on a card when one will not happen.`;
+}
+
 // i18n-exempt: a wake served to the crewmate's model
 function buildRowAskAgain(): string {
   return `To ask again, call ${appTool("file_followup")} again with its issue and offer.`;
@@ -1222,7 +1248,7 @@ export const DELIVERY_WORDS: KindWords<DeliveryFacts> = {
   "secrets-ask-ended": (facts) => secretsAskEndedWords(facts.ended),
   "secrets-bring-ended": (facts) => secretsBringEndedWords(facts.ended),
   settled: (facts) =>
-    `[fm-op] the captain chose ${facts.chose} for task ${facts.task.id} "${facts.task.title}"; the host settled it and the outcome was: ${facts.outcome}${facts.unseen ? ` ${UNSEEN_STOP_WORDS}` : ""}${facts.afterMerge?.length || facts.firstmateSteps?.length ? ` ${afterMergeWords(facts.afterMerge ?? [], facts.firstmateSteps)}` : ""}${facts.refusal ? `\n\`\`\`json\n${JSON.stringify(facts.refusal, null, 2)}\n\`\`\`` : ""}`,
+    `[fm-op] the captain chose ${facts.chose} for task ${facts.task.id} "${facts.task.title}"; the host settled it and the outcome was: ${facts.outcome}${facts.unseen ? ` ${UNSEEN_STOP_WORDS}` : ""}${facts.afterMerge?.length || facts.firstmateSteps?.length ? ` ${afterMergeWords(facts.afterMerge ?? [], facts.firstmateSteps)}` : ""}${facts.unfiledSteps?.length ? ` ${unfiledStepsWords(facts.unfiledSteps)}` : ""}${facts.refusal ? `\n\`\`\`json\n${JSON.stringify(facts.refusal, null, 2)}\n\`\`\`` : ""}`,
   "contribution-updated": (facts) =>
     `The host reports new activity on ${facts.change}; it is ${facts.state}. Read the maintainers' review and comments, apply requested fixes on the same fork branch, and update its contribution note. Never offer a merge or mark their queue. If it merged or closed, report that confirmed outcome and any remaining work.`,
   "pull-comments": (facts) =>

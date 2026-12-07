@@ -2167,6 +2167,7 @@
 "mergedChangeSkippedReview" = "%1$@ mesclada no %2$@. O %2$@ deixou sua conta conectada pular a revisão pedida a %3$@";
 "mergedChangeSkippedReviewUnnamed" = "%1$@ mesclada no %2$@. O %2$@ deixou sua conta conectada pular a revisão que exige";
 "mergedChangeWhereItLives" = "%1$@ mesclada onde o projeto fica";
+"mergedFiledNoShownStep" = "O cartão de mesclagem em que você clicou listava passos para depois da mesclagem, e a mesclagem não registrou nenhum deles: %1$@. Seu imediato foi avisado.";
 "mergedInCommit" = "Mesclada no commit %1$@";
 "mergedInPull" = "Mesclada na solicitação de pull %1$@";
 "mergedOn" = "Mesclada no %1$@";

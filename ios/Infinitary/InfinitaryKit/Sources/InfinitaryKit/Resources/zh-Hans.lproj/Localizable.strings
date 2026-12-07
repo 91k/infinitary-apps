@@ -2167,6 +2167,7 @@
 "mergedChangeSkippedReview" = "已在 %2$@ 上合并 %1$@。%2$@ 允许你的登录账号跳过向 %3$@ 请求的审查";
 "mergedChangeSkippedReviewUnnamed" = "已在 %2$@ 上合并 %1$@。%2$@ 允许你的登录账号跳过它要求的审查";
 "mergedChangeWhereItLives" = "已在项目托管处合并 %1$@";
+"mergedFiledNoShownStep" = "你点击的合并卡片列出了合并后的步骤，但合并没有登记其中任何一项：%1$@。已告知你的大副。";
 "mergedInCommit" = "已通过提交 %1$@ 合并";
 "mergedInPull" = "已通过拉取请求 %1$@ 合并";
 "mergedOn" = "已在 %1$@ 上合并";

@@ -2066,6 +2066,7 @@
   {"said":{"m":"mergedChangeSkippedReview","a":{"change":"‹change›","place":"‹place›","who":"‹who›"}},"words":"Merged ‹change› on ‹place›. ‹place› let your sign-in skip the review ‹who› was asked for"},
   {"said":{"m":"mergedChangeSkippedReviewUnnamed","a":{"change":"‹change›","place":"‹place›"}},"words":"Merged ‹change› on ‹place›. ‹place› let your sign-in skip the review it requires"},
   {"said":{"m":"mergedChangeWhereItLives","a":{"change":"‹change›"}},"words":"Merged ‹change› where the project lives"},
+  {"said":{"m":"mergedFiledNoShownStep","a":{"steps":"‹steps›"}},"words":"The merge card you clicked listed steps for after the merge, and the merge filed none of them: ‹steps›. Your first mate was told."},
   {"said":{"m":"mergedInCommit","a":{"commit":"‹commit›"}},"words":"Merged in commit ‹commit›"},
   {"said":{"m":"mergedInPull","a":{"change":"‹change›"}},"words":"Merged in pull request ‹change›"},
   {"said":{"m":"mergedOn","a":{"place":"‹place›"}},"words":"Merged on ‹place›"},

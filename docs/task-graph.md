@@ -545,6 +545,10 @@ The ready sweep after the close starts each step nothing else holds; the discove
 The same link keeps the step in the coverage of the captain's message the origin served (`docs/task-capture.md`, "How a message ends"), so the message stays underway until the rest of the work is done.
 A discard, refusal or unknown merge closes nothing as merged, so it files nothing.
 The settled wake names the filed steps once, with the tasks each one holds, and so does the first mate's own `settle_task` result, so the first mate can drop a step another task already covers.
+The steps a merge carries are the ones the merge card the captain clicked showed, read from that card's story revision (`mergedStoryRevision` in `src/core/tasks/taskDeliveries.ts`, INF-3623); without a kept click they are the published or confirmed story's.
+While a merge approval stands or its merge spent it, saving a later story revision never drops the revision its card showed, whether the author revised the story or the host saved it again at a repair's version: the save and the merge read that revision from one place (`clickedShownRevision`).
+The host's copy at a repair's version names the revision it copies (`refreshOf`), so a story saved before that rule still reads the clicked revision's steps from the copy.
+When the clicked card showed after-merge steps and a merge that went through files none of them, the task's record says so with the steps the card showed (`afterMergeUnfiled`), and the settled wake names them to the first mate to do, file or explain (`SettleService.unfiledShownSteps`); the click is the one the filing reads (`captainMergeCard`), and the steps are read from its card's offer as recorded, never from the story the merge read.
 A merge whose story left steps to the first mate wakes it even when nothing else would, since no crewmate's task holds those steps.
 
 A `Continue: …` filing made during the work, as older instructions asked, is still the rest of the origin's work, not a dependency holding the origin.

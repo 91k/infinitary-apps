@@ -69,6 +69,7 @@ import { restoreKeptCopy } from "../pi/cardImages";
 import type { StagedChangePresentation } from "../pi/changePresentation";
 import { noteStep } from "../session/requestLimit";
 import { storyLedgers } from "../storage/changeProjection";
+import { clickedShownRevision } from "../tasks/taskDeliveries";
 import type { TaskService } from "../tasks/taskService";
 import { requireNamed } from "../workspace/naming";
 import type { PublicationOpening } from "./publicationOpening";
@@ -1334,13 +1335,19 @@ export class ChangePresentations {
     }));
   }
 
-  /** Keep the latest draft and the last complete publication, never an unbounded revision history. */
+  /**
+   * Keep the latest draft, the last complete publication and the revision a
+   * merge approval's card showed (`clickedShownRevision`), whose after-merge
+   * steps its merge files, never an unbounded revision history.
+   */
   private async save(
     taskId: string,
     branch: string | undefined,
     update: (record: ChangePresentationRecord | undefined) => ChangePresentationRecord,
   ): Promise<void> {
     const previous = this.options.tasks.delivery.changePresentation(taskId, branch);
+    const record = this.options.tasks.get(taskId);
+    const clicked = record && clickedShownRevision(record, branch ?? previous?.branch);
     this.options.tasks.delivery.updateChangePresentation(
       taskId,
       (record) => {
@@ -1351,6 +1358,7 @@ export class ChangePresentations {
           revisions: next.revisions.filter(
             (story) =>
               story.revision === newest ||
+              story.revision === clicked ||
               story.revision ===
                 (next.completion?.revision ??
                   next.published?.revision ??

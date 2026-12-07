@@ -427,6 +427,9 @@ The quiet ledger (FI3-152, direction A) is how the captain hears about those fil
 Charted's header counts crew-filed rows not yet opened (`captain_opened_at`; opening the record clears it).
 The row's word is `found on <origin key>`.
 The record card shows the filing's why and the first mate's `verdict` (one line, `update_task verdict` when leaving it planned).
+A crew filing - open, unstarted work on request with a crewmate's `discovered-from` edge, which the captain did not stop, the first mate was not assigned and no merge waits on as a side-effect task - carries a filing state worked out at every read and never stored (`crewFilingStateOf`, `src/core/tasks/queueWait.ts`): `unread` while it has no verdict, `yours` once it has one.
+Its wait, on hover, on the board tile, in the record's header and in the first mate's `tasks` reader, reads "Your first mate has not looked at it yet" or "Waits for your Start" instead of the first mate's go, and the view's `crewFiling` carries the state and the verdict, which the hover summary and the board tile show.
+Every other on-request row keeps its wait.
 Hide removes the shown record entry from the stack, without dropping the task.
 Drop task on never-started work drops that one record as cancelled ("No longer wanted", captain-attributed), and its open parts stay planned, which its question names; on started work the same button is the captain's drop of started work, `stop-task`; both run the one drop (`docs/task-record.md`, "One drop").
 `update_task drop` is unchanged and still cascades open children when confirmed.

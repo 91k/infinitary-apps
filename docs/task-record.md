@@ -903,6 +903,8 @@ The desktop Tasks panel shows its dated line only in Queued, leaving Backlog com
 Desktop kanban tiles and records reconcile the structured wait projection with their existing fields instead of repeating that line.
 The first mate reads the same line as `waiting` in `tasks` and `gate` in crew status.
 An on-request row waits for the first mate’s go; a ready row with no placement reading says it waits for a computer to start it, without claiming that a computer is busy.
+A crew filing (docs/task-graph.md, "The quiet ledger") says instead whether the first mate has looked at it: "Your first mate has not looked at it yet" before its verdict, "Waits for your Start" after, saved with its fact so the phone words it in its own language.
+Its row stays one line in Backlog; the hover summary shows the first mate's verdict whole under its project, the board tile names the same wait and adds the verdict as one dim line cut with an ellipsis, and the record keeps its why and verdict.
 Prerequisites name each task, including a dropped prerequisite that cannot clear the wait.
 Source timestamps survive unrelated edits and restarts: relationships date their own waits, start-policy and gate transitions carry their own stamps, and a placement wait keeps its time while its kind stays the same.
 A historical placement wait or gate with no recorded start time says so rather than guessing from the latest edit.

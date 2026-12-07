@@ -300,6 +300,11 @@ declare module "@infinitary/contracts" {
     /** A crewmate filed it and the captain has not opened its record yet. */
     filingNew?: boolean;
     /**
+     * A crew filing waiting in the backlog: \`unread\` before the first mate's verdict, \`yours\` after
+     * it, with that verdict. Absent on any other row, and on an older home.
+     */
+    crewFiling?: { state: "unread" | "yours"; verdict?: string };
+    /**
      * Open or underway work only: which of the six moves it allows now, and why not, by the task
      * record's own rule. The app checks again when a move runs.
      */

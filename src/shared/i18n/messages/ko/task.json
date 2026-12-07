@@ -71,6 +71,8 @@
   "taskPostureReviewUnnamed": "필수 검토 기다리는 중",
   "taskPostureWaitingFor": "{who} 기다리는 중",
   "taskQueueWaitEvent": "{event} 대기 중",
+  "taskQueueWaitFilingUnread": "일등항해사가 아직 살펴보지 않았어요",
+  "taskQueueWaitFilingYours": "시작을 누르기를 기다려요",
   "taskQueueWaitPlanParts": "계획의 부분 생성 대기 중",
   "taskQueueWaitSince": "{wait} · {since}부터",
   "taskQueueWaitSinceUnrecorded": "{wait} · 대기 시작 시각이 기록되지 않음",

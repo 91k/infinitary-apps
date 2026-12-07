@@ -103,6 +103,8 @@ A tile keeps the shared status mark, task key, dim word, project and two-line ti
 Its existing two-line status area holds the lifecycle word, grouped wait names and the earliest recorded event; full recorded-since dates stay on the task card.
 When its one wait is another task whose line goes further, or ends in a hold, the second line names where it stops instead of the event, as `Waiting on INF-12 · INF-9 waits until 12:00 PM`, and wraps rather than widening the column (INF-5578).
 Without the optional structured waits it keeps the previous reason and recorded-since presentation.
+A crew filing's wait words wrap onto the status area's second line instead of ending in an ellipsis, so the reason reads whole on the tile.
+A crew filing the first mate has judged adds one dim line under its status, `First mate: <verdict>`, cut with an ellipsis (`crewFiling`, `docs/task-record.md`, "A task waiting to start"); the tile's description carries it, its summary and record show it whole, and a list row never shows it, so the row stays one line.
 Pressing Start, or dragging a tile to Working, shows it in Queued at once, labeled Starting, and moves it to Working when its crewmate begins.
 A Starting tile in Queued refuses Back to backlog and Start now with "It is starting.".
 Dragging a tile to Queued that nothing holds is a Start.

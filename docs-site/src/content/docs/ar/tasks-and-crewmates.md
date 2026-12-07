@@ -5,7 +5,7 @@ source:
   "#where-a-task-stands":
     "efaed21c967abc09"
   "#the-mark-beside-each-task":
-    "5aef6f4313035048"
+    "031faab8fbe2762e"
   "#the-task-board":
     "dcf26d19e2edd05a"
   "#a-tasks-card":
@@ -63,6 +63,7 @@ description: ما المهمة، وكيف تنتقل من المهام المؤ�
 شكلها يدل على حال المهمة، ولونها يؤكد ذلك.
 
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **المؤجلة**: تنتظر أن تضغط **بدء**.
+  المهمة التي أنشأها أحد أفراد الطاقم أثناء عمله على مهمة أخرى تُخبرك، عندما تمرّر المؤشر عليها أو على بطاقتها في لوحة المهام، هل اطّلع عليها نائب القبطان بعد، وبعد أن يطّلع عليها، لماذا تنتظرك.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **في قائمة الانتظار**: تبدأ تلقائيًا حين يمكنها ذلك.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **جارٍ البدء**: يجهّز Infinitary فرد الطاقم الخاص بها.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **قيد العمل**: فرد طاقم يعمل عليها الآن.

@@ -42990,6 +42990,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Blocked by`;
   }
+  function crewSummaryFirstmate() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نائب القبطان`;
+      case "de":
+        return `Erster Offizier`;
+      case "es":
+        return `Primer oficial`;
+      case "fr":
+        return `Second`;
+      case "ja":
+        return `一等航海士`;
+      case "ko":
+        return `일등항해사`;
+      case "pt-BR":
+        return `Imediato`;
+      case "vi":
+        return `Thuyền phó`;
+      case "zh-Hans":
+        return `大副`;
+      case "zh-Hant":
+        return `大副`;
+      case "en-XA":
+        return `[Ƒîŕšţ ɱáţé ~~~~]`;
+      case "ar-XB":
+        return `‮First mate‬`;
+    }
+    return `First mate`;
+  }
   function crewSummaryPartOf() {
     switch (currentLanguage()) {
       case "ar":
@@ -157082,6 +157111,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting for ${event}`;
   }
+  function taskQueueWaitFilingUnread() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يطّلع عليها نائب القبطان بعد`;
+      case "de":
+        return `Dein erster Offizier hat sie sich noch nicht angesehen`;
+      case "es":
+        return `Tu primer oficial aún no la ha revisado`;
+      case "fr":
+        return `Votre second ne l’a pas encore examinée`;
+      case "ja":
+        return `一等航海士はまだ確認していません`;
+      case "ko":
+        return `일등항해사가 아직 살펴보지 않았어요`;
+      case "pt-BR":
+        return `Seu imediato ainda não olhou`;
+      case "vi":
+        return `Thuyền phó của bạn chưa xem qua`;
+      case "zh-Hans":
+        return `你的大副还没有看过`;
+      case "zh-Hant":
+        return `你的大副還沒看過`;
+      case "en-XA":
+        return `[Ýöûŕ ƒîŕšţ ɱáţé ĥáš ñöţ ļööķéð áţ îţ ýéţ ~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your first mate has not looked at it yet‬`;
+    }
+    return `Your first mate has not looked at it yet`;
+  }
+  function taskQueueWaitFilingYours() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تنتظر أن تضغط على بدء`;
+      case "de":
+        return `Wartet auf dein Starten`;
+      case "es":
+        return `Espera a que pulses Iniciar`;
+      case "fr":
+        return `Attend que vous appuyiez sur Démarrer`;
+      case "ja":
+        return `あなたが開始を押すのを待っています`;
+      case "ko":
+        return `시작을 누르기를 기다려요`;
+      case "pt-BR":
+        return `Aguarda você pressionar Iniciar`;
+      case "vi":
+        return `Đang chờ bạn nhấn Bắt đầu`;
+      case "zh-Hans":
+        return `等待你按下开始`;
+      case "zh-Hant":
+        return `等待你按下開始`;
+      case "en-XA":
+        return `[Ŵáîţš ƒöŕ ýöûŕ Šţáŕţ ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waits for your Start‬`;
+    }
+    return `Waits for your Start`;
+  }
   function taskQueueWaitPlanParts() {
     switch (currentLanguage()) {
       case "ar":
@@ -168359,6 +168446,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     crewStateWorking,
     crewSummaryAnotherTask,
     crewSummaryBlockedBy,
+    crewSummaryFirstmate,
     crewSummaryPartOf,
     crewSummaryParts,
     crewSummaryReviewing,
@@ -171999,6 +172087,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskPostureReviewUnnamed,
     taskPostureWaitingFor,
     taskQueueWaitEvent,
+    taskQueueWaitFilingUnread,
+    taskQueueWaitFilingYours,
     taskQueueWaitPlanParts,
     taskQueueWaitSince,
     taskQueueWaitSinceUnrecorded,
@@ -173455,6 +173545,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "crewStateWorking": [],
     "crewSummaryAnotherTask": [],
     "crewSummaryBlockedBy": [],
+    "crewSummaryFirstmate": [],
     "crewSummaryPartOf": [],
     "crewSummaryParts": [],
     "crewSummaryReviewing": [],
@@ -177095,6 +177186,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskPostureReviewUnnamed": [],
     "taskPostureWaitingFor": ["who"],
     "taskQueueWaitEvent": ["event"],
+    "taskQueueWaitFilingUnread": [],
+    "taskQueueWaitFilingYours": [],
     "taskQueueWaitPlanParts": [],
     "taskQueueWaitSince": ["since", "wait"],
     "taskQueueWaitSinceUnrecorded": ["wait"],
@@ -193914,6 +194007,13 @@ ${FRAME_KEYBOARD_SCRIPT}
     foundOn: string().optional(),
     /** Crew-filed, and the captain has not opened the record yet. */
     filingNew: boolean().optional(),
+    /**
+     * A crew filing waiting in the backlog (docs/task-graph.md, "The quiet
+     * ledger"), derived at read: `unread` before the first mate's verdict,
+     * `yours` after it, with that verdict. Absent on any other row, and from
+     * an older home.
+     */
+    crewFiling: object({ state: _enum(["unread", "yours"]), verdict: string().optional() }).optional(),
     /** Accepted start, not yet a running crewmate. Absent otherwise. */
     startAttempt: startAttemptSchema.optional(),
     /** Confirmed manual start failure. Absent once cleared. */

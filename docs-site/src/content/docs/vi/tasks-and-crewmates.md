@@ -5,7 +5,7 @@ source:
   "#where-a-task-stands":
     "efaed21c967abc09"
   "#the-mark-beside-each-task":
-    "5aef6f4313035048"
+    "031faab8fbe2762e"
   "#the-task-board":
     "dcf26d19e2edd05a"
   "#a-tasks-card":
@@ -63,6 +63,7 @@ Mỗi hàng trong Tác vụ bắt đầu bằng một dấu nhỏ.
 Hình dạng của dấu cho biết tác vụ đang ở đâu, và màu sắc củng cố điều đó.
 
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **Kho chờ**: nó chờ bạn nhấn **Bắt đầu**.
+  Một tác vụ mà thành viên thủy thủ đoàn tạo ra khi đang làm tác vụ khác sẽ cho bạn biết, khi bạn trỏ vào nó hoặc vào ô của nó trên bảng tác vụ, thuyền phó của bạn đã xem qua chưa, và sau khi đã xem, vì sao nó đang chờ bạn.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **Đang xếp hàng**: nó tự bắt đầu khi có thể.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **Đang khởi chạy**: Infinitary đang chuẩn bị thủy thủ cho nó.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **Đang làm**: một thủy thủ đang làm nó lúc này.

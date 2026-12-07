@@ -71,6 +71,8 @@
   "taskPostureReviewUnnamed": "必須のレビュー待ち",
   "taskPostureWaitingFor": "{who} 待ち",
   "taskQueueWaitEvent": "{event} を待っています",
+  "taskQueueWaitFilingUnread": "一等航海士はまだ確認していません",
+  "taskQueueWaitFilingYours": "あなたが開始を押すのを待っています",
   "taskQueueWaitPlanParts": "計画のパートの作成待ち",
   "taskQueueWaitSince": "{wait} · {since} から",
   "taskQueueWaitSinceUnrecorded": "{wait} · 待機開始時刻は記録されていません",

@@ -1213,6 +1213,7 @@
 "crewStateWorking" = "作業中";
 "crewSummaryAnotherTask" = "別のタスク";
 "crewSummaryBlockedBy" = "待っている作業";
+"crewSummaryFirstmate" = "一等航海士";
 "crewSummaryPartOf" = "所属";
 "crewSummaryParts" = "パート";
 "crewSummaryReviewing" = "レビュー中";
@@ -2298,6 +2299,7 @@
 "nowPanelBoardTileActions" = "%1$@ の操作";
 "nowPanelBoardTileFoundOn" = "%1$@ で発見";
 "nowPanelBoardTilePartOf" = "%1$@ のパート";
+"nowPanelBoardTileVerdict" = "一等航海士：%1$@";
 "nowPanelBoardUnpinDetail" = "タスクで再び状態ごとに表示 · すぐに反映";
 "nowPanelBoardUnqueueLabel" = "バックログに戻す";
 "nowPanelBoardViewBacklog" = "バックログ";
@@ -5814,6 +5816,8 @@
 "taskPostureReviewUnnamed" = "必須のレビュー待ち";
 "taskPostureWaitingFor" = "%1$@ 待ち";
 "taskQueueWaitEvent" = "%1$@ を待っています";
+"taskQueueWaitFilingUnread" = "一等航海士はまだ確認していません";
+"taskQueueWaitFilingYours" = "あなたが開始を押すのを待っています";
 "taskQueueWaitPlanParts" = "計画のパートの作成待ち";
 "taskQueueWaitSince" = "%2$@ · %1$@ から";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · 待機開始時刻は記録されていません";

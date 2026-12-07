@@ -1213,6 +1213,7 @@
 "crewStateWorking" = "Arbeitet";
 "crewSummaryAnotherTask" = "eine andere Aufgabe";
 "crewSummaryBlockedBy" = "Blockiert durch";
+"crewSummaryFirstmate" = "Erster Offizier";
 "crewSummaryPartOf" = "Teil von";
 "crewSummaryParts" = "Teile";
 "crewSummaryReviewing" = "Prüft";
@@ -2298,6 +2299,7 @@
 "nowPanelBoardTileActions" = "Aktionen für %1$@";
 "nowPanelBoardTileFoundOn" = "gefunden bei %1$@";
 "nowPanelBoardTilePartOf" = "Teil von %1$@";
+"nowPanelBoardTileVerdict" = "Erster Offizier: %1$@";
 "nowPanelBoardUnpinDetail" = "Listet sie in Aufgaben wieder unter ihrem Stand · sofort";
 "nowPanelBoardUnqueueLabel" = "Zurück ins Backlog";
 "nowPanelBoardViewBacklog" = "Backlog";
@@ -5814,6 +5816,8 @@
 "taskPostureReviewUnnamed" = "Wartet auf ein erforderliches Review";
 "taskPostureWaitingFor" = "Wartet auf %1$@";
 "taskQueueWaitEvent" = "Wartet auf %1$@";
+"taskQueueWaitFilingUnread" = "Dein erster Offizier hat sie sich noch nicht angesehen";
+"taskQueueWaitFilingYours" = "Wartet auf dein Starten";
 "taskQueueWaitPlanParts" = "Wartet, bis die Teile des Plans angelegt sind";
 "taskQueueWaitSince" = "%2$@ · seit %1$@";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · Beginn der Wartezeit nicht erfasst";

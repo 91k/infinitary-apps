@@ -75,6 +75,8 @@
   "taskPostureReviewUnnamed": "Aguardando uma revisão obrigatória",
   "taskPostureWaitingFor": "Aguardando {who}",
   "taskQueueWaitEvent": "Aguardando {event}",
+  "taskQueueWaitFilingUnread": "Seu imediato ainda não olhou",
+  "taskQueueWaitFilingYours": "Aguarda você pressionar Iniciar",
   "taskQueueWaitPlanParts": "Aguardando a criação das partes do plano",
   "taskQueueWaitSince": "{wait} · desde {since}",
   "taskQueueWaitSinceUnrecorded": "{wait} · início da espera não registrado",

@@ -1213,6 +1213,7 @@
 "crewStateWorking" = "يعمل";
 "crewSummaryAnotherTask" = "مهمة أخرى";
 "crewSummaryBlockedBy" = "تعيقها";
+"crewSummaryFirstmate" = "نائب القبطان";
 "crewSummaryPartOf" = "جزء من";
 "crewSummaryParts" = "الأجزاء";
 "crewSummaryReviewing" = "يراجع";
@@ -2298,6 +2299,7 @@
 "nowPanelBoardTileActions" = "إجراءات %1$@";
 "nowPanelBoardTileFoundOn" = "وُجدت في %1$@";
 "nowPanelBoardTilePartOf" = "جزء من %1$@";
+"nowPanelBoardTileVerdict" = "نائب القبطان: %1$@";
 "nowPanelBoardUnpinDetail" = "يعيد إدراجها تحت حالتها في المهام · فورًا";
 "nowPanelBoardUnqueueLabel" = "إعادة إلى المهام المؤجلة";
 "nowPanelBoardViewBacklog" = "المهام المؤجلة";
@@ -5814,6 +5816,8 @@
 "taskPostureReviewUnnamed" = "بانتظار مراجعة مطلوبة";
 "taskPostureWaitingFor" = "بانتظار %1$@";
 "taskQueueWaitEvent" = "بانتظار %1$@";
+"taskQueueWaitFilingUnread" = "لم يطّلع عليها نائب القبطان بعد";
+"taskQueueWaitFilingYours" = "تنتظر أن تضغط على بدء";
 "taskQueueWaitPlanParts" = "بانتظار إنشاء أجزاء الخطة";
 "taskQueueWaitSince" = "%2$@ · منذ %1$@";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · لم يُسجَّل بدء الانتظار";

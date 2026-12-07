@@ -1213,6 +1213,7 @@
 "crewStateWorking" = "작업 중";
 "crewSummaryAnotherTask" = "다른 작업";
 "crewSummaryBlockedBy" = "막고 있는 작업";
+"crewSummaryFirstmate" = "일등항해사";
 "crewSummaryPartOf" = "상위 작업";
 "crewSummaryParts" = "부분";
 "crewSummaryReviewing" = "검토 중";
@@ -2298,6 +2299,7 @@
 "nowPanelBoardTileActions" = "%1$@ 동작";
 "nowPanelBoardTileFoundOn" = "%1$@에서 발견";
 "nowPanelBoardTilePartOf" = "%1$@의 부분";
+"nowPanelBoardTileVerdict" = "일등항해사: %1$@";
 "nowPanelBoardUnpinDetail" = "작업에서 다시 상태별로 표시 · 바로";
 "nowPanelBoardUnqueueLabel" = "백로그로 되돌리기";
 "nowPanelBoardViewBacklog" = "백로그";
@@ -5816,6 +5818,8 @@
 "taskPostureReviewUnnamed" = "필수 검토 기다리는 중";
 "taskPostureWaitingFor" = "%1$@ 기다리는 중";
 "taskQueueWaitEvent" = "%1$@ 대기 중";
+"taskQueueWaitFilingUnread" = "일등항해사가 아직 살펴보지 않았어요";
+"taskQueueWaitFilingYours" = "시작을 누르기를 기다려요";
 "taskQueueWaitPlanParts" = "계획의 부분 생성 대기 중";
 "taskQueueWaitSince" = "%2$@ · %1$@부터";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · 대기 시작 시각이 기록되지 않음";

@@ -1213,6 +1213,7 @@
 "crewStateWorking" = "Au travail";
 "crewSummaryAnotherTask" = "une autre tâche";
 "crewSummaryBlockedBy" = "Bloquée par";
+"crewSummaryFirstmate" = "Second";
 "crewSummaryPartOf" = "Fait partie de";
 "crewSummaryParts" = "Parties";
 "crewSummaryReviewing" = "En revue";
@@ -2298,6 +2299,7 @@
 "nowPanelBoardTileActions" = "Actions de %1$@";
 "nowPanelBoardTileFoundOn" = "trouvée sur %1$@";
 "nowPanelBoardTilePartOf" = "partie de %1$@";
+"nowPanelBoardTileVerdict" = "Second : %1$@";
 "nowPanelBoardUnpinDetail" = "La range de nouveau sous son état dans Tâches · immédiatement";
 "nowPanelBoardUnqueueLabel" = "Remettre en réserve";
 "nowPanelBoardViewBacklog" = "Réserve";
@@ -5814,6 +5816,8 @@
 "taskPostureReviewUnnamed" = "Attend une revue requise";
 "taskPostureWaitingFor" = "Attend %1$@";
 "taskQueueWaitEvent" = "Attend %1$@";
+"taskQueueWaitFilingUnread" = "Votre second ne l’a pas encore examinée";
+"taskQueueWaitFilingYours" = "Attend que vous appuyiez sur Démarrer";
 "taskQueueWaitPlanParts" = "Attend la création des parties du plan";
 "taskQueueWaitSince" = "%2$@ · depuis %1$@";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · début de l’attente non enregistré";

@@ -1213,6 +1213,7 @@
 "crewStateWorking" = "工作中";
 "crewSummaryAnotherTask" = "另一項任務";
 "crewSummaryBlockedBy" = "被擋住，原因是";
+"crewSummaryFirstmate" = "大副";
 "crewSummaryPartOf" = "隸屬於";
 "crewSummaryParts" = "部分";
 "crewSummaryReviewing" = "審查中";
@@ -2298,6 +2299,7 @@
 "nowPanelBoardTileActions" = "%1$@ 的動作";
 "nowPanelBoardTileFoundOn" = "在 %1$@ 中發現";
 "nowPanelBoardTilePartOf" = "%1$@ 的一部分";
+"nowPanelBoardTileVerdict" = "大副：%1$@";
 "nowPanelBoardUnpinDetail" = "在任務中重新依狀態列出 · 立即生效";
 "nowPanelBoardUnqueueLabel" = "移回待辦清單";
 "nowPanelBoardViewBacklog" = "待辦清單";
@@ -5814,6 +5816,8 @@
 "taskPostureReviewUnnamed" = "正在等待必要的審查";
 "taskPostureWaitingFor" = "正在等待 %1$@";
 "taskQueueWaitEvent" = "正在等待 %1$@";
+"taskQueueWaitFilingUnread" = "你的大副還沒看過";
+"taskQueueWaitFilingYours" = "等待你按下開始";
 "taskQueueWaitPlanParts" = "正在等待建立計畫的各個部分";
 "taskQueueWaitSince" = "%2$@ · 自 %1$@ 起";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · 未記錄等待開始時間";

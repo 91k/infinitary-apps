@@ -24,7 +24,7 @@ import { LOCAL_MACHINE_ID } from "../session/session";
 import { INBOX_ATTEMPT_MAX, INBOX_PENDING_LIMIT, type InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed } from "../tasks/alreadyAllowed";
-import { hasStartQueueWait, queueWaitOf } from "../tasks/queueWait";
+import { crewFilingStateOf, hasStartQueueWait, queueWaitOf } from "../tasks/queueWait";
 import { TaskService } from "../tasks/taskService";
 import { crewTally } from "../tasks/workPresentation";
 import { ciFactOf } from "./ciFact";
@@ -656,6 +656,11 @@ export class CrewFacts {
                 this.core.options.tasks.graph.children(record.id),
                 this.core.options.tasks.graph.awaitsFirstmateGo(record),
                 this.core.options.tasks.graph.awaitingTag(record),
+                crewFilingStateOf(
+                  record,
+                  this.core.options.tasks.crewFilingOrigin(record.id) !== undefined,
+                  () => this.core.options.tasks.starts.stoppedByCaptain(record),
+                ),
               ),
             );
       // A started task in the backlog (INF-2062) waits for start_now, with how long it has.

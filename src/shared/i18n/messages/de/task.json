@@ -73,6 +73,8 @@
   "taskPostureReviewUnnamed": "Wartet auf ein erforderliches Review",
   "taskPostureWaitingFor": "Wartet auf {who}",
   "taskQueueWaitEvent": "Wartet auf {event}",
+  "taskQueueWaitFilingUnread": "Dein erster Offizier hat sie sich noch nicht angesehen",
+  "taskQueueWaitFilingYours": "Wartet auf dein Starten",
   "taskQueueWaitPlanParts": "Wartet, bis die Teile des Plans angelegt sind",
   "taskQueueWaitSince": "{wait} · seit {since}",
   "taskQueueWaitSinceUnrecorded": "{wait} · Beginn der Wartezeit nicht erfasst",

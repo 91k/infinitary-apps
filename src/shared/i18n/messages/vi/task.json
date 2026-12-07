@@ -71,6 +71,8 @@
   "taskPostureReviewUnnamed": "Đang chờ một lượt rà soát bắt buộc",
   "taskPostureWaitingFor": "Đang chờ {who}",
   "taskQueueWaitEvent": "Đang chờ {event}",
+  "taskQueueWaitFilingUnread": "Thuyền phó của bạn chưa xem qua",
+  "taskQueueWaitFilingYours": "Đang chờ bạn nhấn Bắt đầu",
   "taskQueueWaitPlanParts": "Đang chờ các phần của kế hoạch được đưa vào kho chờ",
   "taskQueueWaitSince": "{wait} · từ {since}",
   "taskQueueWaitSinceUnrecorded": "{wait} · chưa ghi nhận thời điểm bắt đầu chờ",

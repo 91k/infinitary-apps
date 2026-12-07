@@ -1213,6 +1213,7 @@
 "crewStateWorking" = "Trabalhando";
 "crewSummaryAnotherTask" = "outra tarefa";
 "crewSummaryBlockedBy" = "Bloqueada por";
+"crewSummaryFirstmate" = "Imediato";
 "crewSummaryPartOf" = "Parte de";
 "crewSummaryParts" = "Partes";
 "crewSummaryReviewing" = "Revisando";
@@ -2298,6 +2299,7 @@
 "nowPanelBoardTileActions" = "Ações de %1$@";
 "nowPanelBoardTileFoundOn" = "encontrada em %1$@";
 "nowPanelBoardTilePartOf" = "parte de %1$@";
+"nowPanelBoardTileVerdict" = "Imediato: %1$@";
 "nowPanelBoardUnpinDetail" = "Lista de novo sob o estado dela em Tarefas · na hora";
 "nowPanelBoardUnqueueLabel" = "Voltar ao backlog";
 "nowPanelBoardViewBacklog" = "Backlog";
@@ -5814,6 +5816,8 @@
 "taskPostureReviewUnnamed" = "Aguardando uma revisão obrigatória";
 "taskPostureWaitingFor" = "Aguardando %1$@";
 "taskQueueWaitEvent" = "Aguardando %1$@";
+"taskQueueWaitFilingUnread" = "Seu imediato ainda não olhou";
+"taskQueueWaitFilingYours" = "Aguarda você pressionar Iniciar";
 "taskQueueWaitPlanParts" = "Aguardando a criação das partes do plano";
 "taskQueueWaitSince" = "%2$@ · desde %1$@";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · início da espera não registrado";

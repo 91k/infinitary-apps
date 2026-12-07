@@ -1213,6 +1213,7 @@
 "crewStateWorking" = "Đang làm";
 "crewSummaryAnotherTask" = "một tác vụ khác";
 "crewSummaryBlockedBy" = "Bị chặn bởi";
+"crewSummaryFirstmate" = "Thuyền phó";
 "crewSummaryPartOf" = "Một phần của";
 "crewSummaryParts" = "Các phần";
 "crewSummaryReviewing" = "Đang rà soát";
@@ -2298,6 +2299,7 @@
 "nowPanelBoardTileActions" = "Thao tác cho %1$@";
 "nowPanelBoardTileFoundOn" = "phát hiện trên %1$@";
 "nowPanelBoardTilePartOf" = "một phần của %1$@";
+"nowPanelBoardTileVerdict" = "Thuyền phó: %1$@";
 "nowPanelBoardUnpinDetail" = "Đưa lại về đúng trạng thái trong Tác vụ · áp dụng ngay";
 "nowPanelBoardUnqueueLabel" = "Đưa về kho chờ";
 "nowPanelBoardViewBacklog" = "Kho chờ";
@@ -5814,6 +5816,8 @@
 "taskPostureReviewUnnamed" = "Đang chờ một lượt rà soát bắt buộc";
 "taskPostureWaitingFor" = "Đang chờ %1$@";
 "taskQueueWaitEvent" = "Đang chờ %1$@";
+"taskQueueWaitFilingUnread" = "Thuyền phó của bạn chưa xem qua";
+"taskQueueWaitFilingYours" = "Đang chờ bạn nhấn Bắt đầu";
 "taskQueueWaitPlanParts" = "Đang chờ các phần của kế hoạch được đưa vào kho chờ";
 "taskQueueWaitSince" = "%2$@ · từ %1$@";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · chưa ghi nhận thời điểm bắt đầu chờ";

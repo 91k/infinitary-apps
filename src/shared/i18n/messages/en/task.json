@@ -73,6 +73,8 @@
   "taskPostureReviewUnnamed": "Waiting for a required review",
   "taskPostureWaitingFor": "Waiting for {who}",
   "taskQueueWaitEvent": "Waiting for {event}",
+  "taskQueueWaitFilingUnread": "Your first mate has not looked at it yet",
+  "taskQueueWaitFilingYours": "Waits for your Start",
   "taskQueueWaitPlanParts": "Waiting for the plan's parts to be filed",
   "taskQueueWaitSince": "{wait} · since {since}",
   "taskQueueWaitSinceUnrecorded": "{wait} · start of wait not recorded",

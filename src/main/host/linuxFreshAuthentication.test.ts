@@ -38,6 +38,10 @@ function polkit(check: number, action = 0): { dir: string; programs: PolkitProgr
   };
 }
 
+/** polkitd's refusal, as busctl prints it, when the session already has an agent. */
+const AGENT_EXISTS_WORDS =
+  "Call failed: An authentication agent already exists for the given subject";
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });
@@ -107,6 +111,85 @@ describe.skipIf(process.platform !== "linux")("Linux fresh authentication", () =
       ]);
     },
   );
+
+  // Intent: INF-8536 - a local session polkit would ask but that has no
+  // authentication agent (a console, or a desktop that runs none) cannot
+  // confirm either: polkit answers a press there with exit 2, unconfirmed, so
+  // it offers no allow. The busctl answers are real polkitd 122's on Debian 12
+  // in a tty1 session with and without a session agent registered.
+  describe("a session polkit would ask", () => {
+    /** Answers logind's session id, then polkit's registration with `exit` and `stderr`. */
+    function busctl(dir: string, exit: number, stderr = ""): string {
+      const path = join(dir, "busctl");
+      writeFileSync(
+        path,
+        `#!/bin/sh\nprintf '%s\\n' "$@" >> "${path}.args"\nenv > "${path}.env"\n` +
+          `[ "$2" = get-property ] && { echo 's "7"'; exit 0; }\n` +
+          `printf '%s\\n' '${stderr}' >&2\nexit ${exit}\n`,
+      );
+      chmodSync(path, 0o755);
+      return path;
+    }
+
+    it.each([
+      {
+        session: "with an agent, polkit refuses a second one",
+        exit: 1,
+        stderr: AGENT_EXISTS_WORDS,
+        can: true,
+      },
+      {
+        session: "with no agent, polkit takes the check's own",
+        exit: 0,
+        stderr: "",
+        can: false,
+      },
+      {
+        session: "when polkit refuses for another reason",
+        exit: 1,
+        stderr: "Call failed: Cannot determine session the caller is in",
+        can: true,
+      },
+    ])("$session: can confirm is $can", async ({ exit, stderr, can }) => {
+      vi.stubEnv("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/tmp/an-agents-bus");
+      const { dir, programs } = polkit(2, 0);
+      const withBus = { ...programs, busctl: busctl(dir, exit, stderr) };
+      expect(await createLinuxFreshAuthentication(withBus)?.available()).toBe(can);
+      const args = readFileSync(`${withBus.busctl}.args`, "utf8").trim().split("\n");
+      expect(args).toEqual([
+        "--system",
+        "get-property",
+        "org.freedesktop.login1",
+        "/org/freedesktop/login1/session/auto",
+        "org.freedesktop.login1.Session",
+        "Id",
+        "--system",
+        "call",
+        "org.freedesktop.PolicyKit1",
+        "/org/freedesktop/PolicyKit1/Authority",
+        "org.freedesktop.PolicyKit1.Authority",
+        "RegisterAuthenticationAgent",
+        "(sa{sv})ss",
+        "unix-session",
+        "1",
+        "session-id",
+        "s",
+        "7",
+        "C",
+        "/app/infinitary/AgentProbe",
+      ]);
+      expect(readFileSync(`${withBus.busctl}.env`, "utf8")).not.toContain(
+        "DBUS_SYSTEM_BUS_ADDRESS",
+      );
+    });
+
+    it("needs no agent where a local rule already allows it", async () => {
+      const { dir, programs } = polkit(0, 0);
+      const withBus = { ...programs, busctl: busctl(dir, 0) };
+      expect(await createLinuxFreshAuthentication(withBus)?.available()).toBe(true);
+      expect(existsSync(`${withBus.busctl}.args`)).toBe(false);
+    });
+  });
 
   it("never runs a polkit command from the person's search path", async () => {
     const { dir, programs } = polkit(0, 0);

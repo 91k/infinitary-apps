@@ -424,7 +424,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/main/host/darwinSecretCustody.scratch.test.ts` | `security` on a scratch keychain file (opt-in, `INFINITARY_SCRATCH_KEYCHAIN_PROBE=1`), Secrets custody through the real Security.framework binding | 5 s default (Mac 0.2 s) |
 | `src/main/host/darwinFreshAuthentication.test.ts` | macOS LocalAuthentication with its prompt refused (macOS only) | 5 s default |
 | `src/main/host/linuxSecretCustody.test.ts` | a private session bus and gnome-keyring under a scratch HOME, driven from a Node child; on a throwaway GitHub-hosted runner `apt-get` installs them first (Linux only, a probe) | 450 s on the install (Linux hosted runner 90 s); 5 s default for the tests (Linux slowest 0.4 s) |
-| `src/main/host/linuxFreshAuthentication.test.ts` | stand-in `pkcheck` and `pkaction` scripts, and the system's polkit where installed (Linux only) | 5 s default |
+| `src/main/host/linuxFreshAuthentication.test.ts` | stand-in `pkcheck`, `pkaction` and `busctl` scripts, and the system's polkit where installed (Linux only) | 5 s default |
 | `src/core/secrets/protected.test.ts` | `/bin/sh` recipients started from private copies, `mkfifo` | 5 s default |
 | `src/main/host/chrome/chromeEngine.integration.test.ts` | the installed Google Chrome, started on its private pipe against a local site and the real connection guard; skipped where Chrome is not installed, or on a Linux computer with no display (a probe) | 15 s (Mac slowest case 3.4 s, the rest about 1.1 s) |
 | `src/main/host/keychainProcess.integration.test.ts` | bundled native-reader orchestration in real child processes, with blocked-call stand-ins | 5 s default |

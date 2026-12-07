@@ -130420,31 +130420,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsSecretsCrewOffPackage() {
     switch (currentLanguage()) {
       case "ar":
-        return `شغّل Infinitary من جلسة سطح المكتب على هذا الكمبيوتر نفسه، حيث يستطيع polkit أن يسألك: فهو يرفض سطح المكتب البعيد وSSH والجلسة التي تعمل في الخلفية. وإن كان يعمل هناك من قبل، فأعد تثبيت حزمة Infinitary أو شغّل polkit.`;
+        return `شغّل Infinitary من جلسة سطح المكتب على هذا الكمبيوتر نفسه، حيث يستطيع polkit أن يسألك: فهو يرفض سطح المكتب البعيد وSSH والجلسة التي تعمل في الخلفية. وإن كان يعمل هناك من قبل، فشغّل polkit ووكيل مصادقة polkit في سطح المكتب، أو أعد تثبيت حزمة Infinitary.`;
       case "de":
-        return `Starte Infinitary aus der Desktop-Sitzung an diesem Computer, wo polkit dich fragen kann: Es lehnt Remote-Desktop, SSH und eine Sitzung im Hintergrund ab. Läuft es schon dort, installiere das Paket von Infinitary neu oder starte polkit.`;
+        return `Starte Infinitary aus der Desktop-Sitzung an diesem Computer, wo polkit dich fragen kann: Es lehnt Remote-Desktop, SSH und eine Sitzung im Hintergrund ab. Läuft es schon dort, starte polkit und den polkit-Authentifizierungsagenten deines Desktops oder installiere das Paket von Infinitary neu.`;
       case "es":
-        return `Abre Infinitary desde la sesión de escritorio de este mismo equipo, donde polkit puede preguntarte: rechaza un escritorio remoto, SSH o una sesión en segundo plano. Si ya se ejecuta ahí, vuelve a instalar el paquete de Infinitary o inicia polkit.`;
+        return `Abre Infinitary desde la sesión de escritorio de este mismo equipo, donde polkit puede preguntarte: rechaza un escritorio remoto, SSH o una sesión en segundo plano. Si ya se ejecuta ahí, inicia polkit y el agente de autenticación de polkit de tu escritorio, o vuelve a instalar el paquete de Infinitary.`;
       case "fr":
-        return `Lancez Infinitary depuis la session de bureau de cet ordinateur, où polkit peut vous le demander : il refuse un bureau à distance, SSH ou une session en arrière-plan. S’il y tourne déjà, réinstallez le paquet d’Infinitary ou démarrez polkit.`;
+        return `Lancez Infinitary depuis la session de bureau de cet ordinateur, où polkit peut vous le demander : il refuse un bureau à distance, SSH ou une session en arrière-plan. S’il y tourne déjà, démarrez polkit et l’agent d’authentification polkit de votre bureau, ou réinstallez le paquet d’Infinitary.`;
       case "ja":
-        return `polkitが確認できるよう、このコンピュータ自体のデスクトップセッションからInfinitaryを起動してください。リモートデスクトップ、SSH、バックグラウンドのセッションでは確認できません。すでにそこで動いている場合は、Infinitaryのパッケージを入れ直すか、polkitを起動してください。`;
+        return `polkitが確認できるよう、このコンピュータ自体のデスクトップセッションからInfinitaryを起動してください。リモートデスクトップ、SSH、バックグラウンドのセッションでは確認できません。すでにそこで動いている場合は、polkitとデスクトップのpolkit認証エージェントを起動するか、Infinitaryのパッケージを入れ直してください。`;
       case "ko":
-        return `polkit이 물어볼 수 있도록 이 컴퓨터 자체의 데스크톱 세션에서 Infinitary를 시작하세요. 원격 데스크톱, SSH, 백그라운드 세션은 거부됩니다. 이미 그곳에서 실행 중이라면 Infinitary 패키지를 다시 설치하거나 polkit을 시작하세요.`;
+        return `polkit이 물어볼 수 있도록 이 컴퓨터 자체의 데스크톱 세션에서 Infinitary를 시작하세요. 원격 데스크톱, SSH, 백그라운드 세션은 거부됩니다. 이미 그곳에서 실행 중이라면 polkit과 데스크톱의 polkit 인증 에이전트를 시작하거나 Infinitary 패키지를 다시 설치하세요.`;
       case "pt-BR":
-        return `Abra o Infinitary pela sessão de desktop deste próprio computador, onde o polkit consegue perguntar a você: ele recusa área de trabalho remota, SSH ou uma sessão em segundo plano. Se ele já roda lá, reinstale o pacote do Infinitary ou inicie o polkit.`;
+        return `Abra o Infinitary pela sessão de desktop deste próprio computador, onde o polkit consegue perguntar a você: ele recusa área de trabalho remota, SSH ou uma sessão em segundo plano. Se ele já roda lá, inicie o polkit e o agente de autenticação do polkit do seu desktop, ou reinstale o pacote do Infinitary.`;
       case "vi":
-        return `Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền trên máy tính này, nơi polkit có thể hỏi bạn: polkit từ chối màn hình từ xa, SSH hoặc phiên chạy nền. Nếu ứng dụng đã chạy ở đó, hãy cài lại gói Infinitary hoặc khởi động polkit.`;
+        return `Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền trên máy tính này, nơi polkit có thể hỏi bạn: polkit từ chối màn hình từ xa, SSH hoặc phiên chạy nền. Nếu ứng dụng đã chạy ở đó, hãy khởi động polkit và tác nhân xác thực polkit của màn hình nền, hoặc cài lại gói Infinitary.`;
       case "zh-Hans":
-        return `请从这台电脑本机的桌面会话启动 Infinitary，polkit 在那里才能询问你：它会拒绝远程桌面、SSH 或在后台的会话。如果它已经在那里运行，请重新安装 Infinitary 的安装包，或启动 polkit。`;
+        return `请从这台电脑本机的桌面会话启动 Infinitary，polkit 在那里才能询问你：它会拒绝远程桌面、SSH 或在后台的会话。如果它已经在那里运行，请启动 polkit 和桌面的 polkit 身份验证代理，或重新安装 Infinitary 的安装包。`;
       case "zh-Hant":
-        return `請從這台電腦本機的桌面工作階段啟動 Infinitary，polkit 在那裡才能詢問你：它會拒絕遠端桌面、SSH 或在背景的工作階段。如果它已經在那裡執行，請重新安裝 Infinitary 的安裝套件，或啟動 polkit。`;
+        return `請從這台電腦本機的桌面工作階段啟動 Infinitary，polkit 在那裡才能詢問你：它會拒絕遠端桌面、SSH 或在背景的工作階段。如果它已經在那裡執行，請啟動 polkit 和桌面的 polkit 驗證代理程式，或重新安裝 Infinitary 的安裝套件。`;
       case "en-XA":
-        return `[Šţáŕţ Îñƒîñîţáŕý ƒŕöɱ ţĥé ðéšķţöþ šéššîöñ áţ ţĥîš çöɱþûţéŕ, ŵĥéŕé þöļķîţ çáñ ášķ ýöû: îţ ŕéƒûšéš á ŕéɱöţé ðéšķţöþ, ŠŠĤ öŕ á šéššîöñ îñ ţĥé ƀáçķĝŕöûñð. Îƒ îţ ŕûñš ţĥéŕé áļŕéáðý, ŕéîñšţáļļ Îñƒîñîţáŕý'š þáçķáĝé öŕ šţáŕţ þöļķîţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Šţáŕţ Îñƒîñîţáŕý ƒŕöɱ ţĥé ðéšķţöþ šéššîöñ áţ ţĥîš çöɱþûţéŕ, ŵĥéŕé þöļķîţ çáñ ášķ ýöû: îţ ŕéƒûšéš á ŕéɱöţé ðéšķţöþ, ŠŠĤ öŕ á šéššîöñ îñ ţĥé ƀáçķĝŕöûñð. Îƒ îţ ŕûñš ţĥéŕé áļŕéáðý, šţáŕţ þöļķîţ áñð ýöûŕ ðéšķţöþ'š þöļķîţ áûţĥéñţîçáţîöñ áĝéñţ, öŕ ŕéîñšţáļļ Îñƒîñîţáŕý'š þáçķáĝé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, reinstall Infinitary's package or start polkit.‬`;
+        return `‮Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, start polkit and your desktop's polkit authentication agent, or reinstall Infinitary's package.‬`;
     }
-    return `Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, reinstall Infinitary's package or start polkit.`;
+    return `Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, start polkit and your desktop's polkit authentication agent, or reinstall Infinitary's package.`;
   }
   function settingsSecretsCrewOffTitle() {
     switch (currentLanguage()) {

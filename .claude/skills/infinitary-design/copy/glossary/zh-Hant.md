@@ -131,6 +131,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | plan | 方案 | Taiwan's word for a subscription plan. |
 | plugin, extension (never said) | 面板 | Never 外掛. |
 | Point at | 指向 | The button and the verb alike. |
+| polkit authentication agent (Linux, the desktop program that asks for the password) | polkit 驗證代理程式 | The technical name Linux guides use; never an AI agent. |
 | port (a computer's SSH port) | 連接埠 | Taiwan's word; 端口 is mainland. |
 | PR #N | PR #N | Never translated, stays in mono. |
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | 頂級 / 困難 / 普通 / 簡單, 難度 | How hard the task is, never a reasoning word. |

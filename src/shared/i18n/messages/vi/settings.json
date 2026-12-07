@@ -1451,7 +1451,7 @@
   "settingsSecretsCrewOffNix": "Hãy cài Infinitary trong cấu hình hệ thống NixOS của bạn thay vì hồ sơ người dùng: cách đó sẽ cài tính năng xác nhận.",
   "settingsSecretsCrewOffNote": "Tắt cho đến khi máy tính này có thể xác nhận đó là bạn",
   "settingsSecretsCrewOffOther": "Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền đã đăng nhập của chính bạn, nơi máy có thể xác nhận đó là bạn.",
-  "settingsSecretsCrewOffPackage": "Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền trên máy tính này, nơi polkit có thể hỏi bạn: polkit từ chối màn hình từ xa, SSH hoặc phiên chạy nền. Nếu ứng dụng đã chạy ở đó, hãy cài lại gói Infinitary hoặc khởi động polkit.",
+  "settingsSecretsCrewOffPackage": "Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền trên máy tính này, nơi polkit có thể hỏi bạn: polkit từ chối màn hình từ xa, SSH hoặc phiên chạy nền. Nếu ứng dụng đã chạy ở đó, hãy khởi động polkit và tác nhân xác thực polkit của màn hình nền, hoặc cài lại gói Infinitary.",
   "settingsSecretsCrewOffTitle": "Máy tính này không thể cho phép lần dùng bí mật mới",
   "settingsSecretsCustodyLinux": "Lưu trên máy tính này. Thủy thủ đoàn chỉ dùng khi bạn duyệt, nhưng mọi chương trình bạn chạy đều có thể tiếp cận khi kho bí mật của hệ thống đang mở khóa.",
   "settingsSecretsCustodyMac": "Lưu trên máy tính này. Thủy thủ đoàn dùng chúng nhưng không bao giờ thấy nội dung, trừ khi bạn tự sao chép.",

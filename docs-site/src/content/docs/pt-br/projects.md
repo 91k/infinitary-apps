@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "b100558eb59d9466"
+    "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -91,6 +91,10 @@ Seu login fica neste computador.
 
 Se um login parar de funcionar, um cartão pede que você faça login de novo.
 O trabalho que precisa dele espera até você fazer isso.
+
+Em **Configurações → Integrações**, abra **Identidade dos commits** em uma conexão do GitHub ou GitLab para definir o nome e o e-mail dos novos commits de tarefas.
+Escolha **Usar as configurações do Git** para manter o padrão.
+Isso não altera seu login nem os commits anteriores.
 
 ## Vários repositórios em um projeto {#several-repositories-in-one-project}
 

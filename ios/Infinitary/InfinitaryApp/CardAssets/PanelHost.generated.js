@@ -6462,6 +6462,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "integration-action-rule": ["consent", "An action's allowance is the captain's consent"],
     "integration-key": ["credential", "An integration's key"],
     "integration-check": true,
+    "forge-commit-identity": [
+      "consent",
+      "Commit attribution requires an explicit identity from the person"
+    ],
     "forge-sign-out": ["credential", "Ends a project host's sign-in"],
     diagnostics: ["consent", "Diagnostics is the captain's consent to share"],
     contribution: ["consent", "Contribution is the captain's consent to share"],
@@ -108287,6 +108291,152 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `The code expired.`;
   }
+  function settingsForgeCommitDefault() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدام إعدادات Git`;
+      case "de":
+        return `Git-Einstellungen verwenden`;
+      case "es":
+        return `Usar la configuración de Git`;
+      case "fr":
+        return `Utiliser les réglages de Git`;
+      case "ja":
+        return `Git の設定を使用`;
+      case "ko":
+        return `Git 설정 사용`;
+      case "pt-BR":
+        return `Usar as configurações do Git`;
+      case "vi":
+        return `Dùng cài đặt của Git`;
+      case "zh-Hans":
+        return `使用 Git 设置`;
+      case "zh-Hant":
+        return `使用 Git 設定`;
+      case "en-XA":
+        return `[Ûšé Ĝîţ’š šéţţîñĝš ~~~~~~]`;
+      case "ar-XB":
+        return `‮Use Git’s settings‬`;
+    }
+    return `Use Git’s settings`;
+  }
+  function settingsForgeCommitEmail() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `البريد الإلكتروني`;
+      case "de":
+        return `E-Mail`;
+      case "es":
+        return `Correo electrónico`;
+      case "fr":
+        return `Adresse e-mail`;
+      case "ja":
+        return `メールアドレス`;
+      case "ko":
+        return `이메일`;
+      case "pt-BR":
+        return `E-mail`;
+      case "vi":
+        return `Email`;
+      case "zh-Hans":
+        return `电子邮箱`;
+      case "zh-Hant":
+        return `電子郵件`;
+      case "en-XA":
+        return `[Éɱáîļ ~~]`;
+      case "ar-XB":
+        return `‮Email‬`;
+    }
+    return `Email`;
+  }
+  function settingsForgeCommitIdentitySummary(input2) {
+    const identity = input2.identity;
+    switch (currentLanguage()) {
+      case "ar":
+        return `هوية الالتزام: ${identity}`;
+      case "de":
+        return `Commit-Identität: ${identity}`;
+      case "es":
+        return `Identidad de los commits: ${identity}`;
+      case "fr":
+        return `Identité des commits : ${identity}`;
+      case "ja":
+        return `コミットの作成者情報：${identity}`;
+      case "ko":
+        return `커밋 작성자 정보: ${identity}`;
+      case "pt-BR":
+        return `Identidade dos commits: ${identity}`;
+      case "vi":
+        return `Danh tính commit: ${identity}`;
+      case "zh-Hans":
+        return `提交身份：${identity}`;
+      case "zh-Hant":
+        return `提交身分：${identity}`;
+      case "en-XA":
+        return `[Çöɱɱîţ îðéñţîţý: ${identity} ~~~~~~]`;
+      case "ar-XB":
+        return `‮Commit identity: ‬${identity}`;
+    }
+    return `Commit identity: ${identity}`;
+  }
+  function settingsForgeCommitSaveFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذر حفظ هوية الالتزام.`;
+      case "de":
+        return `Die Commit-Identität konnte nicht gespeichert werden.`;
+      case "es":
+        return `No se pudo guardar la identidad de los commits.`;
+      case "fr":
+        return `Impossible d’enregistrer l’identité des commits.`;
+      case "ja":
+        return `コミットの作成者情報を保存できませんでした。`;
+      case "ko":
+        return `커밋 작성자 정보를 저장하지 못했습니다.`;
+      case "pt-BR":
+        return `Não foi possível salvar a identidade dos commits.`;
+      case "vi":
+        return `Không thể lưu danh tính commit.`;
+      case "zh-Hans":
+        return `无法保存提交身份。`;
+      case "zh-Hant":
+        return `無法儲存提交身分。`;
+      case "en-XA":
+        return `[Çöûļð ñöţ šáṽé ţĥé çöɱɱîţ îðéñţîţý. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Could not save the commit identity.‬`;
+    }
+    return `Could not save the commit identity.`;
+  }
+  function settingsForgeCommitUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذرت قراءة الهوية المحفوظة`;
+      case "de":
+        return `Gespeicherte Identität nicht lesbar`;
+      case "es":
+        return `No se puede leer la identidad guardada`;
+      case "fr":
+        return `Identité enregistrée illisible`;
+      case "ja":
+        return `保存済みの作成者情報を読み取れません`;
+      case "ko":
+        return `저장된 작성자 정보를 읽을 수 없음`;
+      case "pt-BR":
+        return `Não foi possível ler a identidade salva`;
+      case "vi":
+        return `Không thể đọc danh tính đã lưu`;
+      case "zh-Hans":
+        return `无法读取已保存的身份`;
+      case "zh-Hant":
+        return `無法讀取已儲存的身分`;
+      case "en-XA":
+        return `[Çáññöţ ŕéáð šáṽéð îðéñţîţý ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Cannot read saved identity‬`;
+    }
+    return `Cannot read saved identity`;
+  }
   function settingsForgeConnecting() {
     switch (currentLanguage()) {
       case "ar":
@@ -167715,6 +167865,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsForgeCancel,
     settingsForgeChecking,
     settingsForgeCodeExpired,
+    settingsForgeCommitDefault,
+    settingsForgeCommitEmail,
+    settingsForgeCommitIdentitySummary,
+    settingsForgeCommitSaveFailed,
+    settingsForgeCommitUnreadable,
     settingsForgeConnecting,
     settingsForgeDeviceRole,
     settingsForgeKeyDataCenterScopes,
@@ -172731,6 +172886,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsForgeCancel": [],
     "settingsForgeChecking": [],
     "settingsForgeCodeExpired": [],
+    "settingsForgeCommitDefault": [],
+    "settingsForgeCommitEmail": [],
+    "settingsForgeCommitIdentitySummary": ["identity"],
+    "settingsForgeCommitSaveFailed": [],
+    "settingsForgeCommitUnreadable": [],
     "settingsForgeConnecting": [],
     "settingsForgeDeviceRole": [],
     "settingsForgeKeyDataCenterScopes": [],
@@ -186301,6 +186461,15 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** This kind also offers browser sign-in with a registered application. */
     browser: boolean().optional()
   }).strict();
+  const commitIdentitySchema = object({
+    name: string().trim().min(1).max(200).regex(/^[^<>\p{Cc}]+$/u).refine((name) => !/^[.,:;"']|[.,:;"']$/.test(name)),
+    email: string().trim().max(254).email()
+  }).strict();
+  const connectionIdentityViewSchema = union([
+    commitIdentitySchema,
+    literal("unreadable"),
+    _null()
+  ]);
   const forgeSignInViewSchema = object({
     /** The host name the sign-in is for, lower case ("github.com"). */
     host: string().min(1).max(253),
@@ -186309,6 +186478,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     /** Who the host says the person is; null until it has answered once. */
     login: string().max(100).nullable(),
     state: forgeSignInStateSchema,
+    commitIdentity: connectionIdentityViewSchema.optional(),
+    identityRevision: string().length(64).optional(),
     /** How many of the person's projects live on this host. */
     projects: number().int().nonnegative(),
     /** When the sign-in was made. */
@@ -186449,6 +186620,8 @@ ${FRAME_KEYBOARD_SCRIPT}
         /** Who the host says it is signed in as; null until it has answered once. */
         login: string().max(100).nullable(),
         state: forgeSignInStateSchema,
+        commitIdentity: connectionIdentityViewSchema.optional(),
+        identityRevision: string().length(64).optional(),
         /** When the sign-in was made there. */
         since: number().int().nonnegative(),
         /** Made through that computer's own GitHub CLI, which it asks for each sign-in. */
@@ -186637,6 +186810,9 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     "inf:sign-ins:forge-browser": {
       request: tuple([forgeBrowserSignInSchema.extend({ signInId: signInIdSchema })])
+    },
+    "inf:sign-ins:commit-identity": {
+      request: tuple([forgeHostSchema, commitIdentitySchema.nullable(), string().length(64)])
     },
     /** Signs that computer out where a project lives: its sign-in there is deleted. */
     "inf:sign-ins:forge-out": {

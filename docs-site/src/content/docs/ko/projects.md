@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "b100558eb59d9466"
+    "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -91,6 +91,10 @@ Bitbucket 프로젝트에서도 GitHub, GitLab처럼 선원들이 프로젝트�
 
 로그인이 작동하지 않게 되면 카드가 다시 로그인해 달라고 해요.
 로그인이 필요한 작업은 다시 로그인할 때까지 기다려요.
+
+**설정 → 통합**에서 GitHub 또는 GitLab 연결의 **커밋 작성자 정보**를 열어 새 작업 커밋에 사용할 이름과 이메일을 설정하세요.
+기본값을 유지하려면 **Git 설정 사용**을 선택하세요.
+로그인이나 이전 커밋은 변경되지 않습니다.
 
 ## 한 프로젝트의 여러 저장소 {#several-repositories-in-one-project}
 

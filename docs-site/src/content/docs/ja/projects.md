@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "b100558eb59d9466"
+    "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -91,6 +91,10 @@ Bitbucket のプロジェクトでも、GitHub や GitLab と同じく、乗組�
 
 サインインが使えなくなったときは、カードがもう一度サインインするよう求めます。
 サインインが必要な作業は、サインインするまで待機します。
+
+**設定 → 連携**で GitHub または GitLab 接続の**コミットの作成者情報**を開き、新しいタスクのコミットに使う名前とメールアドレスを設定します。
+既定の動作を維持するには **Git の設定を使用**を選びます。
+サインインや過去のコミットは変わりません。
 
 ## 1 つのプロジェクトに複数のリポジトリを入れる {#several-repositories-in-one-project}
 

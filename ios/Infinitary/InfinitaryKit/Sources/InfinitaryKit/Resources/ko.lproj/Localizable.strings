@@ -4266,6 +4266,11 @@
 "settingsForgeCancel" = "취소";
 "settingsForgeChecking" = "확인 중...";
 "settingsForgeCodeExpired" = "코드가 만료됐어요.";
+"settingsForgeCommitDefault" = "Git 설정 사용";
+"settingsForgeCommitEmail" = "이메일";
+"settingsForgeCommitIdentitySummary" = "커밋 작성자 정보: %1$@";
+"settingsForgeCommitSaveFailed" = "커밋 작성자 정보를 저장하지 못했습니다.";
+"settingsForgeCommitUnreadable" = "저장된 작성자 정보를 읽을 수 없음";
 "settingsForgeConnecting" = "연결 중...";
 "settingsForgeDeviceRole" = "자기 작업을 복제하고 푸시해요";
 "settingsForgeKeyDataCenterScopes" = "토큰에 Project read 및 Repository write 권한을 주세요.";

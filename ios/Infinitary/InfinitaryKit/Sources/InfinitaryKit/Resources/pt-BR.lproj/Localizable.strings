@@ -4266,6 +4266,11 @@
 "settingsForgeCancel" = "Cancelar";
 "settingsForgeChecking" = "Verificando...";
 "settingsForgeCodeExpired" = "O código expirou.";
+"settingsForgeCommitDefault" = "Usar as configurações do Git";
+"settingsForgeCommitEmail" = "E-mail";
+"settingsForgeCommitIdentitySummary" = "Identidade dos commits: %1$@";
+"settingsForgeCommitSaveFailed" = "Não foi possível salvar a identidade dos commits.";
+"settingsForgeCommitUnreadable" = "Não foi possível ler a identidade salva";
 "settingsForgeConnecting" = "Conectando...";
 "settingsForgeDeviceRole" = "clona e faz push do próprio trabalho";
 "settingsForgeKeyDataCenterScopes" = "Dê ao token as permissões Project read e Repository write.";

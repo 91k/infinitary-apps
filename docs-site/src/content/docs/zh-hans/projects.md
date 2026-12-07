@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "b100558eb59d9466"
+    "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -91,6 +91,10 @@ Bitbucket 项目也可以选择批量拉取请求，它的合并遵循它的主�
 
 如果某个登录失效，会有一张卡片请你重新登录。
 需要它的工作会一直等到你重新登录。
+
+在**设置 → 集成**中，打开 GitHub 或 GitLab 连接的**提交身份**，为新的任务提交设置姓名和电子邮箱。
+选择**使用 Git 设置**可保留默认行为。
+这不会更改登录信息或以前的提交。
 
 ## 一个项目中的多个仓库 {#several-repositories-in-one-project}
 

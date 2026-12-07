@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "b100558eb59d9466"
+    "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -91,6 +91,10 @@ Tu inicio de sesión se queda en esta computadora.
 
 Si un inicio de sesión deja de funcionar, una tarjeta te pide que vuelvas a iniciar sesión.
 El trabajo que lo necesita espera hasta que lo hagas.
+
+En **Ajustes → Integraciones**, abre **Identidad de los commits** en una conexión de GitHub o GitLab para elegir el nombre y el correo de los nuevos commits de las tareas.
+Elige **Usar la configuración de Git** para mantener los valores predeterminados.
+Esto no cambia tu inicio de sesión ni los commits anteriores.
 
 ## Varios repositorios en un proyecto {#several-repositories-in-one-project}
 

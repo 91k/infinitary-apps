@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "b100558eb59d9466"
+    "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -91,6 +91,10 @@ Votre connexion reste sur cet ordinateur.
 
 Si une connexion cesse de fonctionner, une carte vous demande de vous reconnecter.
 Le travail qui en a besoin attend que vous le fassiez.
+
+Dans **Réglages → Intégrations**, ouvrez **Identité des commits** sur une connexion GitHub ou GitLab pour choisir le nom et l’adresse e-mail des nouveaux commits des tâches.
+Choisissez **Utiliser les réglages de Git** pour conserver le comportement par défaut.
+Votre connexion et les commits précédents ne changent pas.
 
 ## Plusieurs dépôts dans un même projet {#several-repositories-in-one-project}
 

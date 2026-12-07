@@ -34,7 +34,7 @@ import type { ForgesView } from "./forges";
 import { handoverLines } from "./handoverActions";
 import * as m from "./i18n/messages.generated.ts";
 import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
-import { integrationLines, integrationsBrief } from "./integrationActions";
+import { integrationLines, integrationsBrief, projectSignInFacts } from "./integrationActions";
 import {
   INTEGRATIONS_SIGN_IN_HOST,
   type IntegrationKind,
@@ -80,6 +80,7 @@ import { summaryPointLines } from "./summaryPointActions";
 import { tagLines } from "./tagActions";
 import type { ProjectView } from "./tasks";
 import { themeLines } from "./themeActions";
+import { withOptional } from "./withOptional";
 import { signInsUnansweredInEnglish, workSetupWordsInEnglish } from "./workSetupWords";
 
 /**
@@ -265,9 +266,6 @@ export function integrationSignInValue(
 
 export function isMultiMachineLine(line: Pick<ActionLine, "handover" | "multiMachine">): boolean {
   return line.handover === "devices" || line.multiMachine === true;
-}
-function withOptional<T extends unknown[]>(args: T, last?: unknown): unknown[] {
-  return last === undefined ? args : [...args, last];
 }
 function cardSlug(id: string): string {
   return id
@@ -906,7 +904,7 @@ const actionLines = {
             keepGoingOnCredits: account.keepGoingOnCredits === true,
             useSavedResets: account.useSavedResets === true,
           })) ?? [],
-        projectSignIns: device.signIns?.forges?.signIns.map((signIn) => signIn.host) ?? [],
+        ...projectSignInFacts(device.signIns?.forges?.signIns),
       })),
     }),
     done: () => "offered a sign-in on a computer that runs work",

@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "b100558eb59d9466"
+    "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -91,6 +91,10 @@ Bitbucket 專案也可以選擇批次 pull request，它的合併會遵循它在
 
 如果某個登入失效了，會有一張卡片請你重新登入。
 需要這個登入的工作會等到你登入為止。
+
+在**設定 → 整合**中，開啟 GitHub 或 GitLab 連線的**提交身分**，設定新任務提交所使用的姓名和電子郵件。
+選擇**使用 Git 設定**即可保留預設行為。
+這不會變更登入資訊或先前的提交。
 
 ## 一個專案裡的多個存放庫 {#several-repositories-in-one-project}
 

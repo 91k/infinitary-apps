@@ -37,7 +37,8 @@ Settings → Projects' Working branch names the branch new work starts from, is 
 The project's folder is brought up to date on that branch after a merge.
 A paired computer that does not list `working-branch-prepare` is asked to update before new work in that project starts there.
 Empty keeps the host's default branch: a task starts from it, a pull request with no named base targets it, the commit range is measured from it, and a batch combines onto it.
-A name that is not a branch where the project lives refuses the start.
+A name that is not a branch where the project lives refuses the save, on origin or, for a project kept on this computer, in its folder, and refuses the start.
+A red check's evidence and a baseline wait's wake read that check's runs on the working branch.
 Nothing falls back to the default branch.
 A failed fetch of a branch this machine has already seen uses that last-seen commit and says so.
 A pull request whose call names another base stays a stacked change, and a batch carries it only once that base is already in.
@@ -890,7 +891,7 @@ Even a single link does not count when the run names a different source reposito
 When GitHub omits the links, a run can count only when its source repository and branch match and the request is the only known request from that source branch at the commit being read.
 An ambiguous attribution keeps the reading incomplete.
 A batch's pull request also keeps the runs its own push started (`push`), because the app itself pushed that branch: a project that checks every pushed branch starts no other run for a batch ("Batches of your own").
-When a reading of the task's own pull request finds a check red, the same reading asks the host for the default branch's own checks (`Forge.branchChecks`) and records that branch's newest run of each failed check beside the reading - its version, when, and each check's state there (`TaskDelivery.mainChecks`, `facts.main`, `ChangeChecks.main`; INF-1915 fix 1).
+When a reading of the task's own pull request finds a check red, the same reading asks the host for the own checks of the branch work goes into (`Forge.branchChecks`) and records that branch's newest run of each failed check beside the reading - its version, when, and each check's state there (`TaskDelivery.mainChecks`, `facts.main`, `ChangeChecks.main`; INF-1915 fix 1).
 That is evidence about the failure's cause for the crewmate's diagnosis and the merge card, never a merge input: the merge boundary does not read it, a default branch that fails the same check passes nothing, and a selected pull request gets none.
 The merge card's checks hold does read it (`docs/delivery-rigor.md`, "Check facts and declarations"): when that branch's newest run of every failed check at the offered version failed too, the card goes up at once, says so under its status line and offers Merge anyway, so the crewmate spends no rerun and asks for no reopening; the merge is still the captain's click.
 The evidence is kept while the same checks fail at the same version, read again when the failures change, and cleared by a reading with no failure; a host that cannot read a branch's checks, or a read that fails, records none.
@@ -1866,7 +1867,7 @@ While an enabled runbook asks for the `pull-request-comments` wake (`docs/runboo
 
 A pull request held because a check also fails on the default branch hears that branch's own finished checks, without waiting for the named task to close (INF-833 Fix 4), and its crewmate judges whether they clear the wait.
 The standing baseline diagnoses name the checks, and so does the recorded default-branch run of each check that fails at the change's current version while a merge card stands at that version (`TaskDelivery.mainChecks` and `completionOffers`; `standingBaselineChecks` in `src/core/tasks/dependencyWaits.ts`), so a merge card that says a check fails on main too is watched without a diagnosis, and a crewmate still driving its checks hears no wake about main.
-On the check watch's tick, one read per project asks the forge for the default branch's checks (`Forge.branchChecks`, `ChangeChecks.readDefaultBranchChecks`).
+On the check watch's tick, one read per project asks the forge for the checks of the branch work goes into, the working branch when the project sets one (`Forge.branchChecks`, `ChangeChecks.readDefaultBranchChecks`).
 A reading wakes nobody until it is final: an incomplete reading, a read problem, no checks or any pending check sends nothing (`MainCheckWatcher`, `src/core/orchestrator/mainCheckWake.ts`).
 Each waiting task then hears one `main-check-observed` steer per commit, through the ordinary steer path, naming the commit and each check's state; the host declares no readiness, and the crewmate judges whether the reading clears its wait.
 The inbox records `main-check-finished:<sha>`, so a restart does not send that commit's wake twice, and a later commit's finished reading does.

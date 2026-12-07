@@ -759,9 +759,9 @@ function renderRepairAssessed(facts: Extract<WakeFacts, { kind: "repair-assessed
   return `${REPAIR_ASSESSED_OPENING} at ${facts.head} ${ASSESSED_FINDING[facts.verdict]}, so the captain's kept merge approval ended and they decide again. Drive the checks green on the change as it is now and put up a new merge card${facts.verdict === "changed-work" ? " that says what changed from the version they approved" : ""}; do not declare the repair again.${facts.excerpt ? `\n\nThe assessment's report:\n${facts.excerpt}` : ""}`;
 }
 
-/** A passing default-branch run's one steer, in the crewmate's words (INF-833 Fix 4). */
+/** A passing run's one steer on the branch work goes into, in the crewmate's words (INF-833 Fix 4). */
 function renderMainCheckPassed(facts: Extract<WakeFacts, { kind: "main-check-passed" }>): string {
-  return `The default branch's own run of ${facts.check} passed at ${facts.sha.slice(0, 7)}. Bring your change up to date and read the checks again.`;
+  return `The own run of ${facts.check} on the branch work goes into passed at ${facts.sha.slice(0, 7)}. Bring your change up to date and read the checks again.`;
 }
 
 /** A closed dependency's one steer, in the crewmate's words (FI3-250). */

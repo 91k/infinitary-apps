@@ -334,7 +334,8 @@ export class ChangeChecks {
   }
 
   /**
-   * The default branch's own checks (INF-833 Fix 4): the commit they were
+   * The own checks of the branch work goes into, the default branch unless
+   * the project sets a working branch (INF-833 Fix 4): the commit they were
    * read on, and each check as `checks()` names it. A host that cannot read
    * a branch's checks apart from a proposed change is unsupported, and the
    * named task's close remains the resume.
@@ -345,7 +346,7 @@ export class ChangeChecks {
     const forge = this.options.forgeFor(repo);
     if (!forge.hasChecks || !forge.branchChecks) return { kind: "unsupported" };
     try {
-      const read = await forge.branchChecks();
+      const read = await forge.branchChecks(repo.workingBranch);
       return {
         kind: "read",
         sha: read.sha,

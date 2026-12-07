@@ -84,6 +84,7 @@ The product feeling: **calm, peaceful, confident, futuristic, a bit of space-tra
   A control-only computer stays in Devices, and a known other user on the computer where the first mate lives belongs to the home cluster.
   The crew layer is the window, drawn under the rails, their panels, the cards and the message box, and nothing in the app moves for it; the whole scene, the first mate included, fits the room the expanded side panels leave and slides into it, shrinking at rest only when the window is shorter than it or that room narrower.
   The bare stage pans and zooms up to full size without scroll bars; its keyboard browsing outline follows the room.
+  The pointer stays the arrow at rest and shows the closed hand only while a drag pans the scene.
   The home animation stays unchanged in both single- and multi-computer scenes; a remote spark flies one smooth path from the first mate to its slot, taking about a second across the stage, a finished remote crewmate comes home the same way, and neither the black hole's rush, a warp, a supernova nor a meteor's light ever reaches a remote cluster.
   More than six computers use a keyboard-reachable paged overview with home on every page, never a work limit; every glyph remains keyboard-inspectable even when its model name is hidden.
   Geometry and the live placement projection are owned by `docs/crew-orbits.md`.

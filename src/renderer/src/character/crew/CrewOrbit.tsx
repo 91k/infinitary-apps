@@ -968,7 +968,6 @@ export function CrewOrbit({
   useEffect(() => {
     if (interactive) return;
     delete document.documentElement.dataset.crewBrowsing;
-    delete document.documentElement.dataset.crewGrab;
     pointerRef.current = null;
     dismissedRef.current = null;
     setHovered(null);

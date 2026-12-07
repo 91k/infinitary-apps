@@ -1219,7 +1219,8 @@ Nothing waits on the job, and no desktop release reads the tag: `scripts/resolve
 
 ## App Store releases
 
-The App Store step submits a version of the phone app that testers already had on TestFlight for Apple's review, and the version goes live as soon as Apple approves it, the first one too (the captain's pick on INF-7401).
+The App Store step submits a version of the phone app that Apple already confirmed on TestFlight for Apple's review, and the version goes live as soon as Apple approves it, the first one too (the captain's pick on INF-7401).
+It does not wait for TestFlight's Beta App Review, which Apple runs apart from App Review, but refuses a build that review rejected (the captain's pick on INF-9858).
 The app is free, in the Productivity category with Developer Tools second, on iPhone and iPad only.
 `.github/workflows/app-store.yml` runs the shared review-submission tool, `kunchenguid/app-review-submit`, pinned by commit, for release operations; the project holds its settings, words and pictures in `packaging/app-store/`:
 
@@ -1275,7 +1276,7 @@ The Apple key reaches neither the evidence nor verify, which `tests/app-store.te
 
 Every mode but create-version needs fresh evidence, which `node scripts/app-store.ts evidence` gathers in the same job and the tool refuses after six hours:
 
-- **phone-check**: Apple confirmed the record's build on TestFlight, read as the desktop's phone order reads it (`testFlightBuilds` in `scripts/phone-order.ts`: the release run's availability job or a later status check passed, whatever the run's end); outside testers had it, which the external testing job of that run or a later status check says in its log: the line that starts with the build ends with the review state approved, ready for external testing or in external testing ("External testing" above), never a group name's words; and the first attempt of the `ios-release.yml` run that built it uploaded it and passed every dealt phone check job, whose logs show the sample part's pass on the iPhone and the iPad ended with 0.
+- **phone-check**: Apple confirmed the record's build on TestFlight, read as the desktop's phone order reads it (`testFlightBuilds` in `scripts/phone-order.ts`: the release run's availability job or a later status check passed, whatever the run's end); Beta App Review did not reject it, which the external testing job of that run or a later status check would end a log line with ("External testing" above), so a build still waiting for that review passes; and the first attempt of the `ios-release.yml` run that built it uploaded it and passed every dealt phone check job, whose logs show the sample part's pass on the iPhone and the iPad ended with 0.
   GitHub keeps job logs for the project's log retention, so an older build needs a new TestFlight build.
 - **listing-pages**: every page each listing names answers.
 - **pairing-video**: the help site's iPhone and iPad page embeds the video the review notes send reviewers to, `docs-site/public/videos/join-your-computer.mp4` (`docs/docs-site.md`, "Videos").

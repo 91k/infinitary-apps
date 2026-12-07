@@ -281,9 +281,10 @@ A panel's own stylesheet is part of it too: `board.css.mjs`, a module whose defa
 Only the shown card has a frame, so a panel's cards waiting their turn hold no process and count against no cap.
 
 **What one of the captain's own panels adds.**
-Its frame is declared everything above that its manifest asks for, and two actions more.
+Its frame is declared everything above that its manifest asks for, and three actions more.
 `server.invoke` hands an action's name and input to its own `server.ts` through `inf:plugins:invoke`, which runs in the panel's own process (`PanelRuntimes`); the value is checked like any input and capped at a store value's size, 256 KiB, and a draft's page reaches only its draft's server.
 `panel.body` tells the window whether its body drew or stopped and why, which is only the words `place_panel` reads back.
+`files.show` opens a file its `server.ts` kept in the app's viewer, by id alone and only while its frame holds focus ("A panel's kept files" under "The file viewer's frame").
 A crewmate's draft is bound apart: its own store slice, set by the host from the mount, cards that reach no stack, and no gesture that ever counts.
 
 **Isolation.**
@@ -325,6 +326,11 @@ The file draws in a frame of its own, never in a card's or a panel's, and every 
 - A PDF has no address at all: the window reads its pieces (`inf:cards:view-piece`) and hands them to the frame over `postMessage`, one at a time.
 - Bridge: the window accepts messages only from that frame's own `contentWindow` and parses each against `fileViewFromFrameSchema` (ready, pages, media state, a picture's size, failed, a key from a closed list); the frame accepts messages only from its parent and only in the shapes of `src/shared/fileViewerBridge.ts`.
 - Playback: a recording or a sound plays only on the captain's own press of Play or Space, one pass, never looping; it pauses when the window hides, stops a card's playing clip, and the ambient music steps aside while it sounds.
+
+**A panel's kept files.**
+A page of the captain's own panel with a `server.ts` shows a file that server kept (`docs/personal-panels.md`, "Files a panel shows") in the same viewer, through `FileViews.openKept`.
+The panel's frame asks with the `files.show` action, which the window runs only while that frame holds focus, and it sends an id alone: the viewer reads pieces through `inf:plugins:kept-file`, which the core answers only for a file in that panel's own index, so a page never names a path and never reaches another panel's files.
+The panel's frame never loads the file, and `panelFrameCsp` is unchanged.
 
 **Checked.**
 `fileViews.property.test.ts` checks the rule "the viewer frame reaches only the one file it opened" across generated runs of opening, closing, replacing kept copies and asking near-miss addresses; `fileViews.test.ts` pins the refusals, the document, ranges across pieces and the cap; `containment.test.ts` the policy's shape for each kind; `tests/e2e/card-file-viewer.spec.ts` asks the real frame for the lib, its own file, a network address and the model scheme by `fetch`, and each is refused.

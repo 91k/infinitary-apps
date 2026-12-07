@@ -23,20 +23,30 @@ import { mediaResponse, requestedRange } from "./mediaResponse";
 
 /**
  * The window's side of the app's own file viewer (docs/live-prototype-security.md,
- * "The file viewer's frame"): a press of View on a card file's row opens one
- * view - a host of its own under the frame scheme, `app-frame://view-<id>/` -
- * and Close forgets it. Every byte comes through `inf:cards:file`, a piece at
- * a time, as a Save reads it, whether the kept copy is on this computer or
- * another; nothing here reads a path.
+ * "The file viewer's frame"): a press of View on a card file's row, or of a
+ * panel page's Show on a file its server kept, opens one view - a host of its
+ * own under the frame scheme, `app-frame://view-<id>/` - and Close forgets it.
+ * Every byte comes through the core a piece at a time, as a Save reads it -
+ * `inf:cards:file` for a card's file, `inf:plugins:kept-file` for a panel's -
+ * whether the kept copy is on this computer or another; nothing here reads a
+ * path.
  *
  * The first piece decides: its first bytes must still say a kind the viewer
  * shows (`viewableType`), whatever the card recorded, within the viewer's
- * limit, or the row keeps Save alone and the window says why.
+ * limit. Otherwise a card file's row keeps Save alone and the window says
+ * why, and a panel's file opens nothing: its page's `files.show` answers false.
  */
 
 /** Reads one piece of a card's file, as `inf:cards:file` answers it. */
 export type ReadCardFilePiece = (
   cardId: string,
+  fileId: string,
+  offset: number,
+) => Promise<CardFilePiece>;
+
+/** Reads one piece of a file a panel kept, as `inf:plugins:kept-file` answers it. */
+export type ReadKeptFilePiece = (
+  panelId: string,
   fileId: string,
   offset: number,
 ) => Promise<CardFilePiece>;
@@ -52,8 +62,8 @@ const MAX_VIEWS = 4;
 const KEPT_PIECES = 8;
 
 type OpenView = FileView & {
-  cardId: string;
-  fileId: string;
+  /** Reads a piece of the file it shows, wherever that file is kept. */
+  read: (offset: number) => Promise<CardFilePiece>;
   sha256: string;
   document: ServedFrameDocument;
   pieces: Map<number, Uint8Array>;
@@ -101,13 +111,18 @@ export function buildFileViewerDocument(
  */
 export function windowFileViews(
   core: {
-    dispatch(channel: "inf:cards:file", args: [string, string, number]): Promise<CardFilePiece>;
+    dispatch(
+      channel: "inf:cards:file" | "inf:plugins:kept-file",
+      args: [string, string, number],
+    ): Promise<CardFilePiece>;
   },
   pins: FrameLibPins | undefined,
 ): FileViews {
   return new FileViews(
     (cardId, fileId, offset) => core.dispatch("inf:cards:file", [cardId, fileId, offset]),
     () => pins,
+    undefined,
+    (panelId, fileId, offset) => core.dispatch("inf:plugins:kept-file", [panelId, fileId, offset]),
   );
 }
 
@@ -118,16 +133,33 @@ export class FileViews {
     private readonly read: ReadCardFilePiece,
     private readonly pins: () => FrameLibPins | undefined,
     private readonly mint: () => string = () => randomBytes(16).toString("hex"),
+    private readonly readKept?: ReadKeptFilePiece,
   ) {}
 
   /**
    * Opens a view of a card's file, judged by its own first bytes: the view,
    * or why it will not draw.
    */
-  async open(cardId: string, fileId: string): Promise<FileViewAnswer> {
+  open(cardId: string, fileId: string): Promise<FileViewAnswer> {
+    return this.openFrom((offset) => this.read(cardId, fileId, offset));
+  }
+
+  /**
+   * Opens a view of a file a panel's server kept, judged the same way: only
+   * a file of that panel's own, which the core alone answers.
+   */
+  openKept(panelId: string, fileId: string): Promise<FileViewAnswer> {
+    const readKept = this.readKept;
+    if (!readKept) return Promise.resolve({ refused: "unreadable" });
+    return this.openFrom((offset) => readKept(panelId, fileId, offset));
+  }
+
+  private async openFrom(
+    read: (offset: number) => Promise<CardFilePiece>,
+  ): Promise<FileViewAnswer> {
     let first: CardFilePiece;
     try {
-      first = await this.read(cardId, fileId, 0);
+      first = await read(0);
     } catch {
       return { refused: "unreadable" };
     }
@@ -143,8 +175,7 @@ export class FileViews {
       ...view,
       url: fileViewUrl(id),
       name: first.name,
-      cardId,
-      fileId,
+      read,
       sha256: first.sha256,
       document: buildFileViewerDocument(view, pins),
       pieces: new Map([[0, new Uint8Array(data)]]),
@@ -246,7 +277,7 @@ export class FileViews {
       view.pieces.set(offset, kept);
       return kept;
     }
-    const answer = await this.read(view.cardId, view.fileId, offset);
+    const answer = await view.read(offset);
     // A copy changed under the view is not the file the captain opened.
     if (answer.sha256 !== view.sha256 || answer.bytes !== view.bytes || answer.offset !== offset)
       throw new Error("a card file changed under its view");

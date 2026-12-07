@@ -189888,6 +189888,9 @@ ${FRAME_KEYBOARD_SCRIPT}
   function isRunawayProviderError(error2) {
     return /max_time_limit/i.test(error2) || /internal error during token generation/i.test(error2) || /timed out after/i.test(error2);
   }
+  function isMessageTooBig(error2) {
+    return /\bWebSocket closed 1009\b/i.test(error2);
+  }
   const SIGN_IN_LINE = "the provider did not accept your sign-in - sign in again";
   const ALLOWANCE_LINE = "your plan's allowance ran out - it comes back when it resets";
   const GIT_RULES = [
@@ -189981,7 +189984,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     {
       test: (error2) => /\b(?:context[_ ]length|context window|maximum context|prompt is too long|context_length_exceeded)\b/i.test(
         error2
-      ),
+      ) || isMessageTooBig(error2),
       line: CONVERSATION_FULL_LINE
     },
     {

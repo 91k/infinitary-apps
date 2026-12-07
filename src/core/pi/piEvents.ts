@@ -8,6 +8,7 @@ import {
   USAGE_MEASURED_COUNTS,
   type UsageRequest,
 } from "@shared/events";
+import { isMessageTooBig } from "@shared/plainProblem";
 import { BEDROCK_PROVIDER_ID } from "@shared/providers";
 import type { SessionEvent } from "../session/session";
 import { bedrockCode } from "./bedrock";
@@ -88,7 +89,9 @@ export function fmEventsFromPiEvent(event: unknown, taskId: string, provider?: s
           ...(isOutOfCreditsRefusal(provider, error)
             ? { cutOff: { class: "no_headroom" as const } }
             : {}),
-          ...(isContextOverflow(typed.message as AssistantMessage)
+          // Pi's overflow reading misses a request too big for the Codex
+          // client's connection (`isMessageTooBig`), which is the same limit.
+          ...(isContextOverflow(typed.message as AssistantMessage) || isMessageTooBig(error)
             ? { contextOverflow: true as const }
             : {}),
         });

@@ -1226,7 +1226,7 @@ The app is free, in the Productivity category with Developer Tools second, on iP
 
 - `app-review.config.json`, the tool's settings: the app record, free, the team key, the two categories, the picture sizes, the evidence it checks and the review notes.
   The notes explain the sample, the pairing video on the help site's iPhone and iPad page, the transport-security setting ("Joining and trust"), that the phone's only other server is the notification relay (`docs/phone-push.md`), and that the phone sends nothing to AI providers.
-- `listing/<locale>.md`, the listing in each of the app's ten languages, by App Store Connect's language codes: name, subtitle, promotional text, keywords, description, the privacy policy, support and marketing pages, and each language's What's New but English's.
+- `listing/<locale>.md`, the listing in each of the app's languages, by App Store Connect's language codes: name, subtitle, promotional text, keywords, description, the privacy policy, support and marketing pages, and each language's What's New but English's.
   The name stays Infinitary in every language; the support page is the help site's Get help page and the marketing page the home page, each in its language, and the privacy policy is English only.
   The tool checks each field's length but the subtitle's 30 characters and the keywords' 100 bytes, which `tests/app-store.test.ts` checks.
 - `pictures/`, eight iPhone pictures at 1320 x 2868 and eight iPad pictures on its side at 2752 x 2064, the sizes of the 6.9-inch iPhone and the 13-inch iPad; Apple shows the English pictures for every language.

@@ -269,13 +269,15 @@ describe("Antigravity's background offer check", () => {
       await login;
     });
     await expect.poll(() => ranLogin(app.agy.log())).toBe(true);
+    // The sign-in's own starts: its version question and the program's sign-in.
+    const signIn = starts(app.agy.log()).length;
     await app.home.checkOffers();
-    expect(starts(app.agy.log())).toHaveLength(1);
+    expect(starts(app.agy.log())).toHaveLength(signIn);
     controller.abort();
     await login;
 
     await Promise.all([app.home.checkOffers(), app.home.checkOffers(), app.home.opened()]);
-    expect(starts(app.agy.log())).toHaveLength(2);
+    expect(starts(app.agy.log())).toHaveLength(signIn + 1);
     expect(app.listed()).toEqual([A.id]);
   });
 

@@ -144,6 +144,7 @@ The runbook owns that procedure, not the pressure wake: disabling it withdraws t
 It starts off on a fresh install (`docs/runbooks.md`, "Built-ins"), so there a warning still writes its Activity line and wakes the first mate with the same facts, and the first mate has no cleanup look to offer.
 It offers at most one card per warning ID and reuses an open offer or look there; after an answer, a new offer needs a new warning ID, and a warning's end takes down an offer nobody answered.
 The no-project look follows the bundled `computer-cleanup` skill: measured ownership, one card of finished-task leftovers and unowned programs with stopping costs, and only explicit picks stopped after identity checks.
+Its process readings know a program by its number, parent, start time, short name (on Linux, its program file) and working folder, and never ask for its arguments or environment, which can hold a token or key that nothing removes from the look's session once printed; `src/core/runbooks/cleanupProcessReads.integration.test.ts` runs every process read the two cleanup skills name against programs that hold tokens in their name, arguments and environment.
 Open tasks and CI are named, never offered; unowned programs are never recommended.
 Recorded close outcomes are leads, never proof of current liveness, ownership or memory use.
 The registered soft hold `load-line` passes only through the existing recorded captain override; the command has no bypass flag.

@@ -157,6 +157,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/pi/customApiKeptChecks.test.ts` | a real shell runs the token command of the seeded Saves, against a stand-in gateway on a local port | 5 s default (Mac slowest case 0.19 s) |
 | `src/core/placed/fseventsdRestart.integration.test.ts` | a real shell executes the Mac restart command with a sampled process row and disposable tools; no actual stop | 5 s default |
 | `src/core/placed/loadLine.integration.test.ts` | real native wrappers, command processes, process groups and two-second admission/lifetime cadence | 35 s |
+| `src/core/runbooks/cleanupProcessReads.integration.test.ts` | real programs planted with tokens in their name, arguments and environment, and every process read the served cleanup skills name (`ps`, `lsof`, `readlink`, and `vmmap` and `footprint` on a Mac) run against them | 10 s for the planting and reads (Mac 1.3 s) |
 | `src/core/workspace/worktreePool.test.ts` | real git, real pnpm, at the run's own priority | 15 s for the file; the real-pnpm measurement test is 600 s |
 | `src/core/orchestrator/changeChecks.test.ts` | real git at the run's own priority | 5 s default (Mac slowest case 0.59 s) |
 | `src/core/orchestrator/changeChecks.watch.test.ts` | real git at the run's own priority | 5 s default (Mac slowest case 0.36 s) |

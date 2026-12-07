@@ -48,6 +48,7 @@
   "cardAskedChoseOn": "You chose on “{card}”",
   "cardAskedFrom": "From {key}",
   "cardAskedPicture": "A picture",
+  "cardAskedRepliedOn": "You replied on “{card}”",
   "cardAskedShowAll": "Show all",
   "cardAskedShowLess": "Show less",
   "cardAskedThrough": {
@@ -57,6 +58,7 @@
   },
   "cardAskedYouAsked": "You asked",
   "cardAskedYouChose": "You chose",
+  "cardAskedYouReplied": "You replied",
   "cardAskedYouSaid": "You said",
   "cardAsksMoreHow": "They come up on a card of their own once you answer this one. None is dropped before you see it.",
   "cardAsksMoreWaiting": {
@@ -374,7 +376,7 @@
   "cardReaderOfferIssue": "Issue #{number}",
   "cardReaderOfferWhy": "Why",
   "cardReaderOffersFile": "File as picked",
-  "cardReaderOffersLead": "The crewmate on “{task}” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and why its task would get.",
+  "cardReaderOffersLead": "The crewmate on “{task}” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and reason its task would be given.",
   "cardReaderOffersTitle": "File tasks from {place} issues?",
   "cardReaderPagesHow": "Every row comes ticked; untick any you do not want opened. Each ticked page opens once, signed out, and after that the crewmate may read that address again.",
   "cardReaderPagesLead": "The crewmate on “{task}” reads words anyone can write and now holds something of yours, so each new web address it opens waits for you: an address can carry what it read to whoever runs the site. Each row is one page, with its whole address.",

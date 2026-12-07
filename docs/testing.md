@@ -2081,6 +2081,35 @@ A second test, also printed and ungraded, times a crewmate's card picture from t
 A third test, printed and ungraded, measures the window beside the first mate in its own program against the window running it itself (INF-1352's plan, piece 7): the memory of each program and the two together, the window's start, a core request's round trip, the first mate's answer, a key's round trip and 30 bursts of fast typing timed from each key to the screen drawn after it, while the stand-in crew writes; it starts the command through a stand-in service manager (`tests/e2e/serviceManagerStandIn.ts`) and writes `two-programs-latency.json`.
 The app ticks at its own period, so a minute pass may or may not fall in a stretch; judge a measure near its bar over several runs.
 
+## The local scoreboard
+
+`pnpm bench:board` measures what a person feels and what a message costs on this Mac, and prints it as JSON on standard output; it grades nothing.
+Run `pnpm build` first and run it on a quiet Mac: it takes about five minutes, and shows the app's window and a grey cover over the whole screen for two of them.
+`INFINITARY_BOARD_PARTS` picks the parts to run, from `launch`, `claude` and `pi` (all three when unset).
+It launches the built app through `tests/e2e/launch.ts` in a throwaway data folder and HOME, with the stand-in model and the stand-in service manager (`tests/e2e/serviceManagerStandIn.ts`), never a real sign-in.
+Its launch and at-rest parts start the app through a small entry that first removes the switches Playwright adds to keep a hidden window painting, so a covered window may slow down as a person's does.
+Its own Playwright configuration, `playwright.board.config.ts`, runs only `scripts/board/board.spec.ts`, so no journey lane, CI job or batch runs it.
+
+It reads three things:
+
+- **Launch.**
+  Five cold launches, with no run in the background so the window starts one, and five relaunches beside the run the window before left running, each after one launch that is not counted.
+  Each launch's time to the window's first frame (the page's first paint) and to the first typed letter shown in the message box, both from the window's process start.
+  The letter goes to the window every 50 ms as a key from the keyboard does, from the moment the launch returns; a box that is enabled but does not hold the keys is clicked once first, and `letterNeededClick` says so.
+  The printed number is the median of the five.
+- **At rest.**
+  Each process of the window and its run, by its part (the program, or Chromium's process type), over 60 seconds after 15 seconds left alone: its memory footprint at the end (the number Activity Monitor shows as Memory), its processor use and its interrupt wakeups a second, read from the kernel's own record of each process (`proc_pid_rusage`); `top`'s idle wakeups read 0 for every Electron process.
+  Once with the window shown and in front, once with another program's window covering it, or minimized when the cover leaves the page visible (`how` says which); `pageHidden` says whether the page read itself as hidden then.
+  A Mac whose screen is locked or asleep reports no window as hidden, even a minimized one, so its covered reading is the window at rest unhidden: compare covered readings only where `pageHidden` is true.
+  An isolated launch draws its window opaque, so the translucent material a person's window has is not in the reading.
+- **Requests.**
+  Every model request a typed `hi` causes, and every one a read-only question about two named files in a seeded project causes, from its Enter until no request has arrived for three seconds and the first mate is idle (for the question, until the crewmate's answer, so a later wake of the first mate is not counted): who asked, the model, the number of tools and the characters of its system text, its tools and its messages.
+  Once with the first mate on Claude through its own client, and once on the stand-in's provider through Pi.
+  The stand-in answers the question the way the first mate does today (`scripts/board/readQuestion.ts`): it starts a read-only crewmate, which reads both files and answers on a card, so a change to how the app answers such a question changes that script in the same change.
+
+Each part that moves one of these numbers adds its own deterministic check for it; the scoreboard only shows where the numbers stand.
+Memory and request counts repeat closely from run to run, but every time moves together with the Mac's other load, by about a tenth on a busy Mac: compare times only between runs on the same quiet Mac, and look at each launch in `launches` when one median moves.
+
 ## The runner's automatic updates
 
 A fresh Ubuntu runner machine can start Ubuntu's own automatic updates as it boots, and they hold apt's locks: the daily list refresh holds the package lists' lock, and `unattended-upgrade` holds dpkg's.

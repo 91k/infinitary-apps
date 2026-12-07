@@ -30,7 +30,7 @@ import {
   type FrameQuestioned,
   type FrameRequest,
   type FrameSound,
-  type FrameTaskGesture,
+  type FrameTaskPoint,
   frameMessageSchema,
   frameRequestSchema,
   type HostMessage,
@@ -187,17 +187,11 @@ export type FrameMountSpec = {
    */
   litKey?: string | null;
   /**
-   * A gesture on a linked key: `rest` with the key's box in the frame's
-   * viewport, `leave`, or `open`. Only for a key this mount's document was
-   * told, so a frame can point at no task its body does not name. A mount
-   * (`FrameMount`) adds the frame the key is in.
+   * A gesture on a linked key (`FrameTaskPoint`). Only for a key this
+   * mount's document was told, so a frame can point at no task its body
+   * does not name. A mount (`FrameMount`) adds the frame the key is in.
    */
-  onTask?: (
-    gesture: FrameTaskGesture,
-    key: string,
-    box?: FrameBox,
-    frame?: HTMLIFrameElement | null,
-  ) => void;
+  onTask?: (point: FrameTaskPoint, frame?: HTMLIFrameElement | null) => void;
   /**
    * The knowledge entries a card body names that the window reads
    * (docs/knowledge.md, "References in an answer"), with the words each
@@ -848,7 +842,13 @@ export class FrameController {
         if (message.document !== this.documentId) return;
         if (!this.spec.taskKeys?.includes(message.key)) return;
         if (message.gesture === "rest" && !message.box) return;
-        this.spec.onTask?.(message.gesture, message.key, message.box);
+        // A frame from a build before #311 names no part: its keys were one link to the task.
+        this.spec.onTask?.({
+          gesture: message.gesture,
+          key: message.key,
+          part: message.part ?? "number",
+          ...(message.box ? { box: message.box } : {}),
+        });
         return;
       case "entry":
         if (message.document !== this.documentId) return;

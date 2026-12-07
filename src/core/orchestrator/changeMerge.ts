@@ -17,6 +17,7 @@ import {
 } from "@shared/presentationDestination";
 import { type KeptPullReview, type PullReview, reviewHolds, reviewWho } from "@shared/pullReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import { appTool } from "../axi/appToolWords";
 import {
   BATCH_WAITING_WORDS,
@@ -733,10 +734,11 @@ export class ChangeMerge {
           head: change.headSha,
           read: taskChangeReader(this.options, fresh),
         });
-      // A pull request stacked on another branch: the combine carries it
-      // only once that branch's work is already in.
+      // A stacked pull request joins the combine only once that branch's work is in.
+      const work = located.repo?.workingBranch;
+      const into = await resolvedWorkBranch(work, () => forge.defaultBranch());
       const stacked =
-        change.number !== undefined && change.base && change.base !== (await forge.defaultBranch())
+        change.number !== undefined && change.base && change.base !== into
           ? change.base
           : undefined;
       // A part built on an earlier part's approved version waits in line
@@ -1268,11 +1270,16 @@ export class ChangeMerge {
     | { ok: false; text: string; stop?: MergeStop }
   > {
     const place = forge.place ?? "GitHub";
-    const destination = await forge.defaultBranch().catch(() => undefined);
+    const repoId = this.options.tasks.get(taskId)?.repoId;
+    const work = repoId ? this.options.repos.get(repoId)?.workingBranch : undefined;
+    const destination = await resolvedWorkBranch(work, () => forge.defaultBranch()).catch(
+      () => undefined,
+    );
     if (!destination || pull.base !== destination) {
       return {
         ok: false,
-        text: `pull request ${pull.number} merges into ${pull.base}, not this project's default branch.`,
+        // i18n-exempt: a tool answer, not shown in the window
+        text: `pull request ${pull.number} merges into ${pull.base}, not ${work ? destination : "this project's default branch"}.`,
         stop: "identity",
       };
     }

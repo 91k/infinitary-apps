@@ -1004,7 +1004,7 @@ export function declareMergeRepair(
   if (!facts.baseInTo) {
     return {
       read: false,
-      text: `Repair declaration refused: ${step.newBase} is not in ${step.toHead}. newBase is the default branch commit the repaired change sits on, or the newest approved version of the task it was built on: name that one, or bring the change up to date with ${step.newBase} first.`,
+      text: `Repair declaration refused: ${step.newBase} is not in ${step.toHead}. newBase is the commit of the branch work goes into that the repaired change sits on, or the newest approved version of the task it was built on: name that one, or bring the change up to date with ${step.newBase} first.`,
     };
   }
   // The lineage holds, and the crewmate cannot tell what the repair did:
@@ -1300,7 +1300,7 @@ export function keptNote(
   const declare = `When the crewmate pushes a new version - brought up to date, or a fix for what stopped the merge - it declares the repair with check_change conflictRepair from ${head}: impact none keeps the approval; changed-work ends it and it puts up a new merge card, which the app approves once its checks pass when the task merges on its own and the card does not ask the captain first, and the captain decides otherwise.`;
   switch (wait) {
     case "conflict":
-      return `${kept} Steer the crewmate to bring the branch up to date with the default branch, rerun its validation, push, declare the repair, read the current check facts. ${declare}`;
+      return `${kept} Steer the crewmate to bring the branch up to date with the branch work goes into, rerun its validation, push, declare the repair, read the current check facts. ${declare}`;
     case "repair":
       return `${kept} The pull request is past the version the approval covers (${head}), or the task's branch holds commits past it that were never pushed. Steer the crewmate to push any such commits and declare what changed. ${declare}`;
     case "evidence":

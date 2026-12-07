@@ -222,6 +222,7 @@ export class TaskCapture {
         ask: (askId) => this.writer.asks.get(askId),
         typedAsk: (cardId, line) => this.writer.asks.getTypedUnder(cardId, line),
         cardReply: (cardId, line) => this.writer.asks.cardReply(cardId, line),
+        cardTitle: (cardId) => this.writer.asks.cardTitle(cardId),
         askReach: (askId) => this.writer.events.taskIdsWithRef("ask", askId).length,
       },
       id,

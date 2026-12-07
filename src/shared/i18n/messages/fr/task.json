@@ -75,6 +75,8 @@
   "taskPostureReviewUnnamed": "Attend une revue requise",
   "taskPostureWaitingFor": "Attend {who}",
   "taskQueueWaitEvent": "Attend {event}",
+  "taskQueueWaitFilingUnread": "Votre second ne l’a pas encore examinée",
+  "taskQueueWaitFilingYours": "Attend que vous appuyiez sur Démarrer",
   "taskQueueWaitPlanParts": "Attend la création des parties du plan",
   "taskQueueWaitSince": "{wait} · depuis {since}",
   "taskQueueWaitSinceUnrecorded": "{wait} · début de l’attente non enregistré",

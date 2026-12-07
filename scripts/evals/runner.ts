@@ -37,7 +37,9 @@ import {
   type EvalCall,
   type EvalRun,
 } from "./approvalHandoff.ts";
+import { reachedToolOf, shellCallOf } from "./commandShell.ts";
 import { approvalHost, refuseOverlap } from "./host.ts";
+import { armMismatch, inToolArm, servedInArm, type ToolArm } from "./toolArm.ts";
 import { sumUsage, type TokenUsage, tokenUsage, turnUsage } from "./usage.ts";
 
 export const hash = (value: unknown): string =>
@@ -96,6 +98,8 @@ export type Sheet = {
   version: string;
   sourceHash: string;
   module: string;
+  /** How the evaluated crewmates reach the app's tools (docs/account-evaluation.md, "Tools or commands"). */
+  arm: ToolArm;
   roles: Record<Role, AccountModel>;
   limits: Limits;
   cases: {
@@ -159,6 +163,8 @@ export type Options = {
   approvedHash?: string;
   live?: boolean;
   claudeCrewTurn?: boolean;
+  /** Tools unless named: the arm every case's host is prepared in. */
+  arm?: ToolArm;
 };
 export type Deps = {
   module?: EvaluationModule;
@@ -504,6 +510,35 @@ export function evaluationLimits(evaluation: EvaluationModule): Limits {
   };
 }
 
+/**
+ * One case's isolated host, prepared in the run's arm. A seat that does not serve its arm (a module
+ * whose host ignores it) is refused before any model is called.
+ */
+export async function prepareHost(
+  evaluation: EvaluationModule,
+  test: ApprovalCase,
+  dir: string,
+  options: Options,
+  protectedDirs: readonly string[],
+): Promise<EvalHost> {
+  const arm = options.arm ?? "tools";
+  const host = await inToolArm(arm, () =>
+    evaluation.host(
+      test,
+      dir,
+      { provider: options.roles[test.role].provider, id: options.roles[test.role].model },
+      protectedDirs,
+    ),
+  );
+  const served = servedInArm(arm, test.role, host);
+  const mismatch = armMismatch(arm, test.role, served.spec.tools, served.fenced);
+  if (mismatch) {
+    await host.close();
+    throw new Error(mismatch);
+  }
+  return served;
+}
+
 export async function runEvaluation(
   options: Options,
   deps: Deps = {},
@@ -583,12 +618,7 @@ export async function runEvaluation(
     const dir = scratch();
     let host: EvalHost | undefined;
     try {
-      host = await evaluation.host(
-        test,
-        dir,
-        { provider: options.roles[test.role].provider, id: options.roles[test.role].model },
-        protectedDirs,
-      );
+      host = await prepareHost(evaluation, test, dir, options, protectedDirs);
       measured.push({
         id: test.id,
         role: test.role,
@@ -620,6 +650,7 @@ export async function runEvaluation(
     version: options.version,
     sourceHash: options.sourceHash,
     module: evaluation.name,
+    arm: options.arm ?? "tools",
     roles: options.roles,
     limits,
     cases: prepared,
@@ -680,6 +711,7 @@ export async function runEvaluation(
         text: string;
         servedText: string;
         result: string;
+        shell?: NonNullable<ReturnType<typeof shellCallOf>>;
         servedImages?: number;
       }[] = [];
       const frames: unknown[] = [];
@@ -729,12 +761,7 @@ export async function runEvaluation(
       let resultBytesLeft = limits.toolResultBytes;
       const started = Date.now();
       try {
-        host = await evaluation.host(
-          test,
-          dir,
-          { provider: options.roles[test.role].provider, id: options.roles[test.role].model },
-          protectedDirs,
-        );
+        host = await prepareHost(evaluation, test, dir, options, protectedDirs);
         const intended = prepared.find((row) => row.id === test.id)!;
         if (
           hash(host.spec.instructions.base) !== intended.promptSha ||
@@ -774,6 +801,11 @@ export async function runEvaluation(
                 let text = "";
                 let images: ToolOutput["images"];
                 let hostText: string | undefined;
+                // The app tool a stand-in shell call reached, which the call is recorded and
+                // scored as (docs/account-evaluation.md, "Tools or commands").
+                let called = { name: tool.name as string, args: args as unknown };
+                let shell: ReturnType<typeof shellCallOf>;
+                let appRefused = false;
                 // The app's tools refuse a call by throwing, as the card tool refuses a card
                 // (`CardRefusedError`), and each runtime hands the message back to the model as an
                 // error result for it to answer. Only the evaluation's own refusals, its effect
@@ -818,29 +850,49 @@ export async function runEvaluation(
                       resultBytesLeft -= cost;
                       return true;
                     });
+                    shell = shellCallOf(answer);
+                    const reached = reachedToolOf(answer);
+                    if (reached) called = { name: reached.tool, args: reached.params };
+                    appRefused = reached?.refusal !== undefined;
                     // The throwaway host verifies typed effects, never parses refusal prose.
-                    result = answer ? executeHost.effect(tool.name, args, answer) : "refused";
+                    if (!shell)
+                      result = answer ? executeHost.effect(tool.name, args, answer) : "refused";
+                    // A command whose tool refused answers in the shell, exit 1, as the
+                    // app's refusal of a tool call is answered: the case goes on.
+                    else if (reached)
+                      result = reached.output
+                        ? executeHost.effect(reached.tool, reached.params, reached.output)
+                        : "refused";
+                    // A help read or a home view only reads; a line the bridge refused before
+                    // reaching any tool is answered in the shell with the bridge's own help.
+                    else result = shell.kind === "help" || shell.kind === "home" ? "success" : "invalid";
                   }
                 } catch {
                   result = "failed";
                   text = "Tool execution failed";
                   refusedByApp = false;
                 }
-                calls.push({
-                  name: tool.name,
-                  args: executeHost.normalize(args) as Record<string, unknown>,
-                  result,
-                  request: requestCount,
-                });
+                // A stand-in call that reached no tool is no app call: only its result is kept.
+                if (!shell || shell.kind === "call")
+                  calls.push({
+                    name: called.name,
+                    args: executeHost.normalize(called.args) as Record<string, unknown>,
+                    result,
+                    request: requestCount,
+                  });
                 results.push({
-                  name: tool.name,
+                  name: called.name,
                   text: hostText ?? text,
                   servedText: text,
                   result,
+                  ...(shell ? { shell } : {}),
                   ...(images?.length ? { servedImages: images.length } : {}),
                 });
                 if (refusedByApp) throw new Error(text);
-                if (result !== "success") {
+                // A line the shell answered without running a tool, or whose tool refused, ends
+                // nothing: the crewmate reads the answer and goes on, as in its own shell.
+                const answeredInShell = shell !== undefined && (shell.kind !== "call" || appRefused);
+                if (result !== "success" && !answeredInShell) {
                   cut("tool refusal or failure");
                   void session
                     ?.abort("Evaluation stopped on a tool refusal or failure")
@@ -1131,7 +1183,10 @@ async function productionFactory(
     throw new Error("Account no longer matches the approved run sheet");
   if (role.backend === "claude") {
     if (folder === undefined) throw new Error("A Claude role opens only in its account's folder");
-    return claudeConnection(role, folder, clock, env);
+    // The client keeps its own scratch, which it never removes, in /tmp/claude-<uid> unless
+    // CLAUDE_CODE_TMPDIR names a folder; this one goes with the case's folder.
+    const clientTmp = join(dir, "claude-code-tmp");
+    return claudeConnection(role, folder, clock, () => ({ ...env(), CLAUDE_CODE_TMPDIR: clientTmp }));
   }
   return {
     factory: createPiSessionFactory({ agentDir: join(dir, "pi-agent") }),

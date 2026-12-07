@@ -82,6 +82,21 @@ describe("where a custom connection's failure is told", () => {
     expect(row("server").at).toBe("save");
   });
 
+  // #352, claim 4: a check that runs out of time says which reasoning level it reached.
+  it("names the reasoning level a check ran out of time at", () => {
+    expect(
+      placeCustomApiFailure("timeout", {
+        address,
+        stage: "check",
+        model: "claude-opus-5-5",
+        timedOutAt: { level: "xhigh", reached: 4, levels: 5 },
+      }),
+    ).toEqual({
+      at: "row",
+      text: "claude-opus-5-5 took too long to answer the test at the Extra high reasoning level, level 4 of 5.",
+    });
+  });
+
   // INF-6842: a provider's refusal said "Try again in a moment", which never helps.
   it("tells a refusal above Save with the server's reason and no retry", () => {
     const reason = "Turn on the Global region setting in your console to use it.";
@@ -101,6 +116,42 @@ describe("where a custom connection's failure is told", () => {
         at: "save",
         text: "The server could not complete the request. Try again in a moment.",
       });
+  });
+
+  // #328 and #352: a gateway that refuses a Claude profile's settings answers the same request without them.
+  it("tells a refusal of the profile's settings at the line's Reasoning field, naming the profile", () => {
+    const profiles = [
+      {
+        id: "anthropic/claude-opus-5-5",
+        label: "Claude Opus 5.5 · anthropic",
+        protocol: "anthropic-messages" as const,
+        cacheRetentions: ["none" as const],
+      },
+    ];
+    const refused = {
+      address,
+      stage: "check" as const,
+      status: 400,
+      settingsRefused: true,
+      profile: "anthropic/claude-opus-5-5",
+      profiles,
+    };
+    expect(
+      placeCustomApiFailure("server", {
+        ...refused,
+        reason: "thinking: Extra inputs are not permitted",
+      }),
+    ).toEqual({
+      at: "row",
+      reasoning: true,
+      text: "The server refused the settings Claude Opus 5.5 · anthropic sends, and answered without them. It said: “thinking: Extra inputs are not permitted”",
+    });
+    // A profile the form no longer lists is named by its id.
+    expect(placeCustomApiFailure("server", { ...refused, profiles: [] })).toEqual({
+      at: "row",
+      reasoning: true,
+      text: "The server refused the settings anthropic/claude-opus-5-5 sends, and answered without them.",
+    });
   });
 
   it("offers an organization's certificate only on an organization network", () => {

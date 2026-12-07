@@ -531,7 +531,7 @@
     {
       "from": "orchestrator",
       "to": "axi",
-      "why": "grants a session's bound app tools to the task channel and names bridged app tools through the words helper"
+      "why": "grants a session's bound app tools to the task channel, reads each runtime's commands switch and names bridged app tools through the words helper"
     },
     {
       "from": "storage",
@@ -741,7 +741,12 @@
     {
       "from": "helper",
       "to": "axi",
-      "why": "runs the task channel there"
+      "why": "runs the task channel there and serves a crewmate its bridged app tools as commands when the home asks"
+    },
+    {
+      "from": "placed",
+      "to": "axi",
+      "why": "names bridged app tools in the words of the task whose call it answers"
     },
     {
       "from": "helper",

@@ -81,6 +81,8 @@
   "taskPostureReviewUnnamed": "بانتظار مراجعة مطلوبة",
   "taskPostureWaitingFor": "بانتظار {who}",
   "taskQueueWaitEvent": "بانتظار {event}",
+  "taskQueueWaitFilingUnread": "لم يطّلع عليها نائب القبطان بعد",
+  "taskQueueWaitFilingYours": "تنتظر أن تضغط على بدء",
   "taskQueueWaitPlanParts": "بانتظار إنشاء أجزاء الخطة",
   "taskQueueWaitSince": "{wait} · منذ {since}",
   "taskQueueWaitSinceUnrecorded": "{wait} · لم يُسجَّل بدء الانتظار",

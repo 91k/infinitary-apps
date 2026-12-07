@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { generateKeyPairSync, type KeyObject, randomUUID, sign } from "node:crypto";
+import {
+  createHash,
+  generateKeyPairSync,
+  type KeyObject,
+  randomBytes,
+  randomUUID,
+  sign,
+} from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
@@ -218,6 +225,114 @@ test("the captain moves the live first mate to a computer that runs work: the ol
     await expect(window.page.locator('[data-device-row="this-mac"]')).toContainText(
       m.settingsDevicesLivesThere(),
     );
+  });
+});
+
+/**
+ * A destination that drops out part way through the copy and comes back
+ * (INF-9988's approved plan, part resume-move: a user's 12-hour move failed
+ * at 88% when the destination went out of reach; docs/devices.md, "Out of
+ * reach before the stop"). The home is the built app with a record of
+ * 320 MB that does not compress; Mac mini is the work mode in this process.
+ * The captain presses Move now; once the record is crossing, the work mode
+ * stops, and later starts again on the same folder.
+ *
+ * Promised result: the move does not fail while Mac mini is gone: the step
+ * line says it waits for Mac mini, and once Mac mini is back the copy
+ * carries on and the first mate moves there with every file whole.
+ * Data: a scratch home with 160 files of 2 MB of random bytes.
+ * Completion signal: the old home's process ends and Mac mini holds home
+ * number 2 with the record's files.
+ * Platform prerequisites: none beyond git; it runs on Linux and the Mac.
+ * Shared resources: two loopback ports this journey claims.
+ */
+test("a destination that drops out part way through the copy: the move waits for it, saying so, and carries on once it is back", async () => {
+  test.setTimeout(300_000);
+  const proDir = scratchDir("infinitary-home-move-pause-");
+  const evidence = join(proDir, "crewmates", "task-big", "evidence");
+  mkdirSync(evidence, { recursive: true });
+  const files = new Map<string, string>();
+  for (let index = 0; index < 160; index++) {
+    const bytes = randomBytes(2 * 1024 * 1024);
+    writeFileSync(join(evidence, `photo-${index}.bin`), bytes);
+    files.set(`photo-${index}.bin`, createHash("sha256").update(bytes).digest("hex"));
+  }
+  const pro = await launchApp({ userDataDir: proDir, env: MACBOOK });
+  apps.push(pro);
+
+  const miniRoot = scratchDir("infinitary-home-move-mini-");
+  const dataDir = join(miniRoot, "work");
+  const miniPort = await claimedPort();
+  const invite = await pro.page.evaluate(() => window.infinitary.devices.invite({ kind: "work" }));
+  const joined = await joinHome({
+    text: invite.link,
+    dataDir,
+    io: { say: () => {}, ask: async () => "yes" },
+    device: { name: "Mac mini", user: BUILDER },
+    timeoutMs: 5_000,
+  });
+  if (!joined.ok) throw new Error(joined.reason);
+  const startMini = () => {
+    const started = startHelper({
+      dataDir,
+      say: () => {},
+      retryMs: [50],
+      log: () => {},
+      appVersion: appVersion(),
+      homeAddresses: () => [`127.0.0.1:${miniPort}`],
+      homeFolder: join(miniRoot, "home"),
+      // The destination reads a disk with a terabyte free, so its room never depends on the runner's own disk.
+      homeMoveFree: () => 1024 ** 4,
+      startHome: async () => {
+        void launchApp({
+          userDataDir: dirname(dataDir),
+          env: {
+            INFINITARY_DEVICE_NAME: "Mac mini",
+            INFINITARY_CONNECTION_LOOPBACK_PORT: String(miniPort),
+          },
+        }).then((app) => apps.push(app));
+        return true;
+      },
+    });
+    if (!started.ok) throw new Error(started.reason);
+    runs.push(started.run);
+    return started.run;
+  };
+  const first = startMini();
+  await expect
+    .poll(() => first.state().contact, { timeout: FIRST_CONTACT_TIMEOUT_MS })
+    .toBe("in-reach");
+
+  const exited = new Promise<void>((resolve) => pro.app.process().once("exit", () => resolve()));
+  const ready = await moveNow(pro.page, joined.grant.deviceId);
+  const status = ready.locator('[role="status"]');
+
+  await test.step("Mac mini stops while the record crosses: the move waits for it, saying so", async () => {
+    await expect(status).toContainText(HOME_MOVE_WORDS.copying("Mac mini"), { timeout: 120_000 });
+    // Part of the record has crossed, so carrying on is distinct from starting over.
+    await expect(status).toContainText(/\b[1-9]\d?%/, { timeout: 120_000 });
+    await first.stop();
+    await expect(status).not.toContainText(HOME_MOVE_WORDS.copying("Mac mini"), {
+      timeout: 60_000,
+    });
+    await regionShot(ready, test.info().outputPath("home-move-waits.png"));
+    await expect(status).toContainText(HOME_MOVE_WORDS.waitingInCopy("Mac mini"));
+    await expect(ready.getByRole("button", { name: m.settingsDevicesMoveCancel() })).toBeVisible();
+    // The release note's hero picture pair (docs/release-notes.md, "Hero pictures").
+    await heroShot(pro.app, pro.page, { region: ready, name: "home-move-picks-up" });
+  });
+
+  await test.step("Mac mini starts again: the copy carries on and the first mate moves there", async () => {
+    startMini();
+    await exited;
+    expect(readHomeNumber(join(miniRoot, "devices"))).toBe(2);
+    for (const [file, sha256] of files)
+      expect(
+        createHash("sha256")
+          .update(readFileSync(join(miniRoot, "crewmates", "task-big", "evidence", file)))
+          .digest("hex"),
+        file,
+      ).toBe(sha256);
   });
 });
 

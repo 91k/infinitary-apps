@@ -58,6 +58,8 @@
     "other": "{name} · {when} · qua {count} tác vụ"
   },
   "phoneAskedPicture": "Một ảnh",
+  "phoneAskedReplied": "Bạn đã trả lời",
+  "phoneAskedRepliedOn": "Bạn đã trả lời trên “{card}”",
   "phoneAskedSaid": "Bạn đã nói",
   "phoneCardBrowser": "Trình duyệt",
   "phoneCardFileMismatch": "Tệp vừa nhận không khớp với thẻ này. Hãy thử lại.",

@@ -15,9 +15,9 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "ef24f3e82e01320c"
+    "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -175,7 +175,7 @@ Um zu sehen, wo die Arbeit eines Projekts läuft, ohne die Ansicht darauf zu bes
 Solange seine Übersicht offen ist, leuchtet jedes Crewmitglied eines anderen Projekts nur noch mit einem Viertel seines Lichts, auf jedem Computer, und niemand bewegt sich.
 Schließ die Übersicht, und das Licht kehrt zurück.
 
-Jeder Aufgabenschlüssel im Kopf einer Karte, in ihrem Titel und Verlauf, auf der Seite einer Aufgabe und in den Einstellungen hat einen Projektteil, etwa `WEB` in `WEB-12`: Zeig darauf, um die Zahlen und Repositorys dieses Projekts zu sehen.
+Jeder Aufgabenschlüssel im Kopf einer Karte, in ihren Worten, in ihrem Titel und Verlauf, auf der Seite einer Aufgabe, im Bereich Aktivität und in den Einstellungen hat einen Projektteil, etwa `WEB` in `WEB-12`: Zeig darauf, um die Zahlen und Repositorys dieses Projekts zu sehen.
 
 Drück auf das **×** neben der Auswahl (**Alle Projekte anzeigen**) oder wähl **Alle Projekte** in der Reihe, um wieder alles zu sehen.
 Infinitary merkt sich deinen Fokus, wenn du es neu startest.
@@ -188,6 +188,13 @@ Wie auf deinem Computer warten Karten zu anderen Projekten außerhalb von **Übe
 ## Wie Änderungen in dein Projekt kommen {#how-changes-reach-your-project}
 
 Öffne ein Projekt unter **Einstellungen → Projekte**, um zu wählen, wie seine fertige Arbeit zusammengeführt wird.
+
+**Arbeitsbranch** nennt den Branch, von dem neue Arbeit startet, mit dem sie auf den neuesten Stand gebracht wird und auf den sie angeboten wird.
+Der Projektordner wird nach einer Zusammenführung auf diesem Branch auf den neuesten Stand gebracht.
+Ein gekoppelter Computer wird gebeten, sich zu aktualisieren, bevor neue Arbeit in diesem Projekt dort startet.
+Leer lassen heißt, den Standardbranch des Projekts zu verwenden.
+Ein Name, der dort kein Branch ist, wird abgelehnt, und die Arbeit startet nicht von einem anderen Branch.
+Ein Pull Request, den du auf einen anderen Branch zielst, bleibt dort gezielt.
 **Wohin Änderungen gehen** bietet:
 
 - **Pull Requests**: Jede Änderung wird als Pull Request auf GitHub, GitLab oder Bitbucket angeboten.

@@ -201,6 +201,9 @@ export const CARD_LIVE_READS = contractChange("card-live-reads");
 /** The app's own card answered by the crewmate that asked (`card-answered-by-crewmate.md`). */
 export const CARD_ANSWERED_BY_CREWMATE = contractChange("card-answered-by-crewmate");
 
+/** A card's origin line naming a reply's source card and carrying `cardId` (`card-asked-replied.md`). */
+export const CARD_ASKED_REPLIED = contractChange("card-asked-replied");
+
 /** Strict older desktops need fields removed; readers without annotations keep a readable note. */
 export function threadLinesFor(
   value: unknown,
@@ -420,7 +423,17 @@ export type CardReads = {
   fseventsd?: boolean;
   /** Whether the view reads the automatic restart's op (`fseventsd-auto-restart.md`). */
   fseventsdAutomatic?: boolean;
+  /** Whether the view reads `kind: "replied"` and `cardId` on `Card.asked` (`CARD_ASKED_REPLIED`). */
+  askedReplied?: boolean;
 };
+
+function askedFor(asked: unknown, readsAskedReplied: boolean): unknown {
+  if (readsAskedReplied || !asked || typeof asked !== "object") return asked;
+  const { cardId: _cardId, ...rest } = asked as Record<string, unknown>;
+  if (rest.kind !== "replied") return rest;
+  const { kind: _kind, card: _card, ...plain } = rest;
+  return plain;
+}
 
 /**
  * Keep old desktop strict card decoders working: a snapshot leaves out each
@@ -438,9 +451,11 @@ export function legacyCardSnapshot(value: unknown, reads: CardReads): unknown {
       sql,
       answeredBy,
       actions,
+      asked,
       ...card
     }) => ({
       ...card,
+      ...(asked !== undefined ? { asked: askedFor(asked, reads.askedReplied === true) } : {}),
       ...(!reads.planSteps && typeof card.body === "string"
         ? { body: withoutPlanStepsPanel(card.body) }
         : {}),
@@ -482,7 +497,8 @@ function readsEveryCardField(reads: CardReads): boolean {
     reads.answeredByCrewmate &&
     reads.planSteps === true &&
     reads.fseventsd === true &&
-    reads.fseventsdAutomatic === true
+    reads.fseventsdAutomatic === true &&
+    reads.askedReplied === true
   );
 }
 

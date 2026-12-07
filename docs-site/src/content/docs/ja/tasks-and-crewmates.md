@@ -5,7 +5,7 @@ source:
   "#where-a-task-stands":
     "efaed21c967abc09"
   "#the-mark-beside-each-task":
-    "5aef6f4313035048"
+    "031faab8fbe2762e"
   "#the-task-board":
     "dcf26d19e2edd05a"
   "#a-tasks-card":
@@ -64,6 +64,7 @@ description: タスクとは何か、バックログから完了までどう進�
 形がタスクの状況を示し、色がそれを補います。
 
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **バックログ**：あなたが **開始** を押すのを待っています。
+  クルーが別のタスクの作業中に作成したタスクは、そのタスクやタスクボードのタイルにポインタを置くと、一等航海士がもう確認したかどうかを示し、確認後はなぜあなたを待っているかを示します。
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **待機中**：始められるようになると自動的に始まります。
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **開始中**：Infinitary が担当の乗組員を準備しています。
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **作業中**：乗組員が今作業しています。

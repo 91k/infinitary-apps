@@ -284,6 +284,112 @@ describe("crewmate answerer compatibility", () => {
     expect(sent(false)[0]).not.toHaveProperty("answeredBy");
     expect(sent(true)).toEqual([card]);
   });
+
+  // Issue #618 / card-asked-replied.md: an older desktop view decodes CardAsked
+  // strictly, so it gets plain asked without kind/card/cardId for replied, and
+  // chose without cardId.
+  it("strips cardId and downgrades replied asked lines for views without card-asked-replied", () => {
+    const repliedCard = cardSchema.parse({
+      id: "card-replied-origin",
+      author: "crewmate",
+      priority: 10,
+      title: "Updated the draft",
+      meta: "crewmate",
+      body: "<p>Done.</p>",
+      actions: [],
+      status: "ready",
+      createdAt: 1,
+      asked: {
+        at: 2_000,
+        text: "update this",
+        kind: "replied",
+        card: "Release notes draft is ready",
+        cardId: "card-draft",
+      },
+    });
+    const choseCard = cardSchema.parse({
+      id: "card-chose-origin",
+      author: "crewmate",
+      priority: 10,
+      title: "Published the draft",
+      meta: "crewmate",
+      body: "<p>Done.</p>",
+      actions: [],
+      status: "ready",
+      createdAt: 1,
+      asked: {
+        at: 2_000,
+        text: "",
+        kind: "chose",
+        choice: "Publish",
+        card: "Release notes draft is ready",
+        cardId: "card-draft",
+      },
+    });
+    const fullReads = {
+      ...reads,
+      answeredByCrewmate: true,
+      fseventsd: true,
+      fseventsdAutomatic: true,
+      askedReplied: true,
+    };
+    const olderAskedSchema = z.strictObject({
+      at: z.number(),
+      text: z.string(),
+      kind: z.enum(["asked", "said", "chose", "automation", "from"]).optional(),
+      choice: z.string().optional(),
+      card: z.string().optional(),
+      key: z.string().optional(),
+      through: z.number().int().positive().optional(),
+    });
+    const olderCardWithAskedSchema = cardSchema.extend({ asked: olderAskedSchema.optional() });
+    const legacy = legacyCardSnapshot([repliedCard, choseCard], {
+      ...fullReads,
+      askedReplied: false,
+    }) as { asked: Record<string, unknown> }[];
+    expect(olderCardWithAskedSchema.parse(legacy[0]).asked).toEqual({
+      at: 2_000,
+      text: "update this",
+    });
+    expect(olderCardWithAskedSchema.parse(legacy[1]).asked).toEqual({
+      at: 2_000,
+      text: "",
+      kind: "chose",
+      choice: "Publish",
+      card: "Release notes draft is ready",
+    });
+    expect(legacyCardSnapshot([repliedCard, choseCard], fullReads)).toEqual([
+      repliedCard,
+      choseCard,
+    ]);
+
+    const entry = {
+      seq: 1,
+      channel: "inf:cards",
+      frame: JSON.stringify({
+        t: "push",
+        seq: 1,
+        channel: "inf:cards",
+        payload: [repliedCard, choseCard],
+      }),
+    };
+    const pushedLegacy = JSON.parse(
+      cardPushFor(entry, OWN_SPELLING, { ...fullReads, askedReplied: false }),
+    ).payload as unknown[];
+    expect(olderCardWithAskedSchema.parse(pushedLegacy[0]).asked).toEqual({
+      at: 2_000,
+      text: "update this",
+    });
+    expect(olderCardWithAskedSchema.parse(pushedLegacy[1]).asked).toEqual({
+      at: 2_000,
+      text: "",
+      kind: "chose",
+      choice: "Publish",
+      card: "Release notes draft is ready",
+    });
+    const pushedCurrent = JSON.parse(cardPushFor(entry, OWN_SPELLING, fullReads)).payload;
+    expect(pushedCurrent).toEqual([repliedCard, choseCard]);
+  });
 });
 
 /**

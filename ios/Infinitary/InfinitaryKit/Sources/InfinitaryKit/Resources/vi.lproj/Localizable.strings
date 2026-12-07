@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Tên hiển thị";
 "accountsCustomApiPriceOutput" = "Đầu ra";
 "accountsCustomApiPriceTitle" = "Tên và giá";
+"accountsCustomApiProfileRefused" = "Máy chủ đã từ chối các cài đặt mà %1$@ gửi, và đã phản hồi khi không có chúng.";
+"accountsCustomApiProfileRefusedSaid" = "Máy chủ đã từ chối các cài đặt mà %1$@ gửi, và đã phản hồi khi không có chúng. Phản hồi: “%2$@”";
 "accountsCustomApiProfileSizes" = "Máy chủ không nêu kích thước cho mô hình này. Cấu hình %3$@ nêu %1$@ token ngữ cảnh và %2$@ token đầu ra; giới hạn riêng của máy chủ bạn có thể thấp hơn.";
 "accountsCustomApiProfilesFailed" = "Không thể đọc các cấu hình năng lực. Hãy đóng và mở lại biểu mẫu này để thử lại.";
 "accountsCustomApiProtocol" = "Giao thức API";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Dừng công việc và ngắt kết nối";
 "accountsCustomApiStorage" = "Cho phép mặc định lưu trữ của máy chủ này. Nếu không chọn, các yêu cầu sẽ đề nghị máy chủ không lưu phản hồi; khi chọn, máy chủ có thể giữ lại chúng. Không dùng cuộc trò chuyện nào được lưu trên máy chủ.";
 "accountsCustomApiTestSlow" = "%1$@ mất quá nhiều thời gian để trả lời bài kiểm tra.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ mất quá nhiều thời gian để trả lời bài kiểm tra ở mức suy luận %1$@, mức %4$@ trên %2$@.";
 "accountsCustomApiThisModel" = "Mô hình này";
 "accountsCustomApiThisModelLower" = "mô hình này";
 "accountsCustomApiTokenCommand" = "Lệnh lấy mã thông báo";
@@ -574,10 +577,12 @@
 "cardAskedChoseOn" = "Bạn đã chọn trên “%1$@”";
 "cardAskedFrom" = "Từ %1$@";
 "cardAskedPicture" = "Một ảnh";
+"cardAskedRepliedOn" = "Bạn đã trả lời trên “%1$@”";
 "cardAskedShowAll" = "Hiện tất cả";
 "cardAskedShowLess" = "Thu gọn";
 "cardAskedYouAsked" = "Bạn đã hỏi";
 "cardAskedYouChose" = "Bạn đã chọn";
+"cardAskedYouReplied" = "Bạn đã trả lời";
 "cardAskedYouSaid" = "Bạn đã nói";
 "cardAsksMoreHow" = "Chúng sẽ xuất hiện trên thẻ riêng sau khi bạn trả lời thẻ này. Không có lệnh gọi nào bị bỏ qua trước khi bạn xem.";
 "cardBodyDrawingsOff" = "Thẻ này quá lớn để chạy phần hình vẽ nên phần hình vẽ đã tắt. Chữ và ảnh của thẻ ở bên dưới.";
@@ -805,7 +810,7 @@
 "cardReaderOfferIssue" = "Issue #%1$@";
 "cardReaderOfferWhy" = "Lý do";
 "cardReaderOffersFile" = "Đưa vào kho chờ theo lựa chọn";
-"cardReaderOffersLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do của tác vụ.";
+"cardReaderOffersLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do sẽ được giao cho tác vụ của dòng đó.";
 "cardReaderOffersTitle" = "Đưa tác vụ từ các issue trên %1$@ vào kho chờ?";
 "cardReaderPagesHow" = "Mọi dòng đều được chọn sẵn; hãy bỏ chọn bất kỳ dòng nào bạn không muốn mở. Mỗi trang được chọn sẽ mở một lần ở trạng thái chưa đăng nhập, và sau đó thủy thủ có thể đọc lại địa chỉ đó.";
 "cardReaderPagesLead" = "Thủy thủ trong “%1$@” đọc nội dung mà bất kỳ ai cũng có thể viết và hiện đang giữ thông tin của bạn, nên mỗi địa chỉ web mới nó mở đều chờ bạn duyệt: một địa chỉ có thể mang thông tin nó đã đọc tới người vận hành trang web. Mỗi dòng là một trang cùng địa chỉ đầy đủ.";
@@ -1213,6 +1218,7 @@
 "crewStateWorking" = "Đang làm";
 "crewSummaryAnotherTask" = "một tác vụ khác";
 "crewSummaryBlockedBy" = "Bị chặn bởi";
+"crewSummaryFirstmate" = "Thuyền phó";
 "crewSummaryPartOf" = "Một phần của";
 "crewSummaryParts" = "Các phần";
 "crewSummaryReviewing" = "Đang rà soát";
@@ -1415,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ còn trống %2$@ trong khi việc chuyển cần khoảng %3$@. Hãy giải phóng thêm khoảng %4$@ ở đó trước.";
 "devicesMoveSpaceHere" = "%1$@ còn trống %2$@ và cần khoảng %3$@ để chuẩn bị chuyển. Hãy giải phóng thêm khoảng %4$@ trên %1$@ trước.";
 "devicesMoveStoppedAnswering" = "%1$@ đã ngừng phản hồi khi Infinitary kiểm tra. Hãy thử lại sau giây lát.";
+"devicesMoveWaitingInCopy" = "%1$@ nằm ngoài tầm với, nên bản sao đang chờ nó. Bản sao tiếp tục từ chỗ đã dừng ngay khi %1$@ quay lại.";
 "devicesNearbyPort" = "Cổng";
 "devicesNearbyPortPlaceholder" = "Cổng 22";
 "devicesNearbyRemoteLoginOn" = "Đăng nhập từ xa phải được bật ở đó.";
@@ -2298,6 +2305,7 @@
 "nowPanelBoardTileActions" = "Thao tác cho %1$@";
 "nowPanelBoardTileFoundOn" = "phát hiện trên %1$@";
 "nowPanelBoardTilePartOf" = "một phần của %1$@";
+"nowPanelBoardTileVerdict" = "Thuyền phó: %1$@";
 "nowPanelBoardUnpinDetail" = "Đưa lại về đúng trạng thái trong Tác vụ · áp dụng ngay";
 "nowPanelBoardUnqueueLabel" = "Đưa về kho chờ";
 "nowPanelBoardViewBacklog" = "Kho chờ";
@@ -2547,6 +2555,8 @@
 "phoneAskedFrom" = "Từ %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "Một ảnh";
+"phoneAskedReplied" = "Bạn đã trả lời";
+"phoneAskedRepliedOn" = "Bạn đã trả lời trên “%1$@”";
 "phoneAskedSaid" = "Bạn đã nói";
 "phoneCardBrowser" = "Trình duyệt";
 "phoneCardFileMismatch" = "Tệp vừa nhận không khớp với thẻ này. Hãy thử lại.";
@@ -3331,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ trong một bản clone của %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ trong %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ trong một dự án mới?";
+"projectsWorkingBranchMissing" = "%1$@ không phải là một nhánh tại nơi lưu trữ dự án này, nên không thể bắt đầu công việc từ nhánh đó.";
+"projectsWorkingBranchUpdate" = "Cần cập nhật %2$@ trước khi công việc mới có thể bắt đầu từ %1$@.";
 "recordAgeJustNow" = "vừa xong";
 "recordAgeShortDays" = "%1$@ ng";
 "recordAgeShortHours" = "%1$@ g";
@@ -4859,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Dự án này không còn tồn tại nên chưa có gì được gửi.";
 "settingsProjectsTagsSuggestWords" = "Gợi ý nhãn cho %1$@";
 "settingsProjectsTasksLabel" = "Tác vụ";
+"settingsProjectsWorkingBranch" = "Nhánh làm việc";
+"settingsProjectsWorkingBranchDescription" = "Công việc mới bắt đầu từ nhánh này, được cập nhật theo nhánh này và được đề xuất vào nhánh này. Để trống để dùng nhánh mặc định của dự án.";
+"settingsProjectsWorkingBranchEmpty" = "Nhánh mặc định";
+"settingsProjectsWorkingBranchInvalid" = "Nhập tên một nhánh, chẳng hạn staging, hoặc để trống.";
 "settingsProjectsWorkspace" = "Không gian làm việc";
 "settingsProjectsWorkspaceDescription" = "Xây dựng tại chỗ: không có bản sao làm việc và không có pull request.";
 "settingsReaderApprove" = "Infinitary sẽ chạy lệnh này mỗi năm phút:";
@@ -4982,10 +4998,11 @@
 "settingsSecretsCopyUnknown" = "Bí mật không thể biết giá trị đã vào bộ nhớ tạm hay chưa. Hãy sao chép nội dung khác để thay thế những gì đang có ở đó.";
 "settingsSecretsCopyValue" = "Sao chép giá trị";
 "settingsSecretsCrewElsewhere" = "Máy tính này không thể xác nhận đó là bạn, nên hãy cho phép từng lần dùng của thủy thủ từ %1$@.";
-"settingsSecretsCrewOffAppImage" = "Hãy cài Infinitary từ gói .deb (Ubuntu, Debian), .rpm (Fedora) hoặc Arch thay vì AppImage: các gói đó cài sẵn tính năng xác nhận này.";
+"settingsSecretsCrewOffAppImage" = "Hãy cài Infinitary từ gói .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) hoặc Arch thay vì AppImage: các gói đó cài sẵn tính năng xác nhận này.";
 "settingsSecretsCrewOffBody" = "Máy không thể xác nhận đó là bạn, điều cần thiết để cho phép sử dụng. Những lần dùng bạn đã lưu bằng Luôn cho phép vẫn chạy, những gì bạn lưu ở đây vẫn còn nguyên, và các tài khoản đăng nhập trong Tích hợp vẫn hoạt động.";
 "settingsSecretsCrewOffNix" = "Hãy cài Infinitary trong cấu hình hệ thống NixOS của bạn thay vì hồ sơ người dùng: cách đó sẽ cài tính năng xác nhận.";
 "settingsSecretsCrewOffNote" = "Tắt cho đến khi máy tính này có thể xác nhận đó là bạn";
+"settingsSecretsCrewOffNoteThere" = "Tắt cho đến khi %1$@ có thể xác nhận đó là bạn";
 "settingsSecretsCrewOffOther" = "Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền đã đăng nhập của chính bạn, nơi máy có thể xác nhận đó là bạn.";
 "settingsSecretsCrewOffPackage" = "Hãy khởi chạy Infinitary từ phiên làm việc màn hình nền trên máy tính này, nơi polkit có thể hỏi bạn: polkit từ chối màn hình từ xa, SSH hoặc phiên chạy nền. Nếu ứng dụng đã chạy ở đó, hãy khởi động polkit và tác nhân xác thực polkit của màn hình nền, hoặc cài lại gói Infinitary.";
 "settingsSecretsCrewOffTitle" = "Máy tính này không thể cho phép lần dùng bí mật mới";
@@ -5025,6 +5042,9 @@
 "settingsSecretsReading" = "Đang đọc Bí mật…";
 "settingsSecretsRecoveredAt" = "Đã khôi phục: %1$@";
 "settingsSecretsRecoveredSource" = "Nguồn: %1$@";
+"settingsSecretsRecoveryCannotConfirm" = "Infinitary không thể đọc được các bí mật và quyết định đã lưu trên máy tính này nữa, nên mọi lượt dùng đều bị chặn. Để khôi phục từ bản sao lưu hoặc bắt đầu lại, máy tính này cần xác nhận đó là bạn, nhưng nó không làm được.";
+"settingsSecretsRecoveryCannotConfirmRefused" = "Không có gì thay đổi. Để khôi phục từ bản sao lưu hoặc bắt đầu lại, máy tính này cần xác nhận đó là bạn, nhưng nó không làm được.";
+"settingsSecretsRecoveryCannotConfirmThere" = "Infinitary không thể đọc được các bí mật và quyết định đã lưu trên %1$@ nữa, nên mọi lượt dùng đều bị chặn. Để khôi phục từ bản sao lưu hoặc bắt đầu lại, %1$@ cần xác nhận đó là bạn, nhưng nó không làm được. Việc cần làm trên %1$@:";
 "settingsSecretsRecoveryFiles" = "Chọn các tệp, sau đó xác nhận với máy tính của bạn. Hủy bỏ sẽ không thay đổi gì. Không bao giờ đưa khóa khôi phục vào thẻ hoặc cuộc trò chuyện.";
 "settingsSecretsRecoveryNeeded" = "Cần khôi phục";
 "settingsSecretsRecoveryNeededThere" = "Infinitary không thể đọc được các bí mật và quyết định đã lưu trên %1$@ nữa, nên mọi lượt dùng đều bị chặn. Hãy khôi phục từ bản sao lưu hoặc bắt đầu lại với danh sách trống.";
@@ -5122,6 +5142,11 @@
 "settingsSpeedShared" = "Dùng chung giữa các tài khoản hỗ trợ tốc độ này. Nếu không, công việc sẽ dùng mức Chuẩn trên cùng mô hình và tài khoản.";
 "settingsSpeedUnavailable" = "%1$@ · không khả dụng";
 "settingsSpeedUnknown" = "Chưa rõ tình trạng khả dụng. Công việc dùng mức Chuẩn cho đến khi có tài khoản xác nhận hỗ trợ.";
+"settingsSpendAddPrices" = "Thêm giá";
+"settingsSpendModelNoPrice" = "%1$@ chưa có giá";
+"settingsSpendMonth" = "Khoảng %1$@ tháng này, ước tính";
+"settingsSpendNoEstimate" = "Chưa có ước tính tháng này";
+"settingsSpendNothing" = "Tháng này chưa ghi nhận gì";
 "settingsSteppedDownKept" = "Máy Mac này giữ riêng hồ sơ của khoảng thời gian đó ở một bên, và không có gì mở lại nữa.";
 "settingsSteppedDownLabel" = "Đã nhường quyền";
 "settingsSteppedDownNothing" = "Không có gì: %1$@ đã có mọi thứ máy Mac này lưu.";
@@ -5192,7 +5217,7 @@
 "settingsSubscriptionsMenuRename" = "Đổi tên";
 "settingsSubscriptionsMenuResetSlots" = "Đặt lại mức mô hình";
 "settingsSubscriptionsMenuSignInAnother" = "Đăng nhập bằng tài khoản Google khác";
-"settingsSubscriptionsMenuSignInAnotherDetail" = "Cũng đổi tài khoản mà Antigravity trong terminal của bạn đang dùng";
+"settingsSubscriptionsMenuSignInAnotherDetail" = "Đăng nhập vào thư mục riêng của dòng này; Antigravity trong cửa sổ dòng lệnh của bạn vẫn giữ nguyên";
 "settingsSubscriptionsMenuStopUsingResets" = "Ngừng tự động dùng lượt đặt lại đã lưu";
 "settingsSubscriptionsMenuUseOn" = "Dùng cho";
 "settingsSubscriptionsMenuUseReset" = "Dùng một lượt đặt lại đã lưu";
@@ -5814,6 +5839,8 @@
 "taskPostureReviewUnnamed" = "Đang chờ một lượt rà soát bắt buộc";
 "taskPostureWaitingFor" = "Đang chờ %1$@";
 "taskQueueWaitEvent" = "Đang chờ %1$@";
+"taskQueueWaitFilingUnread" = "Thuyền phó của bạn chưa xem qua";
+"taskQueueWaitFilingYours" = "Đang chờ bạn nhấn Bắt đầu";
 "taskQueueWaitPlanParts" = "Đang chờ các phần của kế hoạch được đưa vào kho chờ";
 "taskQueueWaitSince" = "%2$@ · từ %1$@";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · chưa ghi nhận thời điểm bắt đầu chờ";
@@ -5977,6 +6004,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary chưa được cập nhật: công việc vẫn đang chạy sau %1$@ phút. Công việc của bạn vẫn tiếp tục, và nút Cập nhật ngay trong bảng cập nhật sẽ cập nhật mà không chờ.";
 "updateLetGoLimit" = "Bản cập nhật đã được tạm gác: %2$@ vẫn đang chạy sau %1$@ phút, và công việc của bạn vẫn tiếp tục. Cập nhật ngay sẽ dừng công việc đó để cập nhật; công việc sẽ tiếp tục sau khi khởi động lại.";
 "updateLetGoLimitUnnamed" = "Bản cập nhật đã được tạm gác: công việc vẫn đang chạy sau %1$@ phút và vẫn tiếp tục. Cập nhật ngay sẽ dừng công việc đó để cập nhật; công việc sẽ tiếp tục sau khi khởi động lại.";
+"updateLinuxInstallerNeeds" = "Trình cài đặt của hệ thống đã dừng nên không có gì thay đổi. Nó không cài được những gì phiên bản này cần: %1$@.";
 "updateNow" = "Cập nhật ngay";
 "updateSavingUntil" = "Nếu công việc vẫn đang chạy lúc %1$@, bản cập nhật sẽ được tạm gác và chờ bạn.";
 "updateSourceAhead" = "Bản sao này có các commit mà %1$@ chưa có, nên không thể tiến lên.";

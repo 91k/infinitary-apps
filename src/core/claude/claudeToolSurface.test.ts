@@ -377,9 +377,11 @@ async function captureServedTools(
       // config dir it could read, and no base URL but the stub's.
       env: {
         PATH: process.env.PATH ?? "",
-        // The client keeps a claude-<uid> dir in TMPDIR on Linux; give it
-        // this run's scratch so it goes with the test.
+        // The client keeps its own claude-<uid> scratch in /tmp unless
+        // CLAUDE_CODE_TMPDIR names another folder, and never removes it;
+        // TMPDIR reaches only the commands it runs. Both go with the test.
         TMPDIR: cwd,
+        CLAUDE_CODE_TMPDIR: cwd,
         HOME: cwd,
         CLAUDE_CONFIG_DIR: join(cwd, ".claude"),
         ANTHROPIC_BASE_URL: `http://127.0.0.1:${port}`,

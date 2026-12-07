@@ -16,6 +16,7 @@ import type { Slot } from "@shared/modelSlots";
 import { REVIEW_VERDICT_OF_CODE, renderFinding } from "@shared/rigor";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
 import { shortTaskTitle } from "@shared/taskTitle";
+import { keepAppToolMentions, renderKeptAppToolMentions } from "../axi/appToolWords";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { capWithOverflow } from "../overflow";
 import { crewmateCardPicturesDir, crewmateEvidenceDir, crewmateSourceCardsDir } from "../paths";
@@ -125,7 +126,7 @@ export class Reviews {
     // The approved version the builder started on, named only where the read used it.
     let builtOn = this.options.tasks.graph.startedOn(builder);
     let builtOnHead: string | undefined;
-    // The default branch read in place of origin's, named only where that computer read one.
+    // The branch read in place of origin's default branch, named only where the read used one.
     let base: string | undefined;
     // The reading measures from the batch or practice version a rebuild was built on (INF-8988).
     const readingBases = readingBasesOf(this.options.repos, builder);
@@ -183,6 +184,12 @@ export class Reviews {
         ? ((await this.options.workspace.filesTree(builder.repoDir, headSha)) ?? undefined)
         : undefined;
       evidenceDir = crewmateEvidenceDir(this.options.paths, builder.id);
+      // The reading above measured from the project's working branch; the brief names the same ref.
+      const working = builder.repoId
+        ? this.options.repos.get(builder.repoId)?.workingBranch?.trim()
+        : undefined;
+      if (working)
+        base = await this.options.workspace.workingReviewBase(builder.repoDir, working, false);
     }
     if (!headSha)
       throw new Error(
@@ -358,9 +365,9 @@ export class Reviews {
           },
         });
 
-        brief = renderRepairAssessmentBrief(
-          await this.repairFacts(builder, authorization, undecided),
-        );
+        const facts = await this.repairFacts(builder, authorization, undecided);
+        // Kept for its reader, whose words are known only once it opens.
+        brief = keepAppToolMentions(() => renderRepairAssessmentBrief(facts));
         // The host establishes the kind, the way it does a review's: never
         // classified, its basis the builder, delivery machinery under it.
         const asked = withBasisVerdict(this.options.tasks, {
@@ -386,7 +393,7 @@ export class Reviews {
           {
             builder,
             reviewId: assessorId,
-            brief,
+            brief: renderKeptAppToolMentions(brief, "tools"),
             shape: asked,
             route: { ...(avoidProvider ? { avoidProvider } : {}), images },
             started: "repair",
@@ -411,8 +418,13 @@ export class Reviews {
             return;
           routed =
             router && prepared
-              ? decideHeld(router, assessorId, brief, shape, prepared, (bucket) =>
-                  this.host.heldModel(LOCAL_MACHINE_ID, bucket),
+              ? decideHeld(
+                  router,
+                  assessorId,
+                  renderKeptAppToolMentions(brief, "tools"),
+                  shape,
+                  prepared,
+                  (bucket) => this.host.heldModel(LOCAL_MACHINE_ID, bucket),
                 )
               : undefined;
           this.options.tasks.create({

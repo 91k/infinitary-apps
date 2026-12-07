@@ -29,6 +29,7 @@ Its project part, `WEB`, is brighter than its number, so you can tell which proj
 Point at the project part, or move to it with Tab, to see the project's name, how many of its tasks wait on you, work now or sit idle, and its repositories when it has more than one.
 Point at the number to see the task's summary.
 Clicking either part, or pressing Enter on it, opens the task.
+A task key in a card's words, in its thread or in the Activity panel splits the same way, and its parts work the same.
 
 ## The list
 

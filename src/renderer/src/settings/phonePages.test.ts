@@ -3,6 +3,7 @@ import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { automationRuleSchema, automationRunSchema, eventsWords } from "@shared/automation";
 import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
+import { quotaSnapshotViewSchema } from "@shared/quota";
 import { repoViewSchema } from "@shared/repos";
 import { deviceSignInsSchema } from "@shared/signIns";
 import { projectViewSchema } from "@shared/tasks";
@@ -82,6 +83,76 @@ const page = (reach: "in-reach" | "out-of-reach") =>
     home: "Studio",
     now: NOW,
   });
+
+// INF-9941's plan, part 1: a pay-per-use row says its month on the phone as
+// on the computer's Intelligence page, from the home's ledger, which books a
+// computer's turns too; a row with an allowance says none.
+describe("the phone's Intelligence page for a pay-per-use account", () => {
+  const bedrock = (id: string, label: string) =>
+    account(id, label, { providerId: "amazon-bedrock", kind: "api_key" });
+  const billed = (accountId: string) => ({
+    provider: "amazon-bedrock",
+    label: "Amazon Bedrock",
+    accountId,
+    status: "not_measured",
+    stale: false,
+    windows: [],
+    detail: "Billed by use on your AWS account.",
+  });
+  const computer = deviceSignInsSchema.parse({
+    deviceId: "mini",
+    name: "Mac mini",
+    onThisMac: false,
+    reach: "in-reach",
+    asOf: NOW,
+    signIns: {
+      providers,
+      accounts: [bedrock("acct_mb", "Lab")],
+      quota: {
+        generatedAt: new Date(NOW).toISOString(),
+        fetchedAt: NOW,
+        providers: [billed("acct_mb")],
+      },
+    },
+  });
+  const snapshot = quotaSnapshotViewSchema.parse({
+    generatedAt: new Date(NOW).toISOString(),
+    fetchedAt: NOW,
+    providers: [billed("acct_b1")],
+    spend: [
+      { accountId: "acct_b1", cost: 0.17, records: 3, unpriced: 1, uncounted: 0 },
+      { accountId: "acct_cx", cost: 2, records: 4, unpriced: 0, uncounted: 0 },
+      { accountId: "acct_mb", cost: null, records: 2, unpriced: 2, uncounted: 0 },
+    ],
+  });
+  const states = (spend: typeof snapshot | null) =>
+    new Map(
+      intelligencePage({
+        accounts: [bedrock("acct_b1", "Work"), account("acct_cx", "Codex")],
+        snapshot: spend,
+        providers,
+        devices: [computer],
+        firstmateAccount: null,
+        home: "Studio",
+        now: NOW,
+      }).groups.flatMap((group) => group.rows.map((row) => [row.id, row.state?.text ?? ""])),
+    );
+
+  it("adds the month to the row's words, a computer's from the home's ledger", () => {
+    const rows = states(snapshot);
+    expect(rows.get("acct_b1")).toBe(
+      "Billed by use on your AWS account. About $0.17 this month, estimated · 1 reply had no price",
+    );
+    expect(rows.get("acct_mb")).toBe(
+      "Billed by use on your AWS account. No estimate this month · 2 replies had no price",
+    );
+    expect(rows.get("acct_cx")).not.toMatch(/this month/);
+  });
+
+  it("says no month without the home's reading", () => {
+    expect(states(null).get("acct_b1")).not.toMatch(/this month/);
+  });
+});
 
 describe("the phone's Intelligence page with a computer that runs work", () => {
   it("groups each account under the computer it is on, and says where a waiting one signs in", () => {

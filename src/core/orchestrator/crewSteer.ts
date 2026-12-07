@@ -28,6 +28,7 @@ import type {
   TaskRuntime,
   UnreadSteer,
 } from "./crewRuntime";
+import { inTaskWords } from "./crewRuntime";
 import { retiredResumeText } from "./crewSessions";
 import { laneOrder } from "./crewTurns";
 import {
@@ -523,7 +524,7 @@ export class CrewSteer {
    * typed wake (the ladder's nudge) that renders to the words the crewmate
    * is steered with and the timeline records.
    */
-  async steerInternal(
+  steerInternal(
     taskId: string,
     body: WakeBody,
     given: SteerSource,
@@ -538,6 +539,35 @@ export class CrewSteer {
     held = false,
     onHeld?: (inboxId: number) => void,
     attachedFiles?: readonly MessageFile[],
+  ): Promise<SteerDelivery> {
+    // Rendered in the words the task's conversation names the app's tools in.
+    return inTaskWords(this.core.tasks.get(taskId), () =>
+      this.steerInWords(
+        taskId,
+        body,
+        given,
+        images,
+        attachments,
+        response,
+        behind,
+        held,
+        onHeld,
+        attachedFiles,
+      ),
+    );
+  }
+
+  private async steerInWords(
+    taskId: string,
+    body: WakeBody,
+    given: SteerSource,
+    images: TurnImage[] | undefined,
+    attachments: readonly AttachmentRef[] | undefined,
+    response: ResponsePolicy | undefined,
+    behind: boolean,
+    held: boolean,
+    onHeld: ((inboxId: number) => void) | undefined,
+    attachedFiles: readonly MessageFile[] | undefined,
   ): Promise<SteerDelivery> {
     // Behind a hand-over still crossing, every steer is recorded now and read after it.
     const holds = held || this.handingOver(taskId);

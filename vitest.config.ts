@@ -48,6 +48,10 @@ const isolatedUnit = [
   // Sets Node's process-wide TLS key exchange default.
   "src/main/hybridKeyExchange.test.ts",
   "src/core/selfSource/resolveAsync.test.ts",
+  // Count disk reads by mocking node:fs, which a shared worker may already hold.
+  "src/core/runbooks/runbooks.scanReads.test.ts",
+  "src/core/tasks/keptJobs.reads.test.ts",
+  "src/core/userBin.keptLookup.test.ts",
   // Stands in for a runtime without ML-KEM by mocking node:crypto, which a
   // shared worker may already hold through another file's import.
   "src/core/standby/noKem.test.ts",
@@ -88,6 +92,7 @@ const isolatedUnit = [
   // Its artifact-expiry fixture pins Date.now while real HTTP timers keep running.
   "src/core/forge/providers/gitlab/workflows.test.ts",
   "src/core/helper/sessionHost.test.ts",
+  "src/core/helper/sessionHostAppCommands.test.ts",
   "src/core/helper/sessionHostCardFiles.test.ts",
   "src/core/helper/sessionHostDeadlines.test.ts",
   "src/core/helper/sessionHost.idleLetGo.test.ts",
@@ -200,6 +205,10 @@ const isolatedUnit = [
   "src/core/session/answerFiles.test.ts",
   // It loads the Claude SDK through the eval runner's Claude session factory.
   "tests/before-after-pictures-eval.test.ts",
+  // It loads the Claude SDK through the eval runner's Claude session factory.
+  "tests/tool-arm-eval.test.ts",
+  // It loads the Claude SDK through the next-call fork's live driver.
+  "tests/next-call-eval.test.ts",
   // It loads the Claude SDK through claudeCrewmateTools, whose import sets an environment variable.
   "tests/served-app-tool-words.test.ts",
   // It wraps node:fs's listing to remove an entry the way a running app does.

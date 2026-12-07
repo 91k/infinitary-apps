@@ -1319,7 +1319,9 @@ struct PhoneCardPane: View {
             Text(card.title).font(.custom("SpaceGrotesk-Light", size: 20, relativeTo: .title3).weight(.semibold))
                 .accessibilityIdentifier("card-title")
             if let revised { Text(revised).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).accessibilityIdentifier("card-revised") }
-            if let asked = card.asked { PhoneAskedLine(asked: asked, open: $askedOpen) }
+            if let asked = card.asked {
+                PhoneAskedLine(asked: asked, open: $askedOpen, onOpenCard: { messageContext.openCard($0, in: session) })
+            }
             // A crewmate's card from an unsafe data reader: a link or request on it may be a stranger's.
             if card.value["unsafeData"].flag {
                 Text(PhoneMessages.cardReaderUnsafeData()).font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary)
@@ -1469,11 +1471,20 @@ private struct PhoneCardTurn: ViewModifier, Animatable {
 private struct PhoneAskedLine: View {
     let asked: PhoneAsked
     @Binding var open: Bool
+    var onOpenCard: ((String) -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(asked.label()).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted)
-                .accessibilityIdentifier("card-asked-label")
+            if let cardId = asked.cardId, let onOpenCard {
+                Button { onOpenCard(cardId) } label: {
+                    Text(asked.label()).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted)
+                        .underline().multilineTextAlignment(.leading)
+                }.buttonStyle(.plain)
+                    .accessibilityIdentifier("card-asked-label")
+            } else {
+                Text(asked.label()).font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted)
+                    .accessibilityIdentifier("card-asked-label")
+            }
             if asked.inBubble {
                 PhoneQuestionBubble(text: asked.shown, open: $open, identifier: "card-asked-toggle")
             } else if !asked.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

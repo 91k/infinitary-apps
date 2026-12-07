@@ -141,6 +141,7 @@ The stage keeps its ordinary pair of documents mounted (`stageSlots.ts`, a pure 
   Task records and past cards are read when shown, since opening a record marks its filing opened, and a card still being written waits until it is ready.
   Nothing is prepared behind a hidden window, and preparing marks nothing read, folds no rail and moves nothing on screen.
 - **Leaving drawing** (`outgoing`): the entry that was on screen, kept inert and hidden from assistive technology in exactly the box it was shown in through its move; paging and replacements may hold it until the selected entry gets ready.
+  Its corner keeps the buttons it was shown with (find, maximize and hide), pressing nothing, so the held drawing never changes before the selected entry replaces it (issue #731; `heldCorner`, `stage/CardLayer.tsx`).
 
 When the shown entry changes, a prepared successor is promoted in place: the same frame and document, never moved in the DOM or rebuilt (slots keep their birth order, because moving an iframe reloads it).
 A task’s populated Info document can also stay parked while its Crewmate or Browser tab is selected (`docs/task-card-tabs.md`).

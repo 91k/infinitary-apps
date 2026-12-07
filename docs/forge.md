@@ -16,9 +16,9 @@ This is the one home of what the seam is in the code.
 | `holdsCommit(sha)` | whether the Git database holds that exact full commit id (`git/commits`), since the commit reads `checks` uses resolve a longer id by its first 40 characters; a 404 counts only once the repository reads | whether `repository/commits` answers that exact full id, once the project reads | whether the commit read answers that exact full id, once the repository reads | absent | absent |
 | `branchesAt(sha)` | the branches whose head is that version (`branches-where-head`), where a pushed or dispatched run can still start | the branches `repository/commits/:sha/refs` says hold it whose own head it is; a full page is unknown | absent | absent | absent |
 | `pull(number)` | the pull request by its number, open or not, merged or not, with its readiness (`mergeable_state`: clean, conflict, behind, blocked by the branch's rules, computing, draft) and, when not clean, its review (GraphQL `reviewDecision`, `reviewRequests` and the latest reviews) | the merge request by its number, with its readiness from `detailed_merge_status` and, when not clean, its review (that status with the reviewers and approvals) | the pull request by its number, with its readiness from Bitbucket's mergeability checks and, when blocked, its review (the participants); on Data Center, the reviewers behind a veto | absent | absent |
-| `putIn(change, headSha, way)` | merge the way the project allows, read just before (`way`), only at the checked head, taken only when GitHub answers `merged` | merge with or without squash as the project allows, read just before (`way`), only at the checked head (`sha`), taken only when GitLab reads it merged | merge by a strategy the main branch allows, read just before (`way`): a squash, a rebase merge or a merge commit, after reading the branch still at the checked head, since the merge takes no version; the answer names the version merged, and a branch with Bitbucket's merge queue answers queued | fast-forward the default branch onto the checked head and send it up, never forced | not through the seam: the local land (`WorkspaceService.landTaskWork`) through the local-only posture |
+| `putIn(change, headSha, way)` | merge the way the project allows, read just before (`way`), only at the checked head, taken only when GitHub answers `merged` | merge with or without squash as the project allows, read just before (`way`), only at the checked head (`sha`), taken only when GitLab reads it merged | merge by a strategy the destination branch allows, read just before (`way`): a squash, a rebase merge or a merge commit, after reading the branch still at the checked head, since the merge takes no version; the answer names the version merged, and a branch with Bitbucket's merge queue answers queued | fast-forward the branch work goes into onto the checked head and send it up, never forced | not through the seam: the local land (`WorkspaceService.landTaskWork`) through the local-only posture |
 | `close(change)` | close without merging | close without merging | decline it | take the sent-up branch back | nothing to close |
-| `openChange` | open a pull request onto the default branch | open a merge request onto the default branch | open a pull request onto the main branch | send the branch up | refused as `unsupported` |
+| `openChange` | open a pull request onto the branch work goes into, unless the call names another base | open a merge request onto that branch, unless the call names another base | open a pull request onto that branch, unless the call names another base | send the branch up | refused as `unsupported` |
 | `label(change)` / `url(change)` | `#N` and its page | `!N` and its page | `#N` and its page | the branch, no page | the branch, no page |
 | `listProjects()` | the person's repositories, newest first, every page up to 1,000 (`listProjectsPaged` also says whether that was all; `findProject` reads one exact owner/name) | the person's projects, newest first, up to 1,000 (`findProject` reads one exact nested path) | every workspace's repositories, newest first, under ten pages (`findProject` reads one exact workspace/name) | none | none |
 | `hasChecks` | yes: the app watches them (below) | yes | yes | no: nothing is watched, and the crewmate is told so | no |
@@ -40,6 +40,23 @@ The session uses the host on its branch’s saved remote, even when the project 
 An unreadable explicit identity stops session startup instead of substituting another name; replace it or explicitly choose Git’s settings in the connection.
 Signing out or switching accounts on the same host removes the saved identity; renewing or signing in again to the same verified account keeps it, but a new sign-in invalidates outstanding editor saves.
 The choice changes neither authentication nor existing commits, running shells, batch credit or merge commits made by the host.
+
+## The working branch
+
+Settings → Projects' Working branch names the branch new work starts from, is brought up to date with, and is offered onto.
+The project's folder is brought up to date on that branch after a merge.
+A paired computer that does not list `working-branch-prepare` is asked to update before new work in that project starts there.
+Empty keeps the host's default branch: a task starts from it, a pull request with no named base targets it, the commit range is measured from it, and a batch combines onto it.
+A name that is not a branch where the project lives refuses the save, on origin or, for a project kept on this computer, in its folder, and refuses the start.
+A red check's evidence and a baseline wait's wake read that check's runs on the working branch.
+Nothing falls back to the default branch.
+A failed fetch of a branch this machine has already seen uses that last-seen commit and says so.
+A pull request whose call names another base stays a stacked change, and a batch carries it only once that base is already in.
+`github_write` refuses moving or deleting the working branch with the same refusal as the default branch.
+The crew prompt names the working branch in the rebase sentence and the no-shell-merge rule while it is set, and names the default branch while it is not.
+Fork-contribution routing and the record that a project runs no checks are unchanged.
+An independent review measures the change from where it meets the working branch: its changed-file list, counted lines and change reading, on this Mac and on a paired computer, and the reviewer's own diff.
+Rules and settings from a repository's own `.infinitary` files are still read from the default branch (`docs/project-files.md`).
 
 ## Contributing through an owned fork
 
@@ -245,7 +262,8 @@ Some organizations do not approve third-party OAuth apps such as Infinitary, and
 GitHub lists GitHub CLI among the GitHub-owned apps a person may authorize even where an organization owner restricted OAuth app access ("Privileged OAuth apps"), so a person who already set up GitHub CLI can let the app use its sign-in instead (INF-1774, the captain: "provide an alternative way for them to connect infinitary with their github, which is through gh cli").
 It is a third way inside the one sign-in store, so everything above `ForgeSignIns.token` - the forges, the gateway, the workflow tools, the panels, the crew's tools and the first mate's facts - is unchanged.
 
-- **Finding it** (`githubCli.ts`): GitHub CLI on the search path the app captured (`findOnPath` over `hostEnv()`), never installed or updated by the app.
+- **Finding it** (`githubCli.ts`): GitHub CLI on the search path the app captured (`keptProgramLookup` over `hostEnv()`), never installed or updated by the app.
+  The answer is kept, since the sign-in list asks on every build: looked up again at once when the search path changes, and otherwise checked again off the main thread once it is a minute old.
   `INFINITARY_GITHUB_CLI` stands in for it in dev and e2e only - a program's path, or `none` - and the e2e launcher sets `none`, so no test finds the one installed on the Mac it runs on.
 - **Choosing it** (`ForgeSignIns.signInWithCli`, `inf:forges:sign-in-cli`): one line under the GitHub code aside, and under the GitHub Enterprise key form, shown only while GitHub CLI is found (`ForgesView.githubCli`); nothing asks GitHub CLI until the click.
   The core asks `gh auth token --hostname <host>` and the host who that is (`GET /user`), and keeps only a sign-in the host answers for.
@@ -887,7 +905,7 @@ Even a single link does not count when the run names a different source reposito
 When GitHub omits the links, a run can count only when its source repository and branch match and the request is the only known request from that source branch at the commit being read.
 An ambiguous attribution keeps the reading incomplete.
 A batch's pull request also keeps the runs its own push started (`push`), because the app itself pushed that branch: a project that checks every pushed branch starts no other run for a batch ("Batches of your own").
-When a reading of the task's own pull request finds a check red, the same reading asks the host for the default branch's own checks (`Forge.branchChecks`) and records that branch's newest run of each failed check beside the reading - its version, when, and each check's state there (`TaskDelivery.mainChecks`, `facts.main`, `ChangeChecks.main`; INF-1915 fix 1).
+When a reading of the task's own pull request finds a check red, the same reading asks the host for the own checks of the branch work goes into (`Forge.branchChecks`) and records that branch's newest run of each failed check beside the reading - its version, when, and each check's state there (`TaskDelivery.mainChecks`, `facts.main`, `ChangeChecks.main`; INF-1915 fix 1).
 That is evidence about the failure's cause for the crewmate's diagnosis and the merge card, never a merge input: the merge boundary does not read it, a default branch that fails the same check passes nothing, and a selected pull request gets none.
 The merge card's checks hold does read it (`docs/delivery-rigor.md`, "Check facts and declarations"): when that branch's newest run of every failed check at the offered version failed too, the card goes up at once, says so under its status line and offers Merge anyway, so the crewmate spends no rerun and asks for no reopening; the merge is still the captain's click.
 The evidence is kept while the same checks fail at the same version, read again when the failures change, and cleared by a reading with no failure; a host that cannot read a branch's checks, or a read that fails, records none.
@@ -1873,9 +1891,9 @@ While an enabled runbook asks for the `pull-request-comments` wake (`docs/runboo
 
 ## A main failure's wake
 
-A pull request held because a check also fails on the default branch hears that branch's own finished checks, without waiting for the named task to close (INF-833 Fix 4), and its crewmate judges whether they clear the wait.
+A pull request held because a check also fails on the branch work goes into, the default branch unless the project sets a working branch, hears that branch's own finished checks, without waiting for the named task to close (INF-833 Fix 4), and its crewmate judges whether they clear the wait.
 The standing baseline diagnoses name the checks, and so does the recorded default-branch run of each check that fails at the change's current version while a merge card stands at that version (`TaskDelivery.mainChecks` and `completionOffers`; `standingBaselineChecks` in `src/core/tasks/dependencyWaits.ts`), so a merge card that says a check fails on main too is watched without a diagnosis, and a crewmate still driving its checks hears no wake about main.
-On the check watch's tick, one read per project asks the forge for the default branch's checks (`Forge.branchChecks`, `ChangeChecks.readDefaultBranchChecks`).
+On the check watch's tick, one read per project asks the forge for the checks of the branch work goes into, the working branch when the project sets one (`Forge.branchChecks`, `ChangeChecks.readDefaultBranchChecks`).
 A reading wakes nobody until it is final: an incomplete reading, a read problem, no checks or any pending check sends nothing (`MainCheckWatcher`, `src/core/orchestrator/mainCheckWake.ts`).
 Each waiting task then hears one `main-check-observed` steer per commit, through the ordinary steer path, naming the commit and each check's state; the host declares no readiness, and the crewmate judges whether the reading clears its wait.
 The inbox records `main-check-finished:<sha>`, so a restart does not send that commit's wake twice, and a later commit's finished reading does.

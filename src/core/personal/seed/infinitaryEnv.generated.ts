@@ -300,6 +300,11 @@ declare module "@infinitary/contracts" {
     /** A crewmate filed it and the captain has not opened its record yet. */
     filingNew?: boolean;
     /**
+     * A crew filing waiting in the backlog: \`unread\` before the first mate's verdict, \`yours\` after
+     * it, with that verdict. Absent on any other row, and on an older home.
+     */
+    crewFiling?: { state: "unread" | "yours"; verdict?: string };
+    /**
      * Open or underway work only: which of the six moves it allows now, and why not, by the task
      * record's own rule. The app checks again when a move runs.
      */
@@ -1339,9 +1344,11 @@ declare module "@infinitary/contracts" {
     /**
      * The task the pointer or the keyboard rests on, with its box in this
      * page, or null to let go: the app opens the crew summary beside it,
-     * adding where the page sits in the window.
+     * adding where the page sits in the window. \`part\` is the part of a task
+     * key it rests on: \`project\` opens the summary of that task's project
+     * instead; none, or \`number\`, the task's.
      */
-    peekTask: (peek: { taskId: string; box: PanelBox } | null) => void;
+    peekTask: (peek: { taskId: string; box: PanelBox; part?: "project" | "number" } | null) => void;
     /** Rest on a line returned by feed.recent; the host checks the recorded line. */
     peekLine: (peek: { line: PanelFeedLine; box: PanelBox } | null) => void;
     /**

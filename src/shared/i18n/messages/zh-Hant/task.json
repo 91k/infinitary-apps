@@ -71,6 +71,8 @@
   "taskPostureReviewUnnamed": "正在等待必要的審查",
   "taskPostureWaitingFor": "正在等待 {who}",
   "taskQueueWaitEvent": "正在等待 {event}",
+  "taskQueueWaitFilingUnread": "你的大副還沒看過",
+  "taskQueueWaitFilingYours": "等待你按下開始",
   "taskQueueWaitPlanParts": "正在等待建立計畫的各個部分",
   "taskQueueWaitSince": "{wait} · 自 {since} 起",
   "taskQueueWaitSinceUnrecorded": "{wait} · 未記錄等待開始時間",

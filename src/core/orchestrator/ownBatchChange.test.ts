@@ -899,7 +899,7 @@ describe("the merge of a change that joins a batch", () => {
     });
     expect(await at.service.merges.merge(TASK, guard)).toEqual({
       ok: false,
-      text: `Cannot merge yet: the change was left out of its batch because ${reason}. Nothing can be done yet, since the default branch does not hold that change; the merge goes on once that batch merges or that change leaves it.`,
+      text: `Cannot merge yet: the change was left out of its batch because ${reason}. Nothing can be done yet, since the branch work goes into does not hold that change; the merge goes on once that batch merges or that change leaves it.`,
       plain: reason,
       stop: "queue",
     });

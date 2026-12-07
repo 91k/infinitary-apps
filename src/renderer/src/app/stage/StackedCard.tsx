@@ -704,7 +704,22 @@ export function StackedCard({
         place={card.place}
         model={card.model}
         revised={card.changes ? revisedLine(card.changes) : undefined}
-        asked={card.asked ? <AskedLine asked={card.asked} /> : undefined}
+        asked={
+          card.asked ? (
+            <AskedLine
+              asked={card.asked}
+              onOpenCard={
+                bare
+                  ? undefined
+                  : (sourceCardId) => {
+                      const shell = useShellStore.getState();
+                      if (shell.focusCard(sourceCardId)) return;
+                      shell.openPastCard(sourceCardId, { cardId: card.id });
+                    }
+              }
+            />
+          ) : undefined
+        }
         unsafeData={card.unsafeData}
         width="100%"
         // One column of the pair's single container (`CardSurface`), which

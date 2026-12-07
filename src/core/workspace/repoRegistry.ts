@@ -21,6 +21,7 @@ import {
 import { decisionCardsOf } from "@shared/decisionCards";
 import { type ForgeKind, forgeOf, type KnownForgeHost } from "@shared/forge";
 import { changeRequestHost } from "@shared/forgeKinds";
+import * as m from "@shared/i18n/messages.generated";
 import { AUTOMATIC_COMPUTER, placementRequirementsSchema } from "@shared/placement";
 import {
   type AppliedFileSettings,
@@ -57,6 +58,7 @@ import {
 } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import type { NamingRule } from "@shared/runbooks";
+import { workingBranchSchema } from "@shared/workingBranch";
 import { PERSONAL_WORKSPACE_NAME } from "../paths";
 import { folderLinkType } from "../platform";
 import { CostLimitStore } from "../storage/costLimitStore";
@@ -70,7 +72,7 @@ import {
 import type { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
 import { cloneProject } from "./clone";
-import { APP_GIT_IDENTITY, git, isGitRepo } from "./git";
+import { APP_GIT_IDENTITY, git, isGitRepo, REMOTE_TIMEOUT_MS } from "./git";
 import { composedName } from "./naming";
 import {
   appliedFileSettingsOf,
@@ -158,6 +160,7 @@ type Row = {
   decision_cards?: string | null;
   file_settings_json?: string | null;
   review_gate_json?: string | null;
+  working_branch?: string | null;
 };
 
 /** Where a new repository goes: a task key of its own, or the existing project it joins by key. */
@@ -167,7 +170,7 @@ type Into = { key?: string | undefined; project?: string | undefined };
 const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
 
 const ROW_COLUMNS =
-  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards";
+  "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch";
 
 function fromRow(
   row: Row,
@@ -208,6 +211,7 @@ function fromRow(
       : {}),
     ...(row.review_gate_json ? reviewGateOf(row.review_gate_json) : {}),
     decisionCards: decisionCardsOf(row.decision_cards),
+    ...(row.working_branch ? { workingBranch: row.working_branch } : {}),
   };
 }
 
@@ -390,9 +394,9 @@ export class RepoRegistry {
   >();
   /**
    * Whether a runbook offers batched pull requests, as last read. Reading it
-   * scans the runbook folders on disk, so a single project's read reuses it;
-   * the list of projects and the policy check read it afresh, and a runbook
-   * change forgets it (`runbooksChanged`).
+   * answers from the runbooks' kept scan, so a single project's read reuses
+   * it; the list of projects and the policy check read it afresh, and a
+   * runbook change forgets it (`runbooksChanged`).
    */
   private offeredRead: { offered: boolean | undefined } | undefined;
 
@@ -941,6 +945,11 @@ export class RepoRegistry {
             // i18n-exempt: SQL, never shown
             .prepare("UPDATE repos SET decision_cards = ? WHERE id = ?")
             .run(changes.decisionCards, id);
+        if (changes.workingBranch !== undefined)
+          this.db
+            // i18n-exempt: SQL, never shown
+            .prepare("UPDATE repos SET working_branch = ? WHERE id = ?")
+            .run(changes.workingBranch, id);
         this.projects.renameForRepo(id, name);
         if (origin !== repo.origin)
           for (const listener of this.addressListeners) listener(repo, origin);
@@ -980,6 +989,8 @@ export class RepoRegistry {
           ? "The personal workspace builds in place; its details and settings cannot change."
           : "The personal workspace builds in place; its delivery, autonomy and rigor cannot change.",
       );
+    if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
+      throw new Error(m.settingsProjectsWorkingBranchInvalid());
     const fromFile = fileSettingsRefusal(repo, changes);
     if (fromFile) throw new Error(fromFile);
     const name = changes.name ?? repo.name;
@@ -1035,7 +1046,7 @@ export class RepoRegistry {
     return repo;
   }
 
-  /** Also check git for a new folder or address; failure never clears a saved address. */
+  /** Also check git for a new folder, address or working branch; failure never clears a saved address. */
   async checkDetails(id: string, changes: RepoPolicyPatch): Promise<void> {
     // Before checkConfigure, which judges the deliveries against the host the
     // new address lives on, and configure, which stamps it.
@@ -1063,6 +1074,21 @@ export class RepoRegistry {
         throw new Error(
           "Where the folder points changed. Check its current address and ask again.",
         );
+    }
+    const branch = changes.workingBranch?.trim();
+    if (branch && branch !== repo.workingBranch?.trim()) {
+      // Where the project lives is origin, or the folder itself for a project kept on this computer.
+      const remotes = await git(path, ["remote"]);
+      const found = remotes.split("\n").some((remote) => remote.trim() === "origin")
+        ? (await git(path, ["ls-remote", "--heads", "--", "origin", `refs/heads/${branch}`], {
+            timeoutMs: REMOTE_TIMEOUT_MS,
+            env: { GIT_TERMINAL_PROMPT: "0" },
+          })) !== ""
+        : await git(path, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`]).then(
+            () => true,
+            () => false,
+          );
+      if (!found) throw new Error(m.projectsWorkingBranchMissing({ branch }));
     }
   }
 

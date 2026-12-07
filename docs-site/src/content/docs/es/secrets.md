@@ -25,7 +25,7 @@ source:
   "#when-your-computer-cannot-confirm-you":
     "ee654e7301e13374"
   "#when-secrets-cannot-open":
-    "60edd3e493c98b74"
+    "bcca90b0ddfadcd4"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -226,6 +226,7 @@ Una tarjeta que te pide añadir un secreto muestra el mismo paso en lugar de **G
 Si Infinitary ya no puede leer lo que guardó, Secretos muestra **Se necesita recuperación** y no permite ningún uso.
 **Opciones de recuperación** abre **Copia de seguridad y restauración**, para restaurar desde una copia de seguridad.
 **Empezar de nuevo** borra tus secretos guardados, las decisiones guardadas, las aprobaciones de teléfonos y el acceso temporal, y no se puede deshacer.
+En una computadora que no puede confirmar que eres tú, **Restaurar desde una copia de seguridad** y **Empezar de nuevo** están desactivados, y el aviso dice qué cambiar para que esa computadora pueda confirmarte.
 
 ## Sitios con sesión iniciada {#signed-in-sites}
 

@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#which-project-a-card-is-about":
-    "83877ae8760c17d3"
+    "50cf8d99c9a7e314"
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
@@ -62,6 +62,7 @@ Sa partie projet, `WEB`, est plus vive que son numéro : vous voyez d’un coup 
 Pointez la partie projet, ou rejoignez-la avec Tab, pour voir le nom du projet, combien de ses tâches vous attendent, travaillent ou sont inactives, et ses dépôts s’il en a plusieurs.
 Pointez le numéro pour voir le résumé de la tâche.
 Un clic sur l’une ou l’autre partie, ou Entrée dessus, ouvre la tâche.
+Une clé de tâche dans le texte d’une carte, dans son fil ou dans le panneau Activité se partage de la même façon, et ses parties fonctionnent de la même façon.
 
 ## La liste {#the-list}
 

@@ -30,6 +30,7 @@ import { formatTime } from "@shared/i18n/format";
 import { englishOf, type Said, wordSaid } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
 import type { NamingRule } from "@shared/runbooks";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import {
   type Forge,
   type ForgeChange,
@@ -990,8 +991,15 @@ export class Batches {
         : this.merges.abandon(repo, record, forge);
     if (open.number === undefined) {
       // A crash between the push and the pull request's confirmation: read before writing.
+      // A wait between finding that pull request and recording it lets a second pass adopt it again.
       const found = await forge.changeFor(open.branch);
-      const opened = found ? undefined : await this.stories.openRequest(open, forge);
+      const opened = found
+        ? undefined
+        : await this.stories.openRequest(
+            open,
+            forge,
+            await resolvedWorkBranch(repo.workingBranch, () => forge.defaultBranch()),
+          );
       const change = found ?? (opened as { change: ForgeChange }).change;
       if (change.number === undefined) return record;
       open = { ...open, number: change.number, url: forge.url(change) };
@@ -1243,7 +1251,7 @@ export class Batches {
     const retryHead = retry ? ((await this.moved(forge, retry)) ?? retry.head) : undefined;
     const result = await (this.options.combine ?? combineChanges)({
       repoDir: repo.path,
-      defaultBranch: await forge.defaultBranch(),
+      defaultBranch: await resolvedWorkBranch(repo.workingBranch, () => forge.defaultBranch()),
       ...(repo.origin ? { remote: repo.origin } : {}),
       ...(record.ways ? { mergeCommits: record.ways.merge } : {}),
       changes,

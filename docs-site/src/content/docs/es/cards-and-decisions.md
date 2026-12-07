@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#which-project-a-card-is-about":
-    "83877ae8760c17d3"
+    "50cf8d99c9a7e314"
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
@@ -62,6 +62,7 @@ Su parte de proyecto, `WEB`, es más brillante que su número, así que ves de u
 Señala la parte de proyecto, o llega a ella con Tab, para ver el nombre del proyecto, cuántas de sus tareas te esperan, trabajan ahora o están inactivas, y sus repositorios cuando tiene más de uno.
 Señala el número para ver el resumen de la tarea.
 Hacer clic en cualquiera de las dos partes, o pulsar Enter sobre ella, abre la tarea.
+Una clave de tarea en las palabras de una tarjeta, en su conversación o en el panel Actividad se divide igual, y sus partes funcionan igual.
 
 ## La lista {#the-list}
 

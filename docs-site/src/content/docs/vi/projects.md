@@ -15,9 +15,9 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "ef24f3e82e01320c"
+    "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -175,7 +175,7 @@ Trong khi một dự án đang được tập trung:
 Trong khi phần tóm tắt của thủy thủ đang mở, mọi thủy thủ của dự án khác sẽ mờ xuống còn một phần tư độ sáng, trên mọi máy tính, và không ai di chuyển.
 Đóng phần tóm tắt thì độ sáng trở lại.
 
-Mỗi mã tác vụ ở dòng đầu của thẻ, tiêu đề và chuỗi trao đổi của thẻ, trang của một tác vụ và Cài đặt đều có phần dự án, chẳng hạn `WEB` trong `WEB-12`: chỉ vào đó để xem số liệu và các kho lưu trữ của dự án ấy.
+Mỗi mã tác vụ ở dòng đầu của thẻ, nội dung, tiêu đề và chuỗi trao đổi của thẻ, trang của một tác vụ, bảng Hoạt động và Cài đặt đều có phần dự án, chẳng hạn `WEB` trong `WEB-12`: chỉ vào đó để xem số liệu và các kho lưu trữ của dự án ấy.
 
 Nhấn **×** bên cạnh nút (**Hiện tất cả dự án**), hoặc chọn **Tất cả dự án** trong hàng, để xem lại mọi thứ.
 Infinitary ghi nhớ tiêu điểm của bạn khi bạn khởi động lại.
@@ -188,6 +188,13 @@ Như trên máy tính, các thẻ về dự án khác sẽ chờ bên ngoài **T
 ## Cách các thay đổi đến với dự án của bạn {#how-changes-reach-your-project}
 
 Mở một dự án trong **Cài đặt → Dự án** để chọn cách gộp công việc đã hoàn thành của dự án.
+
+**Nhánh làm việc** là nhánh mà công việc mới bắt đầu từ đó, được cập nhật theo và được đề xuất vào.
+Thư mục của dự án được cập nhật trên nhánh đó sau mỗi lần gộp.
+Một máy tính đã ghép nối được yêu cầu cập nhật trước khi công việc mới của dự án đó bắt đầu ở đó.
+Để trống để dùng nhánh mặc định của dự án.
+Một tên không phải là nhánh tại nơi lưu trữ dự án sẽ bị từ chối, và công việc không bắt đầu từ một nhánh khác thay thế.
+Một pull request bạn nhắm vào một nhánh khác vẫn được nhắm vào nhánh đó.
 **Nơi chuyển các thay đổi** có các lựa chọn:
 
 - **Pull request**: mỗi thay đổi được đề xuất dưới dạng một pull request trên GitHub, GitLab hoặc Bitbucket.

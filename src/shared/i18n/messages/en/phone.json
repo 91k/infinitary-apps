@@ -60,6 +60,8 @@
     "other": "{name} · {when} · through {count} tasks"
   },
   "phoneAskedPicture": "A picture",
+  "phoneAskedReplied": "You replied",
+  "phoneAskedRepliedOn": "You replied on “{card}”",
   "phoneAskedSaid": "You said",
   "phoneCardBrowser": "Browser",
   "phoneCardFileMismatch": "The file that arrived does not match this card. Try again.",

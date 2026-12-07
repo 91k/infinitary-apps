@@ -68,6 +68,8 @@
     "other": "{name} · {when} · عبر {count} مهمة"
   },
   "phoneAskedPicture": "صورة",
+  "phoneAskedReplied": "رددت",
+  "phoneAskedRepliedOn": "رددت في «{card}»",
   "phoneAskedSaid": "قلت",
   "phoneCardBrowser": "المتصفح",
   "phoneCardFileMismatch": "الملف الذي وصل لا يطابق هذه البطاقة. أعد المحاولة.",

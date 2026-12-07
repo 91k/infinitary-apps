@@ -1317,6 +1317,10 @@
     "other": "작업 {count}개"
   },
   "settingsProjectsTasksLabel": "작업",
+  "settingsProjectsWorkingBranch": "작업 브랜치",
+  "settingsProjectsWorkingBranchDescription": "새 작업은 이 브랜치에서 시작하고, 이 브랜치에 맞추어 갱신되며, 이 브랜치로 제안됩니다. 비워 두면 프로젝트의 기본 브랜치를 사용합니다.",
+  "settingsProjectsWorkingBranchEmpty": "기본 브랜치",
+  "settingsProjectsWorkingBranchInvalid": "staging 같은 브랜치 이름을 입력하거나 비워 두세요.",
   "settingsProjectsWorkspace": "작업 공간",
   "settingsProjectsWorkspaceDescription": "그 자리에서 만들어요: 작업 사본도, 끌어오기 요청도 없어요.",
   "settingsReaderApprove": "Infinitary가 이 명령을 5분마다 실행합니다:",
@@ -1440,10 +1444,11 @@
   "settingsSecretsCopyUnknown": "비밀 정보가 값이 클립보드에 들어갔는지 확인하지 못했습니다. 다른 것을 복사해 그곳에 있는 내용을 바꾸세요.",
   "settingsSecretsCopyValue": "값 복사",
   "settingsSecretsCrewElsewhere": "이 컴퓨터는 본인인지 확인할 수 없으니, 선원의 사용은 각각 {devices}에서 한 번씩 허용하세요.",
-  "settingsSecretsCrewOffAppImage": "AppImage 대신 .deb(Ubuntu, Debian), .rpm(Fedora) 또는 Arch 패키지로 Infinitary를 설치하세요. 모두 이 확인을 설치해요.",
+  "settingsSecretsCrewOffAppImage": "AppImage 대신 .deb(Ubuntu, Debian), .rpm(Fedora, openSUSE) 또는 Arch 패키지로 Infinitary를 설치하세요. 모두 이 확인을 설치해요.",
   "settingsSecretsCrewOffBody": "이 컴퓨터는 본인인지 확인할 수 없는데, 사용을 허용하려면 이 확인이 필요해요. 항상 허용으로 저장한 사용은 계속 실행되고, 여기에 보관한 것은 그대로 남으며, 연동의 로그인은 계속 작동해요.",
   "settingsSecretsCrewOffNix": "사용자 프로필 대신 NixOS 시스템 구성에 Infinitary를 설치하세요. 그러면 확인이 설치돼요.",
   "settingsSecretsCrewOffNote": "이 컴퓨터가 본인인지 확인할 수 있을 때까지 꺼져 있어요",
+  "settingsSecretsCrewOffNoteThere": "{mac}에서 본인인지 확인할 수 있을 때까지 꺼져 있어요",
   "settingsSecretsCrewOffOther": "본인인지 확인할 수 있도록, 로그인한 본인의 데스크톱 세션에서 Infinitary를 시작하세요.",
   "settingsSecretsCrewOffPackage": "polkit이 물어볼 수 있도록 이 컴퓨터 자체의 데스크톱 세션에서 Infinitary를 시작하세요. 원격 데스크톱, SSH, 백그라운드 세션은 거부됩니다. 이미 그곳에서 실행 중이라면 polkit과 데스크톱의 polkit 인증 에이전트를 시작하거나 Infinitary 패키지를 다시 설치하세요.",
   "settingsSecretsCrewOffTitle": "이 컴퓨터에서는 비밀 정보의 새 사용을 허용할 수 없어요",
@@ -1483,6 +1488,9 @@
   "settingsSecretsReading": "비밀 정보를 읽는 중…",
   "settingsSecretsRecoveredAt": "복구 시각: {at}",
   "settingsSecretsRecoveredSource": "출처: {source}",
+  "settingsSecretsRecoveryCannotConfirm": "Infinitary가 이 컴퓨터에 보관된 시크릿과 저장된 결정을 더 이상 읽을 수 없어 사용이 허용되지 않습니다. 백업에서 복원하거나 다시 시작하려면 이 컴퓨터가 본인인지 확인해야 하지만, 이 컴퓨터는 확인할 수 없습니다.",
+  "settingsSecretsRecoveryCannotConfirmRefused": "아무것도 바뀌지 않았습니다. 백업에서 복원하거나 다시 시작하려면 이 컴퓨터가 본인인지 확인해야 하지만, 이 컴퓨터는 확인할 수 없습니다.",
+  "settingsSecretsRecoveryCannotConfirmThere": "Infinitary가 {mac}에 보관된 시크릿과 저장된 결정을 더 이상 읽을 수 없어 사용이 허용되지 않습니다. 백업에서 복원하거나 다시 시작하려면 {mac}이(가) 본인인지 확인해야 하지만, {mac}은(는) 확인할 수 없습니다. {mac}에서 할 일:",
   "settingsSecretsRecoveryFiles": "파일을 고른 뒤 컴퓨터에서 확인하세요. 취소하면 아무것도 바뀌지 않아요. 복구 키는 절대 카드나 대화에 넣지 마세요.",
   "settingsSecretsRecoveryNeeded": "복구 필요",
   "settingsSecretsRecoveryNeededThere": "Infinitary가 {mac}에 보관된 시크릿과 저장된 결정을 더 이상 읽을 수 없어 사용이 허용되지 않습니다. 백업에서 복원하거나 빈 목록으로 다시 시작하세요.",
@@ -1580,6 +1588,23 @@
   "settingsSpeedShared": "이 속도를 제공하는 계정끼리 공유돼요. 그렇지 않으면 같은 모델과 계정에서 표준 속도로 작업해요.",
   "settingsSpeedUnavailable": "{speed} · 사용 불가",
   "settingsSpeedUnknown": "사용 가능 여부를 알 수 없어요. 계정이 지원을 확인할 때까지 표준 속도로 작업해요.",
+  "settingsSpendAddPrices": "가격 추가",
+  "settingsSpendModelNoPrice": "{model}에 가격이 없습니다",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "other": "모델 {count}개에 가격이 없습니다"
+  },
+  "settingsSpendMonth": "이번 달 약 {amount}(추정)",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "other": "응답 {count}개가 토큰 수를 알리지 않았습니다"
+  },
+  "settingsSpendNoEstimate": "이번 달 추정치 없음",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "other": "응답 {count}개에 가격이 없었습니다"
+  },
+  "settingsSpendNothing": "이번 달 기록 없음",
   "settingsSteppedDownKept": "이 Mac은 그 기간의 자기 기록을 따로 보관하고, 다시 열지 않아요.",
   "settingsSteppedDownLabel": "넘겨줌",
   "settingsSteppedDownNothing": "없어요. {name}에 이 Mac이 저장한 내용이 모두 있었어요.",

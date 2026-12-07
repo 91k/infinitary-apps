@@ -148,7 +148,7 @@ To see where one project's work runs without focusing, point at a crewmate in th
 While its summary is open, every crewmate of another project dims to a quarter of its light, on every computer, and nobody moves.
 Close the summary and the light goes back.
 
-Every task key in a card's head, its title and thread, a task's page and Settings has a project part, such as `WEB` in `WEB-12`: point at it to see that project's counts and repositories.
+Every task key in a card's head, its words, its title and thread, a task's page, the Activity panel and Settings has a project part, such as `WEB` in `WEB-12`: point at it to see that project's counts and repositories.
 
 Press the **×** beside the pill (**Show all projects**), or pick **All projects** in the row, to see everything again.
 Infinitary remembers your focus when you restart it.
@@ -161,6 +161,13 @@ As on your computer, cards about other projects wait off **Home** until you pick
 ## How changes reach your project
 
 Open a project in **Settings → Projects** to choose how its finished work is merged.
+
+**Working branch** names the branch new work starts from, is brought up to date with, and is offered onto.
+The project's folder is brought up to date on that branch after a merge.
+A paired computer is asked to update before new work in that project starts there.
+Leave it empty to use the project's default branch.
+A name that is not a branch where the project lives is refused, and work does not start from another branch instead.
+A pull request you aim at a different branch stays aimed there.
 **Where changes go** offers:
 
 - **pull requests**: each change is offered as a pull request on GitHub, GitLab or Bitbucket.

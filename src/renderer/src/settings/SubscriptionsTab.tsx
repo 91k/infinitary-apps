@@ -42,6 +42,7 @@ import { PERSONAL_RESOURCES_WORDS } from "./subscriptionsWords";
 import { UsageConnectionRow } from "./UsageConnectionRow";
 import { useSettingSave } from "./useSettingSave";
 import "./subscriptions.css";
+import { AccountSpendContext } from "../accounts/AccountSpend";
 import { useFirstMatePlace } from "../devices/useFirstMatePlace";
 
 /** The row rules live in `accountRows.ts`, which the phone runs too; this tab draws what they answer. */
@@ -669,179 +670,183 @@ export function SubscriptionsTab() {
     slots?.models.some((model) => model.provider === providerId) ?? false;
 
   return (
-    <div data-subscriptions>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "var(--space-4)",
-          marginBottom: ROW_GAP,
-        }}
-      >
-        <div style={LABEL_STYLE}>{m.settingsSubscriptionsHeading()}</div>
-        {snapshot && snapshot.providers.length > 0 && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              flexShrink: 0,
-              fontFamily: "var(--font-mono)",
-              fontSize: "var(--text-xs)",
-              color: "var(--fg-3)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <span>{m.settingsSubscriptionsAsOfTime({ time: clockOf(snapshot.fetchedAt) })}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={refreshQuota}
-              {...recheckKeys}
-              pending={refreshing}
-              pendingLabel={m.settingsSubscriptionsRefreshing()}
+    <AccountSpendContext.Provider value={snapshot?.spend}>
+      <div data-subscriptions>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "var(--space-4)",
+            marginBottom: ROW_GAP,
+          }}
+        >
+          <div style={LABEL_STYLE}>{m.settingsSubscriptionsHeading()}</div>
+          {snapshot && snapshot.providers.length > 0 && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                flexShrink: 0,
+                fontFamily: "var(--font-mono)",
+                fontSize: "var(--text-xs)",
+                color: "var(--fg-3)",
+                whiteSpace: "nowrap",
+              }}
             >
-              {m.settingsSubscriptionsRefresh()}
-            </Button>
+              <span>{m.settingsSubscriptionsAsOfTime({ time: clockOf(snapshot.fetchedAt) })}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={refreshQuota}
+                {...recheckKeys}
+                pending={refreshing}
+                pendingLabel={m.settingsSubscriptionsRefreshing()}
+              >
+                {m.settingsSubscriptionsRefresh()}
+              </Button>
+            </div>
+          )}
+        </div>
+        {grouped && (
+          <div style={{ ...LABEL_STYLE, marginBottom: ROW_GAP }} data-sign-ins-group="this-mac">
+            {place.This}
+          </div>
+        )}
+        <AccountGroup
+          group={HOME_GROUP}
+          accounts={accounts}
+          providers={providers}
+          quotaRow={quotaRowFor}
+          flows={flows}
+          busyProviderId={busyProvider}
+          busyAccountId={busyAccount}
+          actions={actions}
+          extras={(account) => ({
+            isFlagship: flagshipAccountId === account.id,
+            hasModels: hasModels(account.providerId),
+            refreshing,
+            onRetry: refreshQuota,
+            onShowModels: () => {
+              setModelsOpen(true);
+              setModelsFocus(account.id);
+            },
+            onResetSlots: () => {
+              void slotSave.save(() => window.infinitary.models.resetSlots(account.providerId));
+            },
+            ...(offersModelCheck(account)
+              ? { onCheckModels: () => void checkModels(account) }
+              : {}),
+            ...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {}),
+          })}
+          foot={{ providers }}
+          inviteRename={inviteRename}
+        />
+        <ComputerAccountGroups onGroups={setGrouped} />
+        <CustomApiAccountsSection />
+        <IntelligenceBoard
+          firstmateModel={
+            <FirstmateModelRow
+              {...(seatProvider && firstmateChoices.length > 0
+                ? {
+                    account: {
+                      providerName: providerName(seatProvider),
+                      error: accountSave.error,
+                      select: (
+                        <FirstmateAccountSelect
+                          choices={firstmateChoices}
+                          chosen={flagshipAccountId}
+                          saving={accountSave.saving}
+                          onChoose={chooseFirstmateAccount}
+                        />
+                      ),
+                    },
+                  }
+                : {})}
+            />
+          }
+          models={
+            // Whenever any model can be placed, a custom API's alone included.
+            routing?.dormantPins?.length ||
+            (snapshot && snapshot.providers.length > 0) ||
+            (slots && slots.models.length + slots.byName.length > 0) ? (
+              <ModelsSection
+                saving={slotSave.saving || decisionSave.saving || routingSave.saving}
+                slots={slots}
+                routing={routing}
+                decisions={decisions}
+                open={modelsOpen}
+                onToggle={() => setModelsOpen((open) => !open)}
+                focusAccountId={modelsFocus}
+                onFocused={() => setModelsFocus(null)}
+                onSaveRouting={saveRouting}
+                routingError={routingSave.error}
+                onSetSlotMembership={(key, slot, on) =>
+                  slotSave.save(() => window.infinitary.models.setSlotMembership(key, slot, on))
+                }
+                onSetSpeed={(key, speed) =>
+                  slotSave.save(() => window.infinitary.models.setSpeed(key, speed))
+                }
+                onSetReasoning={(key, slot, level) =>
+                  slotSave.save(() => window.infinitary.models.setReasoning(key, slot, level))
+                }
+                onResetSlots={() => {
+                  void slotSave.save(() => window.infinitary.models.resetSlots());
+                }}
+                onSetDecisions={(next) =>
+                  decisionSave.save(() => window.infinitary.models.setDecisions(next))
+                }
+                onSetDecisionKey={(id, key) =>
+                  decisionSave.save(() => window.infinitary.models.setDecisionKey(id, key))
+                }
+                onRemoveDecisionKey={(id) => {
+                  void decisionSave.save(() => window.infinitary.models.removeDecisionKey(id));
+                }}
+                onSetDecisionUse={(request) => {
+                  void decisionSave.save(() => window.infinitary.models.setDecisionUse(request));
+                }}
+              />
+            ) : null
+          }
+          additionalSettings={
+            <>
+              <CostLimitRow />
+              <UsageConnectionRow />
+              <SummaryPointRow />
+              <SettingRow
+                id="personal-resources"
+                error={personalSave.error}
+                title={PERSONAL_RESOURCES_WORDS.title}
+                description={PERSONAL_RESOURCES_WORDS.description}
+                control={
+                  <Switch
+                    aria-label={PERSONAL_RESOURCES_WORDS.title}
+                    checked={personalSave.value ?? false}
+                    disabled={personalSave.value === null || personalSave.saving}
+                    onChange={(enabled) =>
+                      void personalSave.save(() =>
+                        window.infinitary.settings.setPersonalResources(enabled),
+                      )
+                    }
+                  />
+                }
+              />
+            </>
+          }
+        />
+        <SettingError error={slotSave.error} surface="model-slots" />
+        <SettingError error={decisionSave.error} surface="decisions" />
+        {error && (
+          <div
+            role="alert"
+            data-settings-error="subscriptions"
+            style={{ marginTop: 12, fontSize: "var(--text-sm)", color: "var(--danger)" }}
+          >
+            {error}
           </div>
         )}
       </div>
-      {grouped && (
-        <div style={{ ...LABEL_STYLE, marginBottom: ROW_GAP }} data-sign-ins-group="this-mac">
-          {place.This}
-        </div>
-      )}
-      <AccountGroup
-        group={HOME_GROUP}
-        accounts={accounts}
-        providers={providers}
-        quotaRow={quotaRowFor}
-        flows={flows}
-        busyProviderId={busyProvider}
-        busyAccountId={busyAccount}
-        actions={actions}
-        extras={(account) => ({
-          isFlagship: flagshipAccountId === account.id,
-          hasModels: hasModels(account.providerId),
-          refreshing,
-          onRetry: refreshQuota,
-          onShowModels: () => {
-            setModelsOpen(true);
-            setModelsFocus(account.id);
-          },
-          onResetSlots: () => {
-            void slotSave.save(() => window.infinitary.models.resetSlots(account.providerId));
-          },
-          ...(offersModelCheck(account) ? { onCheckModels: () => void checkModels(account) } : {}),
-          ...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {}),
-        })}
-        foot={{ providers }}
-        inviteRename={inviteRename}
-      />
-      <ComputerAccountGroups onGroups={setGrouped} />
-      <CustomApiAccountsSection />
-      <IntelligenceBoard
-        firstmateModel={
-          <FirstmateModelRow
-            {...(seatProvider && firstmateChoices.length > 0
-              ? {
-                  account: {
-                    providerName: providerName(seatProvider),
-                    error: accountSave.error,
-                    select: (
-                      <FirstmateAccountSelect
-                        choices={firstmateChoices}
-                        chosen={flagshipAccountId}
-                        saving={accountSave.saving}
-                        onChoose={chooseFirstmateAccount}
-                      />
-                    ),
-                  },
-                }
-              : {})}
-          />
-        }
-        models={
-          // Whenever any model can be placed, a custom API's alone included.
-          routing?.dormantPins?.length ||
-          (snapshot && snapshot.providers.length > 0) ||
-          (slots && slots.models.length + slots.byName.length > 0) ? (
-            <ModelsSection
-              saving={slotSave.saving || decisionSave.saving || routingSave.saving}
-              slots={slots}
-              routing={routing}
-              decisions={decisions}
-              open={modelsOpen}
-              onToggle={() => setModelsOpen((open) => !open)}
-              focusAccountId={modelsFocus}
-              onFocused={() => setModelsFocus(null)}
-              onSaveRouting={saveRouting}
-              routingError={routingSave.error}
-              onSetSlotMembership={(key, slot, on) =>
-                slotSave.save(() => window.infinitary.models.setSlotMembership(key, slot, on))
-              }
-              onSetSpeed={(key, speed) =>
-                slotSave.save(() => window.infinitary.models.setSpeed(key, speed))
-              }
-              onSetReasoning={(key, slot, level) =>
-                slotSave.save(() => window.infinitary.models.setReasoning(key, slot, level))
-              }
-              onResetSlots={() => {
-                void slotSave.save(() => window.infinitary.models.resetSlots());
-              }}
-              onSetDecisions={(next) =>
-                decisionSave.save(() => window.infinitary.models.setDecisions(next))
-              }
-              onSetDecisionKey={(id, key) =>
-                decisionSave.save(() => window.infinitary.models.setDecisionKey(id, key))
-              }
-              onRemoveDecisionKey={(id) => {
-                void decisionSave.save(() => window.infinitary.models.removeDecisionKey(id));
-              }}
-              onSetDecisionUse={(request) => {
-                void decisionSave.save(() => window.infinitary.models.setDecisionUse(request));
-              }}
-            />
-          ) : null
-        }
-        additionalSettings={
-          <>
-            <CostLimitRow />
-            <UsageConnectionRow />
-            <SummaryPointRow />
-            <SettingRow
-              id="personal-resources"
-              error={personalSave.error}
-              title={PERSONAL_RESOURCES_WORDS.title}
-              description={PERSONAL_RESOURCES_WORDS.description}
-              control={
-                <Switch
-                  aria-label={PERSONAL_RESOURCES_WORDS.title}
-                  checked={personalSave.value ?? false}
-                  disabled={personalSave.value === null || personalSave.saving}
-                  onChange={(enabled) =>
-                    void personalSave.save(() =>
-                      window.infinitary.settings.setPersonalResources(enabled),
-                    )
-                  }
-                />
-              }
-            />
-          </>
-        }
-      />
-      <SettingError error={slotSave.error} surface="model-slots" />
-      <SettingError error={decisionSave.error} surface="decisions" />
-      {error && (
-        <div
-          role="alert"
-          data-settings-error="subscriptions"
-          style={{ marginTop: 12, fontSize: "var(--text-sm)", color: "var(--danger)" }}
-        >
-          {error}
-        </div>
-      )}
-    </div>
+    </AccountSpendContext.Provider>
   );
 }

@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Display name";
 "accountsCustomApiPriceOutput" = "Output";
 "accountsCustomApiPriceTitle" = "Name and price";
+"accountsCustomApiProfileRefused" = "The server refused the settings %1$@ sends, and answered without them.";
+"accountsCustomApiProfileRefusedSaid" = "The server refused the settings %1$@ sends, and answered without them. It said: “%2$@”";
 "accountsCustomApiProfileSizes" = "The server states no sizes for this model. The profile %3$@ lists %1$@ context and %2$@ output tokens; your server's own limits may be lower.";
 "accountsCustomApiProfilesFailed" = "Capability profiles could not be read. Close and reopen this form to try again.";
 "accountsCustomApiProtocol" = "API protocol";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Stop work and disconnect";
 "accountsCustomApiStorage" = "Allow this server’s storage defaults. Requests otherwise ask the server not to save responses; with this, it may keep them. No server-saved conversation is used.";
 "accountsCustomApiTestSlow" = "%1$@ took too long to answer the test.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ took too long to answer the test at the %1$@ reasoning level, level %4$@ of %2$@.";
 "accountsCustomApiThisModel" = "This model";
 "accountsCustomApiThisModelLower" = "this model";
 "accountsCustomApiTokenCommand" = "Token command";
@@ -574,10 +577,12 @@
 "cardAskedChoseOn" = "You chose on “%1$@”";
 "cardAskedFrom" = "From %1$@";
 "cardAskedPicture" = "A picture";
+"cardAskedRepliedOn" = "You replied on “%1$@”";
 "cardAskedShowAll" = "Show all";
 "cardAskedShowLess" = "Show less";
 "cardAskedYouAsked" = "You asked";
 "cardAskedYouChose" = "You chose";
+"cardAskedYouReplied" = "You replied";
 "cardAskedYouSaid" = "You said";
 "cardAsksMoreHow" = "They come up on a card of their own once you answer this one. None is dropped before you see it.";
 "cardBodyDrawingsOff" = "This card is too large to run its drawings, so they are off. Its words and pictures are below.";
@@ -805,7 +810,7 @@
 "cardReaderOfferIssue" = "Issue #%1$@";
 "cardReaderOfferWhy" = "Why";
 "cardReaderOffersFile" = "File as picked";
-"cardReaderOffersLead" = "The crewmate on “%1$@” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and why its task would get.";
+"cardReaderOffersLead" = "The crewmate on “%1$@” reads words anyone can write, so each task it proposes waits for you, unless its automation already answers that kind of offer. Each row shows the goal and reason its task would be given.";
 "cardReaderOffersTitle" = "File tasks from %1$@ issues?";
 "cardReaderPagesHow" = "Every row comes ticked; untick any you do not want opened. Each ticked page opens once, signed out, and after that the crewmate may read that address again.";
 "cardReaderPagesLead" = "The crewmate on “%1$@” reads words anyone can write and now holds something of yours, so each new web address it opens waits for you: an address can carry what it read to whoever runs the site. Each row is one page, with its whole address.";
@@ -1213,6 +1218,7 @@
 "crewStateWorking" = "Working";
 "crewSummaryAnotherTask" = "another task";
 "crewSummaryBlockedBy" = "Blocked by";
+"crewSummaryFirstmate" = "First mate";
 "crewSummaryPartOf" = "Part of";
 "crewSummaryParts" = "Parts";
 "crewSummaryReviewing" = "Reviewing";
@@ -1415,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ has %2$@ free and the move needs about %3$@. Free about %4$@ there first.";
 "devicesMoveSpaceHere" = "%1$@ has %2$@ free and needs about %3$@ to prepare the move. Free about %4$@ on %1$@ first.";
 "devicesMoveStoppedAnswering" = "%1$@ stopped answering while Infinitary checked it. Try again in a moment.";
+"devicesMoveWaitingInCopy" = "%1$@ is out of reach, so the copy waits for it. It carries on where it stopped once %1$@ is back.";
 "devicesNearbyPort" = "Port";
 "devicesNearbyPortPlaceholder" = "Port 22";
 "devicesNearbyRemoteLoginOn" = "Remote Login must be on there.";
@@ -2298,6 +2305,7 @@
 "nowPanelBoardTileActions" = "%1$@ actions";
 "nowPanelBoardTileFoundOn" = "found on %1$@";
 "nowPanelBoardTilePartOf" = "part of %1$@";
+"nowPanelBoardTileVerdict" = "First mate: %1$@";
 "nowPanelBoardUnpinDetail" = "Lists it under its state in Tasks again · at once";
 "nowPanelBoardUnqueueLabel" = "Back to backlog";
 "nowPanelBoardViewBacklog" = "Backlog";
@@ -2547,6 +2555,8 @@
 "phoneAskedFrom" = "From %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "A picture";
+"phoneAskedReplied" = "You replied";
+"phoneAskedRepliedOn" = "You replied on “%1$@”";
 "phoneAskedSaid" = "You said";
 "phoneCardBrowser" = "Browser";
 "phoneCardFileMismatch" = "The file that arrived does not match this card. Try again.";
@@ -3331,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ in a clone of %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ in %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ in a new project?";
+"projectsWorkingBranchMissing" = "%1$@ is not a branch where this project lives, so work cannot start from it.";
+"projectsWorkingBranchUpdate" = "%2$@ must be updated before new work can start from %1$@.";
 "recordAgeJustNow" = "just now";
 "recordAgeShortDays" = "%1$@d";
 "recordAgeShortHours" = "%1$@h";
@@ -4859,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "This project is gone, so nothing was sent.";
 "settingsProjectsTagsSuggestWords" = "Suggest tags for %1$@";
 "settingsProjectsTasksLabel" = "Tasks";
+"settingsProjectsWorkingBranch" = "Working branch";
+"settingsProjectsWorkingBranchDescription" = "New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.";
+"settingsProjectsWorkingBranchEmpty" = "Default branch";
+"settingsProjectsWorkingBranchInvalid" = "Enter a branch name, such as staging, or leave it empty.";
 "settingsProjectsWorkspace" = "Workspace";
 "settingsProjectsWorkspaceDescription" = "Builds in place: no working copy and no pull request.";
 "settingsReaderApprove" = "Infinitary will run this command every five minutes:";
@@ -4982,10 +4998,11 @@
 "settingsSecretsCopyUnknown" = "Secrets could not tell whether the value reached the clipboard. Copy something else to replace whatever is there.";
 "settingsSecretsCopyValue" = "Copy value";
 "settingsSecretsCrewElsewhere" = "This computer cannot confirm it is you, so allow each crewmate's use once from %1$@.";
-"settingsSecretsCrewOffAppImage" = "Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora) or Arch package instead of the AppImage: each installs that confirmation.";
+"settingsSecretsCrewOffAppImage" = "Install Infinitary from the .deb (Ubuntu, Debian), .rpm (Fedora, openSUSE) or Arch package instead of the AppImage: each installs that confirmation.";
 "settingsSecretsCrewOffBody" = "It cannot confirm it is you, which allowing a use needs. Uses you saved with Always allow still run, what you keep here stays, and your sign-ins in Integrations keep working.";
 "settingsSecretsCrewOffNix" = "Install Infinitary in your NixOS system configuration instead of a user profile: that installs the confirmation.";
 "settingsSecretsCrewOffNote" = "Off until this computer can confirm it is you";
+"settingsSecretsCrewOffNoteThere" = "Off until %1$@ can confirm it is you";
 "settingsSecretsCrewOffOther" = "Start Infinitary from your own signed-in desktop session, where it can confirm it is you.";
 "settingsSecretsCrewOffPackage" = "Start Infinitary from the desktop session at this computer, where polkit can ask you: it refuses a remote desktop, SSH or a session in the background. If it runs there already, start polkit and your desktop's polkit authentication agent, or reinstall Infinitary's package.";
 "settingsSecretsCrewOffTitle" = "This computer cannot allow new secret uses";
@@ -5025,6 +5042,9 @@
 "settingsSecretsReading" = "Reading Secrets…";
 "settingsSecretsRecoveredAt" = "Recovered: %1$@";
 "settingsSecretsRecoveredSource" = "Source: %1$@";
+"settingsSecretsRecoveryCannotConfirm" = "Infinitary can no longer read the secrets and saved decisions kept on this computer, so no use is allowed. Restoring them from a backup or starting over needs this computer to confirm it is you, which it cannot do.";
+"settingsSecretsRecoveryCannotConfirmRefused" = "Nothing changed. Restoring from a backup or starting over needs this computer to confirm it is you, which it cannot do.";
+"settingsSecretsRecoveryCannotConfirmThere" = "Infinitary can no longer read the secrets and saved decisions kept on %1$@, so no use is allowed. Restoring them from a backup or starting over needs %1$@ to confirm it is you, which it cannot do. What to do on %1$@:";
 "settingsSecretsRecoveryFiles" = "Choose the files, then confirm with your computer. Cancelling changes nothing. Never put the recovery key in a card or conversation.";
 "settingsSecretsRecoveryNeeded" = "Recovery needed";
 "settingsSecretsRecoveryNeededThere" = "Infinitary can no longer read the secrets and saved decisions kept on %1$@, so no use is allowed. Restore them from a backup, or start over with an empty list.";
@@ -5122,6 +5142,11 @@
 "settingsSpeedShared" = "Shared across accounts that offer this speed. Otherwise, work uses Standard on the same model and account.";
 "settingsSpeedUnavailable" = "%1$@ · unavailable";
 "settingsSpeedUnknown" = "Availability is unknown. Work uses Standard until an account confirms support.";
+"settingsSpendAddPrices" = "Add prices";
+"settingsSpendModelNoPrice" = "%1$@ has no price";
+"settingsSpendMonth" = "About %1$@ this month, estimated";
+"settingsSpendNoEstimate" = "No estimate this month";
+"settingsSpendNothing" = "Nothing recorded this month";
 "settingsSteppedDownKept" = "This Mac keeps its own record of that time set aside, and nothing opens it again.";
 "settingsSteppedDownLabel" = "Stepped down";
 "settingsSteppedDownNothing" = "Nothing: %1$@ had everything this Mac saved.";
@@ -5814,6 +5839,8 @@
 "taskPostureReviewUnnamed" = "Waiting for a required review";
 "taskPostureWaitingFor" = "Waiting for %1$@";
 "taskQueueWaitEvent" = "Waiting for %1$@";
+"taskQueueWaitFilingUnread" = "Your first mate has not looked at it yet";
+"taskQueueWaitFilingYours" = "Waits for your Start";
 "taskQueueWaitPlanParts" = "Waiting for the plan's parts to be filed";
 "taskQueueWaitSince" = "%2$@ · since %1$@";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · start of wait not recorded";
@@ -5977,6 +6004,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary was not updated: work still ran after %1$@ minutes. Your work carries on, and Update now in the update panel updates without waiting.";
 "updateLetGoLimit" = "The update was let go: %2$@ still ran after %1$@ minutes, and your work carries on. Update now stops that work and updates; it carries on after the restart.";
 "updateLetGoLimitUnnamed" = "The update was let go: work still ran after %1$@ minutes, and it carries on. Update now stops that work and updates; it carries on after the restart.";
+"updateLinuxInstallerNeeds" = "The system's installer stopped, so nothing changed. It could not install what this version needs: %1$@.";
 "updateNow" = "Update now";
 "updateSavingUntil" = "If work still runs at %1$@, the update is let go and waits for you.";
 "updateSourceAhead" = "This copy has commits that %1$@ does not have, so it cannot move forward.";

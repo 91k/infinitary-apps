@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -31,7 +31,7 @@ source:
   "#your-organizations-certificates":
     "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "702798c5e936302b"
+    "84555c2cd7666ab4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -147,7 +147,11 @@ Antigravity 的 Orchestrator 模型只能在 Antigravity 內使用，因此不�
 
 清單頂端的 **重新整理** 會重新讀取每一項額度。
 Infinitary 不會讀取 OpenRouter 或沒有額度讀取器的自訂 API 的額度，那一列也會說明這件事。
-Amazon Bedrock 依用量向你的 AWS 帳號計費；它那一列會根據 Infinitary 記錄的工作，顯示本月的估計金額。
+Amazon Bedrock 依用量向你的 AWS 帳號計費。
+OpenRouter、Amazon Bedrock 以及每個沒有額度讀取器的自訂 API，都會顯示本月(以日曆月計)的花費，由 Infinitary 根據它在你任何一台電腦上記錄的工作估算。
+這一列會計算沒有價格或未回報 token 數的回覆，絕不把它們當作免費。
+自訂 API 的模型沒有價格時，這一列會寫出它的名稱，**新增價格** 會在 **編輯** 中開啟該模型的 **名稱和價格**。
+估算只是參考，不是帳單：以供應商的帳單為準。
 
 ### 透過中轉服務使用 Claude Code 存取 {#claude-code-access-through-a-hub}
 
@@ -280,6 +284,8 @@ Infinitary 會列出檔案中的每個 CA 憑證，並說明它排除的每個�
 選擇 **模型預設 · 不傳送任何設定** 可略過尋找。選擇它或未找到設定時，Infinitary 都不會傳送推理設定。
 這時 **模型** 看板會把它的推理顯示為 **模型預設**：模型是否推理由它的伺服器決定。
 如果 **儲存** 時看到模型仍在推理，它那一行會顯示 **自行推理**。
+如果你的伺服器拒絕了模型的 **推理設定檔** 傳送的設定，但去掉這些設定後有回覆，**儲存** 會在該模型的推理下方說明這一點，並保留你選的設定檔。
+在那裡按 **檢查時尋找**，讓儲存改為尋找伺服器遵循的設定；由於有回覆的那次請求沒有傳送快取設定，**快取保留** 隨之變為 **無**。
 
 **快取保留** 只提供模型的通訊協定和 **推理設定檔** 允許的選項，下方的一行會說明其他選項為何無法使用。
 在 Chat Completions 或 Responses 上，**短** 和 **長** 需要在該協定上快取的設定檔，不過伺服器仍可能自行快取；在 Anthropic Messages 上，**長** 需要支援一小時快取的設定檔；所選設定檔缺少某個選項時，也會說明。

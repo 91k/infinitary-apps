@@ -441,6 +441,18 @@ Other tasks retain their saved kinds and labels, including past lookups; no kind
 ## Amazon Bedrock
 
 Amazon Bedrock records usage per model and account using the built-in agent's listed prices.
-The Subscriptions row sums known costs for that account this calendar month and labels incomplete sums as partial estimates.
-Requests refused before inference do not change the estimate, and entirely unknown spend is not shown as zero.
+Its row in Intelligence says it is billed by use on the AWS account (`BEDROCK_BILLED`), and its month follows as every pay-per-use row's does ("A pay-per-use account's month").
+Requests refused before inference write no record, so they do not change the estimate.
 The estimate covers only work Infinitary records, not other AWS users, credits or charges; the AWS bill is final.
+
+## A pay-per-use account's month
+
+An account Infinitary reads no allowance for and that bills by use says on its row in Intelligence what it spent this calendar month (INF-9941's plan, part 1): OpenRouter, Amazon Bedrock and each custom connection without an allowance reader (`rowSaysMonth` and `spendParts`, `src/renderer/src/accounts/accountSpendWords.ts`, drawn by `SpendLine`).
+The phone's Intelligence page adds the same words to a signed-in row's state line (`phonePages.ts`); it draws no custom connection's month.
+`UsageStore.monthlySpend` reads every account's records from the first of the local month to now: the sum of the records `PRICED_RECORD` counts as priced, as Usage and the cost limit read them, null when none is priced, and how many records had no price and how many reported no token counts at all.
+The home adds that list to each allowance snapshot it stamps (`QuotaSnapshotView.spend`, `homeQuota.ts`), so it is as fresh as the last allowance reading, every five minutes or on a Retry (`REFRESH_INTERVAL_MS`, `quotaService.ts`), and opening Intelligence shows the last one.
+The home books a computer's placed turns on the account that computer bound (`docs/helper.md`, "Its own sign-ins"), so a connection's copy on a computer that runs work reads its month from the home's list too; a computer's own snapshot carries none.
+The line gives the estimate in dollars, "No estimate this month" when nothing was priced, and "Nothing recorded this month" with no records; it counts the replies with no price and those with no tokens, and never reads either as free.
+A custom connection's model that neither the person nor the catalog prices for input or output is `unpriced` in its view (`customApiAccounts.ts`); the line names it, or counts several, and on a connection whose prices are edited here its **Add prices** button opens Edit with that model's Name and price open and its first price focused.
+A connection a file or the first mate's computer defines keeps its prices locked, so its line names the model and offers no button.
+The estimate is a guide to what the work cost, never the provider's bill.

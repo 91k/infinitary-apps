@@ -34,6 +34,8 @@ import {
   eventsForHome,
 } from "../antigravity/placedContract";
 import { isBridgedAppTool } from "../axi/appToolRegistry";
+import { appToolWordsFor, splitAppCommands } from "../axi/appToolSwitch";
+import { withAppToolWords } from "../axi/appToolWords";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import {
@@ -893,13 +895,19 @@ export class SessionHost {
                 : {}),
             })
           : undefined;
+      // Served commands, the home's prompt names them, and so do the tools'
+      // descriptions their help reads and the grant its command processes
+      // render in (docs/axi-commands.md, "The switch").
+      const commands =
+        spec.appCommands === true && this.options.commands?.grantAppTools !== undefined;
+      const words = appToolWordsFor(commands);
       // An answer too long to read whole is saved here, beside its shell.
-      const tools = serveAnswerFiles(
+      const bound = serveAnswerFiles(
         held.openReads.serve(
           bindTools(
             (
               this.options.tools ??
-              crewmateToolsFor().filter((tool) => FORWARDED_TOOLS.has(tool.name))
+              crewmateToolsFor(words).filter((tool) => FORWARDED_TOOLS.has(tool.name))
             ).filter((tool) => spec.tools.includes(tool.name)),
             {
               ...toolCallbacks(this.asks(held), folders, this.options),
@@ -909,11 +917,17 @@ export class SessionHost {
         ),
         folders.temp,
       );
+      const split = commands ? splitAppCommands(bound) : undefined;
+      const tools = split ? split.kept : bound;
       // Grant the forwarded bound app tools to this computer's AxiChannel so
       // the bridged task commands work here too (panel tools stay home-only).
-      const bridged = tools.filter((tool) => isBridgedAppTool(tool.name));
+      const bridged = split ? split.commands : bound.filter((tool) => isBridgedAppTool(tool.name));
       const appShell =
-        bridged.length > 0 ? this.options.commands?.grantAppTools?.(held.task, bridged) : undefined;
+        bridged.length > 0
+          ? withAppToolWords(words, () =>
+              this.options.commands?.grantAppTools?.(held.task, bridged),
+            )
+          : undefined;
       const baseShell = appShell ?? granted?.shell;
       const sessionSpec: SessionSpec = {
         machine: LOCAL_MACHINE_ID,

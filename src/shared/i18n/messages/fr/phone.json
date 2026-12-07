@@ -62,6 +62,8 @@
     "other": "{name} · {when} · via {count} tâches"
   },
   "phoneAskedPicture": "Une image",
+  "phoneAskedReplied": "Vous avez répondu",
+  "phoneAskedRepliedOn": "Vous avez répondu sur « {card} »",
   "phoneAskedSaid": "Vous avez dit",
   "phoneCardBrowser": "Navigateur",
   "phoneCardFileMismatch": "Le fichier reçu ne correspond pas à cette carte. Réessayez.",

@@ -14,6 +14,7 @@ import {
   finished,
   move,
   oldHome,
+  ROOMY,
   VERSION,
 } from "../../../tests/helpers/homeMoveHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -169,6 +170,7 @@ async function secretsMove(
     appVersion: VERSION,
     addresses: () => ["192.168.1.30:47213"],
     background: true,
+    free: () => ROOMY,
     startHome: startHome ?? (async () => true),
     lock,
     log: () => {},

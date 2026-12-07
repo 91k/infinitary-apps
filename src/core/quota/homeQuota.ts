@@ -9,7 +9,7 @@ import {
   BEDROCK_SIGN_IN,
   CLAUDE_PROVIDER_ID,
 } from "@shared/providers";
-import { formatBedrockSpend, type QuotaSnapshotView } from "@shared/quota";
+import { BEDROCK_BILLED, type QuotaSnapshotView } from "@shared/quota";
 import { claudeFolderOf, type OwnAccounts } from "../accounts/ownAccounts";
 import { ANTIGRAVITY_MODELS } from "../antigravity/antigravityModels";
 import type { ClaudeRateLimit } from "../claude/claudeEvents";
@@ -232,8 +232,6 @@ export function startHomeQuota(options: {
             .list()
             .filter((account) => account.providerId === BEDROCK_PROVIDER_ID)
             .map((account) => {
-              const estimate = usage.monthlyAccountEstimate(account.id, BEDROCK_PROVIDER_ID, now);
-              const spend = formatBedrockSpend(estimate.cost, estimate.partial);
               const signedOut = vault.cutOff(account.id)?.class === "signed_out";
               const profileUnavailable = !signedOut && vault.bedrockProfileUnavailable(account.id);
               return {
@@ -253,7 +251,9 @@ export function startHomeQuota(options: {
                   : profileUnavailable
                     ? { reason: BEDROCK_PROFILE_UNAVAILABLE }
                     : {}),
-                detail: profileUnavailable ? `${BEDROCK_SIGN_IN.unavailable} ${spend}` : spend,
+                detail: profileUnavailable
+                  ? `${BEDROCK_SIGN_IN.unavailable} ${BEDROCK_BILLED}`
+                  : BEDROCK_BILLED,
               };
             }),
           ...pushedProviderViews(
@@ -285,7 +285,12 @@ export function startHomeQuota(options: {
           catalogFor: (snapshot: QuotaSnapshotView) =>
             buildModelsCatalog(catalogModels(), snapshot.providers, snapshot.generatedAt),
         }),
-    stamp: (snapshot) => stampSnapshot(snapshot, keepsGoing),
+    // Every turn's usage is booked here, a computer's placed turns included,
+    // so each pay-per-use row reads its month from this ledger alone.
+    stamp: (snapshot) => ({
+      ...stampSnapshot(snapshot, keepsGoing),
+      spend: usage.monthlySpend(Date.now()),
+    }),
     broadcast: options.broadcast,
   });
   // The captain's Try again on a spent allowance ends the vault's hold and

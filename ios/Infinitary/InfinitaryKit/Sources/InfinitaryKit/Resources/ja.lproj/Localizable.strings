@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "表示名";
 "accountsCustomApiPriceOutput" = "出力";
 "accountsCustomApiPriceTitle" = "名前と価格";
+"accountsCustomApiProfileRefused" = "サーバーは %1$@ が送る設定を拒否し、その設定なしでは応答しました。";
+"accountsCustomApiProfileRefusedSaid" = "サーバーは %1$@ が送る設定を拒否し、その設定なしでは応答しました。理由:「%2$@」";
 "accountsCustomApiProfileSizes" = "サーバーはこのモデルのサイズを示していません。プロファイル %3$@ では、コンテキストが %1$@ トークン、出力が %2$@ トークンです。サーバー自身の上限はこれより低い場合があります。";
 "accountsCustomApiProfilesFailed" = "機能プロファイルを読み取れませんでした。このフォームを閉じて開き直し、もう一度お試しください。";
 "accountsCustomApiProtocol" = "API プロトコル";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "作業を停止して接続を解除";
 "accountsCustomApiStorage" = "このサーバーの保存に関する既定の動作を許可します。許可しない場合、リクエストは応答を保存しないようサーバーに求めます。許可すると、サーバーが応答を保持することがあります。サーバーに保存された会話は使いません。";
 "accountsCustomApiTestSlow" = "%1$@ のテストへの応答に時間がかかりすぎました。";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ は推論レベル %1$@ でテストへの応答に時間がかかりすぎました（%2$@ レベル中 %4$@ 番目）。";
 "accountsCustomApiThisModel" = "このモデル";
 "accountsCustomApiThisModelLower" = "このモデル";
 "accountsCustomApiTokenCommand" = "トークンコマンド";
@@ -574,10 +577,12 @@
 "cardAskedChoseOn" = "「%1$@」で選択";
 "cardAskedFrom" = "%1$@ から";
 "cardAskedPicture" = "画像";
+"cardAskedRepliedOn" = "「%1$@」で返信";
 "cardAskedShowAll" = "すべて表示";
 "cardAskedShowLess" = "表示を減らす";
 "cardAskedYouAsked" = "あなたの依頼";
 "cardAskedYouChose" = "あなたの選択";
+"cardAskedYouReplied" = "あなたの返信";
 "cardAskedYouSaid" = "あなたの発言";
 "cardAsksMoreHow" = "このカードに答えると、別のカードに表示されます。あなたが見る前に取り下げられるものはありません。";
 "cardBodyDrawingsOff" = "このカードは大きすぎて描画を実行できないため、描画はオフになっています。言葉と画像は下にあります。";
@@ -1213,6 +1218,7 @@
 "crewStateWorking" = "作業中";
 "crewSummaryAnotherTask" = "別のタスク";
 "crewSummaryBlockedBy" = "待っている作業";
+"crewSummaryFirstmate" = "一等航海士";
 "crewSummaryPartOf" = "所属";
 "crewSummaryParts" = "パート";
 "crewSummaryReviewing" = "レビュー中";
@@ -1415,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ の空きは %2$@ で、移動には約 %3$@ が必要です。先にそちらで約 %4$@ を空けてください。";
 "devicesMoveSpaceHere" = "%1$@ の空きは %2$@ で、移動の準備に約 %3$@ が必要です。先に %1$@ で約 %4$@ を空けてください。";
 "devicesMoveStoppedAnswering" = "Infinitary が確認している間に %1$@ が応答しなくなりました。少ししてからもう一度試してください。";
+"devicesMoveWaitingInCopy" = "%1$@ に接続できないため、コピーは待機しています。%1$@ が戻ると、止まったところから続けます。";
 "devicesNearbyPort" = "ポート";
 "devicesNearbyPortPlaceholder" = "ポート 22";
 "devicesNearbyRemoteLoginOn" = "そのコンピューターで「リモートログイン」をオンにする必要があります。";
@@ -2298,6 +2305,7 @@
 "nowPanelBoardTileActions" = "%1$@ の操作";
 "nowPanelBoardTileFoundOn" = "%1$@ で発見";
 "nowPanelBoardTilePartOf" = "%1$@ のパート";
+"nowPanelBoardTileVerdict" = "一等航海士：%1$@";
 "nowPanelBoardUnpinDetail" = "タスクで再び状態ごとに表示 · すぐに反映";
 "nowPanelBoardUnqueueLabel" = "バックログに戻す";
 "nowPanelBoardViewBacklog" = "バックログ";
@@ -2547,6 +2555,8 @@
 "phoneAskedFrom" = "%1$@ から";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "画像";
+"phoneAskedReplied" = "あなたの返信";
+"phoneAskedRepliedOn" = "「%1$@」で返信";
 "phoneAskedSaid" = "あなたの発言";
 "phoneCardBrowser" = "ブラウザ";
 "phoneCardFileMismatch" = "届いたファイルがこのカードと一致しません。もう一度試してください。";
@@ -3331,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "%1$@ のクローンで「%2$@」を始めますか？";
 "projectsSetupWorkTitleFolder" = "%1$@ で「%2$@」を始めますか？";
 "projectsSetupWorkTitleNew" = "新しいプロジェクトで「%1$@」を始めますか？";
+"projectsWorkingBranchMissing" = "%1$@ はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。";
+"projectsWorkingBranchUpdate" = "新しい作業を %1$@ から始める前に、%2$@ を更新する必要があります。";
 "recordAgeJustNow" = "たった今";
 "recordAgeShortDays" = "%1$@日";
 "recordAgeShortHours" = "%1$@時間";
@@ -4859,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "このプロジェクトはもうないため、何も送信していません。";
 "settingsProjectsTagsSuggestWords" = "%1$@ のタグを提案して";
 "settingsProjectsTasksLabel" = "タスク";
+"settingsProjectsWorkingBranch" = "作業ブランチ";
+"settingsProjectsWorkingBranchDescription" = "新しい作業はこのブランチから始まり、このブランチに合わせて更新され、このブランチへ提案されます。空のままにすると、プロジェクトのデフォルトブランチを使います。";
+"settingsProjectsWorkingBranchEmpty" = "デフォルトブランチ";
+"settingsProjectsWorkingBranchInvalid" = "staging のようなブランチ名を入力するか、空のままにしてください。";
 "settingsProjectsWorkspace" = "ワークスペース";
 "settingsProjectsWorkspaceDescription" = "その場で作成：作業コピーもプルリクエストもありません。";
 "settingsReaderApprove" = "Infinitary はこのコマンドを5分ごとに実行します:";
@@ -4982,10 +4998,11 @@
 "settingsSecretsCopyUnknown" = "シークレットは値がクリップボードに届いたかどうかを確認できませんでした。別のものをコピーして、そこにあるものを置き換えてください。";
 "settingsSecretsCopyValue" = "値をコピー";
 "settingsSecretsCrewElsewhere" = "このコンピュータではご本人の確認ができないため、乗組員の使用はそれぞれ%1$@から1回ずつ許可してください。";
-"settingsSecretsCrewOffAppImage" = "AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。";
+"settingsSecretsCrewOffAppImage" = "AppImageではなく、.deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）またはArchのパッケージからInfinitaryを入れてください。どれもこの確認を入れます。";
 "settingsSecretsCrewOffBody" = "このコンピュータはご本人の確認ができず、使用の許可にはその確認が必要です。「常に許可」で保存した使用は引き続き実行され、ここに保管したものは残り、連携のサインインも引き続き使えます。";
 "settingsSecretsCrewOffNix" = "ユーザープロファイルではなく、NixOSのシステム設定にInfinitaryを入れてください。そうすると確認が入ります。";
 "settingsSecretsCrewOffNote" = "このコンピュータでご本人の確認ができるまでオフです";
+"settingsSecretsCrewOffNoteThere" = "%1$@ でご本人の確認ができるまでオフです";
 "settingsSecretsCrewOffOther" = "ご本人の確認ができるよう、サインイン済みのご自身のデスクトップセッションからInfinitaryを起動してください。";
 "settingsSecretsCrewOffPackage" = "polkitが確認できるよう、このコンピュータ自体のデスクトップセッションからInfinitaryを起動してください。リモートデスクトップ、SSH、バックグラウンドのセッションでは確認できません。すでにそこで動いている場合は、polkitとデスクトップのpolkit認証エージェントを起動するか、Infinitaryのパッケージを入れ直してください。";
 "settingsSecretsCrewOffTitle" = "このコンピュータではシークレットの新しい使用を許可できません";
@@ -5025,6 +5042,9 @@
 "settingsSecretsReading" = "シークレットを読み込み中…";
 "settingsSecretsRecoveredAt" = "復元日時：%1$@";
 "settingsSecretsRecoveredSource" = "取得元：%1$@";
+"settingsSecretsRecoveryCannotConfirm" = "Infinitary はこのコンピュータに保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップからの復元ややり直しにはこのコンピュータでのご本人確認が必要ですが、このコンピュータでは確認できません。";
+"settingsSecretsRecoveryCannotConfirmRefused" = "何も変更されていません。バックアップからの復元ややり直しにはこのコンピュータでのご本人確認が必要ですが、このコンピュータでは確認できません。";
+"settingsSecretsRecoveryCannotConfirmThere" = "Infinitary は %1$@ に保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップからの復元ややり直しには %1$@ でのご本人確認が必要ですが、%1$@ では確認できません。%1$@ で行うこと:";
 "settingsSecretsRecoveryFiles" = "ファイルを選んでから、コンピューターで確認してください。キャンセルしても何も変わりません。復元キーは決してカードや会話に入れないでください。";
 "settingsSecretsRecoveryNeeded" = "復元が必要です";
 "settingsSecretsRecoveryNeededThere" = "Infinitary は %1$@ に保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップから復元するか、空のリストからやり直してください。";
@@ -5122,6 +5142,11 @@
 "settingsSpeedShared" = "この速度を提供するアカウント間で共通です。それ以外の場合、作業は同じモデルとアカウントで標準の速度を使います。";
 "settingsSpeedUnavailable" = "%1$@ · 利用不可";
 "settingsSpeedUnknown" = "利用できるかどうかは不明です。アカウントが対応を確認するまで、作業は標準の速度を使います。";
+"settingsSpendAddPrices" = "価格を追加";
+"settingsSpendModelNoPrice" = "%1$@に価格がありません";
+"settingsSpendMonth" = "今月は約%1$@(推定)";
+"settingsSpendNoEstimate" = "今月の推定はありません";
+"settingsSpendNothing" = "今月の記録はありません";
 "settingsSteppedDownKept" = "この Mac はその間の自分の記録を別に取っておき、二度と開きません。";
 "settingsSteppedDownLabel" = "引き渡し済み";
 "settingsSteppedDownNothing" = "ありません。%1$@ はこの Mac が保存した内容をすべて持っていました。";
@@ -5814,6 +5839,8 @@
 "taskPostureReviewUnnamed" = "必須のレビュー待ち";
 "taskPostureWaitingFor" = "%1$@ 待ち";
 "taskQueueWaitEvent" = "%1$@ を待っています";
+"taskQueueWaitFilingUnread" = "一等航海士はまだ確認していません";
+"taskQueueWaitFilingYours" = "あなたが開始を押すのを待っています";
 "taskQueueWaitPlanParts" = "計画のパートの作成待ち";
 "taskQueueWaitSince" = "%2$@ · %1$@ から";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · 待機開始時刻は記録されていません";
@@ -5977,6 +6004,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary はアップデートされませんでした。%1$@ 分たっても作業が実行中でした。作業はそのまま続きます。アップデートパネルの「今すぐアップデート」で、待たずにアップデートできます。";
 "updateLetGoLimit" = "アップデートを見送りました。%1$@ 分たっても %2$@ が実行中で、作業はそのまま続いています。「今すぐアップデート」はその作業を止めてアップデートし、作業は再起動後に続きます。";
 "updateLetGoLimitUnnamed" = "アップデートを見送りました。%1$@ 分たっても作業が実行中で、そのまま続いています。「今すぐアップデート」はその作業を止めてアップデートし、作業は再起動後に続きます。";
+"updateLinuxInstallerNeeds" = "システムのインストーラーが止まったため、何も変更されていません。このバージョンに必要な次のものをインストールできませんでした：%1$@。";
 "updateNow" = "今すぐアップデート";
 "updateSavingUntil" = "%1$@ になっても作業が実行中なら、アップデートは見送られ、あなたの操作を待ちます。";
 "updateSourceAhead" = "このコピーには %1$@ にないコミットがあるため、先へ進められません。";

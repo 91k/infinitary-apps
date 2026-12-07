@@ -45,6 +45,7 @@
   "cardAskedChoseOn": "「{card}」で選択",
   "cardAskedFrom": "{key} から",
   "cardAskedPicture": "画像",
+  "cardAskedRepliedOn": "「{card}」で返信",
   "cardAskedShowAll": "すべて表示",
   "cardAskedShowLess": "表示を減らす",
   "cardAskedThrough": {
@@ -53,6 +54,7 @@
   },
   "cardAskedYouAsked": "あなたの依頼",
   "cardAskedYouChose": "あなたの選択",
+  "cardAskedYouReplied": "あなたの返信",
   "cardAskedYouSaid": "あなたの発言",
   "cardAsksMoreHow": "このカードに答えると、別のカードに表示されます。あなたが見る前に取り下げられるものはありません。",
   "cardAsksMoreWaiting": {

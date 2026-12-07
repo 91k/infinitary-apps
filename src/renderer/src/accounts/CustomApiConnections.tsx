@@ -5,6 +5,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useShellStore } from "../app/store";
 import { Badge, Button, StatusDot } from "../design";
+import { SpendLine } from "./AccountSpend";
 import { CustomAllowance, CustomReaderTag } from "./CustomAllowance";
 import { CustomReasoningStatus } from "./CustomReasoningStatus";
 import { CUSTOM_EXCEPTION_WORDS } from "./customApiFailures";
@@ -134,6 +135,8 @@ export function CustomConnection({
   children?: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
+  /** The model whose Name and price Edit opens on, from the month line's Add prices. */
+  const [pricing, setPricing] = useState<string>();
   const [armed, setArmed] = useState(false);
   const [useOnOpen, setUseOnOpen] = useState(false);
   const home = useFirstMatePlace();
@@ -141,7 +144,15 @@ export function CustomConnection({
   const checked = view.models.length > 0 && view.models.every((model) => model.checked);
   const running = view.enabled && !held;
   const ready = running && checked;
-  const edit = onEdit ?? (() => setEditing(true));
+  const edit =
+    onEdit ??
+    (() => {
+      setPricing(undefined);
+      setEditing(true);
+    });
+  const unpriced = view.models.filter((model) => model.unpriced);
+  // Prices a file or the first mate's computer sets are locked in Edit, so only a connection's own form offers them.
+  const pricesHere = !onEdit && !approveAgain && !replaced && !fromHome && !view.file && !view.home;
   const modelWord = (model: CustomApiView["models"][number]) =>
     model.checked
       ? running
@@ -235,6 +246,21 @@ export function CustomConnection({
         </p>
       )}
       <CustomAllowance view={view} account={account} row={quotaRow} />
+      {!view.allowanceReader && accountId && (
+        <SpendLine
+          className="fm-custom-allowance-note"
+          accountId={accountId}
+          unpricedModels={unpriced.map((model) => model.name ?? model.id)}
+          {...(pricesHere && unpriced[0]
+            ? {
+                onAddPrices: () => {
+                  setPricing(unpriced[0]?.id);
+                  setEditing(true);
+                },
+              }
+            : {})}
+        />
+      )}
       <div className="fm-custom-lrow fm-custom-lcols" aria-hidden="true">
         <span>{m.accountsCustomApiColumnModel()}</span>
         <span>{m.accountsCustomApiColumnStatus()}</span>
@@ -302,6 +328,7 @@ export function CustomConnection({
         >
           <CustomApiForm
             original={view}
+            {...(pricing ? { openPrice: pricing } : {})}
             {...(fromHome ? { fromHome } : {})}
             {...(client ? { client } : {})}
             {...(place ? { place } : {})}

@@ -25,7 +25,7 @@ source:
   "#when-your-computer-cannot-confirm-you":
     "ee654e7301e13374"
   "#when-secrets-cannot-open":
-    "60edd3e493c98b74"
+    "bcca90b0ddfadcd4"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -226,6 +226,7 @@ Eine Karte, die dich bittet, ein Geheimnis hinzuzufügen, zeigt denselben Schrit
 Wenn Infinitary nicht mehr lesen kann, was es aufbewahrt hat, zeigt Geheimnisse **Wiederherstellung nötig** und erlaubt keine Nutzung.
 **Wiederherstellungsoptionen** öffnet **Sichern und Wiederherstellen**, um aus einer Sicherung wiederherzustellen.
 **Neu beginnen** löscht deine gespeicherten Geheimnisse, gespeicherte Entscheidungen, Freigaben per Telefon und befristeten Zugriff und lässt sich nicht rückgängig machen.
+Auf einem Computer, der nicht bestätigen kann, dass du es bist, sind **Aus Sicherung wiederherstellen** und **Neu beginnen** aus, und der Hinweis sagt, was du ändern musst, damit dieser Computer dich bestätigen kann.
 
 ## Angemeldete Websites {#signed-in-sites}
 

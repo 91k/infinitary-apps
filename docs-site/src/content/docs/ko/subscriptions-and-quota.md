@@ -11,7 +11,7 @@ source:
   "#your-google-ai-plan-through-antigravity":
     "552d473a0cd328bf"
   "#read-your-plans-allowance":
-    "768b25fe184bdda6"
+    "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
@@ -31,7 +31,7 @@ source:
   "#your-organizations-certificates":
     "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "702798c5e936302b"
+    "84555c2cd7666ab4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -147,7 +147,11 @@ Antigravity의 Orchestrator 모델은 Antigravity 안에서만 작동해서 제�
 
 목록 맨 위의 **새로 고침**은 모든 사용 한도를 다시 읽어요.
 Infinitary는 OpenRouter나 한도 리더가 없는 사용자 지정 API의 사용 한도를 읽지 않고, 그 줄에 그렇다고 표시해요.
-Amazon Bedrock은 AWS 계정에 사용한 만큼 청구되며, 그 줄에는 Infinitary가 기록한 작업으로 계산한 이번 달 추정치가 보여요.
+Amazon Bedrock은 AWS 계정에 사용한 만큼 청구돼요.
+OpenRouter, Amazon Bedrock, 사용량 리더가 없는 각 사용자 지정 API의 줄에는 이번 달(달력 기준)에 쓴 금액이 보여요. 어느 컴퓨터에서 한 작업이든 Infinitary가 기록한 작업으로 추정한 값이에요.
+가격이 없었거나 토큰 수를 알리지 않은 응답은 개수로 보여 주고, 무료로 치지 않아요.
+사용자 지정 API의 모델에 가격이 없으면 줄에 그 이름이 나오고, **가격 추가**를 누르면 **편집**에서 그 모델의 **이름과 가격**이 열려요.
+추정치는 참고용이지 청구서가 아니에요. 최종 금액은 제공자의 청구서를 따라요.
 
 ### 허브를 거치는 Claude Code 액세스 {#claude-code-access-through-a-hub}
 
@@ -281,6 +285,8 @@ Infinitary는 파일 안의 CA 인증서를 모두 보여 주고, 제외한 인�
 탐색을 건너뛰려면 **모델 기본값 · 아무것도 보내지 않음**을 선택하세요. 이 경우나 설정을 찾지 못한 경우에는 추론 설정을 보내지 않아요.
 이때 **모델** 보드는 그 추론을 **모델 기본값**으로 보여 줘요. 추론할지는 서버가 정해요.
 그래도 **저장**의 확인에서 모델이 추론하면 그 줄에 **스스로 추론함**이 표시돼요.
+서버가 모델의 **추론 프로필**이 보내는 설정을 거부했지만 그 설정 없이는 응답하면, **저장**이 그 모델의 추론 아래에 그렇게 알려 주고 고른 프로필은 그대로 둬요.
+거기서 **확인할 때 찾기**를 누르면 저장이 대신 서버가 따르는 설정을 찾아요. 응답을 받은 요청은 캐시 설정을 보내지 않았으므로 **캐시 보존**은 **없음**으로 바뀌어요.
 
 **캐시 보존**은 모델의 프로토콜과 **추론 프로필**이 허용하는 옵션만 보여 주고, 그 아래 한 줄이 나머지 옵션을 고를 수 없는 이유를 알려 줘요.
 Chat Completions나 Responses에서는 **짧게**와 **길게**를 쓰려면 그곳에서 캐시하는 프로필이 필요해요. 그래도 서버가 자체적으로 캐시할 수 있어요. Anthropic Messages에서는 **길게**를 쓰려면 1시간 캐시를 지원하는 프로필이 필요해요. 고른 프로필에 없는 옵션은 그렇다고 알려 줘요.

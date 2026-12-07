@@ -25,7 +25,7 @@ source:
   "#when-your-computer-cannot-confirm-you":
     "ee654e7301e13374"
   "#when-secrets-cannot-open":
-    "60edd3e493c98b74"
+    "bcca90b0ddfadcd4"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -226,6 +226,7 @@ Infinitary 使用它們時不會問你，因為登入或加入帶有金鑰的伺
 如果 Infinitary 再也讀不到它保存的內容，「機密」會顯示 **需要復原**，並且不允許任何使用。
 **復原選項** 會打開 **備份與還原**，讓你從備份還原。
 **重新開始** 會清除你儲存的機密、保存的決定、手機核准和暫時存取權，而且無法復原。
+在無法確認是你本人的電腦上，**從備份還原**和**重新開始**處於關閉狀態，通知會說明要改變什麼才能讓那台電腦確認你。
 
 ## 已登入的網站 {#signed-in-sites}
 

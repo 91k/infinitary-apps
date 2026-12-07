@@ -17,6 +17,7 @@ import {
   type SecretsView,
   secretEntryInputSchema,
   secretsCrewOff,
+  secretsRecoveryCannotConfirm,
 } from "@shared/secrets";
 import {
   type FormEvent,
@@ -65,6 +66,11 @@ function useThere(): string | null {
 /** The note on a control only the first mate's own window offers, or undefined there. */
 function onlyThere(there: string | null): string | undefined {
   return there === null ? undefined : m.settingsSecretsOnlyThere({ mac: there });
+}
+
+/** The note on a control that needs the first mate's computer to confirm the person, which it cannot. */
+function cannotConfirmNote(there: string | null): string {
+  return there === null ? SECRETS_CREW_OFF_WORDS.note : SECRETS_CREW_OFF_WORDS.noteThere(there);
 }
 
 /** A badge only when something is wrong; a working store says nothing about itself. */
@@ -345,6 +351,8 @@ function SecretsPage() {
     !setup;
   const notEnabled = view?.availability === "not-enabled";
   const recoveryNeeded = view?.availability === "lost" || view?.availability === "tampered";
+  // Restore and Start over need the first mate's computer's own confirmation, which no window gives.
+  const recoveryCannotConfirm = view ? secretsRecoveryCannotConfirm(view) : false;
   const problem = setup ? SETUP_PROBLEM[setup]() : view ? PROBLEM[view.availability] : undefined;
   const setupWords = setup ? SECRET_ASK_CARD_WORDS.setup(setup, false) : undefined;
   const entryNote = setUpThere
@@ -394,7 +402,14 @@ function SecretsPage() {
           )}
           {recoveryNeeded ? (
             <div className="fm-secrets-notice">
-              <p>{SECRETS_RECOVERY_WORDS.needed(there)}</p>
+              {recoveryCannotConfirm ? (
+                <p data-secrets-recovery-cannot-confirm="">
+                  {SECRETS_RECOVERY_WORDS.cannotConfirm(there)}{" "}
+                  {SECRETS_CREW_OFF_WORDS.wayOut(view.install)}
+                </p>
+              ) : (
+                <p>{SECRETS_RECOVERY_WORDS.needed(there)}</p>
+              )}
               <div className="fm-secrets-actions">
                 <Button
                   variant="secondary"
@@ -407,9 +422,9 @@ function SecretsPage() {
                 <Button
                   variant="secondary"
                   pending={busy}
-                  off={there !== null}
+                  off={there !== null || recoveryCannotConfirm}
                   aria-description={SECRETS_RECOVERY_WORDS.startOverNote}
-                  note={onlyThere(there)}
+                  note={recoveryCannotConfirm ? cannotConfirmNote(there) : onlyThere(there)}
                   onClick={() => void act({ kind: "start-over" })}
                 >
                   {SECRETS_RECOVERY_WORDS.startOverButton}
@@ -1399,7 +1414,9 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
 function Recovery({ view, act, busy }: { view: SecretsView; act: Act; busy: boolean }) {
   const there = useThere();
   const ready = there === null && view.recoveryAvailable && view.availability === "available";
-  const restoreReady = there === null && view.recoveryAvailable && view.availability !== "locked";
+  const cannotConfirm = secretsRecoveryCannotConfirm(view);
+  const restoreReady =
+    there === null && view.recoveryAvailable && view.availability !== "locked" && !cannotConfirm;
   const waiting = m.settingsSecretsFinishFormOrChange();
   return (
     <section className="fm-secrets-area" aria-label={SECRETS_RECOVERY_WORDS.region}>
@@ -1441,15 +1458,17 @@ function Recovery({ view, act, busy }: { view: SecretsView; act: Act; busy: bool
           variant="secondary"
           off={busy || !restoreReady}
           note={
-            there !== null
-              ? onlyThere(there)
-              : busy
-                ? waiting
-                : !view.recoveryAvailable
-                  ? SECRETS_RECOVERY_WORDS.unavailable
-                  : !restoreReady
-                    ? m.settingsSecretsUnlockBeforeRestore()
-                    : undefined
+            cannotConfirm
+              ? cannotConfirmNote(there)
+              : there !== null
+                ? onlyThere(there)
+                : busy
+                  ? waiting
+                  : !view.recoveryAvailable
+                    ? SECRETS_RECOVERY_WORDS.unavailable
+                    : !restoreReady
+                      ? m.settingsSecretsUnlockBeforeRestore()
+                      : undefined
           }
           onClick={() => void act({ kind: "restore-recovery" })}
         >

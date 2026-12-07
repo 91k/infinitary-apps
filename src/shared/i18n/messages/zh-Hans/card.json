@@ -45,6 +45,7 @@
   "cardAskedChoseOn": "你在“{card}”上选择了",
   "cardAskedFrom": "来自 {key}",
   "cardAskedPicture": "一张图片",
+  "cardAskedRepliedOn": "你在“{card}”上回复了",
   "cardAskedShowAll": "显示全部",
   "cardAskedShowLess": "收起",
   "cardAskedThrough": {
@@ -53,6 +54,7 @@
   },
   "cardAskedYouAsked": "你问了",
   "cardAskedYouChose": "你选择了",
+  "cardAskedYouReplied": "你回复了",
   "cardAskedYouSaid": "你说了",
   "cardAsksMoreHow": "你回答这张卡片后，它们会出现在一张单独的卡片上。在你看到之前，不会丢弃任何一个。",
   "cardAsksMoreWaiting": {

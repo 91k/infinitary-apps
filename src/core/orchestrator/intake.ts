@@ -13,6 +13,7 @@ import {
 } from "@shared/routingPolicy";
 import { tagExpressionRefusal } from "@shared/tagExpression";
 import { shortTaskTitle, taskTitleRefusal } from "@shared/taskTitle";
+import { keepAppToolMentions, renderKeptAppToolMentions } from "../axi/appToolWords";
 import type { MessageFile } from "../overflow";
 import { NOTHING_SPAWNED, type ReviewAssigned } from "../pi/crewTools";
 import { programShape } from "../program/programRunner";
@@ -356,13 +357,17 @@ export class TaskIntake {
         placement.personal || folder || shaped.deliverable !== "change"
           ? undefined
           : placement.delivery;
+      // An escalation's brief is kept whole for its reader, whose words are
+      // known only once its conversation opens.
       return escalation
-        ? renderEscalationBrief(
-            intent,
-            delivery,
-            escalation.facts,
-            personal ? { ...personal, ongoing: shaped.ongoing } : undefined,
-            folder,
+        ? keepAppToolMentions(() =>
+            renderEscalationBrief(
+              intent,
+              delivery,
+              escalation.facts,
+              personal ? { ...personal, ongoing: shaped.ongoing } : undefined,
+              folder,
+            ),
           )
         : renderIntentBrief(
             intent,
@@ -601,11 +606,12 @@ export class TaskIntake {
     // record, so its later turns keep the same scope.
     const passedHead =
       builder.delivery?.reviewVerdict === "pass" ? builder.delivery.reviewSha : undefined;
-    const brief = renderReviewBrief(
-      intent,
-      delivery,
-      passedHead ? { ...facts, passedHead } : facts,
+    // Kept for its reader: the reviewer's conversation names the app's tools
+    // in its own words, known only once it opens (docs/axi-commands.md).
+    const brief = keepAppToolMentions(() =>
+      renderReviewBrief(intent, delivery, passedHead ? { ...facts, passedHead } : facts),
     );
+    const told = renderKeptAppToolMentions(brief, "tools");
     const taskId = randomUUID().slice(0, 8);
     const title = shortTaskTitle(`Review: ${builder.title}`);
     // The host establishes the kind: a review is never classified, and its
@@ -632,7 +638,7 @@ export class TaskIntake {
       : await reviewPick(this.options, this.host.placement, {
           builder,
           reviewId: taskId,
-          brief,
+          brief: told,
           shape: asked,
           route,
           started: input.behind ? "first-mate" : "click",
@@ -646,7 +652,7 @@ export class TaskIntake {
     // Use on reads the review as a task of its builder's project before its row is filed.
     expectTaskProject(this.options.tasks, taskId, builder.projectId ?? null);
     const routed = await this.host.placement
-      .routeTask(taskId, brief, shape, builder.deviceId ?? null, route, (routed) => {
+      .routeTask(taskId, told, shape, builder.deviceId ?? null, route, (routed) => {
         // A review never runs on another model than the one the captain
         // named: it has no queue to wait in, so nothing starts and the
         // first mate asks, as a start's named-model wait does.

@@ -30,7 +30,7 @@ import { handedDirections } from "./crewDirections";
 import { isStandingNotice } from "./crewFacts";
 import { handedFold } from "./crewFolds";
 import { CrewRenewals } from "./crewRenewals";
-import { type MoveAsk, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
+import { inTaskWords, type MoveAsk, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
 import { CrewServing } from "./crewServing";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { isSignInFailure } from "./crewTurnSignIn";
@@ -186,13 +186,27 @@ export class CrewTurns {
     return keptReportNote(kept.summary);
   }
 
-  /** One crewmate turn: prompt to completion, then idle (multi-turn). */
-  async runTurn(
+  /**
+   * One crewmate turn: prompt to completion, then idle (multi-turn). What it
+   * serves, and what its session runs, names the app's tools in the words
+   * its conversation was opened in.
+   */
+  runTurn(
     task: TaskRuntime,
     text: string,
     inboxIds: number[] = [],
     images?: TurnImage[],
     options: { announce?: boolean; rows?: readonly InboxRow[]; lead?: string } = {},
+  ): Promise<void> {
+    return inTaskWords(task, () => this.turnInWords(task, text, inboxIds, images, options));
+  }
+
+  private async turnInWords(
+    task: TaskRuntime,
+    text: string,
+    inboxIds: number[],
+    images: TurnImage[] | undefined,
+    options: { announce?: boolean; rows?: readonly InboxRow[]; lead?: string },
   ): Promise<void> {
     // Use on (docs/subscriptions-tab.md) now leaves the project out of this account: no turn; its
     // rows go back unspent and the lane's reopen binds an allowed account or waits (`openResumed`).
@@ -1285,6 +1299,10 @@ export class CrewTurns {
    * here and acknowledged at the turn's end (runTurn -> turnComplete).
    */
   deliverPendingToTask(task: TaskRuntime, options: { announce?: boolean } = {}): void {
+    inTaskWords(task, () => this.deliverPendingInWords(task, options));
+  }
+
+  private deliverPendingInWords(task: TaskRuntime, options: { announce?: boolean }): void {
     // A runtime let go as its turn ended takes no more turns.
     if (this.core.tasks.get(task.id) !== task) return;
     if (task.turn.closing || !task.session || task.turn.busy) return;

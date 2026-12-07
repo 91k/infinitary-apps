@@ -1,5 +1,6 @@
 import type { BatchChange, BatchLeftOut, BatchRecord } from "@shared/batches";
 import type { RepoView } from "@shared/repos";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import type { Forge } from "../forge";
 import type { BatchesOptions } from "./batches";
 import {
@@ -330,10 +331,12 @@ export class BatchRebuilds {
       before.merged &&
       before.mergedBase?.landed
     ) {
-      const branch = await options
-        .forgeFor?.(repo)
-        .defaultBranch()
-        .catch(() => undefined);
+      const forge = options.forgeFor?.(repo);
+      const branch = forge
+        ? await resolvedWorkBranch(repo.workingBranch, () => forge.defaultBranch()).catch(
+            () => undefined,
+          )
+        : undefined;
       if (!branch) return;
       defaultBranch = branch;
       defaultTip = await fetchDefault({
@@ -480,12 +483,12 @@ export class BatchRebuilds {
   /**
    * Each change still at the version a merged batch told it to rebuild
    * (`rebuildStands`), in line or left out, has its crewmate told once to
-   * bring it up to date with the default branch, as a practice tells a clash
-   * with it, approved or not (`merged` on the wake; INF-6854). The told
+   * bring it up to date with the branch work goes into, as a practice tells a
+   * clash with it, approved or not (`merged` on the wake; INF-6854). The told
    * rebuild then no longer stands, so that version goes in line as any other
    * and the combine judges it; a version rebuilt on the merged batch is still
    * read as built on it (`BatchRebuild.earlier`). Its merge reads its place
-   * again. Nothing is told while the default branch cannot be read.
+   * again. Nothing is told while that branch cannot be read.
    */
   async wakeStanding(repo: RepoView, forge: Forge): Promise<BatchRecord> {
     const record = this.host.record(repo.id);
@@ -493,7 +496,9 @@ export class BatchRebuilds {
       rebuildStands(record, change),
     );
     if (standing.length === 0 || !this.host.options.rebuild) return record;
-    const defaultBranch = await forge.defaultBranch().catch(() => undefined);
+    const defaultBranch = await resolvedWorkBranch(repo.workingBranch, () =>
+      forge.defaultBranch(),
+    ).catch(() => undefined);
     const main = defaultBranch
       ? await forge.branchHead?.(defaultBranch).catch(() => undefined)
       : undefined;

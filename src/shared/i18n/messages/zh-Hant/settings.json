@@ -1323,6 +1323,10 @@
     "other": "{count} 項任務"
   },
   "settingsProjectsTasksLabel": "任務",
+  "settingsProjectsWorkingBranch": "工作分支",
+  "settingsProjectsWorkingBranchDescription": "新工作從該分支開始，與它對齊，並提交到該分支。留空則使用專案的預設分支。",
+  "settingsProjectsWorkingBranchEmpty": "預設分支",
+  "settingsProjectsWorkingBranchInvalid": "輸入分支名稱，例如 staging，或留空。",
   "settingsProjectsWorkspace": "工作區",
   "settingsProjectsWorkspaceDescription": "就地建置：沒有工作副本，也沒有 pull request。",
   "settingsReaderApprove": "Infinitary 將每五分鐘執行一次這個指令：",
@@ -1446,10 +1450,11 @@
   "settingsSecretsCopyUnknown": "機密無法確定值是否已到達剪貼簿。請複製其他內容來取代剪貼簿上的內容。",
   "settingsSecretsCopyValue": "複製值",
   "settingsSecretsCrewElsewhere": "這台電腦無法確認是你本人，所以請從 {devices} 逐次允許船員的每次使用。",
-  "settingsSecretsCrewOffAppImage": "請改用 .deb（Ubuntu、Debian）、.rpm（Fedora）或 Arch 安裝套件安裝 Infinitary，而不是 AppImage：它們都會安裝這項確認。",
+  "settingsSecretsCrewOffAppImage": "請改用 .deb（Ubuntu、Debian）、.rpm（Fedora、openSUSE）或 Arch 安裝套件安裝 Infinitary，而不是 AppImage：它們都會安裝這項確認。",
   "settingsSecretsCrewOffBody": "它無法確認是你本人，而允許使用需要這項確認。你用「一律允許」儲存的使用仍會執行，你在這裡保存的內容會保留，整合中的登入也照常可用。",
   "settingsSecretsCrewOffNix": "請把 Infinitary 安裝在 NixOS 系統設定中，而不是使用者設定檔中：這樣會安裝這項確認。",
   "settingsSecretsCrewOffNote": "在這台電腦能確認是你本人之前保持關閉",
+  "settingsSecretsCrewOffNoteThere": "在 {mac} 能確認是你本人之前保持關閉",
   "settingsSecretsCrewOffOther": "請從你自己已登入的桌面工作階段啟動 Infinitary，在那裡它可以確認是你本人。",
   "settingsSecretsCrewOffPackage": "請從這台電腦本機的桌面工作階段啟動 Infinitary，polkit 在那裡才能詢問你：它會拒絕遠端桌面、SSH 或在背景的工作階段。如果它已經在那裡執行，請啟動 polkit 和桌面的 polkit 驗證代理程式，或重新安裝 Infinitary 的安裝套件。",
   "settingsSecretsCrewOffTitle": "這台電腦無法允許新的機密使用",
@@ -1489,6 +1494,9 @@
   "settingsSecretsReading": "正在讀取機密…",
   "settingsSecretsRecoveredAt": "復原時間：{at}",
   "settingsSecretsRecoveredSource": "來源：{source}",
+  "settingsSecretsRecoveryCannotConfirm": "Infinitary 無法再讀取保存在這台電腦上的密鑰和已儲存的決定，因此不允許任何使用。從備份還原或重新開始需要這台電腦確認是你本人，而它做不到。",
+  "settingsSecretsRecoveryCannotConfirmRefused": "沒有任何變更。從備份還原或重新開始需要這台電腦確認是你本人，而它做不到。",
+  "settingsSecretsRecoveryCannotConfirmThere": "Infinitary 無法再讀取保存在 {mac} 上的密鑰和已儲存的決定，因此不允許任何使用。從備份還原或重新開始需要 {mac} 確認是你本人，而它做不到。在 {mac} 上要做的事：",
   "settingsSecretsRecoveryFiles": "選擇檔案，然後在你的電腦上確認。取消不會變更任何內容。絕對不要把復原金鑰放進卡片或對話裡。",
   "settingsSecretsRecoveryNeeded": "需要復原",
   "settingsSecretsRecoveryNeededThere": "Infinitary 無法再讀取保存在 {mac} 上的密鑰和已儲存的決定，因此不允許任何使用。請從備份還原，或以空清單重新開始。",
@@ -1586,6 +1594,23 @@
   "settingsSpeedShared": "在提供這個速度的帳號之間共用。否則，工作會在同一個模型和帳號上使用標準速度。",
   "settingsSpeedUnavailable": "{speed} · 無法使用",
   "settingsSpeedUnknown": "目前不確定能否使用。在有帳號確認支援之前，工作會使用標準速度。",
+  "settingsSpendAddPrices": "新增價格",
+  "settingsSpendModelNoPrice": "{model} 沒有價格",
+  "settingsSpendModelsNoPrice": {
+    "plural": "count",
+    "other": "{count} 個模型沒有價格"
+  },
+  "settingsSpendMonth": "本月約 {amount}(估算)",
+  "settingsSpendNoCounts": {
+    "plural": "count",
+    "other": "{count} 次回覆未回報 token 數"
+  },
+  "settingsSpendNoEstimate": "本月尚無估算",
+  "settingsSpendNoPrice": {
+    "plural": "count",
+    "other": "{count} 次回覆沒有價格"
+  },
+  "settingsSpendNothing": "本月尚無紀錄",
   "settingsSteppedDownKept": "這台 Mac 把那段時間自己的紀錄另外存放，不會再打開。",
   "settingsSteppedDownLabel": "已交接",
   "settingsSteppedDownNothing": "沒有：{name} 擁有這台 Mac 儲存的全部內容。",

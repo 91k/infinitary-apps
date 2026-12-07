@@ -7,6 +7,7 @@ import { isFolderRepair } from "@shared/routingPolicy";
 import { claudeRunOutTarget } from "../accounts/claudeAccountCardsHost";
 import type { CredentialHealthService } from "../accounts/credentialHealthService";
 import { activateOneActiveAndMoveTasks } from "../accounts/oneActiveSwitch";
+import { appToolCommandsOn } from "../axi/appToolSwitch";
 import type { openTaskChannel, startTaskBrowsers } from "../browser/homeTaskBrowsers";
 import { selectorsAttachment } from "../computers/accountChoice";
 import { quotaGateWhere } from "../computers/quotaGateWhere";
@@ -280,6 +281,9 @@ export function startHomeCrew({
     personalVersion: async () => (await homePersonalSet.current()).version,
     runbooks,
     build: host.app.version,
+    // Each runtime's switch, read at each crewmate's open (docs/axi-commands.md, "The switch").
+    appToolCommands: (backend) =>
+      appToolCommandsOn(backend, { version: host.app.version, env: process.env }),
     source: () => readSelfSourceAsync(sourceLocation),
     sessions: sessionFactories,
     machines: placed,

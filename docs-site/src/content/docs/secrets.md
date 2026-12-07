@@ -195,6 +195,7 @@ A card asking you to add a secret shows the same step in place of **Save secret*
 If Infinitary can no longer read what it kept, Secrets shows **Recovery needed** and allows no use.
 **Recovery options** opens **Backup and restore**, to restore from a backup.
 **Start over** clears your stored secrets, saved decisions, phone approvals and temporary access, and it cannot be undone.
+On a computer that cannot confirm it is you, **Restore from backup** and **Start over** are off, and the notice says what to change so that computer can confirm you.
 
 ## Signed-in sites
 

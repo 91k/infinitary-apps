@@ -182,6 +182,16 @@ export const CUSTOM_LISTED_LEVELS = ["minimal", "low", "medium", "high", "xhigh"
 export const customListedLevelSchema = z.enum(CUSTOM_LISTED_LEVELS);
 export type CustomListedLevel = z.infer<typeof customListedLevelSchema>;
 /**
+ * Where a model's check ran out of time: the reasoning level whose own time
+ * ran out, and which of the levels it checks that one was, counting from one.
+ */
+export const customCheckTimeoutSchema = z.object({
+  level: customListedLevelSchema,
+  reached: z.number().int().min(1).max(CUSTOM_LISTED_LEVELS.length),
+  levels: z.number().int().min(1).max(CUSTOM_LISTED_LEVELS.length),
+});
+export type CustomCheckTimeout = z.infer<typeof customCheckTimeoutSchema>;
+/**
  * Reasoning a connection file states for a model with no catalog profile:
  * the provider's own value for each level (null where it refuses one) and
  * the few compatibility settings that say how the server reads reasoning
@@ -452,6 +462,11 @@ export const customApiViewSchema = z.object({
       reasonsOnItsOwn: z.boolean().optional(),
       /** Its check that counts here is the first mate's computer's, taken on Use or Approve again. */
       checkedOnHome: z.boolean().optional(),
+      /**
+       * Neither the person nor the catalog prices its input or output, so its
+       * turns go unpriced (docs/usage.md, "A pay-per-use account's month").
+       */
+      unpriced: z.boolean().optional(),
       state: z.enum([
         "untested",
         "checking",
@@ -472,6 +487,13 @@ export const customApiViewSchema = z.object({
         .optional(),
       /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
       retryAfterMs: z.number().int().nonnegative().optional(),
+      /**
+       * The server refused the settings the line's profile sends: its first
+       * request was refused with a 4xx, and answered without reasoning or cache.
+       */
+      settingsRefused: z.literal(true).optional(),
+      /** The check ran out of time at this reasoning level, after the ones before it passed. */
+      timedOutAt: customCheckTimeoutSchema.optional(),
     }),
   ),
 });

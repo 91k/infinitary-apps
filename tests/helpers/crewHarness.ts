@@ -381,7 +381,7 @@ export type SetupExtras = {
   realWorkspace?: boolean;
   /** Each task's own browser (docs/task-browser.md). */
   browsers?: CrewSupervisorOptions["browsers"];
-  /** The task channel; a stand-in that grants a key path when the app has browsers. */
+  /** The task channel; a stand-in that grants a key path when the app has browsers, or this one whenever given. */
   taskCommands?: CrewSupervisorOptions["taskCommands"];
   /** The host's one clock (the ticker's), for the task record, the inbox and the supervisor. */
   now?: () => number;
@@ -389,6 +389,8 @@ export type SetupExtras = {
   bind?: CrewSupervisorOptions["bind"];
   /** The backends besides Pi the fake crewmate opens for (`crewSessions`). */
   alsoServes?: readonly ("claude" | "antigravity")[];
+  /** Each runtime's commands switch on this build (`appToolCommandsOn`). */
+  appToolCommands?: CrewSupervisorOptions["appToolCommands"];
   /** Opens each crewmate session in place of the fake, as a live probe opens a real client. */
   open?: (spec: SessionSpec) => Promise<ModelSession>;
   /** Open cards a previous build saved, there before the supervisor starts. */
@@ -635,6 +637,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     jobEnds: crewJobEnds(db, extras.now, () => supervisor),
     ...crewSessions(paths, open, specs, extras.alsoServes),
     ...(extras.bind ? { bind: extras.bind } : {}),
+    ...(extras.appToolCommands ? { appToolCommands: extras.appToolCommands } : {}),
     workspace: realWorkspace ?? workspace,
     repos,
     tasks,
@@ -719,7 +722,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.readMainChecks ? { readMainChecks: extras.readMainChecks } : {}),
     ...(extras.classifier ? { classifier: extras.classifier } : {}),
     ...(extras.browsers ? { browsers: extras.browsers } : {}),
-    ...(extras.browsers
+    ...(extras.browsers || extras.taskCommands
       ? {
           taskCommands: extras.taskCommands ?? {
             grant: (taskId: string) => ({

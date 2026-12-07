@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
 import { saidLine } from "@shared/i18n/said";
@@ -249,7 +249,13 @@ export async function createServices(
     appPath: host.app.appDir,
   });
   const namingRule = () => runbooks.naming();
-  const workspace = homeCopyKeeper(paths, namingRule, knownHosts);
+  const workspace = homeCopyKeeper(
+    paths,
+    namingRule,
+    knownHosts,
+    (repoDir) =>
+      repos.list().find((repo) => resolve(repo.path) === resolve(repoDir))?.workingBranch,
+  );
   const settings = new SettingsStore(db, desktopConventions(host.app.platform).dictationKey);
   const pluginRecords = new PluginRecords(db);
   const runbooks = new Runbooks(
@@ -284,7 +290,7 @@ export async function createServices(
   // Before the runbook is kept on below: that start reads the project list,
   // and the registry would keep the answer it read before the runbook went on.
   runbooks.subscribe(() => repos.runbooksChanged());
-  // Every resource refresh asks this, and offers() rescans the runbook folders.
+  // Every resource refresh asks this; offers() answers from the runbooks' kept scan.
   let fseventsdWatched = runbooks.offers().has(FSEVENTSD_WATCH_OFFER);
   runbooks.subscribe(() => {
     fseventsdWatched = runbooks.offers().has(FSEVENTSD_WATCH_OFFER);
@@ -1074,6 +1080,7 @@ export async function createServices(
     jobExit: (_taskId, exit) => void supervisor.watch.deliverJobEnd(exit),
     reopened: (taskId) => supervisor.placedReopened(taskId),
     toolsNow: (taskId) => supervisor.toolsNow(taskId),
+    appToolWordsOf: (taskId) => supervisor.appToolWordsOf(taskId),
     reopenModel: (taskId, machine, attach) => supervisor.reopenModel(taskId, machine, attach),
     modelKept: (taskId, machine) => supervisor.moves.keepsModel(taskId, machine),
     letGo: (taskId, now) =>
@@ -1169,8 +1176,7 @@ export async function createServices(
     integrationInbox,
     runbooks,
     repos,
-    defaultBranchHead: async (repoDir, fetch) =>
-      (await workspace.dispatchBase(repoDir, "origin", { fetch })).sha,
+    defaultBranchHead: (repoDir, fetch) => workspace.projectFilesHead(repoDir, fetch),
     offerAnswers,
   });
   const decisionUses = { db, tasks, models: decisions, settings, ticker };

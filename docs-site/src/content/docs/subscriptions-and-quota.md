@@ -104,7 +104,11 @@ Rest the pointer on a meter to see when it resets.
 
 **Refresh**, at the top of the list, reads every allowance again.
 Infinitary does not read an allowance for OpenRouter, or for a custom API without an allowance reader, and the row says so.
-Amazon Bedrock is billed by use on your AWS account; its row shows this month’s estimate from work Infinitary recorded.
+Amazon Bedrock is billed by use on your AWS account.
+OpenRouter, Amazon Bedrock and each custom API without an allowance reader show what they spent this calendar month, as Infinitary estimates it from the work it recorded on any of your computers.
+The line counts replies that had no price or reported no tokens, and never reads them as free.
+When a custom API's model has no price, the line names it, and **Add prices** opens that model's **Name and price** in **Edit**.
+The estimate is a guide, not a bill: your provider's bill is final.
 
 ### Claude Code access through a hub
 
@@ -237,6 +241,8 @@ If no reply shows the setting change the model's reasoning, as on a server that 
 Choose **Model's own · nothing sent** to skip discovery. If you choose it or Save finds nothing, Infinitary sends no reasoning setting.
 The **Models** board then shows its reasoning as **Model's own**: the model reasons, or not, as its server decides.
 If **Save** sees the model reason anyway, its line shows **Reasons on its own**.
+If your server refuses the settings a model's **Reasoning profile** sends but answers without them, **Save** says so under that model's reasoning and keeps the profile you chose.
+Press **Find when checking** there to let Save look for a setting the server follows instead; **Cache retention** then turns to **None**, since the answered request sent no cache setting.
 
 **Cache retention** offers only the options the model's protocol and **Reasoning profile** allow, and a line under it says why the others are off.
 On Chat Completions or Responses, **Short** and **Long** need a profile that caches there, though the server may still cache on its own; on Anthropic Messages, **Long** needs a profile with a one-hour cache; a picked profile that lacks an option says so.

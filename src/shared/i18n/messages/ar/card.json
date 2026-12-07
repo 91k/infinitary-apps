@@ -60,6 +60,7 @@
   "cardAskedChoseOn": "اخترت في «{card}»",
   "cardAskedFrom": "من {key}",
   "cardAskedPicture": "صورة",
+  "cardAskedRepliedOn": "رددت في «{card}»",
   "cardAskedShowAll": "عرض الكل",
   "cardAskedShowLess": "عرض أقل",
   "cardAskedThrough": {
@@ -73,6 +74,7 @@
   },
   "cardAskedYouAsked": "طلبت",
   "cardAskedYouChose": "اخترت",
+  "cardAskedYouReplied": "رددت",
   "cardAskedYouSaid": "قلت",
   "cardAsksMoreHow": "تظهر على بطاقة خاصة بها بمجرد أن تجيب على هذه البطاقة. لا يُسقَط أي منها قبل أن تراه.",
   "cardAsksMoreWaiting": {

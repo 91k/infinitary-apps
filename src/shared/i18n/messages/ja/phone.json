@@ -58,6 +58,8 @@
     "other": "{name} · {when} · {count}件のタスク経由"
   },
   "phoneAskedPicture": "画像",
+  "phoneAskedReplied": "あなたの返信",
+  "phoneAskedRepliedOn": "「{card}」で返信",
   "phoneAskedSaid": "あなたの発言",
   "phoneCardBrowser": "ブラウザ",
   "phoneCardFileMismatch": "届いたファイルがこのカードと一致しません。もう一度試してください。",

@@ -27,7 +27,7 @@ import { formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import type { IntegrationsView } from "@shared/integrations";
 import { catalogEntry, isOneActiveProvider, type ProviderView } from "@shared/providers";
-import type { QuotaSnapshotView } from "@shared/quota";
+import type { AccountSpend, QuotaSnapshotView } from "@shared/quota";
 import { hostTakesBatches, projectDeliveryChoices, type RepoView } from "@shared/repos";
 import type { RunbookView } from "@shared/runbooks";
 import { runbooksSummary } from "@shared/runbookWords";
@@ -47,6 +47,7 @@ import {
   RIGOR_LABELS,
   RIGOR_WORDS,
 } from "@shared/vocabulary";
+import { rowSaysMonth, spendParts } from "../accounts/accountSpendWords";
 import { orderedAccounts } from "../accounts/signInFlow";
 import { quotaMicroMeterLook } from "../design/quota/quotaMeterLook";
 import { accountsSummary, awayNote, clockOf, DEVICE_SIGN_INS_WORDS, rowView } from "./accountRows";
@@ -232,6 +233,8 @@ function accountRow(
   place: { who: string; where: string },
   firstmate: boolean,
   now: number,
+  /** The home's month for every account (`QuotaSnapshotView.spend`): it books a computer's turns too. */
+  spend: readonly AccountSpend[] | undefined,
   seat?: OneActiveSeat,
 ): PhoneAccountRow {
   const row = quota?.providers.find((entry) => entry.accountId === account.id);
@@ -239,6 +242,11 @@ function accountRow(
   const dimmed = saysNotActive(seat, view);
   if (dimmed) view.verdict = { text: m.settingsSubscriptionsNotActive(), tone: "neutral" };
   const provider = providerName(account.providerId);
+  const month =
+    spend && rowSaysMonth(account)
+      ? spendParts(spend.find((entry) => entry.accountId === account.id)).join(" · ")
+      : undefined;
+  const stateText = [view.stateText, month].filter(Boolean).join(" ");
   const stale = view.kind === "stale";
   // The first-run sentence already says where to sign in; every other waiting row gets the line.
   const saysWhere = view.stateText === SUBSCRIPTIONS_WORDS.claudeFirstRun;
@@ -278,10 +286,10 @@ function accountRow(
       };
     }),
     ...(view.verdict ? { verdict: view.verdict } : {}),
-    ...(view.stateText
+    ...(stateText
       ? {
           state: {
-            text: hereAs(view.stateText, place.who),
+            text: hereAs(stateText, place.who),
             danger: view.stateTone === "danger",
           },
         }
@@ -323,6 +331,7 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
       { who: home, where: m.placeOn({ computer: home }) },
       input.firstmateAccount === account.id,
       now,
+      snapshot?.spend,
       homeSeats.get(account.id),
     ),
   );
@@ -349,6 +358,7 @@ export function intelligencePage(input: IntelligenceInput): PhoneIntelligence {
           place,
           false,
           now,
+          snapshot?.spend,
           seats.get(account.id),
         ),
       );

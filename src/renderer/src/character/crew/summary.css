@@ -113,7 +113,8 @@
 .fm-crew-summary .state,
 .fm-crew-summary [data-task-fact="task"],
 .fm-crew-summary [data-task-fact="project"],
-.fm-crew-summary [data-task-fact="tags"] {
+.fm-crew-summary [data-task-fact="tags"],
+.fm-crew-summary [data-task-fact="filing-verdict"] {
   white-space: normal;
   overflow: visible;
   text-overflow: unset;

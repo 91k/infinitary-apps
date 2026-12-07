@@ -416,3 +416,24 @@ describe("task query pages (INF-1607)", () => {
     }
   });
 });
+
+// Outside request #690, its approved plan's part backlog-filing-reason: the
+// first mate's tasks reader reads a crew filing's wait as the Tasks hover does.
+describe("a crew filing's wait in the tasks reader (#690)", () => {
+  it("reads unread until the first mate's verdict, then waits for the captain's Start", () => {
+    const { tasks, query } = setup();
+    tasks.create({ id: "origin", title: "Tidy the search page", prompt: "p", repoId: null });
+    tasks.create({
+      id: "filed",
+      title: "Keep the search field focused",
+      prompt: "p",
+      repoId: null,
+      startPolicy: "on-request",
+    });
+    tasks.graph.link("filed", "origin", "discovered-from", "crewmate");
+    const waiting = () => query({ text: "Keep the search" }).rows[0]?.waiting?.split(" · ")[0];
+    expect(waiting()).toBe("Your first mate has not looked at it yet");
+    tasks.updateFields("filed", { verdict: "Leave planned: it waits for your call." }, "firstmate");
+    expect(waiting()).toBe("Waits for your Start");
+  });
+});

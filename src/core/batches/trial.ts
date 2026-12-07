@@ -7,6 +7,7 @@ import {
 } from "@shared/batches";
 import { type CheckItem, checkSnapshotSummary, isRedCheckState } from "@shared/checkSnapshot";
 import type { RepoView } from "@shared/repos";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import type { Forge, ForgeChange, ForgePull } from "../forge";
 import type { BatchesOptions } from "./batches";
 import { combine as combineChanges, pushBatch } from "./combine";
@@ -119,7 +120,7 @@ export async function startTrial(owner: TrialOwner, repoId: string, fix: Confirm
   const { merged, unmergedBase } = options;
   const result = await (options.combine ?? combineChanges)({
     repoDir: repo.path,
-    defaultBranch: await forge.defaultBranch(),
+    defaultBranch: await resolvedWorkBranch(repo.workingBranch, () => forge.defaultBranch()),
     ...(repo.origin ? { remote: repo.origin } : {}),
     changes,
     fixTasks: new Set([fix.taskId]),

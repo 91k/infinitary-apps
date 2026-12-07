@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Anzeigename";
 "accountsCustomApiPriceOutput" = "Ausgabe";
 "accountsCustomApiPriceTitle" = "Name und Preis";
+"accountsCustomApiProfileRefused" = "Der Server hat die Einstellungen abgelehnt, die %1$@ sendet, und ohne sie geantwortet.";
+"accountsCustomApiProfileRefusedSaid" = "Der Server hat die Einstellungen abgelehnt, die %1$@ sendet, und ohne sie geantwortet. Er sagt: „%2$@“";
 "accountsCustomApiProfileSizes" = "Der Server nennt für dieses Modell keine Größen. Das Profil %3$@ nennt %1$@ Kontext- und %2$@ Ausgabe-Tokens; die eigenen Grenzen deines Servers können niedriger sein.";
 "accountsCustomApiProfilesFailed" = "Die Fähigkeitsprofile konnten nicht gelesen werden. Schließ dieses Formular und öffne es erneut, um es noch einmal zu versuchen.";
 "accountsCustomApiProtocol" = "API-Protokoll";
@@ -338,6 +340,7 @@
 "accountsCustomApiStopAndDisconnect" = "Arbeit stoppen und trennen";
 "accountsCustomApiStorage" = "Die Speicher-Standards dieses Servers zulassen. Sonst bitten Anfragen den Server, Antworten nicht zu speichern; damit darf er sie behalten. Auf dem Server gespeicherte Unterhaltungen werden nicht verwendet.";
 "accountsCustomApiTestSlow" = "%1$@ hat zu lange gebraucht, um auf den Test zu antworten.";
+"accountsCustomApiTestSlowAtLevel" = "%3$@ hat zu lange gebraucht, um auf den Test zu antworten, bei Denkaufwand %1$@, Stufe %4$@ von %2$@.";
 "accountsCustomApiThisModel" = "Dieses Modell";
 "accountsCustomApiThisModelLower" = "dieses Modell";
 "accountsCustomApiTokenCommand" = "Token-Befehl";
@@ -574,10 +577,12 @@
 "cardAskedChoseOn" = "Du hast auf „%1$@“ gewählt";
 "cardAskedFrom" = "Von %1$@";
 "cardAskedPicture" = "Ein Bild";
+"cardAskedRepliedOn" = "Du hast auf „%1$@“ geantwortet";
 "cardAskedShowAll" = "Alles anzeigen";
 "cardAskedShowLess" = "Weniger anzeigen";
 "cardAskedYouAsked" = "Du hast gefragt";
 "cardAskedYouChose" = "Du hast gewählt";
+"cardAskedYouReplied" = "Du hast geantwortet";
 "cardAskedYouSaid" = "Du hast gesagt";
 "cardAsksMoreHow" = "Sie erscheinen auf einer eigenen Karte, sobald du diese beantwortest. Keiner wird verworfen, bevor du ihn siehst.";
 "cardBodyDrawingsOff" = "Diese Karte ist zu groß, um ihre Zeichnungen auszuführen, deshalb sind sie aus. Ihre Wörter und Bilder stehen unten.";
@@ -1213,6 +1218,7 @@
 "crewStateWorking" = "Arbeitet";
 "crewSummaryAnotherTask" = "eine andere Aufgabe";
 "crewSummaryBlockedBy" = "Blockiert durch";
+"crewSummaryFirstmate" = "Erster Offizier";
 "crewSummaryPartOf" = "Teil von";
 "crewSummaryParts" = "Teile";
 "crewSummaryReviewing" = "Prüft";
@@ -1415,6 +1421,7 @@
 "devicesMoveSpace" = "%1$@ hat %2$@ frei, und der Umzug braucht etwa %3$@. Gib dort zuerst etwa %4$@ frei.";
 "devicesMoveSpaceHere" = "%1$@ hat %2$@ frei und braucht etwa %3$@, um den Umzug vorzubereiten. Gib auf %1$@ zuerst etwa %4$@ frei.";
 "devicesMoveStoppedAnswering" = "%1$@ hat nicht mehr geantwortet, während Infinitary ihn geprüft hat. Versuch es gleich noch einmal.";
+"devicesMoveWaitingInCopy" = "%1$@ ist nicht erreichbar, also wartet die Kopie darauf. Sie macht dort weiter, wo sie aufgehört hat, sobald %1$@ wieder da ist.";
 "devicesNearbyPort" = "Port";
 "devicesNearbyPortPlaceholder" = "Port 22";
 "devicesNearbyRemoteLoginOn" = "Dort muss „Entfernte Anmeldung“ aktiviert sein.";
@@ -2298,6 +2305,7 @@
 "nowPanelBoardTileActions" = "Aktionen für %1$@";
 "nowPanelBoardTileFoundOn" = "gefunden bei %1$@";
 "nowPanelBoardTilePartOf" = "Teil von %1$@";
+"nowPanelBoardTileVerdict" = "Erster Offizier: %1$@";
 "nowPanelBoardUnpinDetail" = "Listet sie in Aufgaben wieder unter ihrem Stand · sofort";
 "nowPanelBoardUnqueueLabel" = "Zurück ins Backlog";
 "nowPanelBoardViewBacklog" = "Backlog";
@@ -2547,6 +2555,8 @@
 "phoneAskedFrom" = "Von %1$@";
 "phoneAskedLabel" = "%1$@ · %2$@";
 "phoneAskedPicture" = "Ein Bild";
+"phoneAskedReplied" = "Du hast geantwortet";
+"phoneAskedRepliedOn" = "Du hast auf „%1$@“ geantwortet";
 "phoneAskedSaid" = "Du hast gesagt";
 "phoneCardBrowser" = "Browser";
 "phoneCardFileMismatch" = "Die angekommene Datei passt nicht zu dieser Karte. Versuche es erneut.";
@@ -3331,6 +3341,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ in einem Klon von %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ in %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ in einem neuen Projekt?";
+"projectsWorkingBranchMissing" = "%1$@ ist kein Branch dort, wo dieses Projekt liegt, daher kann die Arbeit nicht davon ausgehen.";
+"projectsWorkingBranchUpdate" = "%2$@ muss aktualisiert werden, bevor neue Arbeit von %1$@ starten kann.";
 "recordAgeJustNow" = "gerade eben";
 "recordAgeShortDays" = "%1$@ Tg.";
 "recordAgeShortHours" = "%1$@ Std.";
@@ -4859,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Dieses Projekt gibt es nicht mehr, daher wurde nichts gesendet.";
 "settingsProjectsTagsSuggestWords" = "Schlag Tags für %1$@ vor";
 "settingsProjectsTasksLabel" = "Aufgaben";
+"settingsProjectsWorkingBranch" = "Arbeitsbranch";
+"settingsProjectsWorkingBranchDescription" = "Neue Arbeit beginnt auf diesem Branch, wird mit ihm auf den neuesten Stand gebracht und ihm vorgeschlagen. Leer lassen, um den Standardbranch des Projekts zu verwenden.";
+"settingsProjectsWorkingBranchEmpty" = "Standardbranch";
+"settingsProjectsWorkingBranchInvalid" = "Geben Sie einen Branchnamen ein, zum Beispiel staging, oder lassen Sie das Feld leer.";
 "settingsProjectsWorkspace" = "Arbeitsbereich";
 "settingsProjectsWorkspaceDescription" = "Baut direkt im Ordner: keine Arbeitskopie und kein Pull Request.";
 "settingsReaderApprove" = "Infinitary führt diesen Befehl alle fünf Minuten aus:";
@@ -4982,10 +4998,11 @@
 "settingsSecretsCopyUnknown" = "Geheimnisse konnte nicht feststellen, ob der Wert in der Zwischenablage angekommen ist. Kopiere etwas anderes, um zu ersetzen, was dort liegt.";
 "settingsSecretsCopyValue" = "Wert kopieren";
 "settingsSecretsCrewElsewhere" = "Dieser Computer kann nicht bestätigen, dass du es bist, darum erlaube jede Nutzung eines Crewmitglieds einmal von %1$@ aus.";
-"settingsSecretsCrewOffAppImage" = "Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.";
+"settingsSecretsCrewOffAppImage" = "Installiere Infinitary aus dem .deb- (Ubuntu, Debian), .rpm- (Fedora, openSUSE) oder Arch-Paket statt aus dem AppImage: Jedes davon installiert diese Bestätigung.";
 "settingsSecretsCrewOffBody" = "Er kann nicht bestätigen, dass du es bist, und eine Nutzung zu erlauben braucht das. Nutzungen, die du mit Immer erlauben gespeichert hast, laufen weiter, was du hier aufbewahrst, bleibt, und deine Anmeldungen unter Integrationen funktionieren weiter.";
 "settingsSecretsCrewOffNix" = "Installiere Infinitary in deiner NixOS-Systemkonfiguration statt in einem Benutzerprofil: Das installiert die Bestätigung.";
 "settingsSecretsCrewOffNote" = "Aus, bis dieser Computer bestätigen kann, dass du es bist";
+"settingsSecretsCrewOffNoteThere" = "Aus, bis %1$@ bestätigen kann, dass du es bist";
 "settingsSecretsCrewOffOther" = "Starte Infinitary aus deiner eigenen angemeldeten Desktop-Sitzung, wo es bestätigen kann, dass du es bist.";
 "settingsSecretsCrewOffPackage" = "Starte Infinitary aus der Desktop-Sitzung an diesem Computer, wo polkit dich fragen kann: Es lehnt Remote-Desktop, SSH und eine Sitzung im Hintergrund ab. Läuft es schon dort, starte polkit und den polkit-Authentifizierungsagenten deines Desktops oder installiere das Paket von Infinitary neu.";
 "settingsSecretsCrewOffTitle" = "Dieser Computer kann keine neuen Nutzungen von Geheimnissen erlauben";
@@ -5025,6 +5042,9 @@
 "settingsSecretsReading" = "Geheimnisse werden gelesen …";
 "settingsSecretsRecoveredAt" = "Wiederhergestellt: %1$@";
 "settingsSecretsRecoveredSource" = "Quelle: %1$@";
+"settingsSecretsRecoveryCannotConfirm" = "Infinitary kann die auf diesem Computer aufbewahrten Secrets und gespeicherten Entscheidungen nicht mehr lesen, daher ist keine Nutzung erlaubt. Um sie aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss dieser Computer bestätigen, dass du es bist, und das kann er nicht.";
+"settingsSecretsRecoveryCannotConfirmRefused" = "Nichts wurde geändert. Um aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss dieser Computer bestätigen, dass du es bist, und das kann er nicht.";
+"settingsSecretsRecoveryCannotConfirmThere" = "Infinitary kann die auf %1$@ aufbewahrten Secrets und gespeicherten Entscheidungen nicht mehr lesen, daher ist keine Nutzung erlaubt. Um sie aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss %1$@ bestätigen, dass du es bist, und das kann er nicht. Was auf %1$@ zu tun ist:";
 "settingsSecretsRecoveryFiles" = "Wähle die Dateien und bestätige dann an deinem Computer. Abbrechen ändert nichts. Gib den Wiederherstellungsschlüssel nie in eine Karte oder Unterhaltung ein.";
 "settingsSecretsRecoveryNeeded" = "Wiederherstellung nötig";
 "settingsSecretsRecoveryNeededThere" = "Infinitary kann die auf %1$@ aufbewahrten Secrets und gespeicherten Entscheidungen nicht mehr lesen, daher ist keine Nutzung erlaubt. Stelle sie aus einer Sicherung wieder her oder beginne neu mit einer leeren Liste.";
@@ -5122,6 +5142,11 @@
 "settingsSpeedShared" = "Gilt für alle Konten, die dieses Tempo anbieten. Sonst nutzt die Arbeit Standard mit demselben Modell und Konto.";
 "settingsSpeedUnavailable" = "%1$@ · nicht verfügbar";
 "settingsSpeedUnknown" = "Die Verfügbarkeit ist unbekannt. Die Arbeit nutzt Standard, bis ein Konto die Unterstützung bestätigt.";
+"settingsSpendAddPrices" = "Preise eintragen";
+"settingsSpendModelNoPrice" = "%1$@ hat keinen Preis";
+"settingsSpendMonth" = "Etwa %1$@ diesen Monat, geschätzt";
+"settingsSpendNoEstimate" = "Diesen Monat keine Schätzung";
+"settingsSpendNothing" = "Diesen Monat nichts erfasst";
 "settingsSteppedDownKept" = "Dieser Mac legt sein eigenes Protokoll dieser Zeit beiseite, und nichts öffnet es wieder.";
 "settingsSteppedDownLabel" = "Abgegeben";
 "settingsSteppedDownNothing" = "Nichts: %1$@ hatte alles, was dieser Mac speicherte.";
@@ -5814,6 +5839,8 @@
 "taskPostureReviewUnnamed" = "Wartet auf ein erforderliches Review";
 "taskPostureWaitingFor" = "Wartet auf %1$@";
 "taskQueueWaitEvent" = "Wartet auf %1$@";
+"taskQueueWaitFilingUnread" = "Dein erster Offizier hat sie sich noch nicht angesehen";
+"taskQueueWaitFilingYours" = "Wartet auf dein Starten";
 "taskQueueWaitPlanParts" = "Wartet, bis die Teile des Plans angelegt sind";
 "taskQueueWaitSince" = "%2$@ · seit %1$@";
 "taskQueueWaitSinceUnrecorded" = "%1$@ · Beginn der Wartezeit nicht erfasst";
@@ -5977,6 +6004,7 @@
 "updateLetGoFeedUnnamed" = "Infinitary wurde nicht aktualisiert: Nach %1$@ Minuten lief noch Arbeit. Deine Arbeit läuft weiter, und „Jetzt aktualisieren“ im Update-Bereich aktualisiert ohne zu warten.";
 "updateLetGoLimit" = "Das Update wurde zurückgestellt: %2$@ lief nach %1$@ Minuten noch, und deine Arbeit läuft weiter. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; nach dem Neustart geht sie weiter.";
 "updateLetGoLimitUnnamed" = "Das Update wurde zurückgestellt: Nach %1$@ Minuten lief noch Arbeit, und sie läuft weiter. „Jetzt aktualisieren“ hält diese Arbeit an und aktualisiert; nach dem Neustart geht sie weiter.";
+"updateLinuxInstallerNeeds" = "Das Installationsprogramm des Systems hat angehalten, daher hat sich nichts geändert. Es konnte nicht installieren, was diese Version braucht: %1$@.";
 "updateNow" = "Jetzt aktualisieren";
 "updateSavingUntil" = "Läuft um %1$@ noch Arbeit, wird das Update zurückgestellt und wartet auf dich.";
 "updateSourceAhead" = "Diese Kopie hat Commits, die %1$@ nicht hat, und kann daher nicht vorrücken.";

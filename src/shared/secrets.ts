@@ -597,6 +597,22 @@ export function secretsCrewOff(view: Pick<SecretsView, "availability" | "allows"
 }
 
 /**
+ * Whether Secrets needs recovery and this computer cannot confirm the person:
+ * Restore and Start over each need its own fresh confirmation, which no phone
+ * or Mac gives, so neither can work here until it can (docs/secrets.md, "On a
+ * computer that cannot confirm you"). A home that sends no `allows` predates
+ * the fact and is read as able to confirm.
+ */
+export function secretsRecoveryCannotConfirm(
+  view: Pick<SecretsView, "availability" | "allows">,
+): boolean {
+  return (
+    (view.availability === "lost" || view.availability === "tampered") &&
+    (view.allows ?? "here") !== "here"
+  );
+}
+
+/**
  * Settings' words where the crew's part of Secrets is off or limited because
  * this computer cannot confirm the person (docs/secrets.md, "On a computer
  * that cannot confirm you").
@@ -621,6 +637,8 @@ export const SECRETS_CREW_OFF_WORDS = {
   get note() {
     return m.settingsSecretsCrewOffNote();
   },
+  /** The same, in a window on another computer, naming the first mate's computer. */
+  noteThere: (there: string) => m.settingsSecretsCrewOffNoteThere({ mac: there }),
   /** With an enrolled phone or Mac, which can still allow each use once. */
   elsewhere: (devices: string) => m.settingsSecretsCrewElsewhere({ devices }),
   /** The custody line while no crewmate's use can be newly allowed; saved Allows still run. */
@@ -749,6 +767,18 @@ export const SECRETS_RECOVERY_WORDS = {
     there
       ? m.settingsSecretsRecoveryNeededThere({ mac: there })
       : "Infinitary can no longer read the secrets and saved decisions kept on this computer, so no use is allowed. Restore them from a backup, or start over with an empty list.",
+  /**
+   * The notice where storage needs recovery that the computer cannot confirm
+   * (`secretsRecoveryCannotConfirm`); Settings follows it with the way out.
+   */
+  cannotConfirm: (there?: string | null) =>
+    there
+      ? m.settingsSecretsRecoveryCannotConfirmThere({ mac: there })
+      : m.settingsSecretsRecoveryCannotConfirm(),
+  /** The controller's answer to Restore or Start over it refused without asking for a confirmation. */
+  get cannotConfirmRefused() {
+    return m.settingsSecretsRecoveryCannotConfirmRefused();
+  },
   options: "Recovery options",
   startOverButton: "Start over",
   /** Beside Start over: what it resets, since a platform's own confirmation may not say. */

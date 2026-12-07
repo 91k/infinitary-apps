@@ -58,6 +58,8 @@
     "other": "{name} · {when} · 작업 {count}개 거침"
   },
   "phoneAskedPicture": "사진",
+  "phoneAskedReplied": "내가 답장함",
+  "phoneAskedRepliedOn": "“{card}”에서 답장함",
   "phoneAskedSaid": "내가 말함",
   "phoneCardBrowser": "브라우저",
   "phoneCardFileMismatch": "받은 파일이 이 카드와 맞지 않아요. 다시 시도하세요.",

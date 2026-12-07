@@ -120,6 +120,7 @@ const isolatedUnit = [
   "src/core/pi/crewmateTaskTools.test.ts",
   "src/core/pi/customApiAccounts.test.ts",
   "src/core/pi/customApiAccountsContext.test.ts",
+  "src/core/pi/customApiThinkingReplaySession.test.ts",
   "src/core/pi/customApiPolicy.test.ts",
   "src/core/pi/customApiProtocol.test.ts",
   "src/core/pi/customApiTransport.pin.test.ts",

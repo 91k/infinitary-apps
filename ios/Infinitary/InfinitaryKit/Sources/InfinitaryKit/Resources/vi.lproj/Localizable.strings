@@ -988,6 +988,8 @@
 "commandCardsShowCardsWords" = "tác vụ, hồ sơ, tab, thẻ mục, quyết định, ghi chú";
 "commandCardsShowCrewmate" = "Hiện Thủy thủ";
 "commandCardsShowCrewmateWords" = "tác vụ, cuộc trò chuyện, tab, thẻ mục";
+"commandCardsShowFiles" = "Hiện Tệp";
+"commandCardsShowFilesWords" = "tác vụ, hồ sơ, tab, tệp, ảnh, bản ghi, tải xuống";
 "commandCardsShowInfo" = "Hiện Thông tin";
 "commandCardsShowInfoWords" = "tác vụ, hồ sơ, tab, thẻ mục, mở";
 "commandCardsSound" = "Phát hoặc tạm dừng âm thanh của thẻ";
@@ -5647,6 +5649,10 @@
 "taskBrowserStoppedIdle" = "đã dừng sau 30 phút không dùng";
 "taskBrowserStoppedQuit" = "đã dừng khi Infinitary thoát";
 "taskBrowserStoppedTaskClosed" = "đã dừng khi tác vụ đóng";
+"taskFilesListen" = "Nghe";
+"taskFilesNone" = "Chưa có thẻ nào của tác vụ này chứa tệp, ảnh, bản ghi hay đoạn âm thanh.";
+"taskFilesOpenPicture" = "Mở ảnh: %1$@";
+"taskFilesPlayRecording" = "Phát bản ghi: %1$@";
 "taskGroupBacklog" = "kho chờ";
 "taskGroupLanded" = "xong · 7 ng";
 "taskGroupPutOffByYou" = "bạn đã hoãn";
@@ -5708,6 +5714,7 @@
 "taskTabActivity" = "Hoạt động";
 "taskTabCards" = "Thẻ";
 "taskTabCrewmate" = "Thủy thủ";
+"taskTabFiles" = "Tệp";
 "taskTabInfo" = "Thông tin";
 "taskTagsAddedByDecision" = "Mô hình quyết định đã gắn nhãn %1$@ cho tác vụ này.";
 "taskTagsAddedByFirstMate" = "Thuyền phó của bạn đã gắn nhãn %1$@ cho tác vụ này.";

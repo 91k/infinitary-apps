@@ -6,7 +6,7 @@ The captain approved a plan whose first part adds a project's working branch.
 The project's current branch reads as `workingBranch` in its settings value, null when none is set.
 The captain makes the same change with Settings → Projects' Working branch.
 A name that is not a branch where the project lives refuses the save, and the start, in plain words.
-The words live in the project-settings action line, its one home; the fixed part grows by about 30 tokens by the app's count.
+The words live in the project-settings action line, its one home; the fixed part grows by about 30 tokens, an estimate from the added words' length, since the app's count was not run on this change.
 
 Sentences the first mate is served that name the branch a change is brought up to date with now name "the branch work goes into", which is the default branch while no working branch is set.
 Each keeps its rule; only the branch it names changed.

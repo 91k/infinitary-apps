@@ -1131,7 +1131,10 @@ async function productionFactory(
     throw new Error("Account no longer matches the approved run sheet");
   if (role.backend === "claude") {
     if (folder === undefined) throw new Error("A Claude role opens only in its account's folder");
-    return claudeConnection(role, folder, clock, env);
+    // The client keeps its own scratch, which it never removes, in /tmp/claude-<uid> unless
+    // CLAUDE_CODE_TMPDIR names a folder; this one goes with the case's folder.
+    const clientTmp = join(dir, "claude-code-tmp");
+    return claudeConnection(role, folder, clock, () => ({ ...env(), CLAUDE_CODE_TMPDIR: clientTmp }));
   }
   return {
     factory: createPiSessionFactory({ agentDir: join(dir, "pi-agent") }),

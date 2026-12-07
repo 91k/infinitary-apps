@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -84,6 +84,37 @@ describe("dispatchBase working branch", () => {
       new WorkspaceService({} as never, { pool: false, workingBranch: () => name });
     expect(await at("staging").commitOnMain(dir, staged)).toBe(true);
     expect(await at(undefined).commitOnMain(dir, staged)).toBe(false);
+  });
+
+  // The captain's choice on the review of a project's working branch: a
+  // review measures the change from where it meets the working branch.
+  it("measures a review from staging while staging is the working branch", async () => {
+    const dir = isolated();
+    git(dir, ["init", "-q", "-b", "main"]);
+    git(dir, ["commit", "-q", "--allow-empty", "-m", "main"]);
+    git(dir, ["checkout", "-q", "-b", "staging"]);
+    writeFileSync(join(dir, "STAGING.md"), "staging\n");
+    git(dir, ["add", "STAGING.md"]);
+    git(dir, ["commit", "-q", "-m", "teammate's staged work"]);
+    const staging = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["checkout", "-q", "-b", "fm/task-1"]);
+    writeFileSync(join(dir, "FOOTER.md"), "footer\n");
+    git(dir, ["add", "FOOTER.md"]);
+    git(dir, ["commit", "-q", "-m", "the task's work"]);
+    const head = git(dir, ["rev-parse", "HEAD"]);
+    git(dir, ["checkout", "-q", "main"]);
+    const at = (name: string | undefined) =>
+      new WorkspaceService({} as never, { pool: false, workingBranch: () => name });
+    expect(await at("staging").reviewChangedFiles(dir, head)).toEqual(["FOOTER.md"]);
+    expect(await at("staging").changeLines(dir, head)).toMatchObject({
+      base: staging,
+      added: 1,
+      deleted: 0,
+    });
+    expect(await at(undefined).reviewChangedFiles(dir, head)).toEqual(["FOOTER.md", "STAGING.md"]);
+    expect(await at("staging").reviewChangeReading(dir, head, undefined, [], false)).not.toBe(
+      await at(undefined).reviewChangeReading(dir, head, undefined, [], false),
+    );
   });
 
   it("uses the last-seen commit when a fetch of a branch already seen fails", async () => {

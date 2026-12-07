@@ -45,6 +45,7 @@ A pull request whose call names another base stays a stacked change, and a batch
 `github_write` refuses moving or deleting the working branch with the same refusal as the default branch.
 The crew prompt names the working branch in the rebase sentence and the no-shell-merge rule while it is set, and names the default branch while it is not.
 Fork-contribution routing and the record that a project runs no checks are unchanged.
+An independent review measures the change from where it meets the working branch: its changed-file list, counted lines and change reading, on this Mac and on a paired computer, and the reviewer's own diff.
 Rules and settings from a repository's own `.infinitary` files are still read from the default branch (`docs/project-files.md`).
 
 ## Contributing through an owned fork

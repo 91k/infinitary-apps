@@ -324,6 +324,14 @@ export class PlacedCopies {
     batchBases?: readonly string[],
     freshReading?: boolean,
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
+    const repoId = this.options.tasks.get(taskId)?.repoId;
+    const working = repoId ? this.options.workingBranch?.(repoId)?.trim() : undefined;
+    if (working && !this.takesWorkingBranch(deviceId))
+      throw new ComputerBehindError(
+        m.projectsWorkingBranchUpdate({ name: this.options.deviceName(deviceId), branch: working }),
+        deviceId,
+        WORKING_BRANCH_PREPARE,
+      );
     return this.ask(deviceId, "inf:working-copy:revision", [
       {
         task: taskId,
@@ -331,6 +339,7 @@ export class PlacedCopies {
         ...(builtOn ? { builtOn } : {}),
         ...(batchBases?.length ? { batchBases: [...batchBases] } : {}),
         ...(freshReading ? { freshReading } : {}),
+        ...(working ? { workingBranch: working } : {}),
       },
     ]);
   }

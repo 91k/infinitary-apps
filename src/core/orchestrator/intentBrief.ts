@@ -1195,9 +1195,10 @@ export type ReviewBriefFacts = {
   branch: string;
   headSha: string;
   /**
-   * The default branch the change was read against, as a full ref, when it
-   * is not the one the clone's `origin` names: a builder that followed its
-   * project to a new address is read against that address's.
+   * The branch the change was read against, as a full ref, when it is not
+   * the default branch the clone's `origin` names: the project's working
+   * branch when set, or for a builder that followed its project to a new
+   * address, that address's default branch.
    */
   base?: string;
   /**
@@ -1618,11 +1619,11 @@ export function renderReviewBrief(
   const userWords = words
     ? [USER_WORDS_PRECEDENCE, words]
     : [`${NO_RECORDED_WORDS_LEAD}${JSON.stringify(standIn)}`];
-  // The default branch the change is read against, by its ref where it is not origin's.
+  // The branch the change is read against, by its ref where it is not origin's default branch.
   const from = facts.base ?? "<default>";
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   const against = facts.base
-    ? `${facts.base}, the default branch where the project lives now`
+    ? `${facts.base}, the branch work goes into where the project lives now`
     : "the default branch";
   const assigned = facts.builtOn
     ? `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit yourself. It started on ${facts.builtOn.head}, the version of ${facts.builtOn.task} whose merge the captain approved on its own, so the change under review is only its difference against that version (git diff ${facts.builtOn.head}...${facts.headSha}); a path only ${facts.builtOn.task} changed is out of scope`

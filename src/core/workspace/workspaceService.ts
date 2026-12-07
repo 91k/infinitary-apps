@@ -396,7 +396,8 @@ export class WorkspaceService {
 
   /**
    * Complete committed-file checklist for a review at a named head. Use the
-   * merge base of the default branch, as the reviewer's own diff does. Never
+   * merge base of the branch work goes into, the project's working branch
+   * when set, as the reviewer's own diff does. Never
    * fetch here: a review must describe the head the host actually named.
    */
   async reviewChangedFiles(
@@ -412,7 +413,7 @@ export class WorkspaceService {
     if (!(await resolveCommit(repoDir, headSha))) return null;
     const base =
       (await this.builtOnAt(repoDir, builtOn, headSha, defaultBranch)) ??
-      (await reviewDiffBase(repoDir, defaultBranch));
+      (await reviewDiffBase(repoDir, defaultBranch, this.options.workingBranch?.(repoDir)));
     const out = await git(
       repoDir,
       ["diff", "--ignore-submodules=none", "--name-only", "-z", `${base}...${headSha}`],
@@ -441,7 +442,7 @@ export class WorkspaceService {
     if (!sha || !(await isAncestor(repoDir, sha, headSha))) return undefined;
     const fork = await git(repoDir, [
       "merge-base",
-      await reviewDiffBase(repoDir, defaultBranch),
+      await reviewDiffBase(repoDir, defaultBranch, this.options.workingBranch?.(repoDir)),
       headSha,
     ]).catch(() => null);
     return fork && (await isAncestor(repoDir, fork, sha)) ? sha : undefined;
@@ -468,13 +469,16 @@ export class WorkspaceService {
      */
     fresh = true,
   ): Promise<string | null> {
+    const working = defaultBranch ? undefined : this.options.workingBranch?.(repoDir)?.trim();
     return readChangeReading(repoDir, headSha, {
       ...(defaultBranch ? { defaultBranch } : {}),
+      ...(working ? { workingBranch: working } : {}),
       batchBases,
       ...(defaultBranch || !fresh
         ? {}
         : {
-            refresh: async () => this.fetchDefaultBranch(repoDir, await defaultBranchName(repoDir)),
+            refresh: async () =>
+              this.fetchDefaultBranch(repoDir, working || (await defaultBranchName(repoDir))),
           }),
     });
   }
@@ -502,7 +506,7 @@ export class WorkspaceService {
     try {
       const fork = await git(repoDir, [
         "merge-base",
-        await reviewDiffBase(repoDir, defaultBranch),
+        await reviewDiffBase(repoDir, defaultBranch, this.options.workingBranch?.(repoDir)),
         headSha,
       ]);
       const startingPoint =
@@ -533,6 +537,16 @@ export class WorkspaceService {
     } catch {
       return null;
     }
+  }
+
+  /**
+   * The ref a review measures from on a computer told the project's working
+   * branch, as `reviewDiffBase` names it, brought up to date first when the
+   * reading is compared with another. A failed fetch reads it as last fetched.
+   */
+  async workingReviewBase(repoDir: string, workingBranch: string, fetch: boolean): Promise<string> {
+    if (fetch) await this.fetchDefaultBranch(repoDir, workingBranch).catch(() => undefined);
+    return reviewDiffBase(repoDir, undefined, workingBranch);
   }
 
   /**

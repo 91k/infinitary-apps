@@ -125,7 +125,7 @@ export class Reviews {
     // The approved version the builder started on, named only where the read used it.
     let builtOn = this.options.tasks.graph.startedOn(builder);
     let builtOnHead: string | undefined;
-    // The default branch read in place of origin's, named only where that computer read one.
+    // The branch read in place of origin's default branch, named only where the read used one.
     let base: string | undefined;
     // The reading measures from the batch or practice version a rebuild was built on (INF-8988).
     const readingBases = readingBasesOf(this.options.repos, builder);
@@ -183,6 +183,11 @@ export class Reviews {
         ? ((await this.options.workspace.filesTree(builder.repoDir, headSha)) ?? undefined)
         : undefined;
       evidenceDir = crewmateEvidenceDir(this.options.paths, builder.id);
+      // The reading above measured from the project's working branch; the brief names it.
+      const project = builder.repoId ? this.options.repos.get(builder.repoId) : undefined;
+      const working = project?.workingBranch?.trim();
+      if (working)
+        base = project?.origin ? `refs/remotes/origin/${working}` : `refs/heads/${working}`;
     }
     if (!headSha)
       throw new Error(

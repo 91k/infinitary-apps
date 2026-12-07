@@ -1227,6 +1227,12 @@ export const workOrders = {
          * to date first when it may be stale. Absent, read as last fetched.
          */
         freshReading: z.boolean().optional(),
+        /**
+         * The project's working branch, which the review measures from in
+         * place of the default branch (`working-branch-prepare.md`). An
+         * older computer never receives it.
+         */
+        workingBranch: z.string().min(1).max(250).optional(),
       }),
     ]),
     response: z.object({
@@ -1234,9 +1240,11 @@ export const workOrders = {
       /** The approved version the changed files were read from; absent when read from the default branch. */
       builtOn: commitSchema.optional(),
       /**
-       * The default branch read in place of the clone's `origin`'s, as a full
-       * ref: a task that followed its project to a new address reads that
-       * address's. Absent when read from `origin`'s, or from an older computer.
+       * The branch read in place of the default branch the clone's `origin`
+       * names, as a full ref: the project's working branch when the order
+       * named one, or for a task that followed its project to a new address,
+       * that address's default branch. Absent when read from `origin`'s
+       * default branch, or from an older computer.
        */
       base: z.string().min(1).max(512).optional(),
       changedFiles: z.array(z.string()),

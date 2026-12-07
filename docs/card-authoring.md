@@ -264,9 +264,9 @@ That copy outlives the temporary folder the file came from and goes with the tas
 Two files of one name, the same file twice, a folder and an empty file are refused, and a refusal names the path, never the content.
 The app's own sign-ins and keys on that computer are refused by place, as the files command refuses them, links and other names followed (`isProtectedFile`, `protectedPlaces`, `src/core/files/fileReach.ts`).
 The card carries only the reference (`cardFileSchema`, `src/shared/cardFiles.ts`): the name, size, sha256 and where the copy is, and the home stamps `computer` with the computer the task runs on, never what the crewmate claimed.
-The bytes never ride the card: they move only when the captain clicks Save on a computer or presses Open on the iPhone or iPad.
+The bytes never ride the card: they move only when the captain clicks Save or View on a computer or presses Open on the iPhone or iPad.
 
-Each file draws one row of host chrome between the body and the buttons (`CardFiles`, `src/renderer/src/cards/CardFiles.tsx`; the design skill's ResponseCard, "Files for the captain"): its name, its size and Save, and on a merge card where the file came from.
+Each file draws one row of host chrome between the body and the buttons (`CardFiles`, `src/renderer/src/cards/CardFiles.tsx`; the design skill's ResponseCard, "Files for the captain"): its name, its size, View for a file the viewer shows (below) and Save, and on a merge card where the file came from.
 Save is never a card action: it answers nothing, runs no effect, and the body's frame never sees it.
 The click asks the window's own process (`inf:cards:save-file`, a host channel), which asks the home for the file a piece of 1 MB at a time (`inf:cards:file`, a `views` read) and saves it into Downloads on the computer whose window was clicked (`saveIntoDownloads`, `src/core/files/downloadsSave.ts`).
 The pieces land in a hidden part file, checked against the card's size and sha256, and only then take a name.
@@ -278,6 +278,13 @@ The window's host records destinations on this computer and remembers them acros
 Open uses the system's opener on the recorded path, not the kept copy, so edits open too.
 If the file is gone, Open forgets it and the row says to save again; if the system cannot open the file, the host asks it to select the file in its folder instead.
 A download is marked with macOS quarantine or Windows Mark of the Web before the host records it; Linux has no equivalent mark.
+
+A file whose own bytes say it is a PDF, a recording (MP4, MOV, M4V or WebM), a picture (PNG, JPEG, WebP or GIF) or a sound (MP3, M4A or WAV) also offers View before Save, on an open card, a past card and the task's Files tab.
+The host records what the bytes say when it keeps the file (`kind`, `card-file-kind.md`), and a file kept before that offers View by its name, the bytes still deciding when it is pressed; a PDF past 256 MB keeps Save alone.
+View opens the app's own file viewer over the whole window (the design skill's FileViewer): the name, the page or the time, zoom for a PDF, Save to Downloads, which is the row's own Save, and Close.
+Its pages turn with the arrows, Page Up and Page Down, Home and End, and zoom with + and -; a recording or a sound plays only on Play or Space, never looping, and the arrows seek; Esc closes it and hands focus back to the row.
+A file that will not draw says so and keeps Save.
+The file draws in a frame of its own whose bytes come through `inf:cards:file`, as Save's do, so a window on another computer views as it saves (`docs/live-prototype-security.md`, "The file viewer's frame").
 
 A card with one to four files draws a row for each; one with five or more folds (INF-4427): the first three in the crewmate's order, then one counting row reading how many more files there are and their total size, with Show all and Save all, so the folded strip is never taller than four rows.
 Show all opens every row in a list that scrolls after six rows, and the counting row stays below it, counting every file, with Show fewer and Save all; the toggle keeps the focus.

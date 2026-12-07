@@ -225,6 +225,7 @@
   "cardFileSave": "儲存",
   "cardFileSaved": "已儲存到「下載」，名稱為 {savedAs}",
   "cardFileSaving": "正在儲存",
+  "cardFileView": "檢視",
   "cardFilesAll": {
     "plural": "count",
     "other": "{count} 個檔案"

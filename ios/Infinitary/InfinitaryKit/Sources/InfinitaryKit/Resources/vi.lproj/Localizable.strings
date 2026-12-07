@@ -695,6 +695,7 @@
 "cardFileSave" = "Lưu";
 "cardFileSaved" = "đã lưu trong thư mục Downloads với tên %1$@";
 "cardFileSaving" = "Đang lưu";
+"cardFileView" = "Xem";
 "cardFilesOpenFolder" = "Mở thư mục";
 "cardFilesPartlySaved" = "Đã lưu %3$@ trên %4$@ vào %1$@. Không lưu được %2$@: %5$@";
 "cardFilesSaveAll" = "Lưu tất cả";
@@ -1168,8 +1169,8 @@
 "commandUsageUnitWords" = "token, chi phí, đô la, ước tính";
 "commandUsageWrapped" = "Mở Wrapped";
 "commandUsageWrappedWords" = "wrapped, chia sẻ, ảnh, tổng kết năm, bài đăng";
-"commandViewerSavePicture" = "Lưu ảnh";
-"commandViewerSavePictureWords" = "tải xuống, ảnh, hình ảnh, trình xem";
+"commandViewerSavePicture" = "Lưu nội dung trình xem đang hiển thị";
+"commandViewerSavePictureWords" = "tải xuống, ảnh, hình ảnh, tệp, pdf, video, trình xem";
 "commandWhatsNewShow" = "Xem có gì mới";
 "commandWhatsNewShowWords" = "phát hành, ghi chú, thay đổi, phiên bản";
 "composerContinueWriting" = "Tiếp tục viết";
@@ -3440,7 +3441,7 @@
 "refuseNoMessageToRevert" = "Không có tin nhắn nào để hoàn tác: tin nhắn đã quá một phút hoặc đã được hoàn tác rồi";
 "refuseNoOtherCardIsNew" = "Không có thẻ mới nào khác";
 "refuseNoPageToPointAt" = "Không có trang nào đang hiển thị để chỉ vào";
-"refuseNoPictureIsOpen" = "Hãy mở một ảnh trong thẻ trước";
+"refuseNoPictureIsOpen" = "Hãy mở một ảnh hoặc tệp trong thẻ trước";
 "refuseNoReleaseNotesYet" = "Chưa có ghi chú phát hành";
 "refuseNoUpdateIsAvailable" = "Không có bản cập nhật nào";
 "refuseNoUpdateIsSavingWorkNow" = "Hiện không có bản cập nhật nào đang lưu công việc";
@@ -5852,6 +5853,14 @@
 "uiCardStackShowNew" = "Hiện thẻ mới tiếp theo";
 "uiCardTaskRecord" = "Hồ sơ tác vụ";
 "uiConsentNotNow" = "Để sau";
+"uiFileViewerNextPage" = "Trang tiếp theo";
+"uiFileViewerNotViewable" = "Tệp này không phải PDF, bản ghi, ảnh hay âm thanh mà trình xem hiển thị được. Hãy lưu để mở nó.";
+"uiFileViewerPage" = "Trang %1$@ trên %2$@";
+"uiFileViewerPreviousPage" = "Trang trước";
+"uiFileViewerTooLarge" = "Tệp PDF này quá lớn với trình xem. Hãy lưu để mở nó.";
+"uiFileViewerUnreadable" = "Không thể hiển thị tệp này. Hãy lưu để mở nó.";
+"uiFileViewerZoomIn" = "Phóng to";
+"uiFileViewerZoomOut" = "Thu nhỏ";
 "uiLogReaderClose" = "Đóng nhật ký";
 "uiLogReaderDone" = "Xong";
 "uiLogReaderFrom" = "Nhật ký từ %1$@";

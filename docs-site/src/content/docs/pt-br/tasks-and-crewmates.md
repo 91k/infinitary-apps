@@ -9,7 +9,7 @@ source:
   "#the-task-board":
     "dcf26d19e2edd05a"
   "#a-tasks-card":
-    "ac9c598709816259"
+    "997a51cc0eb237c2"
   "#a-task-split-into-parts":
     "426aecd18febc4fa"
   "#tags":
@@ -118,7 +118,7 @@ Embaixo do título fica uma fileira de abas:
 
 - **Info**: o que você pediu, onde ela está, as etiquetas dela e como ela é entregue.
 - **Cartões**: os cartões que a tarefa mostrou a você, com a quantidade.
-- **Arquivos**: cada arquivo, imagem, gravação e clipe de som dos cartões da tarefa, cada um uma vez, com a quantidade. Salve ou abra os arquivos, salve todos de uma vez e abra as imagens e gravações no visualizador de imagens.
+- **Arquivos**: cada arquivo, imagem, gravação e clipe de som dos cartões da tarefa, cada um uma vez, com a quantidade. Salve ou abra os arquivos, salve todos de uma vez e abra as imagens e gravações no visualizador de imagens. Um arquivo que é um PDF, uma gravação, uma imagem ou um som tem **Ver**, que o abre no visualizador do próprio app.
 - **Atividade**: cada linha que a tarefa escreveu, em ordem.
 - **Tripulante**: a conversa do próprio tripulante, linha por linha, enquanto ele trabalha.
 - **Navegador**: uma página que o tripulante abriu no próprio navegador, quando ele tem uma.

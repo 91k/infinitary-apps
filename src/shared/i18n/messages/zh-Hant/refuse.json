@@ -18,7 +18,7 @@
   "refuseNoMessageToRevert": "沒有可撤回的訊息：已超過一分鐘或已經撤回",
   "refuseNoOtherCardIsNew": "沒有其他新卡片",
   "refuseNoPageToPointAt": "沒有可指向的頁面",
-  "refuseNoPictureIsOpen": "請先開啟卡片中的圖片",
+  "refuseNoPictureIsOpen": "請先開啟卡片中的圖片或檔案",
   "refuseNoReleaseNotesYet": "還沒有版本說明",
   "refuseNoUpdateIsAvailable": "沒有可用的更新",
   "refuseNoUpdateIsSavingWorkNow": "目前沒有更新正在儲存工作",

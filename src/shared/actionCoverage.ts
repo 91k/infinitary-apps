@@ -657,6 +657,11 @@ export const HOST_ACTION_EXCEPTIONS: Partial<Record<HostInvokeChannel, ActionExc
     "window",
     "Saves the picture or recording the picture viewer shows into Downloads on the computer whose window asked",
   ],
+  "inf:cards:view-file": [
+    "window",
+    "Opens a card's file in the file viewer of the window the captain pressed View in",
+  ],
+  "inf:cards:view-close": ["window", "Closes the file viewer of the window the captain is at"],
   "inf:cards:save-files": [
     "window",
     "Saves a card's files into one new folder in Downloads on the computer whose window asked",

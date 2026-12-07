@@ -703,6 +703,16 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/workspace/worktreePool.ts": {
     MAX_IDLE_AGE_MS: physical("the idle slot is retired; the next task builds a fresh copy"),
   },
+  "src/main/frames/fileViews.ts": {
+    MAX_VIEWS: physical(
+      "the oldest open view is forgotten; the window shows one viewer at a time, and View opens a file again",
+    ),
+  },
+  "src/shared/viewableFiles.ts": {
+    PDF_VIEW_MAX_BYTES: physical(
+      "PDF.js holds the whole document in the viewer frame's process: a larger PDF's row offers Save alone, and the computer's own viewer opens the saved copy",
+    ),
+  },
   "src/main/frames/frameMounts.ts": {
     FRAME_MOUNT_CAP: physical("refused in words naming the cap: unmount one first"),
     CARD_MOUNT_CAP: physical("refused in words naming the cap: unmount one first"),

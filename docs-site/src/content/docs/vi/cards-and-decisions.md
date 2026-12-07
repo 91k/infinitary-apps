@@ -25,11 +25,11 @@ source:
   "#links-in-a-card":
     "258c94a7e72b5fe8"
   "#merge-cards":
-    "a40769bf23778a27"
+    "2d88f0eeb6edcf79"
   "#things-only-you-can-do":
     "57e2669030332ef6"
   "#past-cards":
-    "74377ec88be08c7d"
+    "db44c21a731ab8a2"
 title: Thẻ và quyết định
 description: Cách thuyền phó và thủy thủ đoàn của bạn mang đến cho bạn câu trả lời và quyết định dưới dạng thẻ, và cách trả lời chúng.
 ---
@@ -224,6 +224,7 @@ Không có điểm tổng.
 Một thay đổi có thể mang theo tệp để bạn giữ, chẳng hạn một tài liệu mà nó sửa hoặc một bức ảnh được tạo từ nó.
 Mỗi tệp có một hàng với **Lưu**, và không gì đến được máy tính của bạn cho đến khi bạn nhấn nút đó.
 Khi lời của thẻ cần thêm chỗ, từ hai tệp trở lên được gấp lại thành một hàng nêu tên chúng, với **Hiện tất cả** và **Lưu tất cả**.
+Một tệp PDF, bản ghi, ảnh hoặc âm thanh còn có **Xem**, mở tệp trong trình xem riêng của ứng dụng phủ lên cửa sổ: lật trang hoặc phóng to PDF bằng các phím mũi tên và + hoặc -, phát bản ghi bằng phím Space, lưu từ đó, và nhấn Esc để đóng.
 Một tệp trong thay đổi lấy từ phiên bản đang được đề xuất, và hàng của nó cho biết khi tệp được tạo từ một phiên bản trước đó.
 
 **Các nút.**
@@ -257,4 +258,5 @@ Nếu không được, hãy dán những gì bạn thấy vào ô của thẻ v�
 Một thẻ bạn đã trả lời được giữ lại.
 Mở tác vụ của nó và chọn thẻ mục **Thẻ** để đọc lại, kèm lựa chọn của bạn.
 Nếu thẻ mang theo tệp, chúng lại xuất hiện bên dưới với **Lưu** (hoặc **Mở** khi đã lưu) và **Lưu tất cả** khi chúng được gấp lại, lấy từ phiên bản mới nhất của thẻ; không gì được sao chép cho đến khi bạn nhấn chúng.
+Một tệp PDF, bản ghi, ảnh hoặc âm thanh ở đó cũng có **Xem**.
 [Toàn bộ cuộc trò chuyện](/vi/the-first-mate/#the-whole-conversation) cũng liệt kê các thẻ bạn đã trả lời, trong chế độ xem **Thẻ** của nó.

@@ -695,6 +695,7 @@
 "cardFileSave" = "حفظ";
 "cardFileSaved" = "حُفظ في التنزيلات باسم %1$@";
 "cardFileSaving" = "جارٍ الحفظ";
+"cardFileView" = "عرض";
 "cardFilesOpenFolder" = "فتح المجلد";
 "cardFilesPartlySaved" = "حُفظ %3$@ من %4$@ في %1$@. لم يُحفظ %2$@: %5$@";
 "cardFilesSaveAll" = "حفظ الكل";
@@ -1168,8 +1169,8 @@
 "commandUsageUnitWords" = "رموز, تكلفة, دولارات, تقدير";
 "commandUsageWrapped" = "فتح Wrapped";
 "commandUsageWrappedWords" = "wrapped, مشاركة, صورة, حصاد العام, نشر";
-"commandViewerSavePicture" = "حفظ الصورة";
-"commandViewerSavePictureWords" = "تنزيل, صورة, عارض";
+"commandViewerSavePicture" = "حفظ ما يعرضه العارض";
+"commandViewerSavePictureWords" = "تنزيل, صورة, ملف, pdf, فيديو, عارض";
 "commandWhatsNewShow" = "عرض ما الجديد";
 "commandWhatsNewShowWords" = "إصدار, ملاحظات, تغييرات, نسخة";
 "composerContinueWriting" = "متابعة الكتابة";
@@ -3440,7 +3441,7 @@
 "refuseNoMessageToRevert" = "لا توجد رسالة للتراجع عنها: مرّت عليها أكثر من دقيقة أو تم التراجع عنها";
 "refuseNoOtherCardIsNew" = "لا توجد بطاقة جديدة أخرى";
 "refuseNoPageToPointAt" = "لا توجد صفحة معروضة للإشارة إليها";
-"refuseNoPictureIsOpen" = "افتح صورة في بطاقة أولًا";
+"refuseNoPictureIsOpen" = "افتح صورة أو ملفًا في بطاقة أولًا";
 "refuseNoReleaseNotesYet" = "لا توجد ملاحظات إصدار بعد";
 "refuseNoUpdateIsAvailable" = "لا يوجد تحديث متاح";
 "refuseNoUpdateIsSavingWorkNow" = "لا يوجد تحديث يحفظ العمل الآن";
@@ -5852,6 +5853,14 @@
 "uiCardStackShowNew" = "عرض البطاقة الجديدة التالية";
 "uiCardTaskRecord" = "سجل المهمة";
 "uiConsentNotNow" = "ليس الآن";
+"uiFileViewerNextPage" = "الصفحة التالية";
+"uiFileViewerNotViewable" = "هذا الملف ليس ملف PDF أو تسجيلًا أو صورة أو صوتًا يستطيع العارض عرضه. احفظه لتفتحه.";
+"uiFileViewerPage" = "الصفحة %1$@ من %2$@";
+"uiFileViewerPreviousPage" = "الصفحة السابقة";
+"uiFileViewerTooLarge" = "ملف PDF هذا أكبر من أن يعرضه العارض. احفظه لتفتحه.";
+"uiFileViewerUnreadable" = "تعذّر عرض هذا الملف. احفظه لتفتحه.";
+"uiFileViewerZoomIn" = "تكبير";
+"uiFileViewerZoomOut" = "تصغير";
 "uiLogReaderClose" = "إغلاق سجل التشغيل";
 "uiLogReaderDone" = "تم";
 "uiLogReaderFrom" = "سجل التشغيل من %1$@";

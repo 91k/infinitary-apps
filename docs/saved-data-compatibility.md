@@ -317,6 +317,14 @@ An older build reads a card's files with `origin` as unreadable, because its sch
 An older build refuses to show or republish a saved story with `files` for the same reason, so a change prepared with files waits for a build that knows the field, or for a new story revision without them.
 The format revision therefore stays at 1.
 
+## What a card file is
+
+A card file may carry an optional `kind`, what its own first bytes said when the host kept it: `pdf`, `video`, `picture`, `sound` or `other` (`src/shared/contract-changes/card-file-kind.md`).
+It is saved in `cards.files_json` and in a saved story's `files`, so no migration adds it.
+A file kept before it has no `kind`: its row offers View when its name says a kind the viewer shows, and the viewer reads the file's own first bytes before it draws anything, so a file whose bytes say otherwise opens nothing and keeps Save.
+An older build reads a card file with `kind` as unreadable, because its schema is strict, so a home leaves `kind` out of every card file it sends a view or a computer whose hello or welcome does not list the change; an older build that opens the database itself shows such a card without its file rows, and nothing is rewritten.
+The format revision therefore stays at 1.
+
 ## Sections on a story
 
 A saved change story may carry optional `cardSections` (`docs/forge.md`, "A section"): each section filled once when the story was saved, with its card markup, its pull request Markdown, its data and any foot words by language.

@@ -239,8 +239,8 @@
   "commandUsageUnitWords": "tokens, custo, dólares, estimativa",
   "commandUsageWrapped": "Abrir Wrapped",
   "commandUsageWrappedWords": "wrapped, compartilhar, imagem, retrospectiva, publicar",
-  "commandViewerSavePicture": "Salvar a imagem",
-  "commandViewerSavePictureWords": "baixar, imagem, foto, visualizador",
+  "commandViewerSavePicture": "Salvar o que o visualizador mostra",
+  "commandViewerSavePictureWords": "baixar, imagem, foto, arquivo, pdf, vídeo, visualizador",
   "commandWhatsNewShow": "Mostrar as novidades",
   "commandWhatsNewShowWords": "lançamento, notas, novidades, alterações, versão"
 }

@@ -779,7 +779,8 @@ export const KEYBOARD_COMMANDS = {
     },
   },
   // The picture viewer's Save to Downloads, on the picture it shows (the
-  // design skill's PictureViewer, "The picture's menu").
+  // design skill's PictureViewer, "The picture's menu"), and the file
+  // viewer's, on the file it shows (FileViewer).
   "viewer.save-picture": {
     get label() {
       return m.commandViewerSavePicture();

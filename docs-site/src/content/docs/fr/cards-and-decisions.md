@@ -25,11 +25,11 @@ source:
   "#links-in-a-card":
     "258c94a7e72b5fe8"
   "#merge-cards":
-    "a40769bf23778a27"
+    "2d88f0eeb6edcf79"
   "#things-only-you-can-do":
     "57e2669030332ef6"
   "#past-cards":
-    "74377ec88be08c7d"
+    "db44c21a731ab8a2"
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -224,6 +224,7 @@ Il n’y a pas de note globale.
 Un changement peut apporter des fichiers à conserver, comme un document qu’il modifie ou une image créée à partir de lui.
 Chacun a une ligne avec **Enregistrer**, et rien n’arrive sur votre ordinateur avant que vous appuyiez dessus.
 Quand les mots de la carte ont besoin de la place, deux fichiers ou plus se replient en une seule ligne qui les nomme, avec **Tout afficher** et **Tout enregistrer**.
+Un PDF, un enregistrement, une image ou un son a aussi **Voir**, qui l’ouvre dans la visionneuse de l’app par-dessus la fenêtre : tournez les pages ou zoomez dans un PDF avec les flèches et + ou -, lisez un enregistrement avec Espace, enregistrez-le de là et appuyez sur Échap pour fermer.
 Un fichier de la modification vient de la version proposée, et la ligne indique quand un fichier a été créé à partir d’une version précédente.
 
 **Les boutons.**
@@ -257,4 +258,5 @@ Si cela n’a pas marché, collez ce que vous avez vu dans son champ et choisiss
 Une carte à laquelle vous avez répondu est gardée.
 Ouvrez sa tâche et choisissez l’onglet **Cartes** pour la relire, avec ce que vous avez choisi.
 Si la carte contenait des fichiers, ils réapparaissent dessous avec **Enregistrer** (ou **Ouvrir** une fois enregistrés) et **Tout enregistrer** quand ils se replient, depuis la dernière version de la carte ; rien n’est copié tant que vous n’appuyez pas dessus.
+Un PDF, un enregistrement, une image ou un son y a aussi **Voir**.
 [Toute la conversation](/fr/the-first-mate/#the-whole-conversation) liste aussi les cartes auxquelles vous avez répondu, dans sa vue **Cartes**.

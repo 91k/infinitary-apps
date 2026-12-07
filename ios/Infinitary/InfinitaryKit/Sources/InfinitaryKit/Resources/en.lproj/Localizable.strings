@@ -695,6 +695,7 @@
 "cardFileSave" = "Save";
 "cardFileSaved" = "saved in Downloads as %1$@";
 "cardFileSaving" = "Saving";
+"cardFileView" = "View";
 "cardFilesOpenFolder" = "Open folder";
 "cardFilesPartlySaved" = "Saved %3$@ of %4$@ into %1$@. %2$@ was not saved: %5$@";
 "cardFilesSaveAll" = "Save all";
@@ -1168,8 +1169,8 @@
 "commandUsageUnitWords" = "tokens, cost, dollars, estimate";
 "commandUsageWrapped" = "Open Wrapped";
 "commandUsageWrappedWords" = "wrapped, share, picture, year in review, post";
-"commandViewerSavePicture" = "Save the picture";
-"commandViewerSavePictureWords" = "download, picture, image, viewer";
+"commandViewerSavePicture" = "Save what the viewer shows";
+"commandViewerSavePictureWords" = "download, picture, image, file, pdf, video, viewer";
 "commandWhatsNewShow" = "Show what's new";
 "commandWhatsNewShowWords" = "release, notes, changes, version";
 "composerContinueWriting" = "Continue writing";
@@ -3440,7 +3441,7 @@
 "refuseNoMessageToRevert" = "No message to revert: it is past a minute old or already reverted";
 "refuseNoOtherCardIsNew" = "No other card is new";
 "refuseNoPageToPointAt" = "No page is shown to point at";
-"refuseNoPictureIsOpen" = "Open a picture in a card first";
+"refuseNoPictureIsOpen" = "Open a picture or a file in a card first";
 "refuseNoReleaseNotesYet" = "No release notes yet";
 "refuseNoUpdateIsAvailable" = "No update is available";
 "refuseNoUpdateIsSavingWorkNow" = "No update is saving work now";
@@ -5852,6 +5853,14 @@
 "uiCardStackShowNew" = "Show the next new card";
 "uiCardTaskRecord" = "Task record";
 "uiConsentNotNow" = "Not now";
+"uiFileViewerNextPage" = "Next page";
+"uiFileViewerNotViewable" = "This file is not a PDF, recording, picture or sound the viewer can show. Save it to open it.";
+"uiFileViewerPage" = "Page %1$@ of %2$@";
+"uiFileViewerPreviousPage" = "Previous page";
+"uiFileViewerTooLarge" = "This PDF is too large for the viewer. Save it to open it.";
+"uiFileViewerUnreadable" = "This file could not be shown. Save it to open it.";
+"uiFileViewerZoomIn" = "Zoom in";
+"uiFileViewerZoomOut" = "Zoom out";
 "uiLogReaderClose" = "Close the log";
 "uiLogReaderDone" = "Done";
 "uiLogReaderFrom" = "Log from %1$@";

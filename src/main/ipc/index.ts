@@ -37,6 +37,7 @@ import {
 } from "electron";
 import { copyInWindow, showBrowserMenu } from "../browserMenu";
 import type { CardOverlayHost } from "../cardOverlayWindow";
+import type { FileViews } from "../frames/fileViews";
 import type { FrameMountRegistry } from "../frames/frameMounts";
 import { focusedFrameName, offerWindowKey, pressMoveKey, recordWindowKeys } from "../keyboard";
 import type { KeyReminderStore } from "../keyReminders";
@@ -91,6 +92,8 @@ export type IpcOptions = {
   cardOverlay: CardOverlayHost;
   host: HostCapabilities;
   frameMounts: FrameMountRegistry;
+  /** The file viewer's open views (`../frames/fileViews`). */
+  fileViews: FileViews;
   /** Where this computer transcribes, asked once per run, and the voice helper that does it there. */
   voice: { place: () => Promise<RecognizerPlace>; helper: RecognizerClient };
   /** Reset Infinitary, once the person confirmed it in Settings (./reset/running.ts). */
@@ -106,6 +109,7 @@ export function registerIpc(options: IpcOptions): void {
     cardOverlay,
     host,
     frameMounts,
+    fileViews,
     voice,
     reset,
   } = options;
@@ -401,6 +405,17 @@ export function registerIpc(options: IpcOptions): void {
       data: file.data,
       mark: markDownload,
     });
+  });
+  // The file viewer: each byte through `inf:cards:file`, as a Save reads it.
+  handleInvoke("inf:cards:view-file", rendererSource, (_event, cardId, fileId) =>
+    fileViews.open(cardId, fileId),
+  );
+  handleInvoke("inf:cards:view-piece", rendererSource, (_event, viewId, offset) =>
+    fileViews.pdfPiece(viewId, offset),
+  );
+  handleInvoke("inf:cards:view-close", rendererSource, (_event, viewId) => {
+    fileViews.close(viewId);
+    return { ok: true as const };
   });
   // Save all: every file of the card into one new folder in Downloads, named for the task.
   handleInvoke("inf:cards:save-files", rendererSource, async (_event, cardId, fileIds, name) => {

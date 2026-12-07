@@ -71,6 +71,7 @@ import type {
 import type { DictationSettings } from "./dictation";
 import type { CrewCounts, FmEvent } from "./events";
 import type { FeedLine } from "./feed";
+import type { FileViewAnswer } from "./fileViewer";
 import type { FirstMatesView } from "./firstMates";
 import type { CrewWord, FirstRunView } from "./firstRun";
 import type {
@@ -804,6 +805,15 @@ export type FirstmateApi = {
      * as its own file named for `name`, into this computer's Downloads.
      */
     savePicture: (name: string, source: PictureSaveSource) => Promise<CardFileSaved>;
+    /**
+     * View on a card file's row: opens the file in the app's own viewer,
+     * judged by its own first bytes, or says why it opened none.
+     */
+    viewFile: (cardId: string, fileId: string) => Promise<FileViewAnswer>;
+    /** A PDF's piece, base64, for its view's frame. */
+    viewPiece: (viewId: string, offset: number) => Promise<string>;
+    /** The viewer closed: its view answers nothing from now on. */
+    closeView: (viewId: string) => Promise<{ ok: true }>;
     /** Save all: every named file into one new Downloads folder named `name` (the task's title). */
     saveFiles: (cardId: string, fileIds: string[], name: string) => Promise<CardFilesSaved>;
     /** Only this computer's saved display names, and a folder if Save all made one. */

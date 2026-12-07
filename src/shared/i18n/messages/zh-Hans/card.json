@@ -225,6 +225,7 @@
   "cardFileSave": "保存",
   "cardFileSaved": "已保存到“下载”，名为 {savedAs}",
   "cardFileSaving": "正在保存",
+  "cardFileView": "查看",
   "cardFilesAll": {
     "plural": "count",
     "other": "{count} 个文件"

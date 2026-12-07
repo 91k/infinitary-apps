@@ -255,6 +255,7 @@
   "cardFileSave": "Guardar",
   "cardFileSaved": "guardado en Descargas como {savedAs}",
   "cardFileSaving": "Guardando",
+  "cardFileView": "Ver",
   "cardFilesAll": {
     "plural": "count",
     "one": "{count} archivo",

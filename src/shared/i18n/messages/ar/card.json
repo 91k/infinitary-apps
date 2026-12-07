@@ -300,6 +300,7 @@
   "cardFileSave": "حفظ",
   "cardFileSaved": "حُفظ في التنزيلات باسم {savedAs}",
   "cardFileSaving": "جارٍ الحفظ",
+  "cardFileView": "عرض",
   "cardFilesAll": {
     "plural": "count",
     "zero": "{count} ملف",

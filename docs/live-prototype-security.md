@@ -302,6 +302,37 @@ A second panel that runs away is torn down while its sibling keeps drawing.
 The lib's own code (React, the design library) runs in every panel frame; a bug there is a bug in each frame, contained by the same boundary.
 The pins protect the lib's integrity, not its correctness.
 
+## The file viewer's frame
+
+Outside issue #623 asks to see a PDF or a recording a crewmate made without leaving the app.
+A card file's row, on an open card, a past card and a task's Files tab, offers View beside Save when the file's own first bytes say a kind the viewer draws (`viewableType`, `src/shared/viewableFiles.ts`): a PDF (`%PDF-` in its first 1,024 bytes), an MP4, MOV or M4V (`ftyp` brand) or WebM (EBML document type), a PNG, JPEG, WebP or GIF, and an MP3, M4A or WAV.
+The host records that kind when it keeps the file (`card-file-kind.md`), and the window's process judges the bytes again on every press, so a file's name never decides and a copy that changed refuses.
+A PDF past 256 MB, or a file whose bytes say no such kind, keeps Save alone; the viewer says why.
+
+**The frame.**
+The file draws in a frame of its own, never in a card's or a panel's, and every word, button and key the captain reads or presses is the window's own chrome around it (the design skill's FileViewer).
+
+- Host: each press of View mints `app-frame://view-<32 hex>/` in the window's process (`FileViews`, `src/main/frames/fileViews.ts`), so each view is its own site and its own renderer process; Close forgets it, and at most four views are kept, the oldest going first.
+- Sandbox: `FRAME_SANDBOX` (`allow-scripts` alone) and `FRAME_ALLOW`, as every frame: an opaque origin, no parent DOM, no storage, no navigation, no popups.
+- Policy (`fileViewerCsp`): `default-src 'none'; style-src 'unsafe-inline'; script-src '<import map hash>' app-frame://lib/viewer/` and, for a recording or a sound, `media-src app-frame://view-<id>/file`, for a picture `img-src app-frame://view-<id>/file`, for a PDF nothing more.
+  No `connect-src`, `font-src`, `worker-src`, `frame-src` or `'unsafe-eval'`.
+  `FRAME_CSP`, `frameCsp`, `panelFrameCsp` and the app's own CSP are unchanged.
+- Scripts: the viewer's own modules, built into the frame lib under `viewer/` (`scripts/frame-lib.ts`) and pinned twice like every lib file: the lib host serves only pinned bytes, and the document's import map carries each file's `integrity`.
+  PDF.js 4.10.38 is one of them, run with `isEvalSupported: false` and XFA off, with no scripting or annotation layer, so a PDF runs no code of its own and a link in it never navigates.
+  Its parser runs in the frame's own thread: its worker module is imported, never started as a Worker, whose source the policy refuses.
+- What the host serves: the view's document at its root, and its file at `file`, a byte range at a time, typed by what the bytes said and never sniffed, to `GET` alone; any other path, a query, a closed or unminted view, or a PDF's `file` is a 404.
+  Each piece is read through `inf:cards:file`, as Save reads it, from the home or the computer that keeps the copy, and checked against the size and SHA-256 the view opened with, so a copy replaced under an open view serves nothing more.
+- A PDF has no address at all: the window reads its pieces (`inf:cards:view-piece`) and hands them to the frame over `postMessage`, one at a time.
+- Bridge: the window accepts messages only from that frame's own `contentWindow` and parses each against `fileViewFromFrameSchema` (ready, pages, media state, a picture's size, failed, a key from a closed list); the frame accepts messages only from its parent and only in the shapes of `src/shared/fileViewerBridge.ts`.
+- Playback: a recording or a sound plays only on the captain's own press of Play or Space, one pass, never looping; it pauses when the window hides, stops a card's playing clip, and the ambient music steps aside while it sounds.
+
+**Checked.**
+`fileViews.property.test.ts` checks the rule "the viewer frame reaches only the one file it opened" across generated runs of opening, closing, replacing kept copies and asking near-miss addresses; `fileViews.test.ts` pins the refusals, the document, ranges across pieces and the cap; `containment.test.ts` the policy's shape for each kind; `tests/e2e/card-file-viewer.spec.ts` asks the real frame for the lib, its own file, a network address and the model scheme by `fetch`, and each is refused.
+
+**Residual.**
+PDF.js parses a document the captain did not write, inside the frame; a parser bug is contained by the frame's own process, its opaque origin and its policy, which leave it no network, no storage and nothing of the window.
+A PDF's embedded fonts load through `FontFace` from its own bytes, which the policy does not govern; they draw only in that frame.
+
 ## Containment model
 
 - Host: `<iframe sandbox="allow-scripts">`, never `allow-same-origin`.

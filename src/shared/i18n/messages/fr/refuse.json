@@ -18,7 +18,7 @@
   "refuseNoMessageToRevert": "Aucun message à annuler : il date de plus d’une minute ou a déjà été annulé",
   "refuseNoOtherCardIsNew": "Aucune autre carte n’est nouvelle",
   "refuseNoPageToPointAt": "Aucune page n’est affichée à désigner",
-  "refuseNoPictureIsOpen": "Ouvre d’abord une image d’une carte",
+  "refuseNoPictureIsOpen": "Ouvre d’abord une image ou un fichier d’une carte",
   "refuseNoReleaseNotesYet": "Pas encore de notes de version",
   "refuseNoUpdateIsAvailable": "Aucune mise à jour n’est disponible",
   "refuseNoUpdateIsSavingWorkNow": "Aucune mise à jour n’enregistre de travail en ce moment",

@@ -485,7 +485,9 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
       );
   },
   "viewer.save-picture": () => {
-    document.querySelector("[data-picture-viewer]")?.dispatchEvent(new Event(SAVE_PICTURE_EVENT));
+    document
+      .querySelector("[data-picture-viewer], [data-file-viewer]")
+      ?.dispatchEvent(new Event(SAVE_PICTURE_EVENT));
   },
   "cards.thread": () => onShownCard((stage) => stage.thread?.()),
   "cards.thread-new": () => toShownPart(threadJumpButton, (button) => button.click()),
@@ -717,7 +719,7 @@ function windowFacts(s: ShellState): WindowFacts {
     cardArriving: entryId !== undefined && !cardReadyForCommands(s, entryId),
     dialogOpen: modalOpen(),
     viewerPointAt: viewerPointAt() !== null,
-    viewerOpen: document.querySelector("[data-picture-viewer]") !== null,
+    viewerOpen: document.querySelector("[data-picture-viewer], [data-file-viewer]") !== null,
     browserPointAt: (() => {
       const id = shownEntry(useShellStore.getState())?.id;
       return !!id && browserPointAt(id) !== null;

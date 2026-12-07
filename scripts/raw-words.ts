@@ -917,7 +917,7 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/workspace/worktreePool.ts": 1,
   "src/main/app.ts": 1,
   "src/main/frames/frameMounts.ts": 2,
-  "src/main/frames/frameProtocol.ts": 5,
+  "src/main/frames/frameProtocol.ts": 4,
   "src/main/frames/mediaResponse.ts": 2,
   "src/main/handOver.ts": 3,
   "src/main/handOverPage.ts": 52,

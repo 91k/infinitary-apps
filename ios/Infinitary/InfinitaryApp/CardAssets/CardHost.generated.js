@@ -25841,6 +25841,35 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Saving`;
   }
+  function cardFileView() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `عرض`;
+      case "de":
+        return `Ansehen`;
+      case "es":
+        return `Ver`;
+      case "fr":
+        return `Voir`;
+      case "ja":
+        return `表示`;
+      case "ko":
+        return `보기`;
+      case "pt-BR":
+        return `Ver`;
+      case "vi":
+        return `Xem`;
+      case "zh-Hans":
+        return `查看`;
+      case "zh-Hant":
+        return `檢視`;
+      case "en-XA":
+        return `[Ṽîéŵ ~~]`;
+      case "ar-XB":
+        return `‮View‬`;
+    }
+    return `View`;
+  }
   function cardFilesAll(input2) {
     const count = formatNumber(input2.count);
     switch (currentLanguage()) {
@@ -41348,60 +41377,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function commandViewerSavePicture() {
     switch (currentLanguage()) {
       case "ar":
-        return `حفظ الصورة`;
+        return `حفظ ما يعرضه العارض`;
       case "de":
-        return `Bild sichern`;
+        return `Sichern, was der Betrachter zeigt`;
       case "es":
-        return `Guardar la imagen`;
+        return `Guardar lo que muestra el visor`;
       case "fr":
-        return `Enregistrer l’image`;
+        return `Enregistrer ce que montre la visionneuse`;
       case "ja":
-        return `画像を保存`;
+        return `ビューアの表示内容を保存`;
       case "ko":
-        return `사진 저장`;
+        return `보기에 보이는 것 저장`;
       case "pt-BR":
-        return `Salvar a imagem`;
+        return `Salvar o que o visualizador mostra`;
       case "vi":
-        return `Lưu ảnh`;
+        return `Lưu nội dung trình xem đang hiển thị`;
       case "zh-Hans":
-        return `保存图片`;
+        return `保存查看器显示的内容`;
       case "zh-Hant":
-        return `儲存圖片`;
+        return `儲存檢視器顯示的內容`;
       case "en-XA":
-        return `[Šáṽé ţĥé þîçţûŕé ~~~~~~]`;
+        return `[Šáṽé ŵĥáţ ţĥé ṽîéŵéŕ šĥöŵš ~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Save the picture‬`;
+        return `‮Save what the viewer shows‬`;
     }
-    return `Save the picture`;
+    return `Save what the viewer shows`;
   }
   function commandViewerSavePictureWords() {
     switch (currentLanguage()) {
       case "ar":
-        return `تنزيل, صورة, عارض`;
+        return `تنزيل, صورة, ملف, pdf, فيديو, عارض`;
       case "de":
-        return `Download, Bild, Foto, Betrachter`;
+        return `Download, Bild, Foto, Datei, PDF, Video, Betrachter`;
       case "es":
-        return `descargar, imagen, foto, visor`;
+        return `descargar, imagen, foto, archivo, pdf, video, visor`;
       case "fr":
-        return `télécharger, image, photo, visionneuse`;
+        return `télécharger, image, photo, fichier, pdf, vidéo, visionneuse`;
       case "ja":
-        return `ダウンロード, 画像, ピクチャ, ビューア`;
+        return `ダウンロード, 画像, ピクチャ, ファイル, PDF, ビデオ, ビューア`;
       case "ko":
-        return `다운로드, 사진, 이미지, 보기`;
+        return `다운로드, 사진, 이미지, 파일, pdf, 비디오, 보기`;
       case "pt-BR":
-        return `baixar, imagem, foto, visualizador`;
+        return `baixar, imagem, foto, arquivo, pdf, vídeo, visualizador`;
       case "vi":
-        return `tải xuống, ảnh, hình ảnh, trình xem`;
+        return `tải xuống, ảnh, hình ảnh, tệp, pdf, video, trình xem`;
       case "zh-Hans":
-        return `下载, 图片, 图像, 查看器`;
+        return `下载, 图片, 图像, 文件, pdf, 视频, 查看器`;
       case "zh-Hant":
-        return `下載, 圖片, 影像, 檢視器`;
+        return `下載, 圖片, 影像, 檔案, pdf, 影片, 檢視器`;
       case "en-XA":
-        return `[ðöŵñļöáð, þîçţûŕé, îɱáĝé, ṽîéŵéŕ ~~~~~~~~~~~]`;
+        return `[ðöŵñļöáð, þîçţûŕé, îɱáĝé, ƒîļé, þðƒ, ṽîðéö, ṽîéŵéŕ ~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮download, picture, image, viewer‬`;
+        return `‮download, picture, image, file, pdf, video, viewer‬`;
     }
-    return `download, picture, image, viewer`;
+    return `download, picture, image, file, pdf, video, viewer`;
   }
   function commandWhatsNewShow() {
     switch (currentLanguage()) {
@@ -81597,31 +81626,31 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function refuseNoPictureIsOpen() {
     switch (currentLanguage()) {
       case "ar":
-        return `افتح صورة في بطاقة أولًا`;
+        return `افتح صورة أو ملفًا في بطاقة أولًا`;
       case "de":
-        return `Öffne zuerst ein Bild in einer Karte`;
+        return `Öffne zuerst ein Bild oder eine Datei in einer Karte`;
       case "es":
-        return `Abre primero una imagen de una tarjeta`;
+        return `Abre primero una imagen o un archivo de una tarjeta`;
       case "fr":
-        return `Ouvre d’abord une image d’une carte`;
+        return `Ouvre d’abord une image ou un fichier d’une carte`;
       case "ja":
-        return `まずカードの画像を開いてください`;
+        return `まずカードの画像かファイルを開いてください`;
       case "ko":
-        return `먼저 카드의 사진을 여세요`;
+        return `먼저 카드의 사진이나 파일을 여세요`;
       case "pt-BR":
-        return `Abra primeiro uma imagem de um cartão`;
+        return `Abra primeiro uma imagem ou um arquivo de um cartão`;
       case "vi":
-        return `Hãy mở một ảnh trong thẻ trước`;
+        return `Hãy mở một ảnh hoặc tệp trong thẻ trước`;
       case "zh-Hans":
-        return `请先打开卡片中的图片`;
+        return `请先打开卡片中的图片或文件`;
       case "zh-Hant":
-        return `請先開啟卡片中的圖片`;
+        return `請先開啟卡片中的圖片或檔案`;
       case "en-XA":
-        return `[Öþéñ á þîçţûŕé îñ á çáŕð ƒîŕšţ ~~~~~~~~~~]`;
+        return `[Öþéñ á þîçţûŕé öŕ á ƒîļé îñ á çáŕð ƒîŕšţ ~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Open a picture in a card first‬`;
+        return `‮Open a picture or a file in a card first‬`;
     }
-    return `Open a picture in a card first`;
+    return `Open a picture or a file in a card first`;
   }
   function refuseNoReleaseNotesYet() {
     switch (currentLanguage()) {
@@ -157970,6 +157999,240 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Not now`;
   }
+  function uiFileViewerNextPage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصفحة التالية`;
+      case "de":
+        return `Nächste Seite`;
+      case "es":
+        return `Página siguiente`;
+      case "fr":
+        return `Page suivante`;
+      case "ja":
+        return `次のページ`;
+      case "ko":
+        return `다음 페이지`;
+      case "pt-BR":
+        return `Próxima página`;
+      case "vi":
+        return `Trang tiếp theo`;
+      case "zh-Hans":
+        return `下一页`;
+      case "zh-Hant":
+        return `下一頁`;
+      case "en-XA":
+        return `[Ñéẋţ þáĝé ~~~]`;
+      case "ar-XB":
+        return `‮Next page‬`;
+    }
+    return `Next page`;
+  }
+  function uiFileViewerNotViewable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `هذا الملف ليس ملف PDF أو تسجيلًا أو صورة أو صوتًا يستطيع العارض عرضه. احفظه لتفتحه.`;
+      case "de":
+        return `Diese Datei ist kein PDF, keine Aufnahme, kein Bild und kein Ton, den der Betrachter zeigen kann. Sichere sie, um sie zu öffnen.`;
+      case "es":
+        return `Este archivo no es un PDF, una grabación, una imagen ni un sonido que el visor pueda mostrar. Guárdalo para abrirlo.`;
+      case "fr":
+        return `Ce fichier n’est ni un PDF, ni un enregistrement, ni une image, ni un son que la visionneuse peut montrer. Enregistre-le pour l’ouvrir.`;
+      case "ja":
+        return `このファイルは、ビューアで表示できる PDF、録画、画像、サウンドではありません。保存して開いてください。`;
+      case "ko":
+        return `이 파일은 보기에서 보여 줄 수 있는 PDF, 녹화본, 사진, 소리가 아니에요. 저장해서 여세요.`;
+      case "pt-BR":
+        return `Este arquivo não é um PDF, gravação, imagem ou som que o visualizador consiga mostrar. Salve-o para abri-lo.`;
+      case "vi":
+        return `Tệp này không phải PDF, bản ghi, ảnh hay âm thanh mà trình xem hiển thị được. Hãy lưu để mở nó.`;
+      case "zh-Hans":
+        return `这个文件不是查看器能显示的 PDF、录制内容、图片或声音。请保存后再打开。`;
+      case "zh-Hant":
+        return `這個檔案不是檢視器能顯示的 PDF、錄製內容、圖片或聲音。請儲存後再開啟。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé îš ñöţ á ÞÐƑ, ŕéçöŕðîñĝ, þîçţûŕé öŕ šöûñð ţĥé ṽîéŵéŕ çáñ šĥöŵ. Šáṽé îţ ţö öþéñ îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file is not a PDF, recording, picture or sound the viewer can show. Save it to open it.‬`;
+    }
+    return `This file is not a PDF, recording, picture or sound the viewer can show. Save it to open it.`;
+  }
+  function uiFileViewerPage(input2) {
+    const page = input2.page;
+    const pages = input2.pages;
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصفحة ${page} من ${pages}`;
+      case "de":
+        return `Seite ${page} von ${pages}`;
+      case "es":
+        return `Página ${page} de ${pages}`;
+      case "fr":
+        return `Page ${page} sur ${pages}`;
+      case "ja":
+        return `${page} / ${pages} ページ`;
+      case "ko":
+        return `${pages}페이지 중 ${page}페이지`;
+      case "pt-BR":
+        return `Página ${page} de ${pages}`;
+      case "vi":
+        return `Trang ${page} trên ${pages}`;
+      case "zh-Hans":
+        return `第 ${page} 页，共 ${pages} 页`;
+      case "zh-Hant":
+        return `第 ${page} 頁，共 ${pages} 頁`;
+      case "en-XA":
+        return `[Þáĝé ${page} öƒ ${pages} ~~~]`;
+      case "ar-XB":
+        return `‮Page ‬${page}‮ of ‬${pages}`;
+    }
+    return `Page ${page} of ${pages}`;
+  }
+  function uiFileViewerPreviousPage() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الصفحة السابقة`;
+      case "de":
+        return `Vorherige Seite`;
+      case "es":
+        return `Página anterior`;
+      case "fr":
+        return `Page précédente`;
+      case "ja":
+        return `前のページ`;
+      case "ko":
+        return `이전 페이지`;
+      case "pt-BR":
+        return `Página anterior`;
+      case "vi":
+        return `Trang trước`;
+      case "zh-Hans":
+        return `上一页`;
+      case "zh-Hant":
+        return `上一頁`;
+      case "en-XA":
+        return `[Þŕéṽîöûš þáĝé ~~~~~]`;
+      case "ar-XB":
+        return `‮Previous page‬`;
+    }
+    return `Previous page`;
+  }
+  function uiFileViewerTooLarge() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `ملف PDF هذا أكبر من أن يعرضه العارض. احفظه لتفتحه.`;
+      case "de":
+        return `Dieses PDF ist zu groß für den Betrachter. Sichere es, um es zu öffnen.`;
+      case "es":
+        return `Este PDF es demasiado grande para el visor. Guárdalo para abrirlo.`;
+      case "fr":
+        return `Ce PDF est trop volumineux pour la visionneuse. Enregistre-le pour l’ouvrir.`;
+      case "ja":
+        return `この PDF はビューアで表示するには大きすぎます。保存して開いてください。`;
+      case "ko":
+        return `이 PDF는 보기에서 보여 주기에 너무 커요. 저장해서 여세요.`;
+      case "pt-BR":
+        return `Este PDF é grande demais para o visualizador. Salve-o para abri-lo.`;
+      case "vi":
+        return `Tệp PDF này quá lớn với trình xem. Hãy lưu để mở nó.`;
+      case "zh-Hans":
+        return `这个 PDF 太大，查看器无法显示。请保存后再打开。`;
+      case "zh-Hant":
+        return `這個 PDF 太大，檢視器無法顯示。請儲存後再開啟。`;
+      case "en-XA":
+        return `[Ţĥîš ÞÐƑ îš ţöö ļáŕĝé ƒöŕ ţĥé ṽîéŵéŕ. Šáṽé îţ ţö öþéñ îţ. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This PDF is too large for the viewer. Save it to open it.‬`;
+    }
+    return `This PDF is too large for the viewer. Save it to open it.`;
+  }
+  function uiFileViewerUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّر عرض هذا الملف. احفظه لتفتحه.`;
+      case "de":
+        return `Diese Datei konnte nicht gezeigt werden. Sichere sie, um sie zu öffnen.`;
+      case "es":
+        return `No se pudo mostrar este archivo. Guárdalo para abrirlo.`;
+      case "fr":
+        return `Ce fichier n’a pas pu être affiché. Enregistre-le pour l’ouvrir.`;
+      case "ja":
+        return `このファイルを表示できませんでした。保存して開いてください。`;
+      case "ko":
+        return `이 파일을 보여 줄 수 없어요. 저장해서 여세요.`;
+      case "pt-BR":
+        return `Não foi possível mostrar este arquivo. Salve-o para abri-lo.`;
+      case "vi":
+        return `Không thể hiển thị tệp này. Hãy lưu để mở nó.`;
+      case "zh-Hans":
+        return `无法显示这个文件。请保存后再打开。`;
+      case "zh-Hant":
+        return `無法顯示這個檔案。請儲存後再開啟。`;
+      case "en-XA":
+        return `[Ţĥîš ƒîļé çöûļð ñöţ ƀé šĥöŵñ. Šáṽé îţ ţö öþéñ îţ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This file could not be shown. Save it to open it.‬`;
+    }
+    return `This file could not be shown. Save it to open it.`;
+  }
+  function uiFileViewerZoomIn() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تكبير`;
+      case "de":
+        return `Vergrößern`;
+      case "es":
+        return `Acercar`;
+      case "fr":
+        return `Agrandir`;
+      case "ja":
+        return `拡大`;
+      case "ko":
+        return `확대`;
+      case "pt-BR":
+        return `Ampliar`;
+      case "vi":
+        return `Phóng to`;
+      case "zh-Hans":
+        return `放大`;
+      case "zh-Hant":
+        return `放大`;
+      case "en-XA":
+        return `[Žööɱ îñ ~~~]`;
+      case "ar-XB":
+        return `‮Zoom in‬`;
+    }
+    return `Zoom in`;
+  }
+  function uiFileViewerZoomOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تصغير`;
+      case "de":
+        return `Verkleinern`;
+      case "es":
+        return `Alejar`;
+      case "fr":
+        return `Réduire`;
+      case "ja":
+        return `縮小`;
+      case "ko":
+        return `축소`;
+      case "pt-BR":
+        return `Reduzir`;
+      case "vi":
+        return `Thu nhỏ`;
+      case "zh-Hans":
+        return `缩小`;
+      case "zh-Hant":
+        return `縮小`;
+      case "en-XA":
+        return `[Žööɱ öûţ ~~~]`;
+      case "ar-XB":
+        return `‮Zoom out‬`;
+    }
+    return `Zoom out`;
+  }
   function uiLogReaderClose() {
     switch (currentLanguage()) {
       case "ar":
@@ -166381,6 +166644,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardFileSave,
     cardFileSaved,
     cardFileSaving,
+    cardFileView,
     cardFilesAll,
     cardFilesMore,
     cardFilesOpenFolder,
@@ -170595,6 +170859,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     uiCardStackShowNew,
     uiCardTaskRecord,
     uiConsentNotNow,
+    uiFileViewerNextPage,
+    uiFileViewerNotViewable,
+    uiFileViewerPage,
+    uiFileViewerPreviousPage,
+    uiFileViewerTooLarge,
+    uiFileViewerUnreadable,
+    uiFileViewerZoomIn,
+    uiFileViewerZoomOut,
     uiLogReaderClose,
     uiLogReaderDone,
     uiLogReaderFrom,
@@ -171443,6 +171715,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardFileSave": [],
     "cardFileSaved": ["savedAs"],
     "cardFileSaving": [],
+    "cardFileView": [],
     "cardFilesAll": ["count"],
     "cardFilesMore": ["count"],
     "cardFilesOpenFolder": [],
@@ -175657,6 +175930,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "uiCardStackShowNew": [],
     "uiCardTaskRecord": [],
     "uiConsentNotNow": [],
+    "uiFileViewerNextPage": [],
+    "uiFileViewerNotViewable": [],
+    "uiFileViewerPage": ["page", "pages"],
+    "uiFileViewerPreviousPage": [],
+    "uiFileViewerTooLarge": [],
+    "uiFileViewerUnreadable": [],
+    "uiFileViewerZoomIn": [],
+    "uiFileViewerZoomOut": [],
     "uiLogReaderClose": [],
     "uiLogReaderDone": [],
     "uiLogReaderFrom": ["title"],
@@ -176261,6 +176542,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     requestWriteEffectSchema,
     openEffectSchema
   ]);
+  const VIEWABLE_KINDS = ["pdf", "video", "picture", "sound"];
+  const CARD_FILE_KINDS = [...VIEWABLE_KINDS, "other"];
   const CARD_FILE_ID = /^([A-Za-z0-9_-]{1,64})-([0-9a-f]{32})$/;
   const cardFileSchema = strictObject({
     id: string().regex(CARD_FILE_ID),
@@ -176276,7 +176559,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      * card offers. A view whose hello lacks `merge-card-files` gets the file
      * without it (`legacyCardSnapshot`).
      */
-    origin: _enum(["change", "made", "earlier"]).optional()
+    origin: _enum(["change", "made", "earlier"]).optional(),
+    /**
+     * What the file's own bytes said when the host kept it (`viewableType`):
+     * a PDF, a video, a picture or a sound, which the row offers View for, or
+     * `other`. A view whose hello lacks `card-file-kind` gets the file
+     * without it (`withoutFileKinds`); a file kept before has none.
+     */
+    kind: _enum(CARD_FILE_KINDS).optional()
   });
   object({
     name: string(),
@@ -182197,6 +182487,69 @@ ${FRAME_KEYBOARD_SCRIPT}
   function isDrawingSource(src) {
     return src.startsWith(DRAWING_SOURCE_PREFIX);
   }
+  const FILE_VIEW_KEYS = [
+    "Escape",
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "PageUp",
+    "PageDown",
+    "Home",
+    "End",
+    "+",
+    "=",
+    "-",
+    "0",
+    " "
+  ];
+  const FILE_VIEW_ID = /^[0-9a-f]{32}$/;
+  const fileViewSchema = strictObject({
+    id: string().regex(FILE_VIEW_ID),
+    url: string(),
+    kind: _enum(VIEWABLE_KINDS),
+    /** The type the bytes say, which the frame is served the file as. */
+    type: string().min(1).max(64),
+    name: string().min(1).max(255),
+    bytes: number().int().positive()
+  });
+  const FILE_VIEW_REFUSALS = ["not-viewable", "too-large", "unreadable"];
+  union([
+    fileViewSchema,
+    strictObject({ refused: _enum(FILE_VIEW_REFUSALS) })
+  ]);
+  const finite = number().finite();
+  discriminatedUnion("type", [
+    strictObject({ type: literal("ready") }),
+    strictObject({
+      type: literal("pages"),
+      page: number().int().positive(),
+      pages: number().int().positive(),
+      /** The drawn size against the page's own, 1 for its size in points. */
+      zoom: finite.positive(),
+      fitted: boolean()
+    }),
+    strictObject({
+      type: literal("media"),
+      time: finite.nonnegative(),
+      duration: finite.nonnegative(),
+      paused: boolean(),
+      ended: boolean(),
+      /** Whether it has played sound: the ambient music steps aside while it plays. */
+      sound: boolean()
+    }),
+    strictObject({
+      type: literal("picture"),
+      width: number().int().positive(),
+      height: number().int().positive()
+    }),
+    strictObject({ type: literal("failed") }),
+    strictObject({
+      type: literal("key"),
+      key: _enum(FILE_VIEW_KEYS),
+      shift: boolean()
+    })
+  ]);
   function searchWords(words2) {
     return words2.split(/[,、，]/).map((word) => word.trim()).filter(Boolean);
   }
@@ -182875,7 +183228,8 @@ ${FRAME_KEYBOARD_SCRIPT}
       }
     },
     // The picture viewer's Save to Downloads, on the picture it shows (the
-    // design skill's PictureViewer, "The picture's menu").
+    // design skill's PictureViewer, "The picture's menu"), and the file
+    // viewer's, on the file it shows (FileViewer).
     "viewer.save-picture": {
       get label() {
         return commandViewerSavePicture();

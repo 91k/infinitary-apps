@@ -695,6 +695,7 @@
 "cardFileSave" = "Guardar";
 "cardFileSaved" = "guardado en Descargas como %1$@";
 "cardFileSaving" = "Guardando";
+"cardFileView" = "Ver";
 "cardFilesOpenFolder" = "Abrir carpeta";
 "cardFilesPartlySaved" = "Se guardaron %3$@ de %4$@ en %1$@. %2$@ no se guardó: %5$@";
 "cardFilesSaveAll" = "Guardar todo";
@@ -1168,8 +1169,8 @@
 "commandUsageUnitWords" = "consumo, costo, dólares, estimación";
 "commandUsageWrapped" = "Abrir Wrapped";
 "commandUsageWrappedWords" = "wrapped, compartir, imagen, resumen del año, publicar";
-"commandViewerSavePicture" = "Guardar la imagen";
-"commandViewerSavePictureWords" = "descargar, imagen, foto, visor";
+"commandViewerSavePicture" = "Guardar lo que muestra el visor";
+"commandViewerSavePictureWords" = "descargar, imagen, foto, archivo, pdf, video, visor";
 "commandWhatsNewShow" = "Mostrar las novedades";
 "commandWhatsNewShowWords" = "lanzamiento, notas, cambios, versión";
 "composerContinueWriting" = "Seguir escribiendo";
@@ -3440,7 +3441,7 @@
 "refuseNoMessageToRevert" = "No hay mensaje que revertir: tiene más de un minuto o ya se revirtió";
 "refuseNoOtherCardIsNew" = "No hay otra tarjeta nueva";
 "refuseNoPageToPointAt" = "No se muestra ninguna página que señalar";
-"refuseNoPictureIsOpen" = "Abre primero una imagen de una tarjeta";
+"refuseNoPictureIsOpen" = "Abre primero una imagen o un archivo de una tarjeta";
 "refuseNoReleaseNotesYet" = "Aún no hay notas de la versión";
 "refuseNoUpdateIsAvailable" = "No hay ninguna actualización disponible";
 "refuseNoUpdateIsSavingWorkNow" = "Ninguna actualización está guardando trabajo ahora";
@@ -5852,6 +5853,14 @@
 "uiCardStackShowNew" = "Mostrar la siguiente tarjeta nueva";
 "uiCardTaskRecord" = "Registro de la tarea";
 "uiConsentNotNow" = "Ahora no";
+"uiFileViewerNextPage" = "Página siguiente";
+"uiFileViewerNotViewable" = "Este archivo no es un PDF, una grabación, una imagen ni un sonido que el visor pueda mostrar. Guárdalo para abrirlo.";
+"uiFileViewerPage" = "Página %1$@ de %2$@";
+"uiFileViewerPreviousPage" = "Página anterior";
+"uiFileViewerTooLarge" = "Este PDF es demasiado grande para el visor. Guárdalo para abrirlo.";
+"uiFileViewerUnreadable" = "No se pudo mostrar este archivo. Guárdalo para abrirlo.";
+"uiFileViewerZoomIn" = "Acercar";
+"uiFileViewerZoomOut" = "Alejar";
 "uiLogReaderClose" = "Cerrar el log";
 "uiLogReaderDone" = "Hecho";
 "uiLogReaderFrom" = "Log de %1$@";

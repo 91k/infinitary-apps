@@ -239,8 +239,8 @@
   "commandUsageUnitWords": "token, chi phí, đô la, ước tính",
   "commandUsageWrapped": "Mở Wrapped",
   "commandUsageWrappedWords": "wrapped, chia sẻ, ảnh, tổng kết năm, bài đăng",
-  "commandViewerSavePicture": "Lưu ảnh",
-  "commandViewerSavePictureWords": "tải xuống, ảnh, hình ảnh, trình xem",
+  "commandViewerSavePicture": "Lưu nội dung trình xem đang hiển thị",
+  "commandViewerSavePictureWords": "tải xuống, ảnh, hình ảnh, tệp, pdf, video, trình xem",
   "commandWhatsNewShow": "Xem có gì mới",
   "commandWhatsNewShowWords": "phát hành, ghi chú, thay đổi, phiên bản"
 }

@@ -225,6 +225,7 @@
   "cardFileSave": "저장",
   "cardFileSaved": "다운로드에 {savedAs}(으)로 저장됨",
   "cardFileSaving": "저장 중",
+  "cardFileView": "보기",
   "cardFilesAll": {
     "plural": "count",
     "other": "파일 {count}개"

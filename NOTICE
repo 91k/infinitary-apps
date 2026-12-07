@@ -43,6 +43,10 @@ JetBrains Mono and Space Grotesk are licensed under the SIL Open Font License,
 version 1.1. Their full notice accompanies the fonts in the app bundles and
 is in ios/Infinitary/InfinitaryApp/Fonts/Font-licenses.txt in source.
 The Swift package notices are in ios/Infinitary/InfinitaryApp/Notices/.
+This product includes PDF.js (https://github.com/mozilla/pdf.js) 4.10.38,
+Copyright Mozilla Foundation, licensed under the Apache License, Version 2.0,
+bundled into the file viewer's scripts. Its license ships with the app as
+licenses/pdfjs-LICENSE.txt.
 Electron and Chromium carry their own bundled license files.
 The Claude Agent SDK is separately licensed under its accompanying terms, which
 ship with the app as licenses/claude-agent-sdk-LICENSE.md.

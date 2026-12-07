@@ -596,7 +596,8 @@ export function commandRefusal(
   if (s.pickingDictationKey) return m.refuseSettingsIsWaitingForADictationKey();
   if (s.recordingKeys) return m.refuseSettingsIsRecordingAKey();
   if (id !== "commands.search" && s.commandSearchOpen) return m.refuseCommandSearchIsOpen();
-  // The picture viewer is a dialog that takes two window commands on its picture: Point at and Save.
+  // The picture viewer is a dialog that takes two window commands on its picture, Point at and
+  // Save; the file viewer takes Save on its file.
   const viewerOwn =
     (id === "cards.point-at" && facts.viewerPointAt === true) ||
     (id === "viewer.save-picture" && facts.viewerOpen === true);

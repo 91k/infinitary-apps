@@ -695,6 +695,7 @@
 "cardFileSave" = "Enregistrer";
 "cardFileSaved" = "enregistré dans Téléchargements sous le nom %1$@";
 "cardFileSaving" = "Enregistrement";
+"cardFileView" = "Voir";
 "cardFilesOpenFolder" = "Ouvrir le dossier";
 "cardFilesPartlySaved" = "%3$@ sur %4$@ enregistrés dans %1$@. %2$@ n’a pas été enregistré : %5$@";
 "cardFilesSaveAll" = "Tout enregistrer";
@@ -1168,8 +1169,8 @@
 "commandUsageUnitWords" = "jetons, coût, dollars, estimation";
 "commandUsageWrapped" = "Ouvrir Wrapped";
 "commandUsageWrappedWords" = "wrapped, partager, image, bilan de l’année, publier";
-"commandViewerSavePicture" = "Enregistrer l’image";
-"commandViewerSavePictureWords" = "télécharger, image, photo, visionneuse";
+"commandViewerSavePicture" = "Enregistrer ce que montre la visionneuse";
+"commandViewerSavePictureWords" = "télécharger, image, photo, fichier, pdf, vidéo, visionneuse";
 "commandWhatsNewShow" = "Afficher les nouveautés";
 "commandWhatsNewShowWords" = "version, notes, nouveautés, modifications";
 "composerContinueWriting" = "Continuer à écrire";
@@ -3440,7 +3441,7 @@
 "refuseNoMessageToRevert" = "Aucun message à annuler : il date de plus d’une minute ou a déjà été annulé";
 "refuseNoOtherCardIsNew" = "Aucune autre carte n’est nouvelle";
 "refuseNoPageToPointAt" = "Aucune page n’est affichée à désigner";
-"refuseNoPictureIsOpen" = "Ouvre d’abord une image d’une carte";
+"refuseNoPictureIsOpen" = "Ouvre d’abord une image ou un fichier d’une carte";
 "refuseNoReleaseNotesYet" = "Pas encore de notes de version";
 "refuseNoUpdateIsAvailable" = "Aucune mise à jour n’est disponible";
 "refuseNoUpdateIsSavingWorkNow" = "Aucune mise à jour n’enregistre de travail en ce moment";
@@ -5852,6 +5853,14 @@
 "uiCardStackShowNew" = "Afficher la carte nouvelle suivante";
 "uiCardTaskRecord" = "Fiche de la tâche";
 "uiConsentNotNow" = "Pas maintenant";
+"uiFileViewerNextPage" = "Page suivante";
+"uiFileViewerNotViewable" = "Ce fichier n’est ni un PDF, ni un enregistrement, ni une image, ni un son que la visionneuse peut montrer. Enregistre-le pour l’ouvrir.";
+"uiFileViewerPage" = "Page %1$@ sur %2$@";
+"uiFileViewerPreviousPage" = "Page précédente";
+"uiFileViewerTooLarge" = "Ce PDF est trop volumineux pour la visionneuse. Enregistre-le pour l’ouvrir.";
+"uiFileViewerUnreadable" = "Ce fichier n’a pas pu être affiché. Enregistre-le pour l’ouvrir.";
+"uiFileViewerZoomIn" = "Agrandir";
+"uiFileViewerZoomOut" = "Réduire";
 "uiLogReaderClose" = "Fermer le journal";
 "uiLogReaderDone" = "Terminé";
 "uiLogReaderFrom" = "Journal de %1$@";

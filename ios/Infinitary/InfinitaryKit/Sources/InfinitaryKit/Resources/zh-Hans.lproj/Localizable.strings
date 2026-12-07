@@ -695,6 +695,7 @@
 "cardFileSave" = "保存";
 "cardFileSaved" = "已保存到“下载”，名为 %1$@";
 "cardFileSaving" = "正在保存";
+"cardFileView" = "查看";
 "cardFilesOpenFolder" = "打开文件夹";
 "cardFilesPartlySaved" = "已将 %4$@ 个中的 %3$@ 个保存到 %1$@。%2$@ 未保存：%5$@";
 "cardFilesSaveAll" = "全部保存";
@@ -1168,8 +1169,8 @@
 "commandUsageUnitWords" = "令牌, 费用, 美元, 估算";
 "commandUsageWrapped" = "打开 Wrapped";
 "commandUsageWrappedWords" = "wrapped, 分享, 图片, 年度回顾, 发布";
-"commandViewerSavePicture" = "保存图片";
-"commandViewerSavePictureWords" = "下载, 图片, 图像, 查看器";
+"commandViewerSavePicture" = "保存查看器显示的内容";
+"commandViewerSavePictureWords" = "下载, 图片, 图像, 文件, pdf, 视频, 查看器";
 "commandWhatsNewShow" = "显示新功能";
 "commandWhatsNewShowWords" = "发布, 说明, 更新内容, 版本";
 "composerContinueWriting" = "继续输入";
@@ -3440,7 +3441,7 @@
 "refuseNoMessageToRevert" = "没有可撤回的消息：已超过一分钟或已经撤回";
 "refuseNoOtherCardIsNew" = "没有其他新卡片";
 "refuseNoPageToPointAt" = "没有可指向的页面";
-"refuseNoPictureIsOpen" = "请先打开卡片中的图片";
+"refuseNoPictureIsOpen" = "请先打开卡片中的图片或文件";
 "refuseNoReleaseNotesYet" = "还没有发布说明";
 "refuseNoUpdateIsAvailable" = "没有可用的更新";
 "refuseNoUpdateIsSavingWorkNow" = "目前没有更新在保存工作";
@@ -5852,6 +5853,14 @@
 "uiCardStackShowNew" = "显示下一张新卡片";
 "uiCardTaskRecord" = "任务记录";
 "uiConsentNotNow" = "暂不";
+"uiFileViewerNextPage" = "下一页";
+"uiFileViewerNotViewable" = "这个文件不是查看器能显示的 PDF、录制内容、图片或声音。请保存后再打开。";
+"uiFileViewerPage" = "第 %1$@ 页，共 %2$@ 页";
+"uiFileViewerPreviousPage" = "上一页";
+"uiFileViewerTooLarge" = "这个 PDF 太大，查看器无法显示。请保存后再打开。";
+"uiFileViewerUnreadable" = "无法显示这个文件。请保存后再打开。";
+"uiFileViewerZoomIn" = "放大";
+"uiFileViewerZoomOut" = "缩小";
 "uiLogReaderClose" = "关闭日志";
 "uiLogReaderDone" = "完成";
 "uiLogReaderFrom" = "来自 %1$@ 的日志";

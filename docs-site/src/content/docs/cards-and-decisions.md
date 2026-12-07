@@ -193,6 +193,7 @@ There is no overall score.
 A change can bring files for you to keep, such as a document it edits or a picture made from it.
 Each has a row with **Save**, and nothing reaches your computer until you press it.
 When the card's words need the room, two or more files fold to one row that names them, with **Show all** and **Save all**.
+A PDF, a recording, a picture or a sound also has **View**, which opens it in the app's own viewer over the window: page or zoom a PDF with the arrow keys and + or -, play a recording with Space, save it from there, and press Esc to close.
 A file in the change comes from the version on offer, and the row says when a file was made from an earlier version.
 
 **The buttons.**
@@ -226,4 +227,5 @@ If it did not work, paste what you saw into its field and choose **It failed**, 
 A card you answered is kept.
 Open its task and choose the **Cards** tab to read it again, with what you chose.
 If the card carried files, they appear under it again with **Save** (or **Open** once saved) and **Save all** when they fold, from the card's latest version; nothing is copied until you press them.
+A PDF, a recording, a picture or a sound there has **View** as well.
 [The whole conversation](/the-first-mate/#the-whole-conversation) lists the cards you answered too, in its **Cards** view.

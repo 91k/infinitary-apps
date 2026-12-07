@@ -739,6 +739,7 @@ public enum PhoneMessages {
     public static func `cardFileSave`() -> String { PhoneWords.format("cardFileSave", []) }
     public static func `cardFileSaved`(`savedAs`: String) -> String { PhoneWords.format("cardFileSaved", [`savedAs`]) }
     public static func `cardFileSaving`() -> String { PhoneWords.format("cardFileSaving", []) }
+    public static func `cardFileView`() -> String { PhoneWords.format("cardFileView", []) }
     public static func `cardFilesAll`(`count`: Int) -> String { PhoneWords.format("cardFilesAll", [`count`]) }
     public static func `cardFilesMore`(`count`: Int) -> String { PhoneWords.format("cardFilesMore", [`count`]) }
     public static func `cardFilesOpenFolder`() -> String { PhoneWords.format("cardFilesOpenFolder", []) }
@@ -6069,6 +6070,14 @@ public enum PhoneMessages {
     public static func `uiCardStackShowNew`() -> String { PhoneWords.format("uiCardStackShowNew", []) }
     public static func `uiCardTaskRecord`() -> String { PhoneWords.format("uiCardTaskRecord", []) }
     public static func `uiConsentNotNow`() -> String { PhoneWords.format("uiConsentNotNow", []) }
+    public static func `uiFileViewerNextPage`() -> String { PhoneWords.format("uiFileViewerNextPage", []) }
+    public static func `uiFileViewerNotViewable`() -> String { PhoneWords.format("uiFileViewerNotViewable", []) }
+    public static func `uiFileViewerPage`(`page`: String, `pages`: String) -> String { PhoneWords.format("uiFileViewerPage", [`page`, `pages`]) }
+    public static func `uiFileViewerPreviousPage`() -> String { PhoneWords.format("uiFileViewerPreviousPage", []) }
+    public static func `uiFileViewerTooLarge`() -> String { PhoneWords.format("uiFileViewerTooLarge", []) }
+    public static func `uiFileViewerUnreadable`() -> String { PhoneWords.format("uiFileViewerUnreadable", []) }
+    public static func `uiFileViewerZoomIn`() -> String { PhoneWords.format("uiFileViewerZoomIn", []) }
+    public static func `uiFileViewerZoomOut`() -> String { PhoneWords.format("uiFileViewerZoomOut", []) }
     public static func `uiLogReaderClose`() -> String { PhoneWords.format("uiLogReaderClose", []) }
     public static func `uiLogReaderDone`() -> String { PhoneWords.format("uiLogReaderDone", []) }
     public static func `uiLogReaderFrom`(`title`: String) -> String { PhoneWords.format("uiLogReaderFrom", [`title`]) }
@@ -7055,6 +7064,7 @@ extension PhoneWords {
         "cardFileSave": [],
         "cardFileSaved": ["savedAs"],
         "cardFileSaving": [],
+        "cardFileView": [],
         "cardFilesAll": ["count"],
         "cardFilesMore": ["count"],
         "cardFilesOpenFolder": [],
@@ -12385,6 +12395,14 @@ extension PhoneWords {
         "uiCardStackShowNew": [],
         "uiCardTaskRecord": [],
         "uiConsentNotNow": [],
+        "uiFileViewerNextPage": [],
+        "uiFileViewerNotViewable": [],
+        "uiFileViewerPage": ["page", "pages"],
+        "uiFileViewerPreviousPage": [],
+        "uiFileViewerTooLarge": [],
+        "uiFileViewerUnreadable": [],
+        "uiFileViewerZoomIn": [],
+        "uiFileViewerZoomOut": [],
         "uiLogReaderClose": [],
         "uiLogReaderDone": [],
         "uiLogReaderFrom": ["title"],

@@ -64364,60 +64364,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function keptChecks() {
     switch (currentLanguage()) {
       case "ar":
-        return `قرار الدمج ينتظر: لم تنجح كل الفحوصات بعد. موافقتك محفوظة. إذا غيّر إصلاحٌ العمل، يسألك فرد الطاقم مجددًا؛ وإلا يُنفَّذ الدمج عند نجاح فحوصاته.`;
+        return `قرار الدمج ينتظر: لم تنجح كل الفحوصات بعد. موافقتك محفوظة. إذا غيّر إصلاحٌ العمل، يسألك فرد الطاقم مجددًا، إلا إذا كانت المهمة تدمج تلقائيًا؛ وإلا يُنفَّذ الدمج عند نجاح فحوصاته.`;
       case "de":
-        return `Dein Zusammenführen wartet: Noch sind nicht alle Überprüfungen erfolgreich. Deine Bestätigung bleibt bestehen. Verändert eine Korrektur die Arbeit, fragt dich sein Crewmitglied erneut; sonst läuft das Zusammenführen, sobald die Überprüfungen erfolgreich sind.`;
+        return `Dein Zusammenführen wartet: Noch sind nicht alle Überprüfungen erfolgreich. Deine Bestätigung bleibt bestehen. Verändert eine Korrektur die Arbeit, fragt dich sein Crewmitglied erneut, außer die Aufgabe führt selbst zusammen; sonst läuft das Zusammenführen, sobald die Überprüfungen erfolgreich sind.`;
       case "es":
-        return `Tu fusión espera: no se superaron todas las comprobaciones. Tu aprobación se mantiene. Si una corrección cambia el trabajo, su tripulante te vuelve a preguntar; si no, la fusión se hace cuando se superen sus comprobaciones.`;
+        return `Tu fusión espera: no se superaron todas las comprobaciones. Tu aprobación se mantiene. Si una corrección cambia el trabajo, su tripulante te vuelve a preguntar, salvo que la tarea fusione por su cuenta; si no, la fusión se hace cuando se superen sus comprobaciones.`;
       case "fr":
-        return `Votre fusion attend : les vérifications n’ont pas toutes réussi. Votre approbation est conservée. Si une correction change le travail, son équipier vous redemande ; sinon la fusion s’exécute quand ses vérifications réussissent.`;
+        return `Votre fusion attend : les vérifications n’ont pas toutes réussi. Votre approbation est conservée. Si une correction change le travail, son équipier vous redemande, sauf si la tâche fusionne seule ; sinon la fusion s’exécute quand ses vérifications réussissent.`;
       case "ja":
-        return `マージは待機中です：チェックがまだすべて合格していません。承認はそのまま残ります。修正で作業が変わる場合は担当の乗組員が改めて確認し、そうでなければチェックに合格した時点でマージが実行されます。`;
+        return `マージは待機中です：チェックがまだすべて合格していません。承認はそのまま残ります。修正で作業が変わる場合は、タスクが自動でマージするのでなければ担当の乗組員が改めて確認し、そうでなければチェックに合格した時点でマージが実行されます。`;
       case "ko":
-        return `병합이 기다려요: 검사가 아직 모두 통과하지 않았어요. 승인은 유지돼요. 수정으로 작업이 바뀌면 선원이 다시 물어보고, 그렇지 않으면 검사를 통과할 때 병합해요.`;
+        return `병합이 기다려요: 검사가 아직 모두 통과하지 않았어요. 승인은 유지돼요. 수정으로 작업 내용이 바뀌면, 알아서 병합하는 작업이 아닌 한 선원이 다시 물어보고, 그렇지 않으면 검사를 통과할 때 병합해요.`;
       case "pt-BR":
-        return `Sua mesclagem aguarda: nem todas as verificações passaram. Sua aprovação está guardada. Se uma correção mudar o trabalho, o tripulante pergunta de novo; caso contrário, a mesclagem acontece quando as verificações passarem.`;
+        return `Sua mesclagem aguarda: nem todas as verificações passaram. Sua aprovação está guardada. Se uma correção mudar o trabalho, o tripulante pergunta de novo, a menos que a tarefa mescle por conta própria; caso contrário, a mesclagem acontece quando as verificações passarem.`;
       case "vi":
-        return `Lệnh gộp của bạn đang chờ: các kiểm tra chưa đạt hết. Phê duyệt của bạn được giữ lại. Nếu một bản sửa làm thay đổi công việc, thủy thủ sẽ hỏi lại bạn; nếu không, lệnh gộp sẽ chạy khi các kiểm tra đạt.`;
+        return `Lệnh gộp của bạn đang chờ: các kiểm tra chưa đạt hết. Phê duyệt của bạn được giữ lại. Nếu một bản sửa làm thay đổi công việc, thủy thủ sẽ hỏi lại bạn, trừ khi tác vụ tự động gộp; nếu không, lệnh gộp sẽ chạy khi các kiểm tra đạt.`;
       case "zh-Hans":
-        return `你的合并在等待：检查尚未全部通过。你的批准已保留。如果修复改变了工作，它的船员会再问你一次；否则检查通过后就会合并。`;
+        return `你的合并在等待：检查尚未全部通过。你的批准已保留。如果修复改变了工作，除非任务会自动合并，否则它的船员会再问你一次；如果没有改变，检查通过后就会合并。`;
       case "zh-Hant":
-        return `你的合併正在等待：檢查還沒有全部通過。你的核准會保留。如果修正改變了內容，船員會再問你一次；否則檢查通過後就會合併。`;
+        return `你的合併正在等待：檢查還沒有全部通過。你的核准會保留。如果修正改變了內容，除非任務會自行合併，否則船員會再問你一次；如果沒有改變，檢查通過後就會合併。`;
       case "en-XA":
-        return `[Ýöûŕ ɱéŕĝé ŵáîţš: ţĥé çĥéçķš ĥáṽé ñöţ áļļ þáššéð. Ýöûŕ áþþŕöṽáļ îš ķéþţ. Îƒ á ƒîẋ çĥáñĝéš ţĥé ŵöŕķ, îţš çŕéŵɱáţé ášķš ýöû áĝáîñ; öţĥéŕŵîšé ţĥé ɱéŕĝé ŕûñš ŵĥéñ îţš çĥéçķš þášš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ýöûŕ ɱéŕĝé ŵáîţš: ţĥé çĥéçķš ĥáṽé ñöţ áļļ þáššéð. Ýöûŕ áþþŕöṽáļ îš ķéþţ. Îƒ á ƒîẋ çĥáñĝéš ţĥé ŵöŕķ, îţš çŕéŵɱáţé ášķš ýöû áĝáîñ, ûñļéšš ţĥé ţášķ ɱéŕĝéš öñ îţš öŵñ; öţĥéŕŵîšé ţĥé ɱéŕĝé ŕûñš ŵĥéñ îţš çĥéçķš þášš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Your merge waits: the checks have not all passed. Your approval is kept. If a fix changes the work, its crewmate asks you again; otherwise the merge runs when its checks pass.‬`;
+        return `‮Your merge waits: the checks have not all passed. Your approval is kept. If a fix changes the work, its crewmate asks you again, unless the task merges on its own; otherwise the merge runs when its checks pass.‬`;
     }
-    return `Your merge waits: the checks have not all passed. Your approval is kept. If a fix changes the work, its crewmate asks you again; otherwise the merge runs when its checks pass.`;
+    return `Your merge waits: the checks have not all passed. Your approval is kept. If a fix changes the work, its crewmate asks you again, unless the task merges on its own; otherwise the merge runs when its checks pass.`;
   }
   function keptChecksFailed() {
     switch (currentLanguage()) {
       case "ar":
-        return `قرار الدمج ينتظر إصلاحًا: فشلت فحوصاته. يأتي الإصلاح بنسخة جديدة وفحوصات جديدة: إذا غيّر العمل، يسألك فرد الطاقم مجددًا في بطاقة جديدة؛ وإلا يُنفَّذ الدمج بعد نجاحها.`;
+        return `قرار الدمج ينتظر إصلاحًا: فشلت فحوصاته. يأتي الإصلاح بنسخة جديدة وفحوصات جديدة: إذا غيّر العمل، يسألك فرد الطاقم مجددًا في بطاقة جديدة، إلا إذا كانت المهمة تدمج تلقائيًا؛ وإلا يُنفَّذ الدمج بعد نجاحها.`;
       case "de":
-        return `Dein Zusammenführen wartet auf eine Korrektur: Die Überprüfungen sind fehlgeschlagen. Eine Korrektur bringt eine neue Version mit neuen Überprüfungen: Hat sie die Arbeit verändert, fragt dich sein Crewmitglied auf einer neuen Karte erneut; sonst läuft dein Zusammenführen, sobald sie erfolgreich sind.`;
+        return `Dein Zusammenführen wartet auf eine Korrektur: Die Überprüfungen sind fehlgeschlagen. Eine Korrektur bringt eine neue Version mit neuen Überprüfungen: Hat sie die Arbeit verändert, fragt dich sein Crewmitglied auf einer neuen Karte erneut, außer die Aufgabe führt selbst zusammen; sonst läuft dein Zusammenführen, sobald sie erfolgreich sind.`;
       case "es":
-        return `Tu fusión espera una corrección: sus comprobaciones fallaron. Una corrección trae una versión nueva con comprobaciones nuevas: si cambió el trabajo, su tripulante te vuelve a preguntar en una tarjeta nueva; si no, tu fusión se hace cuando se superen.`;
+        return `Tu fusión espera una corrección: sus comprobaciones fallaron. Una corrección trae una versión nueva con comprobaciones nuevas: si cambió el trabajo, su tripulante te vuelve a preguntar en una tarjeta nueva, salvo que la tarea fusione por su cuenta; si no, tu fusión se hace cuando se superen.`;
       case "fr":
-        return `Votre fusion attend une correction : ses vérifications ont échoué. Une correction apporte une nouvelle version avec de nouvelles vérifications : si elle a changé le travail, son équipier vous redemande sur une nouvelle carte ; sinon votre fusion s’exécute dès qu’elles réussissent.`;
+        return `Votre fusion attend une correction : ses vérifications ont échoué. Une correction apporte une nouvelle version avec de nouvelles vérifications : si elle a changé le travail, son équipier vous redemande sur une nouvelle carte, sauf si la tâche fusionne seule ; sinon votre fusion s’exécute dès qu’elles réussissent.`;
       case "ja":
-        return `マージは修正待ちです：チェックに失敗しました。修正で新しいバージョンができ、チェックもやり直します：作業が変わった場合は担当の乗組員が新しいカードで改めて確認し、変わらなければチェックに合格した時点でマージが実行されます。`;
+        return `マージは修正待ちです：チェックに失敗しました。修正で新しいバージョンができ、チェックもやり直します：作業が変わった場合は、タスクが自動でマージするのでなければ担当の乗組員が新しいカードで改めて確認し、変わらなければチェックに合格した時点でマージが実行されます。`;
       case "ko":
-        return `병합이 수정을 기다려요: 검사가 실패했어요. 수정하면 새 버전에서 검사를 다시 해요. 작업이 바뀌었다면 선원이 새 카드로 다시 물어보고, 그렇지 않으면 검사를 통과할 때 병합해요.`;
+        return `병합이 수정을 기다려요: 검사가 실패했어요. 수정하면 새 버전에서 검사를 다시 해요. 작업 내용이 바뀌었다면, 알아서 병합하는 작업이 아닌 한 선원이 새 카드로 다시 물어보고, 그렇지 않으면 검사를 통과할 때 병합해요.`;
       case "pt-BR":
-        return `Sua mesclagem aguarda uma correção: as verificações falharam. Uma correção traz uma nova versão com novas verificações: se ela mudar o trabalho, o tripulante pergunta de novo em um novo cartão; caso contrário, sua mesclagem acontece assim que elas passarem.`;
+        return `Sua mesclagem aguarda uma correção: as verificações falharam. Uma correção traz uma nova versão com novas verificações: se ela mudar o trabalho, o tripulante pergunta de novo em um novo cartão, a menos que a tarefa mescle por conta própria; caso contrário, sua mesclagem acontece assim que elas passarem.`;
       case "vi":
-        return `Lệnh gộp của bạn đang chờ bản sửa: các kiểm tra đã thất bại. Bản sửa sẽ tạo ra phiên bản mới với các kiểm tra mới: nếu công việc thay đổi, thủy thủ sẽ hỏi lại bạn trên một thẻ mới; nếu không, lệnh gộp của bạn sẽ chạy ngay khi các kiểm tra đạt.`;
+        return `Lệnh gộp của bạn đang chờ bản sửa: các kiểm tra đã thất bại. Bản sửa sẽ tạo ra phiên bản mới với các kiểm tra mới: nếu công việc thay đổi, thủy thủ sẽ hỏi lại bạn trên một thẻ mới, trừ khi tác vụ tự động gộp; nếu không, lệnh gộp của bạn sẽ chạy ngay khi các kiểm tra đạt.`;
       case "zh-Hans":
-        return `你的合并在等待修复：检查未通过。修复会带来一个新版本和新的检查：如果修复改变了工作，它的船员会用一张新卡片再问你一次；否则检查通过后你的合并就会执行。`;
+        return `你的合并在等待修复：检查未通过。修复会带来一个新版本和新的检查：如果修复改变了工作，除非任务会自动合并，否则它的船员会用一张新卡片再问你一次；如果没有改变，检查通过后你的合并就会执行。`;
       case "zh-Hant":
-        return `你的合併正在等待修正：檢查未通過。修正會產生新版本並重新檢查：如果修正改變了內容，船員會用新卡片再問你一次；否則檢查通過後就會合併。`;
+        return `你的合併正在等待修正：檢查未通過。修正會產生新版本並重新檢查：如果修正改變了內容，除非任務會自行合併，否則船員會用新卡片再問你一次；如果沒有改變，檢查通過後就會合併。`;
       case "en-XA":
-        return `[Ýöûŕ ɱéŕĝé ŵáîţš ƒöŕ á ƒîẋ: îţš çĥéçķš ƒáîļéð. Å ƒîẋ ƀŕîñĝš á ñéŵ ṽéŕšîöñ ŵîţĥ ƒŕéšĥ çĥéçķš: ŵĥéñ îţ çĥáñĝéð ţĥé ŵöŕķ, îţš çŕéŵɱáţé ášķš ýöû áĝáîñ öñ á ñéŵ çáŕð; öţĥéŕŵîšé ýöûŕ ɱéŕĝé ŕûñš öñçé ţĥéý þášš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[Ýöûŕ ɱéŕĝé ŵáîţš ƒöŕ á ƒîẋ: îţš çĥéçķš ƒáîļéð. Å ƒîẋ ƀŕîñĝš á ñéŵ ṽéŕšîöñ ŵîţĥ ƒŕéšĥ çĥéçķš: ŵĥéñ îţ çĥáñĝéð ţĥé ŵöŕķ, îţš çŕéŵɱáţé ášķš ýöû áĝáîñ öñ á ñéŵ çáŕð, ûñļéšš ţĥé ţášķ ɱéŕĝéš öñ îţš öŵñ; öţĥéŕŵîšé ýöûŕ ɱéŕĝé ŕûñš öñçé ţĥéý þášš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮Your merge waits for a fix: its checks failed. A fix brings a new version with fresh checks: when it changed the work, its crewmate asks you again on a new card; otherwise your merge runs once they pass.‬`;
+        return `‮Your merge waits for a fix: its checks failed. A fix brings a new version with fresh checks: when it changed the work, its crewmate asks you again on a new card, unless the task merges on its own; otherwise your merge runs once they pass.‬`;
     }
-    return `Your merge waits for a fix: its checks failed. A fix brings a new version with fresh checks: when it changed the work, its crewmate asks you again on a new card; otherwise your merge runs once they pass.`;
+    return `Your merge waits for a fix: its checks failed. A fix brings a new version with fresh checks: when it changed the work, its crewmate asks you again on a new card, unless the task merges on its own; otherwise your merge runs once they pass.`;
   }
   function keptConflict() {
     switch (currentLanguage()) {
@@ -64476,6 +64476,242 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Cannot merge yet: its pull request is a draft. Your merge is kept and runs once it is ready for review.‬`;
     }
     return `Cannot merge yet: its pull request is a draft. Your merge is kept and runs once it is ready for review.`;
+  }
+  function keptEndedApprovalApp() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موافقة التطبيق المحفوظة على الدمج`;
+      case "de":
+        return `Die vorgemerkte Bestätigung der App zum Zusammenführen`;
+      case "es":
+        return `La aprobación de fusión pendiente de la app`;
+      case "fr":
+        return `L’approbation de fusion conservée de l’app`;
+      case "ja":
+        return `保留中のアプリのマージ承認`;
+      case "ko":
+        return `보관된 앱의 병합 승인`;
+      case "pt-BR":
+        return `A aprovação de mesclagem guardada do app`;
+      case "vi":
+        return `Phê duyệt gộp được giữ lại của ứng dụng`;
+      case "zh-Hans":
+        return `应用保留的合并批准`;
+      case "zh-Hant":
+        return `Infinitary 保留的合併核准`;
+      case "en-XA":
+        return `[Ţĥé áþþ'š ķéþţ ɱéŕĝé áþþŕöṽáļ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The app's kept merge approval‬`;
+    }
+    return `The app's kept merge approval`;
+  }
+  function keptEndedApprovalYours() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `موافقتك المحفوظة على الدمج`;
+      case "de":
+        return `Deine vorgemerkte Bestätigung zum Zusammenführen`;
+      case "es":
+        return `Tu aprobación de fusión pendiente`;
+      case "fr":
+        return `Votre approbation de fusion conservée`;
+      case "ja":
+        return `保留中のあなたのマージ承認`;
+      case "ko":
+        return `보관된 내 병합 승인`;
+      case "pt-BR":
+        return `Sua aprovação de mesclagem guardada`;
+      case "vi":
+        return `Phê duyệt gộp được giữ lại của bạn`;
+      case "zh-Hans":
+        return `你保留的合并批准`;
+      case "zh-Hant":
+        return `你保留的合併核准`;
+      case "en-XA":
+        return `[Ýöûŕ ķéþţ ɱéŕĝé áþþŕöṽáļ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your kept merge approval‬`;
+    }
+    return `Your kept merge approval`;
+  }
+  function keptEndedChanged(input2) {
+    const approval = input2.approval;
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهت ${approval}: ${reason}. أنت من يقرر في بطاقة الدمج الجديدة.`;
+      case "de":
+        return `${approval} ist beendet: ${reason}. Du entscheidest auf ihrer neuen Karte zum Zusammenführen.`;
+      case "es":
+        return `${approval} terminó: ${reason}. Tú decides en su nueva tarjeta de fusión.`;
+      case "fr":
+        return `${approval} a pris fin : ${reason}. C’est vous qui décidez sur sa nouvelle carte de fusion.`;
+      case "ja":
+        return `${approval}は終了しました：${reason}。新しいマージカードで判断するのはあなたです。`;
+      case "ko":
+        return `${approval}이 끝났어요: ${reason}. 새 병합 카드는 직접 결정해요.`;
+      case "pt-BR":
+        return `${approval} terminou: ${reason}. Você decide no novo cartão de mesclagem.`;
+      case "vi":
+        return `${approval} đã kết thúc: ${reason}. Bạn quyết định trên thẻ gộp mới.`;
+      case "zh-Hans":
+        return `${approval}已结束：${reason}。新的合并卡片由你决定。`;
+      case "zh-Hant":
+        return `${approval}已結束：${reason}。新的合併卡片由你決定。`;
+      case "en-XA":
+        return `[${approval} éñðéð: ${reason}. Ýöû ðéçîðé öñ îţš ñéŵ ɱéŕĝé çáŕð. ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${approval}‮ ended: ‬${reason}‮. You decide on its new merge card.‬`;
+    }
+    return `${approval} ended: ${reason}. You decide on its new merge card.`;
+  }
+  function keptEndedChangedSelf(input2) {
+    const approval = input2.approval;
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `انتهت ${approval}: ${reason}. المهمة تدمج تلقائيًا، لذا يوافق التطبيق على بطاقة الدمج الجديدة بعد نجاح فحوصاتها.`;
+      case "de":
+        return `${approval} ist beendet: ${reason}. Die Aufgabe führt selbst zusammen, deshalb bestätigt die App ihre neue Karte zum Zusammenführen, sobald ihre Überprüfungen erfolgreich sind.`;
+      case "es":
+        return `${approval} terminó: ${reason}. La tarea fusiona por su cuenta, así que la app aprueba su nueva tarjeta de fusión cuando se superen sus comprobaciones.`;
+      case "fr":
+        return `${approval} a pris fin : ${reason}. La tâche fusionne seule, donc l’app approuve sa nouvelle carte de fusion une fois ses vérifications réussies.`;
+      case "ja":
+        return `${approval}は終了しました：${reason}。このタスクは自動でマージするので、新しいマージカードはチェックに合格した時点でアプリが承認します。`;
+      case "ko":
+        return `${approval}이 끝났어요: ${reason}. 알아서 병합하는 작업이므로, 검사를 통과하면 앱이 새 병합 카드를 승인해요.`;
+      case "pt-BR":
+        return `${approval} terminou: ${reason}. A tarefa mescla por conta própria, então o app aprova o novo cartão de mesclagem assim que as verificações passarem.`;
+      case "vi":
+        return `${approval} đã kết thúc: ${reason}. Tác vụ này tự động gộp, nên ứng dụng phê duyệt thẻ gộp mới khi các kiểm tra đạt.`;
+      case "zh-Hans":
+        return `${approval}已结束：${reason}。这个任务会自动合并，所以新的合并卡片在检查通过后由应用批准。`;
+      case "zh-Hant":
+        return `${approval}已結束：${reason}。這個任務會自行合併，所以新的合併卡片在檢查通過後由 Infinitary 核准。`;
+      case "en-XA":
+        return `[${approval} éñðéð: ${reason}. Ţĥé ţášķ ɱéŕĝéš öñ îţš öŵñ, šö ţĥé áþþ áþþŕöṽéš îţš ñéŵ ɱéŕĝé çáŕð öñçé îţš çĥéçķš þášš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${approval}‮ ended: ‬${reason}‮. The task merges on its own, so the app approves its new merge card once its checks pass.‬`;
+    }
+    return `${approval} ended: ${reason}. The task merges on its own, so the app approves its new merge card once its checks pass.`;
+  }
+  function keptEndedReasonAssessedChanged() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `وجد فرد آخر من الطاقم أن الإصلاح غيّر العمل الموافَق عليه`;
+      case "de":
+        return `Ein anderes Crewmitglied hat festgestellt, dass die Korrektur die bestätigte Arbeit verändert hat`;
+      case "es":
+        return `otro tripulante concluyó que la corrección cambió el trabajo aprobado`;
+      case "fr":
+        return `un autre équipier a constaté que la correction avait changé le travail approuvé`;
+      case "ja":
+        return `別の乗組員が、修正で承認済みの作業が変わったと判断しました`;
+      case "ko":
+        return `다른 선원이 수정으로 승인한 작업 내용이 바뀐 것을 확인했어요`;
+      case "pt-BR":
+        return `outro tripulante concluiu que a correção mudou o trabalho aprovado`;
+      case "vi":
+        return `một thủy thủ khác nhận thấy bản sửa đã thay đổi công việc đã phê duyệt`;
+      case "zh-Hans":
+        return `另一名船员发现修复改变了已批准的工作`;
+      case "zh-Hant":
+        return `另一位船員發現修正改變了已核准的內容`;
+      case "en-XA":
+        return `[áñöţĥéŕ çŕéŵɱáţé ƒöûñð ţĥáţ îţš ƒîẋ çĥáñĝéð ţĥé áþþŕöṽéð ŵöŕķ ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮another crewmate found that its fix changed the approved work‬`;
+    }
+    return `another crewmate found that its fix changed the approved work`;
+  }
+  function keptEndedReasonAssessedFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يكتمل تحقق فرد آخر من الطاقم من الإصلاح`;
+      case "de":
+        return `Die Prüfung der Korrektur durch ein anderes Crewmitglied wurde nicht fertig`;
+      case "es":
+        return `la comprobación de la corrección por otro tripulante no terminó`;
+      case "fr":
+        return `la vérification de la correction par un autre équipier n’a pas abouti`;
+      case "ja":
+        return `別の乗組員による修正の確認が完了しませんでした`;
+      case "ko":
+        return `다른 선원의 수정 확인이 끝나지 않았어요`;
+      case "pt-BR":
+        return `a conferência da correção por outro tripulante não terminou`;
+      case "vi":
+        return `việc kiểm tra bản sửa của một thủy thủ khác chưa hoàn tất`;
+      case "zh-Hans":
+        return `另一名船员对修复的核查没有完成`;
+      case "zh-Hant":
+        return `另一位船員對修正的檢查沒有完成`;
+      case "en-XA":
+        return `[áñöţĥéŕ çŕéŵɱáţé'š çĥéçķ öƒ îţš ƒîẋ ðîð ñöţ ƒîñîšĥ ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮another crewmate's check of its fix did not finish‬`;
+    }
+    return `another crewmate's check of its fix did not finish`;
+  }
+  function keptEndedReasonAssessedUnknown() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يستطع فرد آخر من الطاقم أن يُثبت أن الإصلاح أبقى العمل الموافَق عليه`;
+      case "de":
+        return `Ein anderes Crewmitglied konnte nicht zeigen, dass die Korrektur die bestätigte Arbeit beibehalten hat`;
+      case "es":
+        return `otro tripulante no pudo mostrar que la corrección conservara el trabajo aprobado`;
+      case "fr":
+        return `un autre équipier n’a pas pu montrer que la correction préservait le travail approuvé`;
+      case "ja":
+        return `別の乗組員が、修正で承認済みの作業が保たれたことを確認できませんでした`;
+      case "ko":
+        return `다른 선원이 수정 후에도 승인한 작업 내용이 그대로인지 보여 주지 못했어요`;
+      case "pt-BR":
+        return `outro tripulante não conseguiu mostrar que a correção manteve o trabalho aprovado`;
+      case "vi":
+        return `một thủy thủ khác không thể cho thấy bản sửa giữ nguyên công việc đã phê duyệt`;
+      case "zh-Hans":
+        return `另一名船员无法证明修复保持了已批准的工作`;
+      case "zh-Hant":
+        return `另一位船員無法證明修正保留了已核准的內容`;
+      case "en-XA":
+        return `[áñöţĥéŕ çŕéŵɱáţé çöûļð ñöţ šĥöŵ ţĥáţ îţš ƒîẋ ķéþţ ţĥé áþþŕöṽéð ŵöŕķ ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮another crewmate could not show that its fix kept the approved work‬`;
+    }
+    return `another crewmate could not show that its fix kept the approved work`;
+  }
+  function keptEndedReasonDeclared() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قال فرد الطاقم إن إصلاحه غيّر العمل الموافَق عليه`;
+      case "de":
+        return `Ihr Crewmitglied hat gesagt, dass seine Korrektur die bestätigte Arbeit verändert hat`;
+      case "es":
+        return `su tripulante dijo que su corrección cambió el trabajo aprobado`;
+      case "fr":
+        return `son équipier a dit que sa correction avait changé le travail approuvé`;
+      case "ja":
+        return `担当の乗組員が、修正で承認済みの作業が変わったと伝えました`;
+      case "ko":
+        return `선원이 수정으로 승인한 작업 내용이 바뀌었다고 했어요`;
+      case "pt-BR":
+        return `o tripulante disse que a correção mudou o trabalho aprovado`;
+      case "vi":
+        return `thủy thủ cho biết bản sửa đã thay đổi công việc đã phê duyệt`;
+      case "zh-Hans":
+        return `它的船员说修复改变了已批准的工作`;
+      case "zh-Hant":
+        return `船員說修正改變了已核准的內容`;
+      case "en-XA":
+        return `[îţš çŕéŵɱáţé šáîð îţš ƒîẋ çĥáñĝéð ţĥé áþþŕöṽéð ŵöŕķ ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮its crewmate said its fix changed the approved work‬`;
+    }
+    return `its crewmate said its fix changed the approved work`;
   }
   function keptEvidence() {
     switch (currentLanguage()) {
@@ -166649,6 +166885,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     keptChecksFailed,
     keptConflict,
     keptDraft,
+    keptEndedApprovalApp,
+    keptEndedApprovalYours,
+    keptEndedChanged,
+    keptEndedChangedSelf,
+    keptEndedReasonAssessedChanged,
+    keptEndedReasonAssessedFailed,
+    keptEndedReasonAssessedUnknown,
+    keptEndedReasonDeclared,
     keptEvidence,
     keptGuidance,
     keptHostQueue,
@@ -171671,6 +171915,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "keptChecksFailed": [],
     "keptConflict": [],
     "keptDraft": [],
+    "keptEndedApprovalApp": [],
+    "keptEndedApprovalYours": [],
+    "keptEndedChanged": ["approval", "reason"],
+    "keptEndedChangedSelf": ["approval", "reason"],
+    "keptEndedReasonAssessedChanged": [],
+    "keptEndedReasonAssessedFailed": [],
+    "keptEndedReasonAssessedUnknown": [],
+    "keptEndedReasonDeclared": [],
     "keptEvidence": [],
     "keptGuidance": [],
     "keptHostQueue": ["place"],

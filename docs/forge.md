@@ -1104,7 +1104,7 @@ What comes next is the crewmate's judgment, never a close the host schedules: th
 A changed head, a failed or unreadable check, or a draft or protected branch sends no merge.
 Every merge card click keeps the same head-bound approval, including for another branch's pull request (INF-1246), and an approval the app issued under autonomy is kept the same way.
 Its immutable review snapshot lives on `delivery.mergeAuthorization`, independently of the capped review list, and the existing repair declarations, guidance hold, revocation and restart reconciliation apply.
-A behavior-preserving repair merges only at the accepted head after checks pass; changed work needs a new offer and click.
+A behavior-preserving repair merges only at the accepted head after checks pass; changed work needs a new offer, which the captain clicks unless the task merges on its own and the offer does not ask the captain first ([delivery rigor](delivery-rigor.md), "A kept merge approval").
 Both merges read the change's saved story through one owner (`withPublishedStory`), so a kept approval on a story whose repair the host accepted refreshes the story to the repaired version before either merge goes.
 A confirmed continuing merge consumes the approval and wakes the crewmate once without closing its task or removing its working copy.
 A host merge result is not new captain guidance about that approval.
@@ -1657,7 +1657,7 @@ A batch GitHub removed from its own merge queue holds the same way, with GitHub'
 
 A send-back, from a repair, Settings or the first mate, keeps the captain's approval, as a failed batch of one does (INF-5097, the captain's answer Keep).
 The version sent back stands as `sent-back` (`standing`, `src/core/batches/line.ts`): its merge waits on the checks, its batch check reads failed with the reason, and no Merge anyway is offered.
-Its crewmate repairs it in a new version and declares that with `conflictRepair`: impact none goes in line once the branch's own checks pass, with no new card; changed-work ends the approval and comes back to the captain on a new merge card.
+Its crewmate repairs it in a new version and declares that with `conflictRepair`: impact none goes in line once the branch's own checks pass, with no new card; changed-work ends the approval and goes up on a new merge card, which the app approves once its checks pass when the task merges on its own and the captain decides otherwise ("A kept merge approval" in [delivery rigor](delivery-rigor.md)).
 Either way, the checks its project's rules name for a sent-back change finish at the repaired version before the declaration, or before the new card.
 Where no approval covers that version, the crewmate shows a new merge card.
 The app keeps every send-back of an open task's change on the project's batch record (`BatchSendBack`, `sentBack`): the version, the reason, the batch's pull request, the batch's failed checks, and the checks that never ran to an end there - cancelled, skipped or unfinished, as the hold last read them (`BatchHold.notRun`).

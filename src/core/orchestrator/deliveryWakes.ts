@@ -46,13 +46,20 @@ export type DeliveryFacts =
   | {
       /**
        * The independent assessment of a repair its crewmate declared unknown
-       * ended the captain's kept merge approval (FI3-663): the crewmate's
+       * ended the task's kept merge approval (FI3-663): the crewmate's
        * one steer, to put up a new completion card.
        */
       kind: "repair-assessed";
       /** The repaired head the assessment read. */
       head: string;
       verdict: "changed-work" | "unknown" | "unstated" | "failed";
+      /** The ended approval was the app's own, not the captain's click (INF-9847). */
+      app?: true;
+      /**
+       * The task merges on its own, so no hold was set and the app approves
+       * the new card at green (INF-9847). Absent on a wake saved before it: held.
+       */
+      selfMerging?: true;
       /** The assessment's report, already capped. */
       excerpt?: string;
     }
@@ -748,19 +755,31 @@ export const REPAIR_ASSESSED_OPENING = "An independent assessment of your repair
 
 const ASSESSED_FINDING: Record<Extract<WakeFacts, { kind: "repair-assessed" }>["verdict"], string> =
   {
-    "changed-work": "found that your repair changed the work the captain approved",
-    unknown: "could not tell whether your repair kept the work the captain approved",
+    "changed-work": "found that your repair changed the work %s approved",
+    unknown: "could not tell whether your repair kept the work %s approved",
     unstated: "gave no clear verdict on what your repair did",
     failed: "did not finish",
   };
 
 /**
  * The end of a kept approval its independent repair assessment brought
- * (FI3-663), in the crewmate's words: the captain decides again, on a new
- * completion card for the change as it is now.
+ * (FI3-663), in the crewmate's words: a new completion card for the change
+ * as it is now, which the captain decides, or the app approves at green on
+ * a task that merges on its own (INF-9847). The words name whose approval
+ * ended: the captain's click, or the app's own.
  */
 function renderRepairAssessed(facts: Extract<WakeFacts, { kind: "repair-assessed" }>): string {
-  return `${REPAIR_ASSESSED_OPENING} at ${facts.head} ${ASSESSED_FINDING[facts.verdict]}, so the captain's kept merge approval ended and they decide again. Drive the checks green on the change as it is now and put up a new merge card${facts.verdict === "changed-work" ? " that says what changed from the version they approved" : ""}; do not declare the repair again.${facts.excerpt ? `\n\nThe assessment's report:\n${facts.excerpt}` : ""}`;
+  // i18n-exempt: served to the crewmate, never shown to a person
+  const approver = facts.app ? "the app" : "the captain";
+  // i18n-exempt: served to the crewmate, never shown to a person
+  const ended = `${approver}'s kept merge approval ended`;
+  // i18n-exempt: served to the crewmate, never shown to a person
+  const next = facts.selfMerging
+    ? `${ended}. This task merges on its own, so the app approves your new merge card once its checks pass, unless that card asks the captain first`
+    : `${ended} and ${facts.app ? "the captain decides" : "they decide"} again`;
+  // i18n-exempt: served to the crewmate, never shown to a person
+  const changed = facts.app ? "the approved version" : "the version they approved";
+  return `${REPAIR_ASSESSED_OPENING} at ${facts.head} ${ASSESSED_FINDING[facts.verdict].replace("%s", approver)}, so ${next}. Drive the checks green on the change as it is now and put up a new merge card${facts.verdict === "changed-work" ? ` that says what changed from ${changed}` : ""}; do not declare the repair again.${facts.excerpt ? `\n\nThe assessment's report:\n${facts.excerpt}` : ""}`;
 }
 
 /** A passing default-branch run's one steer, in the crewmate's words (INF-833 Fix 4). */

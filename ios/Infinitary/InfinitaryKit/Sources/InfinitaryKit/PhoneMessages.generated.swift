@@ -1959,6 +1959,14 @@ public enum PhoneMessages {
     public static func `keptChecksFailed`() -> String { PhoneWords.format("keptChecksFailed", []) }
     public static func `keptConflict`() -> String { PhoneWords.format("keptConflict", []) }
     public static func `keptDraft`() -> String { PhoneWords.format("keptDraft", []) }
+    public static func `keptEndedApprovalApp`() -> String { PhoneWords.format("keptEndedApprovalApp", []) }
+    public static func `keptEndedApprovalYours`() -> String { PhoneWords.format("keptEndedApprovalYours", []) }
+    public static func `keptEndedChanged`(`approval`: String, `reason`: String) -> String { PhoneWords.format("keptEndedChanged", [`approval`, `reason`]) }
+    public static func `keptEndedChangedSelf`(`approval`: String, `reason`: String) -> String { PhoneWords.format("keptEndedChangedSelf", [`approval`, `reason`]) }
+    public static func `keptEndedReasonAssessedChanged`() -> String { PhoneWords.format("keptEndedReasonAssessedChanged", []) }
+    public static func `keptEndedReasonAssessedFailed`() -> String { PhoneWords.format("keptEndedReasonAssessedFailed", []) }
+    public static func `keptEndedReasonAssessedUnknown`() -> String { PhoneWords.format("keptEndedReasonAssessedUnknown", []) }
+    public static func `keptEndedReasonDeclared`() -> String { PhoneWords.format("keptEndedReasonDeclared", []) }
     public static func `keptEvidence`() -> String { PhoneWords.format("keptEvidence", []) }
     public static func `keptGuidance`() -> String { PhoneWords.format("keptGuidance", []) }
     public static func `keptHostQueue`(`place`: String) -> String { PhoneWords.format("keptHostQueue", [`place`]) }
@@ -8220,6 +8228,14 @@ extension PhoneWords {
         "keptChecksFailed": [],
         "keptConflict": [],
         "keptDraft": [],
+        "keptEndedApprovalApp": [],
+        "keptEndedApprovalYours": [],
+        "keptEndedChanged": ["approval", "reason"],
+        "keptEndedChangedSelf": ["approval", "reason"],
+        "keptEndedReasonAssessedChanged": [],
+        "keptEndedReasonAssessedFailed": [],
+        "keptEndedReasonAssessedUnknown": [],
+        "keptEndedReasonDeclared": [],
         "keptEvidence": [],
         "keptGuidance": [],
         "keptHostQueue": ["place"],

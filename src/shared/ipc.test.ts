@@ -355,6 +355,11 @@ describe("ipc contract", () => {
       "inf:cards:saved-task-files",
       // The card a click on its notification asked this window to open (docs/view.md, "Notifications").
       "inf:cards:take-notified",
+      // The file viewer's view of a card's file, served in a frame of this window's own until it
+      // closes (docs/card-authoring.md, "Files for the captain").
+      "inf:cards:view-close",
+      "inf:cards:view-file",
+      "inf:cards:view-piece",
       // The window's unsent message lent to the card overlay, and words the overlay kept with
       // no window to take them (docs/card-overlay.md, "The message box").
       "inf:composer:lent",
@@ -409,6 +414,10 @@ describe("ipc contract", () => {
       "inf:overlay:shape",
       "inf:overlay:start",
       "inf:overlay:wide",
+      // A panel's kept file in the same viewer, and its Save into Downloads on the computer whose
+      // window asked (docs/personal-panels.md, "Files a panel shows").
+      "inf:plugins:save-kept-file",
+      "inf:plugins:view-kept-file",
       // The save sheet for Secrets history, metadata only, on the window the
       // captain chose it in (docs/secrets.md).
       "inf:secrets:export",
@@ -693,6 +702,9 @@ describe("ipc contract", () => {
       "inf:plugins:files",
       "inf:plugins:integrations",
       "inf:plugins:invoke",
+      // A panel's kept file, read by the window whose panel page the captain pressed, as
+      // `inf:cards:file` is (docs/personal-panels.md, "Files a panel shows").
+      "inf:plugins:kept-file",
       "inf:plugins:library",
       "inf:plugins:personal:list",
       "inf:plugins:personal:mounts",

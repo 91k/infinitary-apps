@@ -1420,6 +1420,7 @@
 "devicesMoveSpace" = "%1$@ còn trống %2$@ trong khi việc chuyển cần khoảng %3$@. Hãy giải phóng thêm khoảng %4$@ ở đó trước.";
 "devicesMoveSpaceHere" = "%1$@ còn trống %2$@ và cần khoảng %3$@ để chuẩn bị chuyển. Hãy giải phóng thêm khoảng %4$@ trên %1$@ trước.";
 "devicesMoveStoppedAnswering" = "%1$@ đã ngừng phản hồi khi Infinitary kiểm tra. Hãy thử lại sau giây lát.";
+"devicesMoveWaitingInCopy" = "%1$@ nằm ngoài tầm với, nên bản sao đang chờ nó. Bản sao tiếp tục từ chỗ đã dừng ngay khi %1$@ quay lại.";
 "devicesNearbyPort" = "Cổng";
 "devicesNearbyPortPlaceholder" = "Cổng 22";
 "devicesNearbyRemoteLoginOn" = "Đăng nhập từ xa phải được bật ở đó.";

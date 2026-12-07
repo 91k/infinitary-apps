@@ -146,6 +146,7 @@
   "devicesMoveSpace": "{computer} còn trống {free} trong khi việc chuyển cần khoảng {needs}. Hãy giải phóng thêm khoảng {short} ở đó trước.",
   "devicesMoveSpaceHere": "{computer} còn trống {free} và cần khoảng {needs} để chuẩn bị chuyển. Hãy giải phóng thêm khoảng {short} trên {computer} trước.",
   "devicesMoveStoppedAnswering": "{computer} đã ngừng phản hồi khi Infinitary kiểm tra. Hãy thử lại sau giây lát.",
+  "devicesMoveWaitingInCopy": "{computer} nằm ngoài tầm với, nên bản sao đang chờ nó. Bản sao tiếp tục từ chỗ đã dừng ngay khi {computer} quay lại.",
   "devicesNearbyPort": "Cổng",
   "devicesNearbyPortPlaceholder": "Cổng 22",
   "devicesNearbyRemoteLoginOn": "Đăng nhập từ xa phải được bật ở đó.",

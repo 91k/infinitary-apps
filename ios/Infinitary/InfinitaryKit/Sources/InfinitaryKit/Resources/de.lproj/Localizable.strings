@@ -1420,6 +1420,7 @@
 "devicesMoveSpace" = "%1$@ hat %2$@ frei, und der Umzug braucht etwa %3$@. Gib dort zuerst etwa %4$@ frei.";
 "devicesMoveSpaceHere" = "%1$@ hat %2$@ frei und braucht etwa %3$@, um den Umzug vorzubereiten. Gib auf %1$@ zuerst etwa %4$@ frei.";
 "devicesMoveStoppedAnswering" = "%1$@ hat nicht mehr geantwortet, während Infinitary ihn geprüft hat. Versuch es gleich noch einmal.";
+"devicesMoveWaitingInCopy" = "%1$@ ist nicht erreichbar, also wartet die Kopie darauf. Sie macht dort weiter, wo sie aufgehört hat, sobald %1$@ wieder da ist.";
 "devicesNearbyPort" = "Port";
 "devicesNearbyPortPlaceholder" = "Port 22";
 "devicesNearbyRemoteLoginOn" = "Dort muss „Entfernte Anmeldung“ aktiviert sein.";

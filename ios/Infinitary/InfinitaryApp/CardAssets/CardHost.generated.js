@@ -49561,6 +49561,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${computer} stopped answering while Infinitary checked it. Try again in a moment.`;
   }
+  function devicesMoveWaitingInCopy(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${computer} خارج النطاق، لذا ينتظره النسخ. يتابع من حيث توقّف بمجرد أن يعود ${computer}.`;
+      case "de":
+        return `${computer} ist nicht erreichbar, also wartet die Kopie darauf. Sie macht dort weiter, wo sie aufgehört hat, sobald ${computer} wieder da ist.`;
+      case "es":
+        return `${computer} está fuera de alcance, así que la copia lo espera. Sigue donde se quedó en cuanto ${computer} vuelva.`;
+      case "fr":
+        return `${computer} est hors de portée, la copie l’attend donc. Elle reprend là où elle s’est arrêtée dès que ${computer} est de retour.`;
+      case "ja":
+        return `${computer} に接続できないため、コピーは待機しています。${computer} が戻ると、止まったところから続けます。`;
+      case "ko":
+        return `${computer}에 연결할 수 없어 복사가 기다리고 있어요. ${computer}이(가) 돌아오면 멈춘 곳부터 이어서 진행해요.`;
+      case "pt-BR":
+        return `${computer} está fora de alcance, então a cópia espera por ele. Ela continua de onde parou assim que ${computer} voltar.`;
+      case "vi":
+        return `${computer} nằm ngoài tầm với, nên bản sao đang chờ nó. Bản sao tiếp tục từ chỗ đã dừng ngay khi ${computer} quay lại.`;
+      case "zh-Hans":
+        return `${computer} 无法连接，复制正在等待它。${computer} 恢复后，会从中断的地方继续。`;
+      case "zh-Hant":
+        return `${computer} 無法連線，複製正在等候它。${computer} 恢復後，會從中斷的地方繼續。`;
+      case "en-XA":
+        return `[${computer} îš öûţ öƒ ŕéáçĥ, šö ţĥé çöþý ŵáîţš ƒöŕ îţ. Îţ çáŕŕîéš öñ ŵĥéŕé îţ šţöþþéð öñçé ${computer} îš ƀáçķ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${computer}‮ is out of reach, so the copy waits for it. It carries on where it stopped once ‬${computer}‮ is back.‬`;
+    }
+    return `${computer} is out of reach, so the copy waits for it. It carries on where it stopped once ${computer} is back.`;
+  }
   function devicesNearbyPort() {
     switch (currentLanguage()) {
       case "ar":
@@ -169318,6 +169348,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     devicesMoveSpace,
     devicesMoveSpaceHere,
     devicesMoveStoppedAnswering,
+    devicesMoveWaitingInCopy,
     devicesNearbyPort,
     devicesNearbyPortPlaceholder,
     devicesNearbyRemoteLoginOn,
@@ -174440,6 +174471,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "devicesMoveSpace": ["computer", "free", "needs", "short"],
     "devicesMoveSpaceHere": ["computer", "free", "needs", "short"],
     "devicesMoveStoppedAnswering": ["computer"],
+    "devicesMoveWaitingInCopy": ["computer"],
     "devicesNearbyPort": [],
     "devicesNearbyPortPlaceholder": [],
     "devicesNearbyRemoteLoginOn": [],

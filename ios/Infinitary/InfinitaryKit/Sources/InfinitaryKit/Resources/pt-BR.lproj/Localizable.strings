@@ -1420,6 +1420,7 @@
 "devicesMoveSpace" = "%1$@ tem %2$@ livres e a mudança precisa de cerca de %3$@. Libere primeiro cerca de %4$@ lá.";
 "devicesMoveSpaceHere" = "%1$@ tem %2$@ livres e precisa de cerca de %3$@ para preparar a mudança. Libere primeiro cerca de %4$@ em %1$@.";
 "devicesMoveStoppedAnswering" = "%1$@ parou de responder enquanto o Infinitary o verificava. Tente de novo daqui a pouco.";
+"devicesMoveWaitingInCopy" = "%1$@ está fora de alcance, então a cópia espera por ele. Ela continua de onde parou assim que %1$@ voltar.";
 "devicesNearbyPort" = "Porta";
 "devicesNearbyPortPlaceholder" = "Porta 22";
 "devicesNearbyRemoteLoginOn" = "O Login Remoto precisa estar ativado lá.";

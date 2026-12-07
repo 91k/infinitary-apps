@@ -37,6 +37,7 @@ import {
   type CodeElsewhere,
   FLEET_STARTED_CHANGE_WORDS,
   joinParts,
+  renderAnswerBasisSection,
   renderAnswerShapeSection,
   renderBranchFromCarriedLine,
   renderBranchFromLine,
@@ -448,6 +449,12 @@ export class CrewBrief {
         // it to go and read them goes: the origin reaches it once.
         base = withoutOriginReadLine(base, origin.key);
       }
+    } else if (deliverable === "answer") {
+      const basis = basisFacts(this.options, this.host.cards, record);
+      if (basis)
+        sections.push([
+          renderAnswerBasisSection(await this.withCardFile(taskId, basis, "context")),
+        ]);
     }
     // Dropped work can have saved edits without ever reporting. Its replacement
     // carries that work independently of basisHolds and of the deliverable.

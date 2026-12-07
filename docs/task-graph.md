@@ -140,6 +140,8 @@ Each part and task need is a `blocked_by` wait; a merged need is named in `needs
 Each step becomes its own task as `docs/required-actions.md` ("A plan's steps") says, waiting on the parts its prerequisites name, and each part that needs a step is linked as blocked by that step's task.
 The parts the careful answer names, or the call's own `careful` list instead, are filed at the Careful level (`carefulFromAnswers`); a tick on a part the answers leave out files nothing.
 The careful answer is the ticks' alone, on a chain whose card drew them, which the kept chain records as `rowTicks`, and empty when the captain cleared them all, so no answer about the approach is read as careful review; a chain kept without ticks, such as one of one part saved before a card of one part drew its tick, has no careful answer (`docs/saved-data-compatibility.md`, "Plan chains of one part saved without a tick").
+Each part also keeps the captain's click that closed the plan card as its own origin, so its cards' line reads "You chose on" that card (`docs/card-authoring.md`, "The You asked line").
+A part that builds a change reads the plan's card, choice and answers in its basis section; a part that is itself a plan, an answer, reads the same card, choice, answers and the words sent with the choice in a shorter section without the plan's reports, which it reads with `tasks` when its work turns on them (`renderAnswerBasisSection`, `src/core/orchestrator/intentBrief.ts`).
 The plan records what it filed, so a second call files nothing new and answers the same tasks.
 The parts reach the feed and the gate sweep only after the write commits.
 

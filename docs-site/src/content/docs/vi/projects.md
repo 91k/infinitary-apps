@@ -5,7 +5,7 @@ source:
   "#add-a-project":
     "090669ea089c0625"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "b100558eb59d9466"
+    "6c6452e7d2e1708f"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "58fa9c4d1d0c5fd9"
+    "f0b5e2f7fc99be54"
   "#how-changes-reach-your-project":
     "526dbc18389e88ed"
   "#settings-from-a-projects-files":
@@ -92,6 +92,10 @@ Trên một dự án Bitbucket, thủy thủ đoàn của bạn cũng có thể 
 Nếu một lần đăng nhập ngừng hoạt động, một thẻ sẽ yêu cầu bạn đăng nhập lại.
 Công việc cần đến nó sẽ chờ cho đến khi bạn đăng nhập lại.
 
+Trong **Cài đặt → Tích hợp**, mở **Danh tính commit** trên một kết nối GitHub hoặc GitLab để đặt tên và email cho các commit mới của tác vụ.
+Chọn **Dùng cài đặt của Git** để giữ mặc định.
+Việc này không thay đổi đăng nhập của bạn hay các commit trước đó.
+
 ## Nhiều kho lưu trữ trong một dự án {#several-repositories-in-one-project}
 
 Một dự án bắt đầu với một kho lưu trữ và có thể chứa thêm.
@@ -162,6 +166,7 @@ Trong khi một dự án đang được tập trung:
 - Hoạt động chỉ hiển thị những dòng về dự án đó, và những dòng không thuộc tác vụ nào.
 - Các thẻ về dự án khác sẽ chờ cho đến khi bạn đổi tiêu điểm.
   Không có gì bị đóng, và mọi dự án vẫn gửi thông báo.
+- Các dòng phía trên ô tin nhắn và [toàn bộ cuộc trò chuyện](/vi/the-first-mate/#the-whole-conversation) chỉ hiển thị tin nhắn và thẻ của dự án đó, cùng những tin nhắn và thẻ không thuộc dự án nào.
 - Một dòng ngắn bên cạnh nút cho biết có bao nhiêu tác vụ đang chờ bạn ở nơi khác, chẳng hạn “2 đang chờ nơi khác”.
 - Thuyền phó của bạn được biết tiêu điểm này với mỗi tin nhắn bạn gửi.
   Trừ khi bạn nêu tên một dự án khác, nó sẽ đặt công việc mới vào dự án đó, và các câu trả lời cũng như các hành động trên nhiều tác vụ của nó chỉ bao gồm dự án đó và cho biết những gì đã bỏ ra ngoài.

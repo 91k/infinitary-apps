@@ -21,6 +21,7 @@ import {
   batchRunCheckFiles,
   windowsOnlyCheckFiles,
 } from "../scripts/batch-pull.mjs";
+import { selectLanes } from "../scripts/check-lanes.mjs";
 import { verifyBatchEvidence } from "../scripts/main-alpha-proof.mjs";
 import { runJobNames, type Scenario } from "./helpers/ciJobNames";
 import {
@@ -381,8 +382,14 @@ describe("batch-checks.yml", () => {
     };
     const groups = verify.jobs["linux-tests"]!;
     expect(own.needs).toBe(groups.needs);
-    const runs = (job: Job, inputs: Record<string, unknown>) =>
-      Boolean(workflowValue(String(job.if), { inputs }));
+    const runs = (job: Job, inputs: Record<string, unknown>) => {
+      // verify.yml's request job selects a call's named lanes (scripts/check-lanes.mjs).
+      const lanes = typeof inputs.lanes === "string" && inputs.lanes !== "" ? inputs.lanes : "";
+      const request = lanes
+        ? { outputs: { tests: JSON.stringify(selectLanes(JSON.parse(lanes)).tests) } }
+        : {};
+      return Boolean(workflowValue(String(job.if), { inputs, needs: { request } }));
+    };
     // Wherever the test groups run, the batch's confirms run beside them, and
     // never where the groups do not run, which would leave a confirm waiting
     // for a group job that never comes.
@@ -393,7 +400,9 @@ describe("batch-checks.yml", () => {
       { mac_only: true },
       { installer_only: true },
       { installer_reuse: true },
-      { batch_retry_lanes: '["lane-mac"]' },
+      // The hosted Mac lane GitHub never placed, as batch-checks.yml's
+      // mac-retry names it (scripts/batch-mac-retry.mjs).
+      { lanes: '["mac"]' },
     ]) {
       const inputs = { ...sweepInputs, ...change };
       expect(runs(own, inputs), JSON.stringify(change)).toBe(runs(groups, inputs));

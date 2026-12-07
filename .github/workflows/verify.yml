@@ -1064,9 +1064,11 @@ jobs:
   # swept batch's call asks for it, and its failures job leaves the jobs
   # these took out of the later confirm. Each group is named as linux-tests
   # names it. It runs whenever linux-tests does, needing what that needs.
+  # A call naming `lanes` asks for none: its matrix lists every group, and a
+  # confirm whose group never runs would wait out its limit.
   linux-tests-confirm:
     needs: request
-    if: ${{ inputs.confirm && !inputs.batch_retry_lanes && !inputs.installer_only && !inputs.installer_reuse && !inputs.mac_only && inputs.part != 'journeys' }}
+    if: ${{ inputs.confirm && inputs.lanes == '' && !inputs.installer_only && !inputs.installer_reuse && !inputs.mac_only && inputs.part != 'journeys' }}
     # Each confirm's own, which a merge batch's stop after failed code checks
     # enters to cancel it with its group (batch-checks.yml's stop), so a
     # cancelled group leaves no red confirm of its own beside the real failure.

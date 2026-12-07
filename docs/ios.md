@@ -1245,13 +1245,15 @@ It turns each picture through ImageIO (`scripts/app-store-opaque.swift`) into th
 
 ### A version's listing record
 
-A version reaches Apple only through its listing record, which merges first: the change that adds `manifests/<version>.json` is how the captain approves the version's words, pictures and build.
-The crewmate preparing it writes each language's What's New, commits, and runs the tool's `compute-manifest` on that clean commit with the version, the TestFlight build testers have had (`ios-release.yml`, "TestFlight releases"), `--release-type AFTER_APPROVAL`, `--first-release` for the first version or `--baseline-version` with the live one after, and the captain's approval words; it commits the record beside them.
+A version reaches Apple only through its listing record, which merges first: the change that adds `manifests/<version>.json` fixes the version's words, pictures and build.
+The captain's ask to submit a phone version is the only yes it needs (the captain's answer on INF-9858): no card asks for the What's New words or the record's merge, which merges on its own once its checks pass under the first mate's standing direction.
+The crewmate preparing it writes each language's What's New itself, commits, and runs the tool's `compute-manifest` on that clean commit with the version, the TestFlight build testers have had (`ios-release.yml`, "TestFlight releases"), `--release-type AFTER_APPROVAL`, `--first-release` for the first version or `--baseline-version` with the live one after, and the captain's ask as the approval words; it commits the record beside them.
 Every job of the step checks out the commit that last changed that record, so a later push to main changes nothing that goes to Apple, and refuses a record whose release type is not `AFTER_APPROVAL` (`node scripts/app-store.ts release`) before it opens the journal or reaches Apple.
 
 ### The step
 
-The step is dispatched from main with the version twice and one mode, and each dispatch asks the captain first:
+The step is dispatched from main with the version twice and one mode; once the record merges, the crewmate that prepared it dispatches verify, create-version, assemble and submit in that order, each after the last passed, with no further card, and stops only on a failure (a first version skips create-version).
+Its outcome note shows the What's New that went to Apple.
 
 1. **verify** checks the record against the listing and pictures, and the evidence, with no App Store Connect key.
 2. **create-version** creates the version in App Store Connect and writes its build, listing in every language, pictures and review notes; it never submits.

@@ -31,7 +31,7 @@ source:
   "#your-organizations-certificates":
     "59b035e615342af2"
   "#reasoning-on-your-own-server":
-    "702798c5e936302b"
+    "84555c2cd7666ab4"
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#connections-from-a-file":
@@ -284,6 +284,8 @@ Nếu không phản hồi nào cho thấy cài đặt làm thay đổi suy luậ
 Chọn **Của riêng mô hình · không gửi gì** để bỏ qua việc dò tìm. Nếu bạn chọn mục này hoặc Lưu không tìm thấy gì, Infinitary không gửi cài đặt suy luận nào.
 Khi đó bảng **Mô hình** hiển thị suy luận của mô hình là **Mặc định của mô hình**: mô hình suy luận hay không là do máy chủ của nó quyết định.
 Nếu **Lưu** thấy mô hình vẫn suy luận, dòng của nó hiển thị **Tự suy luận**.
+Nếu máy chủ của bạn từ chối các cài đặt mà **Cấu hình suy luận** của một mô hình gửi nhưng vẫn phản hồi khi không có chúng, **Lưu** sẽ báo điều đó dưới phần suy luận của mô hình ấy và giữ nguyên cấu hình bạn đã chọn.
+Nhấn **Tìm khi kiểm tra** ở đó để Lưu tìm một cài đặt mà máy chủ làm theo; khi đó **Lưu giữ bộ nhớ đệm** chuyển sang **Không**, vì yêu cầu được phản hồi không gửi cài đặt bộ nhớ đệm nào.
 
 **Lưu giữ bộ nhớ đệm** chỉ đưa ra những tùy chọn mà giao thức của mô hình và **Cấu hình suy luận** của nó cho phép, và một dòng bên dưới cho biết vì sao các tùy chọn còn lại bị tắt.
 Trên Chat Completions hoặc Responses, **Ngắn** và **Dài** cần một cấu hình có lưu bộ nhớ đệm ở đó, dù máy chủ vẫn có thể tự lưu bộ nhớ đệm; trên Anthropic Messages, **Dài** cần một cấu hình có bộ nhớ đệm một giờ; một cấu hình đã chọn thiếu tùy chọn nào thì sẽ nói rõ.

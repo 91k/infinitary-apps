@@ -241,6 +241,8 @@ If no reply shows the setting change the model's reasoning, as on a server that 
 Choose **Model's own · nothing sent** to skip discovery. If you choose it or Save finds nothing, Infinitary sends no reasoning setting.
 The **Models** board then shows its reasoning as **Model's own**: the model reasons, or not, as its server decides.
 If **Save** sees the model reason anyway, its line shows **Reasons on its own**.
+If your server refuses the settings a model's **Reasoning profile** sends but answers without them, **Save** says so under that model's reasoning and keeps the profile you chose.
+Press **Find when checking** there to let Save look for a setting the server follows instead; **Cache retention** then turns to **None**, since the answered request sent no cache setting.
 
 **Cache retention** offers only the options the model's protocol and **Reasoning profile** allow, and a line under it says why the others are off.
 On Chat Completions or Responses, **Short** and **Long** need a profile that caches there, though the server may still cache on its own; on Anthropic Messages, **Long** needs a profile with a one-hour cache; a picked profile that lacks an option says so.

@@ -477,6 +477,11 @@ export const customApiViewSchema = z.object({
         .optional(),
       /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
       retryAfterMs: z.number().int().nonnegative().optional(),
+      /**
+       * The server refused the settings the line's profile sends: its first
+       * request was refused with a 4xx, and answered without reasoning or cache.
+       */
+      settingsRefused: z.literal(true).optional(),
     }),
   ),
 });

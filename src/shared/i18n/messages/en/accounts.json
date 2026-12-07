@@ -288,6 +288,8 @@
   "accountsCustomApiPriceName": "Display name",
   "accountsCustomApiPriceOutput": "Output",
   "accountsCustomApiPriceTitle": "Name and price",
+  "accountsCustomApiProfileRefused": "The server refused the settings {profile} sends, and answered without them.",
+  "accountsCustomApiProfileRefusedSaid": "The server refused the settings {profile} sends, and answered without them. It said: “{reason}”",
   "accountsCustomApiProfileSizes": "The server states no sizes for this model. The profile {profile} lists {context} context and {output} output tokens; your server's own limits may be lower.",
   "accountsCustomApiProfilesFailed": "Capability profiles could not be read. Close and reopen this form to try again.",
   "accountsCustomApiProtocol": "API protocol",

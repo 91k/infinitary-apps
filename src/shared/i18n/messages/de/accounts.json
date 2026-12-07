@@ -288,6 +288,8 @@
   "accountsCustomApiPriceName": "Anzeigename",
   "accountsCustomApiPriceOutput": "Ausgabe",
   "accountsCustomApiPriceTitle": "Name und Preis",
+  "accountsCustomApiProfileRefused": "Der Server hat die Einstellungen abgelehnt, die {profile} sendet, und ohne sie geantwortet.",
+  "accountsCustomApiProfileRefusedSaid": "Der Server hat die Einstellungen abgelehnt, die {profile} sendet, und ohne sie geantwortet. Er sagt: „{reason}“",
   "accountsCustomApiProfileSizes": "Der Server nennt für dieses Modell keine Größen. Das Profil {profile} nennt {context} Kontext- und {output} Ausgabe-Tokens; die eigenen Grenzen deines Servers können niedriger sein.",
   "accountsCustomApiProfilesFailed": "Die Fähigkeitsprofile konnten nicht gelesen werden. Schließ dieses Formular und öffne es erneut, um es noch einmal zu versuchen.",
   "accountsCustomApiProtocol": "API-Protokoll",

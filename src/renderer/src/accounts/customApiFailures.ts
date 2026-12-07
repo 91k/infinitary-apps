@@ -3,6 +3,7 @@ import {
   CUSTOM_TOKEN_FAILURE,
   type CustomApiAnswer,
   type CustomApiFailureCategory,
+  type CustomCapabilityProfile,
   type CustomCertificateRefusal,
   type CustomNetworkMode,
   customNetworkLabel,
@@ -31,6 +32,8 @@ export type PlacedFailure = {
   noList?: boolean;
   /** An organization's own certificate could fix it, so the form offers to add one. */
   askCertificate?: boolean;
+  /** On the row, at its Reasoning field: the server refused the settings its profile sends. */
+  reasoning?: true;
 };
 
 export type FailureContext = {
@@ -60,6 +63,11 @@ export type FailureContext = {
   who?: string;
   /** `certificate-policy`: why the chosen certificate file was refused whole. */
   certificate?: CustomCertificateRefusal;
+  /** `server`: the check was answered without the profile's reasoning and cache fields. */
+  settingsRefused?: boolean;
+  /** The line's profile, by id; `profiles` gives the name the form shows for it. */
+  profile?: string;
+  profiles?: readonly CustomCapabilityProfile[];
 };
 
 const CERTIFICATE_REFUSAL: Record<CustomCertificateRefusal, () => string> = {
@@ -238,6 +246,17 @@ export function placeCustomApiFailure(
         text: m.accountsCustomApiRateLimit(),
       };
     case "server":
+      if (check && context.settingsRefused && context.profile) {
+        const profile =
+          context.profiles?.find((entry) => entry.id === context.profile)?.label ?? context.profile;
+        return {
+          at: "row",
+          reasoning: true,
+          text: context.reason
+            ? m.accountsCustomApiProfileRefusedSaid({ profile, reason: context.reason })
+            : m.accountsCustomApiProfileRefused({ profile }),
+        };
+      }
       // A 4xx is the server's answer, not a passing trouble: no retry is offered.
       if (context.status !== undefined && context.status >= 400 && context.status < 500)
         return {

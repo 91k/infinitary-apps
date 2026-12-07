@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Nom affiché";
 "accountsCustomApiPriceOutput" = "Sortie";
 "accountsCustomApiPriceTitle" = "Nom et prix";
+"accountsCustomApiProfileRefused" = "Le serveur a refusé les réglages qu’envoie %1$@, et a répondu sans eux.";
+"accountsCustomApiProfileRefusedSaid" = "Le serveur a refusé les réglages qu’envoie %1$@, et a répondu sans eux. Il a répondu : « %2$@ »";
 "accountsCustomApiProfileSizes" = "Le serveur n’indique aucune taille pour ce modèle. Le profil %3$@ indique %1$@ jetons de contexte et %2$@ jetons de sortie ; les limites de votre serveur peuvent être plus basses.";
 "accountsCustomApiProfilesFailed" = "Les profils de capacités n’ont pas pu être lus. Fermez et rouvrez ce formulaire pour réessayer.";
 "accountsCustomApiProtocol" = "Protocole d’API";

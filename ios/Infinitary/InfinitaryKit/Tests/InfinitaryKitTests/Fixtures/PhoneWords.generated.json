@@ -285,6 +285,8 @@
   {"said":{"m":"accountsCustomApiPriceName"},"words":"Display name"},
   {"said":{"m":"accountsCustomApiPriceOutput"},"words":"Output"},
   {"said":{"m":"accountsCustomApiPriceTitle"},"words":"Name and price"},
+  {"said":{"m":"accountsCustomApiProfileRefused","a":{"profile":"‹profile›"}},"words":"The server refused the settings ‹profile› sends, and answered without them."},
+  {"said":{"m":"accountsCustomApiProfileRefusedSaid","a":{"profile":"‹profile›","reason":"‹reason›"}},"words":"The server refused the settings ‹profile› sends, and answered without them. It said: “‹reason›”"},
   {"said":{"m":"accountsCustomApiProfileSizes","a":{"context":"‹context›","output":"‹output›","profile":"‹profile›"}},"words":"The server states no sizes for this model. The profile ‹profile› lists ‹context› context and ‹output› output tokens; your server's own limits may be lower."},
   {"said":{"m":"accountsCustomApiProfilesFailed"},"words":"Capability profiles could not be read. Close and reopen this form to try again."},
   {"said":{"m":"accountsCustomApiProtocol"},"words":"API protocol"},

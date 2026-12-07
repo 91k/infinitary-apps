@@ -285,6 +285,8 @@
   "accountsCustomApiPriceName": "Tên hiển thị",
   "accountsCustomApiPriceOutput": "Đầu ra",
   "accountsCustomApiPriceTitle": "Tên và giá",
+  "accountsCustomApiProfileRefused": "Máy chủ đã từ chối các cài đặt mà {profile} gửi, và đã phản hồi khi không có chúng.",
+  "accountsCustomApiProfileRefusedSaid": "Máy chủ đã từ chối các cài đặt mà {profile} gửi, và đã phản hồi khi không có chúng. Phản hồi: “{reason}”",
   "accountsCustomApiProfileSizes": "Máy chủ không nêu kích thước cho mô hình này. Cấu hình {profile} nêu {context} token ngữ cảnh và {output} token đầu ra; giới hạn riêng của máy chủ bạn có thể thấp hơn.",
   "accountsCustomApiProfilesFailed": "Không thể đọc các cấu hình năng lực. Hãy đóng và mở lại biểu mẫu này để thử lại.",
   "accountsCustomApiProtocol": "Giao thức API",

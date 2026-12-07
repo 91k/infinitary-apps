@@ -291,6 +291,8 @@
   "accountsCustomApiPriceName": "Nombre visible",
   "accountsCustomApiPriceOutput": "Salida",
   "accountsCustomApiPriceTitle": "Nombre y precio",
+  "accountsCustomApiProfileRefused": "El servidor rechazó la configuración que envía {profile} y respondió sin ella.",
+  "accountsCustomApiProfileRefusedSaid": "El servidor rechazó la configuración que envía {profile} y respondió sin ella. Dijo: «{reason}»",
   "accountsCustomApiProfileSizes": "El servidor no indica tamaños para este modelo. El perfil {profile} indica {context} tokens de contexto y {output} de salida; los límites de tu servidor pueden ser menores.",
   "accountsCustomApiProfilesFailed": "No se pudieron leer los perfiles de capacidades. Cierra y vuelve a abrir este formulario para intentarlo de nuevo.",
   "accountsCustomApiProtocol": "Protocolo de API",

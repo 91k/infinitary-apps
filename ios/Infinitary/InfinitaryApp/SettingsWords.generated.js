@@ -17816,7 +17816,12 @@ ${events}` : prompt;
         /** A refusal's own reason: a short excerpt the transport cut and checked for echoed secrets. */
         reason: string().max(CUSTOM_API_REASON_MAX + 1).optional(),
         /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
-        retryAfterMs: number().int().nonnegative().optional()
+        retryAfterMs: number().int().nonnegative().optional(),
+        /**
+         * The server refused the settings the line's profile sends: its first
+         * request was refused with a 4xx, and answered without reasoning or cache.
+         */
+        settingsRefused: literal(true).optional()
       })
     )
   });

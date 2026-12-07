@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Nome de exibição";
 "accountsCustomApiPriceOutput" = "Saída";
 "accountsCustomApiPriceTitle" = "Nome e preço";
+"accountsCustomApiProfileRefused" = "O servidor recusou as configurações que %1$@ envia e respondeu sem elas.";
+"accountsCustomApiProfileRefusedSaid" = "O servidor recusou as configurações que %1$@ envia e respondeu sem elas. Ele disse: “%2$@”";
 "accountsCustomApiProfileSizes" = "O servidor não informa tamanhos para este modelo. O perfil %3$@ informa %1$@ tokens de contexto e %2$@ de saída; os limites do seu servidor podem ser menores.";
 "accountsCustomApiProfilesFailed" = "Não foi possível ler os perfis de recursos. Feche e abra este formulário de novo para tentar outra vez.";
 "accountsCustomApiProtocol" = "Protocolo de API";

@@ -291,6 +291,8 @@
   "accountsCustomApiPriceName": "Nome de exibição",
   "accountsCustomApiPriceOutput": "Saída",
   "accountsCustomApiPriceTitle": "Nome e preço",
+  "accountsCustomApiProfileRefused": "O servidor recusou as configurações que {profile} envia e respondeu sem elas.",
+  "accountsCustomApiProfileRefusedSaid": "O servidor recusou as configurações que {profile} envia e respondeu sem elas. Ele disse: “{reason}”",
   "accountsCustomApiProfileSizes": "O servidor não informa tamanhos para este modelo. O perfil {profile} informa {context} tokens de contexto e {output} de saída; os limites do seu servidor podem ser menores.",
   "accountsCustomApiProfilesFailed": "Não foi possível ler os perfis de recursos. Feche e abra este formulário de novo para tentar outra vez.",
   "accountsCustomApiProtocol": "Protocolo de API",

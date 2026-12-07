@@ -53,6 +53,12 @@ export class CustomApiError extends Error {
     readonly reason?: string,
     /** How long a rate-limit refusal's Retry-After asks to wait, when it says. */
     readonly retryAfterMs?: number,
+    /**
+     * A check's first request was refused with a 4xx, and the same request
+     * without the line's reasoning and cache fields was answered: the server
+     * refuses the settings its profile sends, not the model.
+     */
+    readonly settingsRefused?: true,
   ) {
     super(messages[category]);
     this.name = "CustomApiError";

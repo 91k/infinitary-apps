@@ -15068,6 +15068,67 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Name and price`;
   }
+  function accountsCustomApiProfileRefused(input2) {
+    const profile = input2.profile;
+    switch (currentLanguage()) {
+      case "ar":
+        return `رفض الخادم الإعدادات التي يرسلها ${profile}، وردّ من دونها.`;
+      case "de":
+        return `Der Server hat die Einstellungen abgelehnt, die ${profile} sendet, und ohne sie geantwortet.`;
+      case "es":
+        return `El servidor rechazó la configuración que envía ${profile} y respondió sin ella.`;
+      case "fr":
+        return `Le serveur a refusé les réglages qu’envoie ${profile}, et a répondu sans eux.`;
+      case "ja":
+        return `サーバーは ${profile} が送る設定を拒否し、その設定なしでは応答しました。`;
+      case "ko":
+        return `서버가 ${profile}이(가) 보내는 설정을 거부했고, 그 설정 없이는 응답했어요.`;
+      case "pt-BR":
+        return `O servidor recusou as configurações que ${profile} envia e respondeu sem elas.`;
+      case "vi":
+        return `Máy chủ đã từ chối các cài đặt mà ${profile} gửi, và đã phản hồi khi không có chúng.`;
+      case "zh-Hans":
+        return `服务器拒绝了 ${profile} 发送的设置，去掉这些设置后则有回复。`;
+      case "zh-Hant":
+        return `伺服器拒絕了 ${profile} 傳送的設定，去掉這些設定後則有回覆。`;
+      case "en-XA":
+        return `[Ţĥé šéŕṽéŕ ŕéƒûšéð ţĥé šéţţîñĝš ${profile} šéñðš, áñð áñšŵéŕéð ŵîţĥöûţ ţĥéɱ. ~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The server refused the settings ‬${profile}‮ sends, and answered without them.‬`;
+    }
+    return `The server refused the settings ${profile} sends, and answered without them.`;
+  }
+  function accountsCustomApiProfileRefusedSaid(input2) {
+    const profile = input2.profile;
+    const reason = input2.reason;
+    switch (currentLanguage()) {
+      case "ar":
+        return `رفض الخادم الإعدادات التي يرسلها ${profile}، وردّ من دونها. قال: «${reason}»`;
+      case "de":
+        return `Der Server hat die Einstellungen abgelehnt, die ${profile} sendet, und ohne sie geantwortet. Er sagt: „${reason}“`;
+      case "es":
+        return `El servidor rechazó la configuración que envía ${profile} y respondió sin ella. Dijo: «${reason}»`;
+      case "fr":
+        return `Le serveur a refusé les réglages qu’envoie ${profile}, et a répondu sans eux. Il a répondu : « ${reason} »`;
+      case "ja":
+        return `サーバーは ${profile} が送る設定を拒否し、その設定なしでは応答しました。理由:「${reason}」`;
+      case "ko":
+        return `서버가 ${profile}이(가) 보내는 설정을 거부했고, 그 설정 없이는 응답했어요. 서버의 답: "${reason}"`;
+      case "pt-BR":
+        return `O servidor recusou as configurações que ${profile} envia e respondeu sem elas. Ele disse: “${reason}”`;
+      case "vi":
+        return `Máy chủ đã từ chối các cài đặt mà ${profile} gửi, và đã phản hồi khi không có chúng. Phản hồi: “${reason}”`;
+      case "zh-Hans":
+        return `服务器拒绝了 ${profile} 发送的设置，去掉这些设置后则有回复。它的回复：“${reason}”`;
+      case "zh-Hant":
+        return `伺服器拒絕了 ${profile} 傳送的設定，去掉這些設定後則有回覆。它的回覆：「${reason}」`;
+      case "en-XA":
+        return `[Ţĥé šéŕṽéŕ ŕéƒûšéð ţĥé šéţţîñĝš ${profile} šéñðš, áñð áñšŵéŕéð ŵîţĥöûţ ţĥéɱ. Îţ šáîð: “${reason}” ~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The server refused the settings ‬${profile}‮ sends, and answered without them. It said: “‬${reason}‮”‬`;
+    }
+    return `The server refused the settings ${profile} sends, and answered without them. It said: “${reason}”`;
+  }
   function accountsCustomApiProfileSizes(input2) {
     const context = input2.context;
     const output = input2.output;
@@ -168238,6 +168299,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiPriceName,
     accountsCustomApiPriceOutput,
     accountsCustomApiPriceTitle,
+    accountsCustomApiProfileRefused,
+    accountsCustomApiProfileRefusedSaid,
     accountsCustomApiProfileSizes,
     accountsCustomApiProfilesFailed,
     accountsCustomApiProtocol,
@@ -173352,6 +173415,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiPriceName": [],
     "accountsCustomApiPriceOutput": [],
     "accountsCustomApiPriceTitle": [],
+    "accountsCustomApiProfileRefused": ["profile"],
+    "accountsCustomApiProfileRefusedSaid": ["profile", "reason"],
     "accountsCustomApiProfileSizes": ["context", "output", "profile"],
     "accountsCustomApiProfilesFailed": [],
     "accountsCustomApiProtocol": [],
@@ -190038,7 +190103,12 @@ ${FRAME_KEYBOARD_SCRIPT}
         /** A refusal's own reason: a short excerpt the transport cut and checked for echoed secrets. */
         reason: string().max(CUSTOM_API_REASON_MAX + 1).optional(),
         /** How long the server's Retry-After asked to wait after a rate-limit refusal. */
-        retryAfterMs: number().int().nonnegative().optional()
+        retryAfterMs: number().int().nonnegative().optional(),
+        /**
+         * The server refused the settings the line's profile sends: its first
+         * request was refused with a 4xx, and answered without reasoning or cache.
+         */
+        settingsRefused: literal(true).optional()
       })
     )
   });

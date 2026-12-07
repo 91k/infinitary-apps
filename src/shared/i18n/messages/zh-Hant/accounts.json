@@ -285,6 +285,8 @@
   "accountsCustomApiPriceName": "顯示名稱",
   "accountsCustomApiPriceOutput": "輸出",
   "accountsCustomApiPriceTitle": "名稱和價格",
+  "accountsCustomApiProfileRefused": "伺服器拒絕了 {profile} 傳送的設定，去掉這些設定後則有回覆。",
+  "accountsCustomApiProfileRefusedSaid": "伺服器拒絕了 {profile} 傳送的設定，去掉這些設定後則有回覆。它的回覆：「{reason}」",
   "accountsCustomApiProfileSizes": "伺服器沒有提供此模型的大小。設定檔 {profile} 列出的上下文為 {context} token，輸出為 {output} token；你的伺服器本身的上限可能更低。",
   "accountsCustomApiProfilesFailed": "無法讀取功能設定檔。請關閉後重新開啟這個表單再試一次。",
   "accountsCustomApiProtocol": "API 通訊協定",

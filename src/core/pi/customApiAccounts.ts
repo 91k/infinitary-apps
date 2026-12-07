@@ -16,7 +16,6 @@ import {
   customApiConnectInputSchema,
   customApiInputSchema,
   customDefaultCacheRetention,
-  customExactProfile,
   withListedLimits,
 } from "@shared/customApi";
 import type { CustomFileDefinition, CustomHomeConnection } from "@shared/customApiFile";
@@ -420,7 +419,7 @@ export class CustomApiAccountOwner {
       proofs,
       capabilities: Object.fromEntries(
         input.models.flatMap((model) => {
-          const snapshot = capabilitiesOf(input.protocol, model, catalog);
+          const snapshot = capabilitiesOf(input, model, catalog);
           return snapshot ? [[model.id, snapshot]] : [];
         }),
       ),
@@ -472,12 +471,13 @@ export class CustomApiAccountOwner {
     try {
       const candidate = this.candidate(draft, modelId);
       const model = draft.input.models.find((entry) => entry.id === modelId);
+      // Find on a line whose model has an exact profile is the person's own
+      // pick: the form never makes it the default there.
       const findReasoning =
         model?.reasoningChoice === "find" &&
         !candidate.capabilities &&
         !draft.input.file &&
-        !draft.input.home &&
-        !customExactProfile(customCapabilityProfiles(this.catalog()), candidate.protocol, modelId);
+        !draft.input.home;
       const listedLevels = findReasoning ? draft.listedLevels?.get(modelId) : undefined;
       const { discoveredReasoning, ...proof } = await checkCustomApiModel(
         { ...candidate, findReasoning, ...(listedLevels ? { listedLevels } : {}) },
@@ -794,7 +794,7 @@ export class CustomApiAccountOwner {
       try {
         const snapshot = sameReasoning
           ? live.stored.capabilities?.[model.id]
-          : capabilitiesOf(input.protocol, model, catalog);
+          : capabilitiesOf(input, model, catalog);
         const retention = model.cacheRetention ?? customDefaultCacheRetention(input.protocol);
         if (
           !(snapshot?.cacheRetentions ?? customCacheRetentions(input.protocol)).includes(retention)
@@ -1125,6 +1125,7 @@ export class CustomApiAccountOwner {
           ...(failure?.status !== undefined ? { status: failure.status } : {}),
           ...(failure?.reason ? { reason: failure.reason } : {}),
           ...(failure?.retryAfterMs !== undefined ? { retryAfterMs: failure.retryAfterMs } : {}),
+          ...(failure?.settingsRefused ? { settingsRefused: true as const } : {}),
         };
       }),
     };
@@ -1219,15 +1220,15 @@ function namedLinesOf(input: CustomApiInput): string {
     ]),
   ]);
 }
-/** A capability snapshot for a model line: its catalog profile's, the file's stated reasoning, or none. */
+/** A capability snapshot for a model line: its catalog profile's for the connection's address, the file's stated reasoning, or none. */
 function capabilitiesOf(
-  protocol: CustomApiInput["protocol"],
+  { protocol, baseUrl }: Pick<CustomApiInput, "protocol" | "baseUrl">,
   model: CustomApiInput["models"][number],
   catalog: ReturnType<typeof customCatalog>,
 ): CustomCapabilities | undefined {
   const retention = model.cacheRetention ?? customDefaultCacheRetention(protocol);
   const snapshot = model.reasoningProfile
-    ? customCapabilities(protocol, model.reasoningProfile, catalog)
+    ? customCapabilities(protocol, model.reasoningProfile, catalog, baseUrl)
     : model.statedReasoning
       ? customStatedCapabilities(protocol, model.statedReasoning)
       : undefined;

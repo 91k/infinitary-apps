@@ -17,6 +17,7 @@ import {
   type CustomCapabilities,
   customPiModel,
   customStatedCapabilities,
+  STATED_PROFILE,
 } from "./customApiModels";
 import { CustomApiError, normalizeCustomApiBase } from "./customApiPolicy";
 import {
@@ -221,9 +222,11 @@ export function customHomeProof(
 /**
  * Discovery compares the first unprofiled reply with one request per way.
  * The retained path checks two text requests per offered level and an optional picture,
- * with fixed synthetic input and one in-memory echo action. The only retry
- * asks a request once more with room to reason when its reply ran out having
- * only reasoned. The caller discloses possible charges before invoking this.
+ * with fixed synthetic input and one in-memory echo action. A request is
+ * asked once more only with room to reason, when its reply ran out having only
+ * reasoned, or, for a profile whose first request the server refused, with no
+ * reasoning or cache field, to tell whether it refused the profile's settings.
+ * The caller discloses possible charges before invoking this.
  * No real prompts, project data, work tools or executable action enter the
  * check. Cancellation cannot return a late activation proof.
  */
@@ -290,7 +293,9 @@ export async function checkCustomApiModel(
       sessionId: customModelFingerprint({ ...captured, capabilities }),
       maxOutput: Math.min(CHECK_OUTPUT_TOKENS, captured.limits.output),
     });
+    let sent = 0;
     const send = async (input: Parameters<typeof generateCustomApi>[1], abort = cancellation) => {
+      sent += 1;
       let reasoningSent = true;
       const reply = await generateCustomApi(transport, input, abort, undefined, (sent) => {
         reasoningSent = sent.reasoning;
@@ -441,7 +446,33 @@ export async function checkCustomApiModel(
         reasonsOnItsOwn,
       };
     };
-    if (!captured.findReasoning || captured.capabilities) return await run(captured.capabilities);
+    if (!captured.findReasoning || captured.capabilities)
+      try {
+        return await run(captured.capabilities);
+      } catch (error) {
+        if (sent !== 1 || !refusedProfile(captured, error) || cancellation.aborted) throw error;
+        // Asked once more with no reasoning or cache field, a plain request
+        // the server answers says the refusal was of the profile's settings.
+        try {
+          await send({
+            ...generation(undefined),
+            cacheRetention: "none",
+            reasoning: undefined,
+            context,
+          });
+        } catch {
+          throw error;
+        }
+        throw new CustomApiError(
+          "server",
+          error.status,
+          undefined,
+          undefined,
+          error.reason,
+          undefined,
+          true,
+        );
+      }
     const baseline = await send({ ...generation(undefined), context });
     const baselineReasoned = reasoned(baseline.reply);
     if (!baselineReasoned && baseline.reply.stopReason === "length")
@@ -703,6 +734,26 @@ async function readModelInfoSizes(
     if (context !== undefined) model.context = context;
     if (output !== undefined) model.output = output;
   }
+}
+
+/**
+ * A line with a catalog profile whose request the server refused with a 4xx
+ * that is no key, access, address or rate-limit answer.
+ */
+function refusedProfile(
+  candidate: CustomConnectionCandidate,
+  error: unknown,
+): error is CustomApiError {
+  const profile = candidate.capabilities?.profile;
+  return (
+    profile !== undefined &&
+    profile !== STATED_PROFILE &&
+    !profile.startsWith("discovered:") &&
+    error instanceof CustomApiError &&
+    error.category === "server" &&
+    (error.status ?? 0) >= 400 &&
+    (error.status ?? 0) < 500
+  );
 }
 
 /**

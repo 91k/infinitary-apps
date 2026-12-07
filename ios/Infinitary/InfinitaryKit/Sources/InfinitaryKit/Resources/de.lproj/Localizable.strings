@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "Anzeigename";
 "accountsCustomApiPriceOutput" = "Ausgabe";
 "accountsCustomApiPriceTitle" = "Name und Preis";
+"accountsCustomApiProfileRefused" = "Der Server hat die Einstellungen abgelehnt, die %1$@ sendet, und ohne sie geantwortet.";
+"accountsCustomApiProfileRefusedSaid" = "Der Server hat die Einstellungen abgelehnt, die %1$@ sendet, und ohne sie geantwortet. Er sagt: „%2$@“";
 "accountsCustomApiProfileSizes" = "Der Server nennt für dieses Modell keine Größen. Das Profil %3$@ nennt %1$@ Kontext- und %2$@ Ausgabe-Tokens; die eigenen Grenzen deines Servers können niedriger sein.";
 "accountsCustomApiProfilesFailed" = "Die Fähigkeitsprofile konnten nicht gelesen werden. Schließ dieses Formular und öffne es erneut, um es noch einmal zu versuchen.";
 "accountsCustomApiProtocol" = "API-Protokoll";

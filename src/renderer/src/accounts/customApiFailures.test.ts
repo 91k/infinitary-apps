@@ -103,6 +103,42 @@ describe("where a custom connection's failure is told", () => {
       });
   });
 
+  // #328 and #352: a gateway that refuses a Claude profile's settings answers the same request without them.
+  it("tells a refusal of the profile's settings at the line's Reasoning field, naming the profile", () => {
+    const profiles = [
+      {
+        id: "anthropic/claude-opus-5-5",
+        label: "Claude Opus 5.5 · anthropic",
+        protocol: "anthropic-messages" as const,
+        cacheRetentions: ["none" as const],
+      },
+    ];
+    const refused = {
+      address,
+      stage: "check" as const,
+      status: 400,
+      settingsRefused: true,
+      profile: "anthropic/claude-opus-5-5",
+      profiles,
+    };
+    expect(
+      placeCustomApiFailure("server", {
+        ...refused,
+        reason: "thinking: Extra inputs are not permitted",
+      }),
+    ).toEqual({
+      at: "row",
+      reasoning: true,
+      text: "The server refused the settings Claude Opus 5.5 · anthropic sends, and answered without them. It said: “thinking: Extra inputs are not permitted”",
+    });
+    // A profile the form no longer lists is named by its id.
+    expect(placeCustomApiFailure("server", { ...refused, profiles: [] })).toEqual({
+      at: "row",
+      reasoning: true,
+      text: "The server refused the settings anthropic/claude-opus-5-5 sends, and answered without them.",
+    });
+  });
+
   it("offers an organization's certificate only on an organization network", () => {
     expect(
       placeCustomApiFailure("certificate", { address, stage: "list", network: "private" }),

@@ -273,6 +273,8 @@
 "accountsCustomApiPriceName" = "표시 이름";
 "accountsCustomApiPriceOutput" = "출력";
 "accountsCustomApiPriceTitle" = "이름과 가격";
+"accountsCustomApiProfileRefused" = "서버가 %1$@이(가) 보내는 설정을 거부했고, 그 설정 없이는 응답했어요.";
+"accountsCustomApiProfileRefusedSaid" = "서버가 %1$@이(가) 보내는 설정을 거부했고, 그 설정 없이는 응답했어요. 서버의 답: \"%2$@\"";
 "accountsCustomApiProfileSizes" = "서버가 이 모델의 크기를 알려 주지 않아요. 프로필 %3$@에는 컨텍스트 %1$@ 토큰, 출력 %2$@ 토큰으로 나와 있어요. 서버 자체의 한도는 이보다 낮을 수 있어요.";
 "accountsCustomApiProfilesFailed" = "기능 프로필을 읽을 수 없었어요. 이 양식을 닫았다가 다시 열어 보세요.";
 "accountsCustomApiProtocol" = "API 프로토콜";

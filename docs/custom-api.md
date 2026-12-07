@@ -273,6 +273,7 @@ A home receiving a reader from a view, and a work computer, must list `custom-al
 A new model line takes the first profile on its protocol whose model ID exactly matches, in catalog order (`customExactProfile`).
 With no match, **Find when checking** is the default for a typed line; an existing unlisted line with nothing set offers it on its next checked Save.
 An explicit profile, Model's own, or file definition is never replaced.
+Picking **Find when checking** on a line whose model has an exact profile is the person's own choice, so Save runs discovery there too.
 Model's own sends no reasoning settings, so the model reasons at its own default: some models, such as Claude Fable 5.2, always think.
 The form's option reads Model's own · nothing sent, and the hint under it says the reasoning level picked for the crew does not reach the model.
 Such a model reports `{ levels: [], fixed: "default" }` and its sessions open at `default`, so the Models board and a task's recorded reasoning read Model's own, never None (`isUnprofiledCustomModel`, `piReasoningCapabilities`, `clampThinkingLevel`).
@@ -280,6 +281,9 @@ Cache retention starts at None, including existing connections; a model on Anthr
 A Messages model with no profile may choose None or Short; Long needs a profile that supports it.
 Pi puts `cache_control` on the system prompt, the last tool and the last message, and reads `cache_read_input_tokens` and `cache_creation_input_tokens`; the presence observer counts those names, so neither count is reported as unknown.
 A selected compatible Pi catalog profile supplies its reasoning capability, level mapping and protocol compatibility, never its address, key, protocol or model ID; its limits are only offered to a line the server left unsized, and fill it only on the person's press ("Setup, models and selection").
+On Anthropic Messages the captured compatibility drops Pi's per-message effort, per-message system and mid-conversation tool flags (`supportsMidConvoEffort`, `supportsMidConvoSystemMessages`, `supportsMidConvoToolChanges`): Pi sends those fields only behind its `anthropic-beta` header, which the connection never forwards, so Anthropic and a gateway in front of it refuse them (`messages.1.output_config: Extra inputs are not permitted`); each level then goes as the top-level `output_config.effort`.
+On Chat, a profile whose format is OpenRouter's (`thinkingFormat: "openrouter"`, the only Claude profiles Chat lists) keeps it only for an `openrouter.ai` address; any other address captures the OpenAI format with `reasoning_effort`, which LiteLLM-style gateways map to Claude's adaptive thinking, instead of OpenRouter's own top-level `reasoning` object that strict gateways refuse.
+A connection saved before keeps its saved snapshot until it is saved again, when Save captures every line's snapshot anew.
 The profile list reads the same catalog as the name and price lookup, so a model pi.dev lists appears once a runtime fetched it, with no new release; reading it waits on no network.
 Pi fetches a provider's pi.dev catalog only while it holds a credential for it, and no account signs in to Anthropic or plain OpenAI through Pi, so a catalog-only runtime (`createCatalogRuntime`) fetches the first-party provider's catalog for each protocol: `anthropic` for Anthropic Messages, `openai` for the OpenAI formats.
 Opening the form asks for both, since its protocol is not chosen yet, and a saved connection asks for its own at launch; the form asks for the profiles again when its protocol changes, so a catalog that landed meanwhile is listed.
@@ -291,6 +295,9 @@ On Chat Completions or Responses with no profile, Short and Long need a profile 
 Save captures the profile and checks a synthetic tool/result roundtrip at every level the existing reasoning selector can offer, plus the optional picture request.
 The notice names possible charges, automatic server caching and the difference between accepted options and actual reasoning/cache hits.
 A successful ordinary check proves interoperability, not that reasoning ran or a cache hit occurred.
+When a catalog profile's first check request is refused with a 4xx server answer, the check asks once more with no reasoning setting and no cache field.
+If that request is answered, the failure stays a failure but carries `settingsRefused`, and the form tells it at the line's Reasoning field, naming the profile and the server's words, with one **Find when checking** press that also sets cache retention to None, as that answered request sent none.
+The profile stays picked until the person presses; a refusal of the plain request, or of any other failure, is told as before.
 For **Find when checking**, a checked Save compares the first unprofiled reply with one short request per way: Chat tries effort, chat-template switch, top-level switch and DeepSeek switch, in that order; Responses and Messages try their native setting.
 It keeps the first way that visibly stops reasoning at None or starts it at High, and passes the check at every offered level.
 When the server's list names levels for the model, in the draft's last reading of it on Fetch from server or Save, the form says **Server lists** and those levels under the line's Reasoning setting.

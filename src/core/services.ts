@@ -677,6 +677,7 @@ export async function createServices(
     inbox,
     broadcastEvent,
     beforeAct,
+    boardRows: () => taskProtocol.board().tasks,
     later: {
       supervisor: () => supervisor,
       firstmate: () => firstmateForSeat,
@@ -1343,6 +1344,7 @@ export async function createServices(
       record.deviceId
         ? placed.accountOf(record.deviceId, record.id)
         : (record.accountId ?? undefined),
+    waitsToRun: (taskId) => supervisor.facts.servesTurn(taskId, ticker.now()),
     router,
     supervisor,
     ticker,

@@ -606,8 +606,9 @@ export class Reviews {
   /**
    * An independent assessment's verdict on its builder's undecided repair
    * (FI3-663). Accepted, the kept merge runs again under every gate; any
-   * other verdict ended the approval with a hold, and the builder is told
-   * so once, to put up a new completion card - the captain decides again.
+   * other verdict ended the approval, and the builder is told so once, to
+   * put up a new completion card: the captain decides again unless the task
+   * merges on its own (INF-9847).
    */
   private repairDecided(
     builderId: string,
@@ -634,7 +635,8 @@ export class Reviews {
         });
       return;
     }
-    // The task's other approvals end with it, and its crewmate hears which (INF-2746).
+    // An end that holds ends the task's other approvals, and its crewmate hears which;
+    // one without a hold lets the next stand in its place (INF-2746, INF-9847).
     if (decided.decided === "ended") this.host.settling.approvals.promoteQueued(builderId);
     if (decided.decided !== "ended" || verdict === "none") return;
     const wake: TypedWake = {
@@ -642,6 +644,8 @@ export class Reviews {
         kind: "repair-assessed",
         head: decided.head,
         verdict,
+        ...(decided.app ? { app: true as const } : {}),
+        ...(decided.holds ? {} : { selfMerging: true as const }),
         ...(excerpt ? { excerpt } : {}),
       },
       once: `repair-assessed:${assessorId}`,

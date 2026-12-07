@@ -1,4 +1,6 @@
 {
+  "viewBrowserAddressUpdateThere": "Обновите Infinitary на компьютере {mac}, чтобы вводить адрес здесь.",
+  "viewBrowserHttpUpdateThere": "Обновите Infinitary на компьютере {mac}, чтобы открывать здесь сайты по http.",
   "viewFromHomeOnly": "Этот параметр есть в Настройках только на компьютере {mac}. Выберите его там, в этой же карточке.",
   "viewFromHomeOnlyThere": "Этот параметр есть в Настройках только на компьютере вашего старпома. Выберите его там, в этой же карточке.",
   "viewGoogleUpdateThere": "Обновите Infinitary на компьютере {mac}, чтобы входить в Google отсюда.",
@@ -28,6 +30,8 @@
   "viewHomeUpdateStarting": "Запуск обновления на компьютере {name}.",
   "viewHomeUpdateTryAgain": "Попробовать снова",
   "viewHomeUpdateWaitingFor": "Ожидание, пока завершится текущая работа: {tasks}.",
+  "viewModelCheckUpdateThere": "Обновите Infinitary на компьютере {mac}, чтобы проверять новые модели отсюда.",
+  "viewOwnListOutOfReach": "Компьютер {mac} вне досягаемости. Попробуйте снова, когда он вернётся.",
   "viewPillNewer": "На компьютере {name} более новая версия Infinitary. Обновите Infinitary на этом компьютере, чтобы вносить изменения.",
   "viewPillNewerHears": "На компьютере {name} более новая версия Infinitary. Ваш старпом по-прежнему получает ваши сообщения, а кнопки вернутся, когда Infinitary на этом компьютере обновится.",
   "viewPillOlderHears": "На компьютере {name} более старая версия Infinitary. Ваш старпом по-прежнему получает ваши сообщения, а кнопки вернутся, когда Infinitary там обновится.",

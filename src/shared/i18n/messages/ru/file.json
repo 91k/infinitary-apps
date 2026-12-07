@@ -11,5 +11,6 @@
   },
   "filePreparing": "Подготовка",
   "fileReady": "Готово",
-  "fileReadyAnnounce": "Файл {name} готов"
+  "fileReadyAnnounce": "Файл {name} готов",
+  "fileStaysOnComputer": "Остаётся на этом компьютере"
 }

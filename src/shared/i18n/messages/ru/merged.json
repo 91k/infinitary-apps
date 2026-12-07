@@ -3,6 +3,8 @@
   "mergedChangeNewerOn": "Слит {change} на {place}, вместе с отправкой, сделанной после одобренной версии",
   "mergedChangeOn": "Слит {change} на {place}",
   "mergedChangeOnHost": "Слит {change} на хостинге проекта",
+  "mergedChangeSkippedReview": "Слит {change} на {place}. {place} позволил вашему входу обойти ревью, запрошенное у ревьюера {who}",
+  "mergedChangeSkippedReviewUnnamed": "Слит {change} на {place}. {place} позволил вашему входу обойти обязательное ревью",
   "mergedChangeWhereItLives": "Слит {change} там, где размещён проект",
   "mergedInCommit": "Слито в коммите {commit}",
   "mergedInPull": "Слито в пул-реквесте {change}",

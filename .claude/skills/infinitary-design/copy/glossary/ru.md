@@ -24,6 +24,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | alias (another name a knowledge entry is found by) | синоним | "Другие названия: …" for "Also found as"; "псевдоним" reads as a pen name. |
 | Allow (secrets approval button) | «Разрешить» | |
 | Allow for this task (secrets approval button) | Разрешить для этой задачи | Lets the same program use the secret again within one task. |
+| allowance reader | чтение лимита | The command that reads an account's allowance; the menu item and title are «Чтение лимита», its tag «Чтение». |
 | allowance reading, as of | данные на | "Данные на 5 мин назад", "данные устарели"; an allowance not read is "лимит не прочитан". |
 | Always allow (secrets approval button) | Разрешать всегда | Saves one exact run for any task. |
 | Always use | Всегда использовать | Quoted «Всегда использовать» mid-sentence. |
@@ -52,6 +53,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | claim (recorded claim) | утверждение | "Записанное утверждение" |
 | clipboard | буфер обмена | Where Copy value puts a secret's value. |
 | clone | клонировать | "Клонирован", never "скопирован". |
+| code owners | владельцы кода | The project's own reviewers for a path, as GitHub names them. |
 | collection | коллекция | |
 | command search | поиск команд | |
 | commit | коммит | Masculine, as Russian developers and GitHub's Russian docs say it. |
@@ -65,6 +67,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | crewmate | член экипажа | Masculine, plural "члены экипажа"; "его член экипажа". |
 | custom API | свой API | A connection to a model server the person adds; "Добавить свой API". |
 | decision / note (card kinds) | решение / заметка | |
+| Decision cards (a project setting) | «Карточки решений» | Its values: «Спрашивать меня», «Рекомендовать варианты», «Решать автоматически». |
 | decision records | записи решений | Kept apart from "журнал", the task record; "redacted" is "скрыто". |
 | decisions / decision model | решения / модель решений | |
 | default (a card question's option a skip sends) | вариант по умолчанию | The option a skipped card question sends; "Стандартно" stays the rigor level. |
@@ -100,6 +103,8 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | hold (on a task) | задерживать, задержка | "как только её перестанут задерживать". |
 | holds an override passes (named on a task's Activity) | asking first: сначала спросить; the open decisions: открытые решения; the waits: ожидание другой работы; the open parts: открытые части; the checks: проверки; the delivery proof: подтверждение доставки; the saved story: сохранённая история; the heavy-run line: очередь тяжёлых запусков; the cost limit: лимит затрат; a retired hold: задержка, которой больше нет | Joined as one list in the reader's language on the line. |
 | How to get it (an ask for a secret) | Как его получить | The heading over the steps a crewmate lays out for making or finding a secret. |
+| hub (where an allowance reader reads from) | хаб | |
+| idle (a task or crewmate count) | простаивает | |
 | Infinitary | Infinitary | Never translated or declined: "в Infinitary", "приложение Infinitary". |
 | intake round (a docs site guide) | разбор входящих | A scheduled task that reads new issues and pull requests and drafts replies. |
 | Integrations | Интеграции | The Settings section; one of them is "интеграция". |
@@ -107,6 +112,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | issue (where the project lives) | issue | Kept in Latin letters as Russian developers say it, masculine: "новый issue". |
 | job (what a task is allowed to run, or a kept job) | задание | Kept apart from "задача"; "Продолжают работать" for kept running jobs. |
 | join (the phone joins a computer) | подключиться к | "Подключиться к компьютеру {computer}?", "Подключиться снова". |
+| Kept working files | Хранимые рабочие файлы | The folder a closed task's working files move into. |
 | key (an integration's key) | ключ | "Ключ Linear", "ключ API". |
 | Keyboard (Settings section) | Клавиатура | |
 | keychain (where a computer holds Secrets) | связка ключей | As macOS Russian names it. |
@@ -179,6 +185,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | retire / Retired (a knowledge entry) | отозвать / Отозвано | |
 | Retry / Try again | Повторить / Попробовать снова | |
 | review | ревью | Neuter and indeclinable ("ревью пройдено"), so it does not collide with "проверки". |
+| reviewer | ревьюер | The person asked to review a pull request. |
 | revision (of a knowledge entry) | редакция | "Редакция 3"; kept apart from "версия". |
 | rigor levels: Quick, Default, Careful | Быстро, Стандартно, Тщательно | Adverbs, so no gender agreement; "{care} rigor" is "Тщательность: {care}". |
 | run (of an automation) | запуск | "Следующий запуск", "Последний запуск", "Выполняется". |
@@ -220,6 +227,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | turn (a first mate's or crewmate's) | ход | "Шаг" stays for a step. |
 | unsafe data reader | читатель небезопасных данных | A crewmate that reads words anyone can write. |
 | Usage | Использование | |
+| Use on (an account's projects) | «Использовать в» | The account menu item; its legend is «Где использовать аккаунт {account}». |
 | Use this client for an AI-powered agent (Google Cloud's checkbox) | «Use this client for an AI-powered agent» | Google's console shows its own translation, which the app cannot check, so the label stays English in quotes. |
 | user (another user account on this computer) | пользователь | "как {user}"; "Работает как {user}" for running as that user. |
 | version (replaces SHA, hash) | версия | |
@@ -229,5 +237,6 @@ The plural forms are "one", "few", "many" and "other": "one" for 1, 21, 31, "few
 | where the project lives | где размещён проект | "там, где размещён проект". |
 | working copy | рабочая копия | Replaces worktree. |
 | workspace (the personal one) | рабочее пространство | Kept apart from "рабочая копия". |
+| Wrapped (Usage's shareable picture) | Wrapped | A feature name kept in Latin letters: «Открыть Wrapped». |
 | your plan's allowance | лимит вашего тарифа | "Лимит" replaces quota, rate limit and usage window. |
 | your project | ваш проект | |

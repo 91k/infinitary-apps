@@ -190,6 +190,13 @@
     "many": "{count} сбоев запуска",
     "other": "{count} сбоя запуска"
   },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "{count} простаивает",
+    "few": "{count} простаивают",
+    "many": "{count} простаивают",
+    "other": "{count} простаивают"
+  },
   "nowPanelSummaryWaiting": {
     "plural": "count",
     "one": "{count} ждёт",

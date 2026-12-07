@@ -263,26 +263,6 @@
       <string>Пакет #%2$@ · %1$ld изменения</string>
     </dict>
   </dict>
-  <key>batchesPanelFailed</key>
-  <dict>
-    <key>NSStringLocalizedFormatKey</key>
-    <string>%1$#@count@</string>
-    <key>count</key>
-    <dict>
-      <key>NSStringFormatSpecTypeKey</key>
-      <string>NSStringPluralRuleType</string>
-      <key>NSStringFormatValueTypeKey</key>
-      <string>ld</string>
-      <key>one</key>
-      <string>%1$ld не пройдена: %2$@</string>
-      <key>few</key>
-      <string>%1$ld не пройдены, первая: %2$@</string>
-      <key>many</key>
-      <string>%1$ld не пройдены, первая: %2$@</string>
-      <key>other</key>
-      <string>%1$ld не пройдены, первая: %2$@</string>
-    </dict>
-  </dict>
   <key>batchesPanelLeftOutCount</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -363,6 +343,66 @@
       <string>Новый пакет · %1$ld изменения</string>
     </dict>
   </dict>
+  <key>batchesPanelPracticeFits</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld подходит</string>
+      <key>few</key>
+      <string>%1$ld подходят</string>
+      <key>many</key>
+      <string>%1$ld подходят</string>
+      <key>other</key>
+      <string>%1$ld подходят</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeRebuilding</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld пересобирается</string>
+      <key>few</key>
+      <string>%1$ld пересобираются</string>
+      <key>many</key>
+      <string>%1$ld пересобираются</string>
+      <key>other</key>
+      <string>%1$ld пересобираются</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeWaitingRepair</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld ждёт починки</string>
+      <key>few</key>
+      <string>%1$ld ждут починки</string>
+      <key>many</key>
+      <string>%1$ld ждут починки</string>
+      <key>other</key>
+      <string>%1$ld ждут починки</string>
+    </dict>
+  </dict>
   <key>batchesPanelStopSays</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -421,6 +461,26 @@
       <string>%1$ld ждут</string>
       <key>other</key>
       <string>%1$ld ждут</string>
+    </dict>
+  </dict>
+  <key>batchesPanelWhoPassedRunning</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Непройденная проверка прошла при повторном запуске. Пакет сольётся сам, как только завершится ещё %1$ld проверка. От вас ничего не требуется.</string>
+      <key>few</key>
+      <string>Непройденная проверка прошла при повторном запуске. Пакет сольётся сам, как только завершатся ещё %1$ld проверки. От вас ничего не требуется.</string>
+      <key>many</key>
+      <string>Непройденная проверка прошла при повторном запуске. Пакет сольётся сам, как только завершатся ещё %1$ld проверок. От вас ничего не требуется.</string>
+      <key>other</key>
+      <string>Непройденная проверка прошла при повторном запуске. Пакет сольётся сам, как только завершатся ещё %1$ld проверки. От вас ничего не требуется.</string>
     </dict>
   </dict>
   <key>cardAfterMergeWait</key>
@@ -1863,6 +1923,26 @@
       <string>%1$ld сбоя запуска</string>
     </dict>
   </dict>
+  <key>nowPanelSummaryIdle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld простаивает</string>
+      <key>few</key>
+      <string>%1$ld простаивают</string>
+      <key>many</key>
+      <string>%1$ld простаивают</string>
+      <key>other</key>
+      <string>%1$ld простаивают</string>
+    </dict>
+  </dict>
   <key>nowPanelSummaryWaiting</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2543,6 +2623,26 @@
       <string>%1$ld автоматизации, связанные с проектами, которые уходят из списка, после этого будут относиться к проекту %2$@.</string>
     </dict>
   </dict>
+  <key>projectsMoveFileRules</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld автоматизация из файлов переносимых репозиториев перейдёт в проект %2$@ выключенной; включите её там снова.</string>
+      <key>few</key>
+      <string>%1$ld автоматизации из файлов переносимых репозиториев перейдут в проект %2$@ выключенными; включите каждую там снова.</string>
+      <key>many</key>
+      <string>%1$ld автоматизаций из файлов переносимых репозиториев перейдут в проект %2$@ выключенными; включите каждую там снова.</string>
+      <key>other</key>
+      <string>%1$ld автоматизации из файлов переносимых репозиториев перейдут в проект %2$@ выключенными; включите каждую там снова.</string>
+    </dict>
+  </dict>
   <key>projectsMoveFinishedTasks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2621,6 +2721,26 @@
       <string>%1$ld открытых задач переходят в проект %2$@, номера сохраняются:</string>
       <key>other</key>
       <string>%1$ld открытые задачи переходят в проект %2$@, номера сохраняются:</string>
+    </dict>
+  </dict>
+  <key>projectsSetupBatchTitle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Добавить %1$ld проект?</string>
+      <key>few</key>
+      <string>Добавить %1$ld проекта?</string>
+      <key>many</key>
+      <string>Добавить %1$ld проектов?</string>
+      <key>other</key>
+      <string>Добавить %1$ld проекта?</string>
     </dict>
   </dict>
   <key>recordAgeDays</key>
@@ -3343,6 +3463,66 @@
       <string>%1$ld компьютера</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeld</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Хранится сейчас: %2$@ из %1$ld задачи.</string>
+      <key>few</key>
+      <string>Хранится сейчас: %2$@ из %1$ld задач.</string>
+      <key>many</key>
+      <string>Хранится сейчас: %2$@ из %1$ld задач.</string>
+      <key>other</key>
+      <string>Хранится сейчас: %2$@ из %1$ld задач.</string>
+    </dict>
+  </dict>
+  <key>settingsGeneralKeptFilesHeldOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>На компьютере %1$@: %3$@ из %2$ld задачи.</string>
+      <key>few</key>
+      <string>На компьютере %1$@: %3$@ из %2$ld задач.</string>
+      <key>many</key>
+      <string>На компьютере %1$@: %3$@ из %2$ld задач.</string>
+      <key>other</key>
+      <string>На компьютере %1$@: %3$@ из %2$ld задач.</string>
+    </dict>
+  </dict>
+  <key>settingsGeneralKeptFilesShorterQuestion</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>При сроке «%2$@» хранимые файлы %1$ld задачи будут удалены сейчас и безвозвратно.</string>
+      <key>few</key>
+      <string>При сроке «%2$@» хранимые файлы %1$ld задач будут удалены сейчас и безвозвратно.</string>
+      <key>many</key>
+      <string>При сроке «%2$@» хранимые файлы %1$ld задач будут удалены сейчас и безвозвратно.</string>
+      <key>other</key>
+      <string>При сроке «%2$@» хранимые файлы %1$ld задач будут удалены сейчас и безвозвратно.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralResetOpenTasks</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3501,6 +3681,26 @@
       <string>Приостановлен с %2$@: его проверки не пройдены, поэтому ждут %1$ld одобренных изменений. Изменения, одобренные за это время, ждут в очереди за этим пакетом.</string>
       <key>other</key>
       <string>Приостановлен с %2$@: его проверки не пройдены, поэтому ждут %1$ld одобренных изменения. Изменения, одобренные за это время, ждут в очереди за этим пакетом.</string>
+    </dict>
+  </dict>
+  <key>settingsProjectsBatchHeldNotCarried</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Приостановлен с %2$@: одно изменение не удалось перенести, поэтому %1$ld одобренное изменение ждёт. Изменения, которые вы одобрите за это время, встают в очередь за ним.</string>
+      <key>few</key>
+      <string>Приостановлен с %2$@: одно изменение не удалось перенести, поэтому %1$ld одобренных изменения ждут. Изменения, которые вы одобрите за это время, встают в очередь за ними.</string>
+      <key>many</key>
+      <string>Приостановлен с %2$@: одно изменение не удалось перенести, поэтому %1$ld одобренных изменений ждут. Изменения, которые вы одобрите за это время, встают в очередь за ними.</string>
+      <key>other</key>
+      <string>Приостановлен с %2$@: одно изменение не удалось перенести, поэтому %1$ld одобренных изменения ждут. Изменения, которые вы одобрите за это время, встают в очередь за ними.</string>
     </dict>
   </dict>
   <key>settingsProjectsBatchSentBack</key>
@@ -3683,6 +3883,26 @@
       <string>%1$ld сохранённых сброса · используйте один на сайте %2$@</string>
     </dict>
   </dict>
+  <key>settingsSubscriptionsUseOnCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld проект</string>
+      <key>few</key>
+      <string>%1$ld проекта</string>
+      <key>many</key>
+      <string>%1$ld проектов</string>
+      <key>other</key>
+      <string>%1$ld проекта</string>
+    </dict>
+  </dict>
   <key>settingsUsageCostMissingTokens</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3803,6 +4023,46 @@
       <string>%3$@: %1$ld задачи — слишком мало для медианы (нужно не меньше %2$@)</string>
     </dict>
   </dict>
+  <key>settingsUsageWrappedRoom</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Вид %2$@ показывает %1$ld число. Нажмите на него на изображении, чтобы изменить.</string>
+      <key>few</key>
+      <string>Вид %2$@ показывает %1$ld числа. Нажмите на одно из них на изображении, чтобы изменить.</string>
+      <key>many</key>
+      <string>Вид %2$@ показывает %1$ld чисел. Нажмите на одно из них на изображении, чтобы изменить.</string>
+      <key>other</key>
+      <string>Вид %2$@ показывает %1$ld числа. Нажмите на одно из них на изображении, чтобы изменить.</string>
+    </dict>
+  </dict>
+  <key>settingsUsageWrappedRoomOrbit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Вид %2$@ показывает %1$ld число, и пиковый размер экипажа всегда идёт первым. Нажмите на число на изображении, чтобы изменить его.</string>
+      <key>few</key>
+      <string>Вид %2$@ показывает %1$ld числа, и пиковый размер экипажа всегда идёт первым. Нажмите на одно из них на изображении, чтобы изменить.</string>
+      <key>many</key>
+      <string>Вид %2$@ показывает %1$ld чисел, и пиковый размер экипажа всегда идёт первым. Нажмите на одно из них на изображении, чтобы изменить.</string>
+      <key>other</key>
+      <string>Вид %2$@ показывает %1$ld числа, и пиковый размер экипажа всегда идёт первым. Нажмите на одно из них на изображении, чтобы изменить.</string>
+    </dict>
+  </dict>
   <key>shellGateFreshCheckLine</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3841,6 +4101,86 @@
       <string>Ещё %1$ld проектов</string>
       <key>other</key>
       <string>Ещё %1$ld проекта</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversEvidenceAnd</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>папка свидетельств и ещё %1$ld объект, оставленный членом экипажа, %2$@</string>
+      <key>few</key>
+      <string>папка свидетельств и ещё %1$ld объекта, оставленных членом экипажа, %2$@</string>
+      <key>many</key>
+      <string>папка свидетельств и ещё %1$ld объектов, оставленных членом экипажа, %2$@</string>
+      <key>other</key>
+      <string>папка свидетельств и ещё %1$ld объекта, оставленных членом экипажа, %2$@</string>
+    </dict>
+  </dict>
+  <key>taskLeftoversOthers</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld объект, оставленный членом экипажа, %2$@</string>
+      <key>few</key>
+      <string>%1$ld объекта, оставленных членом экипажа, %2$@</string>
+      <key>many</key>
+      <string>%1$ld объектов, оставленных членом экипажа, %2$@</string>
+      <key>other</key>
+      <string>%1$ld объекта, оставленных членом экипажа, %2$@</string>
+    </dict>
+  </dict>
+  <key>uiCardListAside</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld в стороне</string>
+      <key>few</key>
+      <string>%1$ld в стороне</string>
+      <key>many</key>
+      <string>%1$ld в стороне</string>
+      <key>other</key>
+      <string>%1$ld в стороне</string>
+    </dict>
+  </dict>
+  <key>uiCardListCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld карточка</string>
+      <key>few</key>
+      <string>%1$ld карточки</string>
+      <key>many</key>
+      <string>%1$ld карточек</string>
+      <key>other</key>
+      <string>%1$ld карточки</string>
     </dict>
   </dict>
   <key>uiCardStackNew</key>
@@ -4001,6 +4341,26 @@
       <string>В ветке %1$@ всё ещё есть %3$ld новых коммитов, вплоть до %2$@.</string>
       <key>other</key>
       <string>В ветке %1$@ всё ещё есть %3$ld новых коммита, вплоть до %2$@.</string>
+    </dict>
+  </dict>
+  <key>wrappedRunUnit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>день</string>
+      <key>few</key>
+      <string>дня</string>
+      <key>many</key>
+      <string>дней</string>
+      <key>other</key>
+      <string>дня</string>
     </dict>
   </dict>
 </dict>

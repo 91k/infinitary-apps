@@ -170,7 +170,7 @@
   "phoneComputerShowHint": "Показывает этот компьютер",
   "phoneComputerTitle": "Ваш компьютер",
   "phoneCrewSummaryOpenTask": "Открыть задачу",
-  "phoneFilterCounts": "ждут вас: {waiting} · в работе: {working}",
+  "phoneFilterCounts": "ждут вас: {waiting} · в работе: {working} · простаивают: {idle}",
   "phoneFilterProject": "Проект",
   "phoneFilterTitle": "Фильтр",
   "phoneFilterWaitingElsewhere": {

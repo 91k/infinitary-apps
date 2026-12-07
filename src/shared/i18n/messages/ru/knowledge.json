@@ -1,4 +1,7 @@
 {
+  "knowledgeDirectionActivityNoLongerHeard": "больше не услышано от вас",
+  "knowledgeDirectionActivityNotHeard": "не услышано от вас",
+  "knowledgeDirectionActivityNowHeard": "теперь услышано от вас",
   "knowledgePanelAbout": "Касается",
   "knowledgePanelAdvice": "Совет",
   "knowledgePanelAliases": "Другие названия: {aliases}",

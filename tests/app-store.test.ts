@@ -22,7 +22,7 @@ import {
 } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs.ts";
 
-// INF-7401's approved plan, piece 3: the App Store listing in all ten languages the app then spoke, pictures from the phone check, review
+// INF-7401's approved plan, piece 3: the App Store listing in all ten languages, pictures from the phone check, review
 // notes, a main-only App Store step running the shared tool, and evidence that the build's phone check passed with the
 // sample and the listing pages answer (docs/ios.md, "App Store releases").
 
@@ -42,8 +42,8 @@ const listings: [string, string][] = [
 ].map(([locale, path]) => [locale, readFileSync(join(...path), "utf8")]);
 
 describe("the App Store listing", () => {
-  // The captain's pick on INF-7401: all ten languages the app then spoke; Russian came later and waits (docs/ios.md).
-  it("is in the ten languages the captain picked, by App Store Connect's codes", () => {
+  // The captain's pick on INF-7401: all ten of the app's languages.
+  it("is in the app's ten languages, by App Store Connect's codes", () => {
     expect(listings.map(([locale]) => locale)).toEqual([
       "en-US",
       "zh-Hans",

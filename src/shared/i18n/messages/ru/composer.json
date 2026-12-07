@@ -1,5 +1,7 @@
 {
   "composerContinueWriting": "Продолжить писать",
+  "composerFileOver1gb": "Этот файл больше 1 ГБ — это максимум, который может скопировать член экипажа.",
+  "composerFilesBudget": "Одно сообщение вмещает файлы общим объёмом до {max} МБ.",
   "composerFolderNotProject": "Эту папку не удалось добавить как проект.",
   "composerFolderProject": "Эта папка уже есть среди ваших проектов.",
   "composerHintFeedback": "{command}: рассказать создателю Infinitary о проблеме или идее",

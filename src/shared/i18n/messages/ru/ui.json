@@ -11,10 +11,31 @@
   "uiCardKindDecision": "Решение",
   "uiCardKindNote": "Заметка",
   "uiCardKindTask": "Задача",
+  "uiCardListAside": {
+    "plural": "count",
+    "one": "{count} в стороне",
+    "few": "{count} в стороне",
+    "many": "{count} в стороне",
+    "other": "{count} в стороне"
+  },
+  "uiCardListBack": "Назад к списку",
+  "uiCardListCount": {
+    "plural": "count",
+    "one": "{count} карточка",
+    "few": "{count} карточки",
+    "many": "{count} карточек",
+    "other": "{count} карточки"
+  },
+  "uiCardListLabel": "Карточки, которые ждут вас",
+  "uiCardListShow": "Список",
+  "uiCardListStack": "Стопка",
+  "uiCardListTitle": "Ждут вас",
+  "uiCardListWorking": "Член экипажа работает",
   "uiCardMaximize": "Развернуть карточку",
   "uiCardNextQuestion": "Следующий вопрос",
   "uiCardPreviousQuestion": "Предыдущий вопрос",
   "uiCardPutEveryCardAside": "Убрать все карточки в сторону",
+  "uiCardPutEveryCardAsideRest": "Убрать все карточки в сторону · каждая ждёт в Задачах и вернётся, когда изменится",
   "uiCardRestore": "Восстановить размер карточки",
   "uiCardStackNew": {
     "plural": "count",

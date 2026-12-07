@@ -28,6 +28,13 @@
   "projectsMoveColumnNow": "Проект сейчас",
   "projectsMoveColumnRepository": "Репозиторий",
   "projectsMoveDirections": "Указания, сохранённые для любого репозитория в проекте {project}, после этого будут доходить до каждого из них, включая эти.",
+  "projectsMoveFileRules": {
+    "plural": "count",
+    "one": "{count} автоматизация из файлов переносимых репозиториев перейдёт в проект {project} выключенной; включите её там снова.",
+    "few": "{count} автоматизации из файлов переносимых репозиториев перейдут в проект {project} выключенными; включите каждую там снова.",
+    "many": "{count} автоматизаций из файлов переносимых репозиториев перейдут в проект {project} выключенными; включите каждую там снова.",
+    "other": "{count} автоматизации из файлов переносимых репозиториев перейдут в проект {project} выключенными; включите каждую там снова."
+  },
   "projectsMoveFinishedTasks": {
     "plural": "count",
     "one": "{count} завершённая задача тоже переходит, номер сохраняется.",
@@ -63,5 +70,27 @@
   },
   "projectsMoveTitleInto": "Перенести {repositories} в проект {project}?",
   "projectsMoveTitleOwn": "Перенести {repositories} в отдельный проект?",
-  "projectsSetupLeftFolder": "Его папка всё ещё лежит в вашей папке проектов, поэтому при добавлении будет подключена эта папка, а не клонирована вторая копия."
+  "projectsSetupBatchAdd": "Добавить проекты",
+  "projectsSetupBatchLead": "Ваш старпом предлагает добавить эти проекты. Снимите отметку с тех, что хотите пропустить, или откройте строку, чтобы изменить её настройки. Ничего не изменится, пока вы не нажмёте «Добавить проекты».",
+  "projectsSetupBatchListLegend": "Проекты для добавления",
+  "projectsSetupBatchSuggested": "Предложено",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "one": "Добавить {count} проект?",
+    "few": "Добавить {count} проекта?",
+    "many": "Добавить {count} проектов?",
+    "other": "Добавить {count} проекта?"
+  },
+  "projectsSetupBatchWork": "Когда они будут добавлены, ваш старпом запустит эту работу: {work}",
+  "projectsSetupDeliveryDirectPr": "Пул-реквесты",
+  "projectsSetupDeliveryLocalOnly": "Локальное слияние",
+  "projectsSetupDeliveryQueuePr": "Пакетные пул-реквесты",
+  "projectsSetupLeftFolder": "Его папка всё ещё лежит в вашей папке проектов, поэтому при добавлении будет подключена эта папка, а не клонирована вторая копия.",
+  "projectsSetupWorkLead": "«Запустить» добавит {name} в ваши проекты, и член экипажа начнёт работу. Ничего не изменится, пока вы не нажмёте «Запустить».",
+  "projectsSetupWorkLeadInto": "«Запустить» добавит репозиторий {name} в проект {project} (префикс задач {key}), и член экипажа начнёт работу. Ничего не изменится, пока вы не нажмёте «Запустить».",
+  "projectsSetupWorkStart": "Запустить",
+  "projectsSetupWorkSuggested": "Предлагаемые настройки · {delivery} · {autonomy} · {care}",
+  "projectsSetupWorkTitleClone": "{work} в клоне репозитория {name}?",
+  "projectsSetupWorkTitleFolder": "{work} в папке {name}?",
+  "projectsSetupWorkTitleNew": "{work} в новом проекте?"
 }

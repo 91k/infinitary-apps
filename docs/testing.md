@@ -661,6 +661,8 @@ Reserve for installs, cold or large typechecks, builds, browser suites and comma
 A rebase alone does not make a check light, carry journey proof or waive test repeats.
 
 A local `pnpm test:phone` gate, every local `playwright test` run (repeats included), `pnpm check:changed`, `pnpm test:repeats` (`scripts/unit-repeats.ts --run`), and local `vitest run` take a place before their heavy work (`scripts/heavy-run-place.ts`): the phone gate before it builds, a journey run in the e2e global setup before any test starts, `check:changed` after choosing its scope, `unit-repeats --run` once before its rounds, and a local `vitest run` in `tests/helpers/vitestGlobalSetup.ts` before workers start (watch mode is unchanged).
+Run these self-placing commands bare, never inside `infinitary-load-axi run`: wrapped, they ride the outer declaration, which is usually larger than their own, and wait longer for it (INF-9787 fix 2).
+The rule above to reserve for a chained or selecting command applies to a command that takes no place of its own.
 Inside CI the job already holds its runner's place and asks for none.
 With `BORROWED_PLACE` set, the run says it rides that borrowed place and does not ask the load line; the virtual Mac's measured load is not declared again.
 A phone part the gate starts rides the gate's place.

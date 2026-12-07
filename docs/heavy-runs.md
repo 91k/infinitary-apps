@@ -54,6 +54,7 @@ The lapse is in memory only, so after a restart a lapsed hold is an ordinary wai
 
 A nested wrapper carries `INFINITARY_LOAD_HOLD` and reuses the outer declaration only when the app verifies the same task and process group.
 A nested demand larger than the outer declaration refuses before starting its program, naming both declarations and the processors and MiB the outer run must declare at least.
+A command that takes its own place in the line, as some projects' checks do, therefore rides any outer declaration around it, so the served words tell a crewmate to run such a command bare, as its project's documents name it, rather than wait for a larger outer declaration.
 A disconnected or revoked command cannot start a new program; a living, already admitted group keeps its memory growth reservation and any unconfirmed processor startup charge.
 An app restart refuses the old command keys, but restores the reservations of living groups before admitting new work.
 

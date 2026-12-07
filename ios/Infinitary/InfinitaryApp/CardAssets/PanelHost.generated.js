@@ -12852,7 +12852,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `A detecção compara respostas para ver se o raciocínio começa ou para, e testa os níveis que o servidor lista. Pode enviar até quatro solicitações curtas por modelo antes de verificar cada nível encontrado.`;
       case "ru":
-        return `«Определить» сравнивает ответы, чтобы понять, включаются или выключаются рассуждения, и пробует уровни, которые предлагает сервер. Перед проверкой каждого найденного уровня может отправить до четырёх коротких тестовых запросов на каждую модель.`;
+        return `«Определить» сравнивает ответы, чтобы понять, включаются или выключаются рассуждения, и пробует уровни, которые предлагает сервер. Может отправить до четырёх коротких тестовых запросов на каждую модель, а затем проверяет каждый найденный уровень.`;
       case "vi":
         return `Tính năng tìm sẽ so sánh các phản hồi để xem suy luận có bật hay tắt không, và thử các mức mà máy chủ liệt kê. Quá trình này có thể gửi tối đa bốn yêu cầu thử nghiệm ngắn cho mỗi mô hình trước khi kiểm tra từng mức tìm thấy.`;
       case "zh-Hans":
@@ -24456,7 +24456,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `Cada conta do Claude agora tem sua própria pasta do Claude Code, então várias podem ficar conectadas ao mesmo tempo. ${account} ainda usa o login do Claude do seu Terminal.`;
       case "ru":
-        return `Теперь у каждого аккаунта Claude своя папка Claude Code, поэтому можно подключить сразу несколько. Аккаунт ${account} всё ещё использует вход в Claude, которым пользуется ваш терминал.`;
+        return `Теперь у каждого аккаунта Claude своя папка Claude Code, поэтому можно подключить сразу несколько. Аккаунт ${account} всё ещё использует вход в Claude, которым пользуется ваш Терминал.`;
       case "vi":
         return `Mỗi tài khoản Claude giờ đây có thư mục Claude Code riêng, nhờ đó có thể kết nối nhiều tài khoản cùng lúc. ${account} vẫn đang dùng tài khoản đăng nhập Claude mà Terminal của bạn đang dùng.`;
       case "zh-Hans":
@@ -24489,7 +24489,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `Cada conta do Claude agora tem a própria pasta do Claude Code, então várias podem ficar conectadas ao mesmo tempo. ${account} ${where} ainda usa o login do Claude que o Terminal desse computador usa.`;
       case "ru":
-        return `Теперь у каждого аккаунта Claude своя папка Claude Code, поэтому можно подключить сразу несколько. Аккаунт ${account} ${where} всё ещё использует вход в Claude, которым пользуется терминал того компьютера.`;
+        return `Теперь у каждого аккаунта Claude своя папка Claude Code, поэтому можно подключить сразу несколько. Аккаунт ${account} ${where} всё ещё использует вход в Claude, которым пользуется Терминал того компьютера.`;
       case "vi":
         return `Mỗi tài khoản Claude giờ đây có thư mục Claude Code riêng, nhờ đó có thể kết nối nhiều tài khoản cùng lúc. ${account} ${where} vẫn đang dùng tài khoản đăng nhập Claude mà Terminal trên máy tính đó đang dùng.`;
       case "zh-Hans":
@@ -28127,7 +28127,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `Deixar de lado · ainda espera por você; Recusar encerra`;
       case "ru":
-        return `Убрать в сторону · всё ещё ждёт вас; «Отклонить» завершает её`;
+        return `Отложить · всё ещё ждёт вас; «Отклонить» завершает её`;
       case "vi":
         return `Đặt sang một bên · vẫn đang chờ bạn; Từ chối sẽ kết thúc thẻ`;
       case "zh-Hans":
@@ -30838,7 +30838,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `O tripulante de “${task}” lê textos que qualquer pessoa pode escrever, então cada tarefa que ele propõe espera a sua decisão, a menos que a automação dele já responda a esse tipo de oferta. Cada linha mostra o objetivo e o motivo que a tarefa receberia.`;
       case "ru":
-        return `Член экипажа в задаче «${task}» читает тексты, которые может написать кто угодно, поэтому каждая предложенная им задача ждёт вас, если только его автоматизация уже не отвечает на такие предложения. В каждой строке — цель и причина взять её задачу.`;
+        return `Член экипажа в задаче «${task}» читает тексты, которые может написать кто угодно, поэтому каждая предложенная им задача ждёт вас, если только его автоматизация уже не отвечает на такие предложения. В каждой строке — цель и почему её задачу стоит отложить в бэклог.`;
       case "vi":
         return `Thủy thủ trong “${task}” đọc nội dung mà bất kỳ ai cũng có thể viết, nên mỗi tác vụ nó đề xuất đều chờ bạn duyệt, trừ khi tự động hóa của nó đã trả lời sẵn loại đề xuất đó. Mỗi dòng cho thấy mục tiêu và lý do của tác vụ.`;
       case "zh-Hans":
@@ -153914,7 +153914,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `Trocar ${number2}`;
       case "ru":
-        return `Изменить число ${number2}`;
+        return `Изменить показатель ${number2}`;
       case "vi":
         return `Đổi ${number2}`;
       case "zh-Hans":
@@ -156046,7 +156046,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pt-BR":
         return `ninguém seria chamado para revisar automaticamente; indique quem revisa numa resposta`;
       case "ru":
-        return `никто не будет запрошен автоматически; назовите рецензента в ответе`;
+        return `никто не будет запрошен автоматически; назовите ревьюера в ответе`;
       case "vi":
         return `không ai được mời tự động; hãy nêu tên người rà soát trong phần trả lời`;
       case "zh-Hans":

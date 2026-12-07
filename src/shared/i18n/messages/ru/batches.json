@@ -120,7 +120,7 @@
     "other": "{count} подходят"
   },
   "batchesPanelPracticeHeldNote": "Проверено на снимке приостановленного пакета #{number}. Ожидающие изменения не входят в его починку.",
-  "batchesPanelPracticeOnHeld": "на снимке приостановленного",
+  "batchesPanelPracticeOnHeld": "на снимке приостановленного пакета",
   "batchesPanelPracticeRebuilding": {
     "plural": "count",
     "one": "{count} пересобирается",

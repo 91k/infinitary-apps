@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { openDatabase } from "../../src/core/storage/db";
 import { scratchDir } from "../helpers/scratchDirs";
@@ -19,6 +20,8 @@ test("a project's working branch is saved by keys and a space is refused", async
   test.setTimeout(120_000);
   const userDataDir = scratchDir("infinitary-working-branch-");
   const { repoDir } = seedRepo(userDataDir);
+  // A save is refused for a branch missing where the project lives, so staging exists there.
+  execFileSync("git", ["-C", repoDir, "branch", "staging"], { stdio: "pipe" });
   const db = openDatabase(userDataDir);
   seedProject(db, {
     id: "repo-meterlab",

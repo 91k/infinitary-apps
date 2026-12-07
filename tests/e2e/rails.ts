@@ -373,15 +373,21 @@ export async function restOnTaskKey(page: Page, key: Locator): Promise<void> {
 }
 
 /**
- * Rests on a key a card body's or a record's frame linked, the way the
- * bridge hears a pointer arrive: a pointerover in the frame itself, once the
- * key is in view and still. A native hover may first hand the window's
- * focus between pages, and the window losing focus lets a summary go.
+ * Rests on a part of a key a card body's or a record's frame linked - its
+ * number part, the task's, unless told otherwise - the way the bridge hears
+ * a pointer arrive: a pointerover in the frame itself, once the key is in
+ * view and still. A native hover may first hand the window's focus between
+ * pages, and the window losing focus lets a summary go.
  */
-export async function restOnFramedKey(page: Page, key: Locator): Promise<void> {
-  await keyIntoView(key);
-  await atRest(page, key);
-  await key.dispatchEvent("pointerover");
+export async function restOnFramedKey(
+  page: Page,
+  key: Locator,
+  part: "project" | "number" = "number",
+): Promise<void> {
+  const link = framedKeyPart(key, part);
+  await keyIntoView(link);
+  await atRest(page, link);
+  await link.dispatchEvent("pointerover");
 }
 
 /** The attribute a panel task's summary names its task by (`point.peekTask`). */
@@ -446,10 +452,20 @@ export function keySummary(page: Page): Locator {
 
 /**
  * The task keys a card body's or a task record's frame linked, in the order
- * the body writes them - in the whole frame, or in one part of it.
+ * the body writes them - in the whole frame, or in one part of it. Each is
+ * the whole key, holding its two links (`framedKeyPart`).
  */
 export function linkedTaskKeys(scope: FrameLocator | Locator): Locator {
-  return scope.locator("a[data-inf-task]");
+  return scope.locator("[data-inf-key]");
+}
+
+/**
+ * One part of a key a frame linked (#311): its project part, whose rest
+ * opens the project's summary, or its number part, whose rest opens the
+ * task's. Each is a Tab stop of its own.
+ */
+export function framedKeyPart(key: Locator, part: "project" | "number"): Locator {
+  return key.locator(`a[data-inf-task][data-inf-key-part="${part}"]`);
 }
 
 /**

@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "ef24f3e82e01320c"
+    "063e21dd28f4633a"
   "#how-changes-reach-your-project":
     "526dbc18389e88ed"
   "#settings-from-a-projects-files":
@@ -175,7 +175,7 @@ Para ver onde o trabalho de um projeto está rodando sem focar nele, aponte para
 Enquanto o resumo dele está aberto, cada tripulante de outro projeto fica com um quarto da luz, em cada computador, e ninguém se move.
 Feche o resumo e a luz volta.
 
-Toda chave de tarefa no cabeçalho de um cartão, no seu título e na sua conversa, na página de uma tarefa e nos Ajustes tem uma parte do projeto, como `WEB` em `WEB-12`: aponte para ela para ver as contagens e os repositórios desse projeto.
+Toda chave de tarefa no cabeçalho de um cartão, no seu texto, no seu título e na sua conversa, na página de uma tarefa, no painel Atividade e nos Ajustes tem uma parte do projeto, como `WEB` em `WEB-12`: aponte para ela para ver as contagens e os repositórios desse projeto.
 
 Pressione o **×** ao lado da pílula (**Mostrar todos os projetos**), ou escolha **Todos os projetos** na fileira, para ver tudo de novo.
 O Infinitary lembra do seu foco quando você o reinicia.

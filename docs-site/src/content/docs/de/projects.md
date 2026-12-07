@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "ef24f3e82e01320c"
+    "063e21dd28f4633a"
   "#how-changes-reach-your-project":
     "526dbc18389e88ed"
   "#settings-from-a-projects-files":
@@ -175,7 +175,7 @@ Um zu sehen, wo die Arbeit eines Projekts läuft, ohne die Ansicht darauf zu bes
 Solange seine Übersicht offen ist, leuchtet jedes Crewmitglied eines anderen Projekts nur noch mit einem Viertel seines Lichts, auf jedem Computer, und niemand bewegt sich.
 Schließ die Übersicht, und das Licht kehrt zurück.
 
-Jeder Aufgabenschlüssel im Kopf einer Karte, in ihrem Titel und Verlauf, auf der Seite einer Aufgabe und in den Einstellungen hat einen Projektteil, etwa `WEB` in `WEB-12`: Zeig darauf, um die Zahlen und Repositorys dieses Projekts zu sehen.
+Jeder Aufgabenschlüssel im Kopf einer Karte, in ihren Worten, in ihrem Titel und Verlauf, auf der Seite einer Aufgabe, im Bereich Aktivität und in den Einstellungen hat einen Projektteil, etwa `WEB` in `WEB-12`: Zeig darauf, um die Zahlen und Repositorys dieses Projekts zu sehen.
 
 Drück auf das **×** neben der Auswahl (**Alle Projekte anzeigen**) oder wähl **Alle Projekte** in der Reihe, um wieder alles zu sehen.
 Infinitary merkt sich deinen Fokus, wenn du es neu startest.

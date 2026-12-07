@@ -346,11 +346,12 @@ A task record supplies its host header and lifecycle footer to the same surface 
 
 ## Task keys in a body (FI3-594)
 
-A task key a body writes as text - `FI3-572` in a sentence, in `inf-mono`, or in the "Filed while working on this" rows - is a link to that task, with no markup from the author, by the core rule (`../core/TaskKey`): which words link, how a key reads in words, the keyboard, closing and the click.
+A task key a body writes as text - `FI3-572` in a sentence, in `inf-mono`, or in the "Filed while working on this" rows - is a link to that task, with no markup from the author, by the core rule (`../core/TaskKey`): which words link, its two parts, how a key reads in words, the keyboard, closing and the click.
+The body's bridge links each key as its two parts (#311), `FI3` and `-572`, on one line, each a Tab stop named by the whole key; it tells the window only the key and the part a gesture was on, and the window reads the task and its project itself.
 The same rule links the keys in a card's title, its action error line and every line of its thread, the card's own task's key included in all of them.
 
 - **Rest.**
-  Resting on a key opens the crew summary for its task outside the card, level with the key, on the side facing the stage's middle, 14px clear of the card's edge, with the `--line-2` hairline running from the card's edge on the key's line - never across the card's words.
+  Resting on a key's number part opens the crew summary for its task, and resting on its project part the project's summary (`../projects/ProjectSummary`), in the same place: outside the card, level with the key, on the side facing the stage's middle, 14px clear of the card's edge, with the `--line-2` hairline running from the card's edge on the key's line - never across the card's words.
   A card with its thread open is one card for this: the summary sits outside the pair.
   It stays inside the window under the top bar with 8px of air and clear of the input and the rails' panels; where neither side of the card has room it sits 14px under the key's line, centred on the key (or over it, where under has no room), its hairline dropping from the key, so it may cover the card's other words but never the key.
 

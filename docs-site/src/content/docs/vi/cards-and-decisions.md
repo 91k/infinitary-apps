@@ -5,7 +5,7 @@ source:
   "#the-stack":
     "708592d99e378612"
   "#which-project-a-card-is-about":
-    "83877ae8760c17d3"
+    "50cf8d99c9a7e314"
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
@@ -62,6 +62,7 @@ Phần dự án của mã, `WEB`, sáng hơn phần số, nên bạn nhận ra n
 Chỉ vào phần dự án, hoặc chuyển tới nó bằng Tab, để xem tên dự án, số tác vụ của dự án đang chờ bạn, đang làm hoặc đang nghỉ, và các kho lưu trữ của dự án khi nó có nhiều hơn một kho.
 Chỉ vào phần số để xem tóm tắt của tác vụ.
 Nhấp vào một trong hai phần, hoặc nhấn Enter trên phần đó, sẽ mở tác vụ.
+Mã tác vụ trong nội dung thẻ, trong chuỗi trao đổi của thẻ hoặc trong bảng Hoạt động cũng được chia như vậy, và các phần của nó hoạt động giống hệt.
 
 ## Danh sách {#the-list}
 

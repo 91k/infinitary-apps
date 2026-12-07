@@ -1022,9 +1022,11 @@ export type PanelPoint = {
   /**
    * The task the pointer or the keyboard rests on, with its box in this
    * page, or null to let go: the app opens the crew summary beside it,
-   * adding where the page sits in the window.
+   * adding where the page sits in the window. `part` is the part of a task
+   * key it rests on: `project` opens the summary of that task's project
+   * instead; none, or `number`, the task's.
    */
-  peekTask: (peek: { taskId: string; box: PanelBox } | null) => void;
+  peekTask: (peek: { taskId: string; box: PanelBox; part?: "project" | "number" } | null) => void;
   /** Rest on a line returned by feed.recent; the host checks the recorded line. */
   peekLine: (peek: { line: PanelFeedLine; box: PanelBox } | null) => void;
   /**

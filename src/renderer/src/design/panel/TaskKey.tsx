@@ -397,9 +397,11 @@ function boxOf(key: HTMLElement) {
 }
 
 /**
- * A panel's words with the task keys in them linked (FI3-1271): resting on
- * one opens the task's summary beside the panel (`point.peekTask`), and a
- * click or Enter opens the task’s record (`point.openRecord`).
+ * A panel's words with the task keys in them linked (FI3-1271), each in its
+ * two parts (#311): resting on the number part opens the task's summary
+ * beside the panel (`point.peekTask`), resting on the project part the
+ * summary of the project the app reads for that task (`part: "project"`),
+ * and a click or Enter on either opens the task’s record (`point.openRecord`).
  */
 export function PanelTaskKeyText({
   text,
@@ -422,14 +424,14 @@ export function PanelTaskKeyText({
         const taskId = taskOf(key);
         if (taskId === undefined) return undefined;
         return (
-          <TaskKey
+          <SplitTaskKey
             {...(look ? { look } : {})}
             lit={litTaskId === taskId}
-            onRest={(at) => point.peekTask(at ? { taskId, box: boxOf(at) } : null)}
+            onRest={(part, at) => point.peekTask(at ? { taskId, box: boxOf(at), part } : null)}
             onOpen={() => void point.openRecord(taskId).catch(() => {})}
           >
             {key}
-          </TaskKey>
+          </SplitTaskKey>
         );
       }}
     />

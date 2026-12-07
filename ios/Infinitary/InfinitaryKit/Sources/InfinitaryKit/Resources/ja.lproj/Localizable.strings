@@ -609,6 +609,8 @@
 "cardBrowserUnansweredWorking" = "%1$@ が応答しません。乗組員は現在作業中です。応答するとページがここに表示されます。";
 "cardBrowserWord" = "ブラウザ";
 "cardCaptainStepsLead" = "あなたにしかできないステップ";
+"cardCheckChangedBody" = "乗組員がこのチェックの内容、使うもの、またはコストを変えたため、この質問のボタンを外しました。乗組員が今のチェックについて改めて尋ねます。";
+"cardCheckChangedTitle" = "回答の前にこのチェックが変わりました";
 "cardChosenAutomaticallyByProject" = "このプロジェクトの判断カードの設定で「%1$@」を選びました。";
 "cardChosenAutomaticallyByTask" = "このタスクの判断カードの設定で「%1$@」を選びました。";
 "cardChosenAutomaticallyReply" = "方針を変えるにはここに返信してください。それまでは、この選択のまま作業が進みます。";

@@ -646,6 +646,8 @@ public enum PhoneMessages {
     public static func `cardCarriedNotes`(`count`: Int) -> String { PhoneWords.format("cardCarriedNotes", [`count`]) }
     public static func `cardCarriedPictures`(`count`: Int) -> String { PhoneWords.format("cardCarriedPictures", [`count`]) }
     public static func `cardCarriedWithChoice`(`count`: Int, `items`: String) -> String { PhoneWords.format("cardCarriedWithChoice", [`count`, `items`]) }
+    public static func `cardCheckChangedBody`() -> String { PhoneWords.format("cardCheckChangedBody", []) }
+    public static func `cardCheckChangedTitle`() -> String { PhoneWords.format("cardCheckChangedTitle", []) }
     public static func `cardChosenAutomaticallyByProject`(`label`: String) -> String { PhoneWords.format("cardChosenAutomaticallyByProject", [`label`]) }
     public static func `cardChosenAutomaticallyByTask`(`label`: String) -> String { PhoneWords.format("cardChosenAutomaticallyByTask", [`label`]) }
     public static func `cardChosenAutomaticallyReply`() -> String { PhoneWords.format("cardChosenAutomaticallyReply", []) }
@@ -6870,6 +6872,8 @@ extension PhoneWords {
         "cardCarriedNotes": ["count"],
         "cardCarriedPictures": ["count"],
         "cardCarriedWithChoice": ["count", "items"],
+        "cardCheckChangedBody": [],
+        "cardCheckChangedTitle": [],
         "cardChosenAutomaticallyByProject": ["label"],
         "cardChosenAutomaticallyByTask": ["label"],
         "cardChosenAutomaticallyReply": [],

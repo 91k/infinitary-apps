@@ -2,6 +2,7 @@ import type { CaptainAllowance } from "@shared/captainAllowances";
 import { STANDING_WORDS_FROM } from "@shared/holds";
 import {
   acceptedGap,
+  changedShownCheck,
   checkApproval,
   checkValidationRun,
   emptyValidation,
@@ -159,6 +160,7 @@ export function recordValidation(
       state.scenarioRevision++;
       state.scenarios = input.scenarios;
       keepCheckApprovals(state);
+      retireShownChangedChecks(state);
       state.plans.push({
         revision: state.scenarioRevision,
         reason: input.reason,
@@ -534,8 +536,17 @@ export function decideValidation(
         throw new StaleValidationDecisionError(
           "The validation request's version changed; ask again.",
         );
+      // INF-9366 finding 2: a check's click counts while what its card showed
+      // is unchanged; a plan that changed a shown field already expired the
+      // ask (`retireShownChangedChecks`). An effect or a gap is asked about
+      // its whole scenario.
       const scenario = next.scenarios.find((item) => item.id === permission.request.scenario);
-      if (!scenario || !sameScenario(permission.scenario, scenario))
+      if (
+        !scenario ||
+        (permission.request.kind === "check"
+          ? changedShownCheck(permission.scenario, scenario).length > 0
+          : !sameScenario(permission.scenario, scenario))
+      )
         throw new StaleValidationDecisionError("The validation scenario changed; ask again.");
       if (permission.request.kind === "gap" && !currentGap(next, permission, input.head))
         throw new StaleValidationDecisionError("The required gap changed; ask again.");
@@ -588,6 +599,54 @@ function keepCheckApprovals(state: LiveValidation): boolean {
     }
   }
   return changed;
+}
+
+/**
+ * INF-9366 finding 2: an unanswered check ask whose plan now changes what its
+ * card shows, or drops the check, expires with no answer when that plan is
+ * recorded, so its crewmate learns then that it must ask again
+ * (`retiredCheckAsks`) instead of at the captain's refused click. A change to
+ * a field the card never showed keeps the ask.
+ */
+function retireShownChangedChecks(state: LiveValidation): void {
+  for (const permission of state.permissions) {
+    if (permission.state !== "requested" || permission.request.kind !== "check") continue;
+    const scenario = state.scenarios.find((item) => item.id === permission.request.scenario);
+    if (!scenario || changedShownCheck(permission.scenario, scenario).length)
+      permission.state = "expired";
+  }
+}
+
+/** A check ask a plan retired, with the card it was bound to and what that card showed differently. */
+export type RetiredCheckAsk = {
+  request: string;
+  scenario: string;
+  card?: { id: string; offer: string };
+  /** The shown fields the plan changed; empty when the plan dropped the check. */
+  changed: ReturnType<typeof changedShownCheck>;
+};
+
+/** The check asks waiting before a plan write that it expired (`retireShownChangedChecks`). */
+export function retiredCheckAsks(
+  previous: LiveValidation | undefined,
+  next: LiveValidation,
+): RetiredCheckAsk[] {
+  return (previous?.permissions ?? []).flatMap((before) => {
+    if (before.state !== "requested" || before.request.kind !== "check") return [];
+    const after = next.permissions.find((item) => item.request.id === before.request.id);
+    if (after?.state !== "expired" || after.answer) return [];
+    const scenario = next.scenarios.find((item) => item.id === before.request.scenario);
+    return [
+      {
+        request: before.request.id,
+        scenario: before.request.scenario,
+        ...(before.decision
+          ? { card: { id: before.decision.card, offer: before.decision.offer } }
+          : {}),
+        changed: scenario ? changedShownCheck(before.scenario, scenario) : [],
+      },
+    ];
+  });
 }
 
 /** The captain declined the same check and words at or after this approval. */

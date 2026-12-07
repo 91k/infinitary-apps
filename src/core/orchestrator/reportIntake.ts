@@ -33,6 +33,7 @@ import { ORDINARY_NOTE_READ_ACK } from "../prompts/cardContract";
 import type { FollowupInput } from "../session/tools";
 import type { TaskRecord } from "../storage/taskRecords";
 import { keptYeses } from "../tasks/alreadyAllowed";
+import { retiredCheckAsks } from "../tasks/liveValidation";
 import { DELIVERED_ASK_LIMIT, deliveredAsk, type WholeAsks } from "../tasks/reportEntry";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { resultRefusal } from "../tasks/taskResult";
@@ -52,6 +53,7 @@ import { implausibleReport } from "./reportPlausibility";
 import { carryPassedReview, taskChangeReader } from "./reviewCarry";
 import { planOpen, savedPlanText } from "./savedPlan";
 import { carryTakenOverReview } from "./takeoverCarry";
+import { retireCheckQuestions } from "./validationQuestionRetire";
 
 /** What the report intake reaches of the supervisor beyond its options. */
 export type ReportIntakeHost = {
@@ -424,6 +426,7 @@ export class ReportIntake {
     }
     const current = this.options.tasks.get(owner.id);
     if (!current) throw new Error("The task no longer exists.");
+    const before = current.delivery?.liveValidation;
     const kept = builder ? [] : this.validationAllowances(current, head);
     this.options.tasks.delivery.recordLiveValidation(owner.id, input, {
       head,
@@ -441,10 +444,14 @@ export class ReportIntake {
     const revision = validationRevision(recorded);
     const scenarioRevision = recorded?.scenarioRevision ?? 0;
     const approvedFrom = approvedFromYes(input, recorded, kept);
+    const retired =
+      input.kind === "plan" && recorded
+        ? retireCheckQuestions(retiredCheckAsks(before, recorded), owner.id, this.host.cards)
+        : "";
     // i18n-exempt: served only to agents as the report tool's receipt
     const recordedAt =
       input.kind === "plan"
-        ? `scenario revision ${scenarioRevision} (evidence revision ${revision})`
+        ? `scenario revision ${scenarioRevision} (evidence revision ${revision})${retired}`
         : `evidence revision ${revision}`;
     if (
       input.kind !== "run" &&

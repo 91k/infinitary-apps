@@ -609,6 +609,8 @@
 "cardBrowserUnansweredWorking" = "Nothing answers at %1$@, and its crewmate is working now. The page shows here once it answers.";
 "cardBrowserWord" = "Browser";
 "cardCaptainStepsLead" = "Steps only you can do";
+"cardCheckChangedBody" = "The crewmate changed what this check does, uses or costs, so I removed this question's buttons. It will ask again about the check as it is now.";
+"cardCheckChangedTitle" = "This check changed before you answered";
 "cardChosenAutomaticallyByProject" = "This project's Decision cards setting chose “%1$@”.";
 "cardChosenAutomaticallyByTask" = "This task's Decision cards setting chose “%1$@”.";
 "cardChosenAutomaticallyReply" = "Reply here to change course; work goes on with this choice meanwhile.";

@@ -609,6 +609,8 @@
 "cardBrowserUnansweredWorking" = "لا شيء يستجيب على %1$@، وفرد الطاقم يعمل الآن. ستظهر الصفحة هنا حين يستجيب.";
 "cardBrowserWord" = "المتصفح";
 "cardCaptainStepsLead" = "خطوات لا يقوم بها غيرك";
+"cardCheckChangedBody" = "غيّر فرد الطاقم ما يفعله هذا الفحص أو ما يستخدمه أو تكلفته، لذا أزلت أزرار هذا السؤال. سيسأل مجددًا عن الفحص كما هو الآن.";
+"cardCheckChangedTitle" = "تغيّر هذا الفحص قبل أن تجيب";
 "cardChosenAutomaticallyByProject" = "اختار إعداد بطاقات القرار لهذا المشروع «%1$@».";
 "cardChosenAutomaticallyByTask" = "اختار إعداد بطاقات القرار لهذه المهمة «%1$@».";
 "cardChosenAutomaticallyReply" = "ردّ هنا لتغيير المسار؛ وحتى ذلك الحين يستمر العمل بهذا الاختيار.";

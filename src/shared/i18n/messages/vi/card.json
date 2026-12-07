@@ -120,6 +120,8 @@
     "plural": "count",
     "other": "{items} được gửi kèm lựa chọn của bạn"
   },
+  "cardCheckChangedBody": "Thủy thủ đã thay đổi việc bước kiểm tra này làm, dùng gì hoặc tốn bao nhiêu, nên tôi đã gỡ các nút của câu hỏi này. Thủy thủ sẽ hỏi lại về bước kiểm tra như hiện tại.",
+  "cardCheckChangedTitle": "Bước kiểm tra này đã thay đổi trước khi bạn trả lời",
   "cardChosenAutomaticallyByProject": "Cài đặt Thẻ quyết định của dự án này đã chọn “{label}”.",
   "cardChosenAutomaticallyByTask": "Cài đặt Thẻ quyết định của tác vụ này đã chọn “{label}”.",
   "cardChosenAutomaticallyReply": "Trả lời ở đây để đổi hướng; trong lúc đó, công việc vẫn tiếp tục theo lựa chọn này.",

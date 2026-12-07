@@ -22889,6 +22889,64 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${items} go with your choice`;
     }
   }
+  function cardCheckChangedBody() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `غيّر فرد الطاقم ما يفعله هذا الفحص أو ما يستخدمه أو تكلفته، لذا أزلت أزرار هذا السؤال. سيسأل مجددًا عن الفحص كما هو الآن.`;
+      case "de":
+        return `Das Crewmitglied hat geändert, was diese Prüfung tut, nutzt oder kostet, deshalb habe ich die Schaltflächen dieser Frage entfernt. Es fragt erneut nach der Prüfung, wie sie jetzt ist.`;
+      case "es":
+        return `El tripulante cambió lo que hace, usa o cuesta esta comprobación, así que quité los botones de esta pregunta. Volverá a preguntar por la comprobación tal como es ahora.`;
+      case "fr":
+        return `L’équipier a changé ce que fait, utilise ou coûte cette vérification, j’ai donc retiré les boutons de cette question. Il redemandera pour la vérification telle qu’elle est maintenant.`;
+      case "ja":
+        return `乗組員がこのチェックの内容、使うもの、またはコストを変えたため、この質問のボタンを外しました。乗組員が今のチェックについて改めて尋ねます。`;
+      case "ko":
+        return `선원이 이 검사가 하는 일, 사용하는 것 또는 비용을 바꿔서 이 질문의 버튼을 없앴어요. 선원이 지금의 검사에 대해 다시 물어볼 거예요.`;
+      case "pt-BR":
+        return `O tripulante mudou o que esta verificação faz, usa ou custa, então removi os botões desta pergunta. Ele vai perguntar de novo sobre a verificação como ela está agora.`;
+      case "vi":
+        return `Thủy thủ đã thay đổi việc bước kiểm tra này làm, dùng gì hoặc tốn bao nhiêu, nên tôi đã gỡ các nút của câu hỏi này. Thủy thủ sẽ hỏi lại về bước kiểm tra như hiện tại.`;
+      case "zh-Hans":
+        return `船员更改了这项检查要做的事、使用的资源或费用，所以我移除了这个问题的按钮。船员会按检查现在的样子重新询问。`;
+      case "zh-Hant":
+        return `船員變更了這項檢查要做的事、使用的資源或費用，所以我移除了這個問題的按鈕。船員會依檢查現在的樣子重新詢問。`;
+      case "en-XA":
+        return `[Ţĥé çŕéŵɱáţé çĥáñĝéð ŵĥáţ ţĥîš çĥéçķ ðöéš, ûšéš öŕ çöšţš, šö Î ŕéɱöṽéð ţĥîš ǫûéšţîöñ'š ƀûţţöñš. Îţ ŵîļļ ášķ áĝáîñ áƀöûţ ţĥé çĥéçķ áš îţ îš ñöŵ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The crewmate changed what this check does, uses or costs, so I removed this question's buttons. It will ask again about the check as it is now.‬`;
+    }
+    return `The crewmate changed what this check does, uses or costs, so I removed this question's buttons. It will ask again about the check as it is now.`;
+  }
+  function cardCheckChangedTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تغيّر هذا الفحص قبل أن تجيب`;
+      case "de":
+        return `Diese Prüfung hat sich vor deiner Antwort geändert`;
+      case "es":
+        return `Esta comprobación cambió antes de que respondieras`;
+      case "fr":
+        return `Cette vérification a changé avant votre réponse`;
+      case "ja":
+        return `回答の前にこのチェックが変わりました`;
+      case "ko":
+        return `답하기 전에 이 검사가 바뀌었어요`;
+      case "pt-BR":
+        return `Esta verificação mudou antes da sua resposta`;
+      case "vi":
+        return `Bước kiểm tra này đã thay đổi trước khi bạn trả lời`;
+      case "zh-Hans":
+        return `这项检查在你回答前已更改`;
+      case "zh-Hant":
+        return `這項檢查在你回答前已變更`;
+      case "en-XA":
+        return `[Ţĥîš çĥéçķ çĥáñĝéð ƀéƒöŕé ýöû áñšŵéŕéð ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮This check changed before you answered‬`;
+    }
+    return `This check changed before you answered`;
+  }
   function cardChosenAutomaticallyByProject(input2) {
     const label = input2.label;
     switch (currentLanguage()) {
@@ -164173,6 +164231,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardCarriedNotes,
     cardCarriedPictures,
     cardCarriedWithChoice,
+    cardCheckChangedBody,
+    cardCheckChangedTitle,
     cardChosenAutomaticallyByProject,
     cardChosenAutomaticallyByTask,
     cardChosenAutomaticallyReply,
@@ -169160,6 +169220,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardCarriedNotes": ["count"],
     "cardCarriedPictures": ["count"],
     "cardCarriedWithChoice": ["count", "items"],
+    "cardCheckChangedBody": [],
+    "cardCheckChangedTitle": [],
     "cardChosenAutomaticallyByProject": ["label"],
     "cardChosenAutomaticallyByTask": ["label"],
     "cardChosenAutomaticallyReply": [],

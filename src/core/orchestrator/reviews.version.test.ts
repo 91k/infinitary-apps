@@ -285,6 +285,8 @@ describe("the reviewed tier: the version a review reads (delivery rigor phase 2)
       });
       await tick();
       expect(workingReviewBase).toHaveBeenCalledWith(expect.any(String), "staging", false);
+      // The base is read with real git, so the brief goes out after it answers.
+      await vi.waitFor(() => expect(reviewer.promptCalls).toHaveLength(1));
       const brief = reviewer.promptCalls[0] ?? "";
       expect(brief).toContain(`git diff refs/remotes/origin/staging...${HEAD}`);
       expect(brief).toContain(

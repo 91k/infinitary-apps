@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "f0b5e2f7fc99be54"
   "#how-changes-reach-your-project":
-    "d2d8994645e7f68b"
+    "526dbc18389e88ed"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -204,6 +204,7 @@ Bei einem Projekt mit gebündelten Pull Requests lässt dich das Panel **Bündel
 **Stoppen** schließt nach einer Rückfrage das Bündel, das gerade überprüft wird: Seine Änderungen kommen zurück an den Anfang der Reihe, behalten ihre Genehmigung und warten pausiert, bis du sie startest.
 Seine noch laufenden Überprüfungen werden dort, wo das Projekt liegt, abgebrochen, außer bei Bitbucket Data Center, dessen Überprüfungen ein anderer Dienst ausführt.
 **Erneut versuchen** steht bei einem angehaltenen Bündel an erster Stelle, wenn eine Einstellung das Zusammenführen blockiert, keine Reparatur daran arbeitet oder nichts es voranbringt (seine Reparatur hat angehalten, keine Überprüfung läuft und keine Korrektur ist unterwegs); es setzt das Bündel neu zusammen und führt alle Überprüfungen noch einmal aus.
+Wenn nichts ein angehaltenes Bündel voranbringt, erfährt dein erster Offizier es einmal und bringt es wieder in Gang: Er stößt die Reparatur an, versucht das Bündel erneut oder sagt dir, was es aufhält.
 Während eine Reparatur läuft oder eine Korrektur auf deine Bestätigung wartet, zeigt das Panel **Bündel** nur den Status (mit **Korrektur prüfen** oder **Karte öffnen**, wenn eine Karte auf dich wartet), und manuelle Eingriffe bleiben in **Einstellungen → Projekte** unter **Selbst eingreifen**.
 Während Änderungen auf das nächste Bündel warten, zeigt das Panel **Bündel** außerdem, wie viele passen und welche wegen eines Konflikts bereits neu aufgebaut werden, auch wenn gegen den Stand eines angehaltenen Bündels geprüft wird, ohne wartende Arbeit in dessen Reparatur zu mischen.
 

@@ -671,6 +671,7 @@ export async function createServices(
     inbox,
     broadcastEvent,
     beforeAct,
+    boardRows: () => taskProtocol.board().tasks,
     later: {
       supervisor: () => supervisor,
       firstmate: () => firstmateForSeat,

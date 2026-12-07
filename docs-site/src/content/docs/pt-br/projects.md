@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "f0b5e2f7fc99be54"
   "#how-changes-reach-your-project":
-    "d2d8994645e7f68b"
+    "526dbc18389e88ed"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -204,6 +204,7 @@ Em um projeto com solicitações de pull em lote, o painel **Lotes** deixa você
 **Parar** fecha o lote em verificação depois de perguntar: as mudanças dele voltam para o começo da fila, mantêm a aprovação e esperam pausadas até você começá-las.
 As verificações dele ainda em andamento onde o projeto fica são canceladas, exceto no Bitbucket Data Center, cujas verificações outro serviço executa.
 **Tentar de novo** aparece em destaque em um lote retido quando uma configuração bloqueia a mesclagem, nenhum reparo está trabalhando nele ou nada está movendo ele (o reparo parou, nenhuma verificação está rodando e nenhuma correção está a caminho), combinando o lote novamente e rodando todas as verificações outra vez.
+Quando nada está movendo um lote retido, seu imediato fica sabendo uma vez e o faz andar: cutuca o reparo, tenta o lote de novo ou diz a você o que o impede.
 Enquanto um reparo está trabalhando ou uma correção aguarda sua aprovação, o painel **Lotes** mostra apenas o estado (com **Revisar a correção** ou **Abrir cartão** quando um cartão espera por você), e as ações manuais ficam em **Configurações → Projetos** em **Intervir você mesmo**.
 Enquanto as mudanças esperam o próximo lote, o painel **Lotes** também mostra quantas se encaixam e quais já estão sendo reconstruídas por conflito, inclusive quando verificadas contra o instantâneo de um lote retido sem misturar o trabalho em espera no reparo dele.
 

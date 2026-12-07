@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "f0b5e2f7fc99be54"
   "#how-changes-reach-your-project":
-    "d2d8994645e7f68b"
+    "526dbc18389e88ed"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -204,6 +204,7 @@ En un proyecto con solicitudes de incorporación de cambios por lotes, el panel 
 **Detener** cierra el lote que se está comprobando después de preguntarte: sus cambios vuelven al principio de la fila, conservan su aprobación y esperan en pausa hasta que los empieces.
 Sus comprobaciones que siguen en marcha donde vive el proyecto se cancelan, salvo en Bitbucket Data Center, cuyas comprobaciones ejecuta otro servicio.
 **Volver a intentar** aparece al frente en un lote retenido cuando un ajuste bloquea la fusión, no hay ninguna reparación trabajando en él o nada lo está moviendo (su reparación se detuvo, no hay comprobaciones en curso y no viene ninguna corrección); vuelve a combinar el lote y ejecuta de nuevo todas las comprobaciones.
+Cuando nada está moviendo un lote retenido, tu primer oficial se entera una vez y lo pone en marcha: avisa a la reparación, vuelve a intentar el lote o te dice qué lo detiene.
 Mientras una reparación está en marcha o una corrección espera tu aprobación, el panel **Lotes** muestra solo el estado (con **Revisar la corrección** o **Abrir su tarjeta** cuando una tarjeta te espera), y las acciones manuales quedan en **Configuración → Proyectos** bajo **Intervenir tú mismo**.
 Mientras los cambios esperan el siguiente lote, el panel **Lotes** también muestra cuántos encajan y cuáles ya se están reconstruyendo por un conflicto, incluso cuando se comprueban contra la instantánea de un lote retenido sin mezclar el trabajo en espera con su reparación.
 

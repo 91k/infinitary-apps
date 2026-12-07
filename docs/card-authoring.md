@@ -166,7 +166,7 @@ The strip is at most two parts, each the card's full width: the status line, and
   The reference wraps under the states as a whole when the card is narrow, and a state or a reference wider than the card is cut by an ellipsis, never widening the card.
   The strip names no model and no computer, because the card's top line shows both; the branch is deliberately not shown.
   The host reads the lines from git at the offered version: the head the last check reading saw, else the task's branch.
-  It counts from the recorded batch version the change builds on, the approved version a stacked part still builds on, or the merge base with the default branch (`WorkspaceService.changeLines`).
+  It counts from the recorded batch version the change builds on, the approved version a stacked part still builds on, or the merge base with the branch work goes into, the project's working branch when set (`WorkspaceService.changeLines`).
   Git uses histogram alignment for repetitive text, detects renames, and counts no text lines for binary files.
   The task keeps the count with both versions.
   For work on another computer, the computer holding the Git history measures the count with its revision read; an older build may still use the old count.

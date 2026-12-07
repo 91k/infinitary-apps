@@ -183,11 +183,12 @@ export class Reviews {
         ? ((await this.options.workspace.filesTree(builder.repoDir, headSha)) ?? undefined)
         : undefined;
       evidenceDir = crewmateEvidenceDir(this.options.paths, builder.id);
-      // The reading above measured from the project's working branch; the brief names it.
-      const project = builder.repoId ? this.options.repos.get(builder.repoId) : undefined;
-      const working = project?.workingBranch?.trim();
+      // The reading above measured from the project's working branch; the brief names the same ref.
+      const working = builder.repoId
+        ? this.options.repos.get(builder.repoId)?.workingBranch?.trim()
+        : undefined;
       if (working)
-        base = project?.origin ? `refs/remotes/origin/${working}` : `refs/heads/${working}`;
+        base = await this.options.workspace.workingReviewBase(builder.repoDir, working, false);
     }
     if (!headSha)
       throw new Error(

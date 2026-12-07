@@ -460,7 +460,7 @@ export class WorkingCopies {
     // A task that followed its project to a new address reads that address's
     // default branch; the clone's own origin stays the former one's.
     const base =
-      (await this.workspace.routedReviewBase(workspace.repoDir, workspace.branch)) ??
+      (await this.workspace.routedReviewBase(workspace.repoDir, workspace.branch, workingBranch)) ??
       (workingBranch
         ? await this.workspace.workingReviewBase(
             workspace.repoDir,

@@ -550,20 +550,25 @@ export class WorkspaceService {
   }
 
   /**
-   * The default branch a review of a task's branch is measured from when
+   * The branch a review of a task's branch is measured from when
    * the branch's own remote names another project than this clone's
    * `origin`. A task that started before its project moved stays in the
    * clone it started in, whose `origin` still names the former address for
    * every other task there, while the task's own remote follows the
    * approved one (docs/helper.md, "Independent reviews"). That remote's
-   * declared default branch is fetched into the remote's own tracking ref,
+   * copy of the project's working branch when one is named, else its
+   * declared default branch, is fetched into the remote's own tracking ref,
    * never `origin`'s, and named. Undefined when the branch follows
-   * `origin`, whose default branch the review reads as before. A failed
-   * read falls back to that remote's default branch as this computer last
-   * read it; with none, it throws, rather than measure against the former
-   * project.
+   * `origin`, whose branch the review reads as before. A failed read falls
+   * back to that branch as this computer last read it; with none, it
+   * throws, rather than measure against the former project.
    */
-  async routedReviewBase(repoDir: string, branch: string): Promise<string | undefined> {
+  async routedReviewBase(
+    repoDir: string,
+    branch: string,
+    /** The project's working branch, read at that remote in place of its declared default. */
+    workingBranch?: string,
+  ): Promise<string | undefined> {
     const remote = await git(repoDir, ["config", "--get", `branch.${branch}.remote`]).catch(
       () => "",
     );
@@ -572,6 +577,23 @@ export class WorkspaceService {
       git(repoDir, ["ls-remote", "--get-url", "--", name]).catch(() => "");
     const routed = await address(remote);
     if (!routed || routed === (await address("origin"))) return undefined;
+    const working = workingBranch?.trim();
+    if (working) {
+      const ref = `refs/remotes/${remote}/${working}`;
+      try {
+        await this.fetchDefaultBranch(repoDir, working, remote);
+        return ref;
+      } catch (caught) {
+        // As for the default branch below: the branch as this computer last read it.
+        if (await resolveCommit(repoDir, ref)) return ref;
+        throw (
+          forgeAuthRequired(routed, caught, this.options.knownHosts?.() ?? []) ??
+          new Error(
+            `${working} at the project's approved address could not be read, so the review has nothing to measure from: ${gitFailure(caught)}`,
+          )
+        );
+      }
+    }
     const head = `refs/remotes/${remote}/HEAD`;
     try {
       const declared = await git(repoDir, ["ls-remote", "--symref", "--", remote, "HEAD"], {

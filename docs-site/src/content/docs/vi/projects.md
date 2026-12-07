@@ -15,7 +15,7 @@ source:
   "#working-copies":
     "d41ec02a271c0d74"
   "#focus-on-one-project":
-    "f0b5e2f7fc99be54"
+    "ef24f3e82e01320c"
   "#how-changes-reach-your-project":
     "526dbc18389e88ed"
   "#settings-from-a-projects-files":
@@ -174,6 +174,8 @@ Trong khi một dự án đang được tập trung:
 Để xem công việc của một dự án đang chạy ở đâu mà không cần tập trung, hãy chỉ vào một thủy thủ ở giữa cửa sổ, hoặc chạm vào thủy thủ đó trên điện thoại.
 Trong khi phần tóm tắt của thủy thủ đang mở, mọi thủy thủ của dự án khác sẽ mờ xuống còn một phần tư độ sáng, trên mọi máy tính, và không ai di chuyển.
 Đóng phần tóm tắt thì độ sáng trở lại.
+
+Mỗi mã tác vụ ở dòng đầu của thẻ, tiêu đề và chuỗi trao đổi của thẻ, trang của một tác vụ và Cài đặt đều có phần dự án, chẳng hạn `WEB` trong `WEB-12`: chỉ vào đó để xem số liệu và các kho lưu trữ của dự án ấy.
 
 Nhấn **×** bên cạnh nút (**Hiện tất cả dự án**), hoặc chọn **Tất cả dự án** trong hàng, để xem lại mọi thứ.
 Infinitary ghi nhớ tiêu điểm của bạn khi bạn khởi động lại.

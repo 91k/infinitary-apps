@@ -4,6 +4,8 @@ source:
     "9d7e569be61670c2"
   "#the-stack":
     "708592d99e378612"
+  "#which-project-a-card-is-about":
+    "83877ae8760c17d3"
   "#the-list":
     "849a894a786ac0a8"
   "#notes-and-decisions":
@@ -52,6 +54,14 @@ Chọn **Đi tới một thẻ** trong tìm kiếm lệnh để liệt kê mọi
 
 Tác vụ có thẻ đang chờ bạn được liệt kê dưới Đang chờ bạn trong Tác vụ.
 Các phím trên trang này là phím tiêu chuẩn; [Bàn phím](/vi/keyboard/) liệt kê mọi phím, cho từng bộ phím bạn có thể chọn.
+
+## Thẻ thuộc về dự án nào {#which-project-a-card-is-about}
+
+Một thẻ về một tác vụ mở đầu dòng trên cùng bằng mã tác vụ, chẳng hạn `WEB-12`.
+Phần dự án của mã, `WEB`, sáng hơn phần số, nên bạn nhận ra ngay dự án nào đã gửi thẻ.
+Chỉ vào phần dự án, hoặc chuyển tới nó bằng Tab, để xem tên dự án, số tác vụ của dự án đang chờ bạn, đang làm hoặc đang nghỉ, và các kho lưu trữ của dự án khi nó có nhiều hơn một kho.
+Chỉ vào phần số để xem tóm tắt của tác vụ.
+Nhấp vào một trong hai phần, hoặc nhấn Enter trên phần đó, sẽ mở tác vụ.
 
 ## Danh sách {#the-list}
 

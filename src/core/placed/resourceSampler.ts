@@ -13,8 +13,8 @@ import {
 import { hostPlatform } from "../platform";
 import { DiskBrake } from "./diskBrake";
 import type { DiskTaskFolders } from "./diskFolders";
-import { DiskVolumeReader, type VolumeRead } from "./diskVolumes";
-import { DiskWatch, type DiskWatchOptions, diskPaths } from "./diskWatch";
+import type { VolumeRead } from "./diskVolumes";
+import { DiskWatch, type DiskWatchOptions } from "./diskWatch";
 import { ProcessAttribution, type ProcessReading, processResources } from "./processResources";
 import { processRoots } from "./processRoots";
 import { folderOwners, readWorkingFolders } from "./workingFolders";
@@ -69,15 +69,16 @@ export class ResourceSampler {
 
   constructor(private readonly options: ResourceSamplerOptions = {}) {
     const disk = options.disk;
-    this.disk = disk ? new DiskWatch(disk) : undefined;
+    const watch = disk ? new DiskWatch(disk) : undefined;
+    this.disk = watch;
     // Mac only. A pause needs every open writer of the file, and on Linux a program
     // that refuses to list its open files leaves that inventory incomplete.
-    if (disk?.pauses && hostPlatform() === "darwin") {
+    if (disk?.pauses && watch && hostPlatform() === "darwin") {
       this.brake = new DiskBrake({ pauses: disk.pauses, tasks: () => this.diskTasks() });
-      const reader = new DiskVolumeReader(disk.discovery);
       const attribution = new ProcessAttribution();
+      // The watch's reader: a pause scan and a warning reading at the same moment share one round.
       this.brake.start(
-        () => reader.read(diskPaths(disk.roots, this.diskTasks())),
+        () => watch.space(this.diskTasks()),
         async () => {
           const tasks = this.diskTasks();
           const processes = (await options.processes?.()) ?? [];

@@ -33,7 +33,7 @@ async function realMounts(paths: readonly string[]): Promise<DiskDiscovery> {
     if (!reading) throw new Error(`The probe did not read ${path}`);
     readings.set(path, reading);
   }
-  return async (path) => readings.get(path);
+  return async (asked) => new Map(asked.map((path) => [path, readings.get(path)]));
 }
 
 it("samples real work volumes without CPU or memory on an idle disk read", async () => {

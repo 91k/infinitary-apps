@@ -1,19 +1,24 @@
 import { describe, expect, it } from "vitest";
+import { ComputerBehindError } from "../connection/contractChanges";
 import { PlacedCopies, PreparationFailed } from "./placedCopies";
 
 // Intent: the working-branch setting. A computer that lists the prepare
 // change is sent the branch. An older computer is asked to update and is
 // not sent the field.
 describe("a placed start from the working branch", () => {
-  function copies(changes: string[], branch: string | null = "staging") {
+  function copies(
+    changes: string[],
+    branch: string | null = "staging",
+    answer: unknown = { dir: "/copies/t-staged", branch: "fm/task-staged", cloned: false },
+  ) {
     const sent: unknown[] = [];
     const placed = new PlacedCopies({
-      tasks: { get: () => ({}) },
+      tasks: { get: () => ({ repoId: "repo-meter" }) },
       devices: {
         version: () => ({ changes }),
         ask: async (_deviceId: string, _channel: string, args: unknown) => {
           sent.push(args);
-          return { dir: "/copies/t-staged", branch: "fm/task-staged", cloned: false };
+          return answer;
         },
         takesCurrentWork: () => true,
       },
@@ -64,5 +69,31 @@ describe("a placed start from the working branch", () => {
     const made = await placed.prepare("device-1", "t-staged", "repo-meter");
     expect(made).toMatchObject({ cwd: "/copies/t-staged", branch: "fm/task-staged" });
     expect(sent).toEqual([[expect.not.objectContaining({ workingBranch: expect.anything() })]]);
+  });
+
+  // The captain's choice on the review of a project's working branch: a
+  // review on that computer measures from the working branch, so the
+  // revision order names it, and an older computer is asked to update.
+  const head = "a".repeat(40);
+  const reading = { headSha: head, changedFiles: ["FOOTER.md"] };
+
+  it("names staging on a review's revision order to a computer that lists the change", async () => {
+    const { placed, sent } = copies(["working-branch-prepare"], "staging", reading);
+    await placed.revision("device-1", "t-staged", head);
+    expect(sent).toEqual([[{ task: "t-staged", headSha: head, workingBranch: "staging" }]]);
+  });
+
+  it("asks an older computer to update before it reads a review in a working-branch project", async () => {
+    const { placed, sent } = copies([], "staging", reading);
+    await expect(placed.revision("device-1", "t-staged", head)).rejects.toThrow(
+      ComputerBehindError,
+    );
+    expect(sent).toEqual([]);
+  });
+
+  it("sends no working branch on a revision order when none is set", async () => {
+    const { placed, sent } = copies([], null, reading);
+    await placed.revision("device-1", "t-staged", head);
+    expect(sent).toEqual([[{ task: "t-staged", headSha: head }]]);
   });
 });

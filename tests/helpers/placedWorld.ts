@@ -19,7 +19,7 @@ import { cleanUp } from "../../src/core/helper/cleanUp";
 import { computerKnownHosts, type HeldForges } from "../../src/core/helper/forges";
 import { joinHome } from "../../src/core/helper/join";
 import { PersonalCopy } from "../../src/core/helper/personalCopy";
-import { PlacedTasks } from "../../src/core/helper/placedTasks";
+import type { PlacedTasks } from "../../src/core/helper/placedTasks";
 import { type HelperRun, startHelper } from "../../src/core/helper/run";
 import { SessionHost } from "../../src/core/helper/sessionHost";
 import { startSignIns } from "../../src/core/helper/signIns";
@@ -503,6 +503,8 @@ export async function world(
   const deviceId = joined.grant.deviceId;
 
   let run: HelperRun | undefined;
+  /** The run's own task folders' writer, which it hands the conversations and its resource sample reads. */
+  let runTasks: PlacedTasks | undefined;
   /** The computer refuses to open a conversation, as one with no sign-in for its provider does. */
   let refusing = false;
   let workOrderRefusal: Error | undefined;
@@ -521,6 +523,8 @@ export async function world(
     tools: readonly CrewmateTool[] | undefined = options.tools,
     version = protocolVersion,
   ) => {
+    // A new run hands its conversations a PlacedTasks of its own, later; until then none is read.
+    runTasks = undefined;
     const started = startHelper({
       dataDir,
       say: () => {},
@@ -549,7 +553,8 @@ export async function world(
         : {}),
       // Removed, it removes what Firstmate set up here; no agent was set up.
       cleanUp: () => cleanUp({ dataDir, background: null }),
-      conversations: async ({ dataDir: dir, ask, tell, homeChanges, homeVersion }) => {
+      conversations: async ({ dataDir: dir, tasks, ask, tell, homeChanges, homeVersion }) => {
+        runTasks = tasks;
         const copies = new WorkingCopies(dir, { pool: false });
         if (options.refuseClone) {
           // GitHub refuses the clone for want of this computer's own sign-in,
@@ -574,7 +579,6 @@ export async function world(
             return prepare(task, project, seed);
           };
         }
-        const tasks = new PlacedTasks(dir, copies.worktreesDir);
         let host: SessionHost | undefined;
         const jobs = options.jobs
           ? new JobManager({
@@ -798,6 +802,8 @@ export async function world(
     refuseWorkOrders: (reason: string) => {
       workOrderRefusal = new Error(reason);
     },
+    /** The open tasks the computer's resource sample reads, once its conversations started. */
+    openTasks: () => runTasks?.open(),
     /** What the computer holds: a folder per task, and a working copy per task. */
     holds: () => ({
       tasks: listed(join(dataDir, "tasks")),

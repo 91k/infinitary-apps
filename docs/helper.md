@@ -680,6 +680,10 @@ The birth tick reaches the wall clock through `/proc/uptime`.
 The Mac adapter adds swap occupancy from `vm.swapusage`, independently of installed memory; Linux reads SwapTotal minus SwapFree from `/proc/meminfo`.
 None of these additions changes placement, its margins, sampling cadence or process priority.
 
+The open tasks come from memory: `PlacedTasks` scans every task folder's `state.json` once, at its first read after a start, and keeps the set current as it makes a task's folder, saves its state or removes it, so a sample reads no task's state.
+A closed task opens no more, so its state is never read again for the set; the folders themselves stay (`docs/task-retention.md`).
+The helper's run and its conversations share the one `PlacedTasks`, so a close the conversations save leaves the set at once.
+
 The home tells each memory warning on a computer once: one Activity line naming the computer and what holds the most memory, and one durable first-mate wake, when the warning begins.
 Later readings in the same warning tell nothing more, except a first turn to critical; a missing reading does not establish recovery.
 A warning ends only after the computer reads normal following 30 minutes without pressure, and only then can a new one begin ([heavy-runs.md](heavy-runs.md), "Capacity and pressure").

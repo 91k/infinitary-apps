@@ -103,6 +103,14 @@ export const customCapabilityProfileSchema = z.object({
   label: z.string(),
   protocol: customProtocolSchema,
   cacheRetentions: z.array(customCacheRetentionSchema),
+  /**
+   * The catalog entry's context window and output limit, only when it states
+   * both and the output leaves room for input. An offer the person may take for
+   * a line no server sized, never a size applied on its own.
+   */
+  sizes: z
+    .object({ context: z.number().int().positive(), output: z.number().int().positive() })
+    .optional(),
 });
 export type CustomCapabilityProfile = z.infer<typeof customCapabilityProfileSchema>;
 /**

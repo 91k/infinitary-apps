@@ -17006,7 +17006,13 @@ ${events}` : prompt;
     id: string(),
     label: string(),
     protocol: customProtocolSchema,
-    cacheRetentions: array(customCacheRetentionSchema)
+    cacheRetentions: array(customCacheRetentionSchema),
+    /**
+     * The catalog entry's context window and output limit, only when it states
+     * both and the output leaves room for input. An offer the person may take for
+     * a line no server sized, never a size applied on its own.
+     */
+    sizes: object({ context: number().int().positive(), output: number().int().positive() }).optional()
   });
   const customPriceSchema = number().finite().nonnegative().max(1e6);
   const customModelCostSchema = object({

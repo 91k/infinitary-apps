@@ -262,6 +262,7 @@
 "accountsCustomApiPriceName" = "Nom affiché";
 "accountsCustomApiPriceOutput" = "Sortie";
 "accountsCustomApiPriceTitle" = "Nom et prix";
+"accountsCustomApiProfileSizes" = "Le serveur n’indique aucune taille pour ce modèle. Le profil %3$@ indique %1$@ jetons de contexte et %2$@ jetons de sortie ; les limites de votre serveur peuvent être plus basses.";
 "accountsCustomApiProfilesFailed" = "Les profils de capacités n’ont pas pu être lus. Fermez et rouvrez ce formulaire pour réessayer.";
 "accountsCustomApiProtocol" = "Protocole d’API";
 "accountsCustomApiRateLimit" = "Le serveur limite les requêtes en ce moment. Patientez un instant, puis appuyez de nouveau sur Enregistrer.";
@@ -336,6 +337,8 @@
 "accountsCustomApiUseForFirstMate" = "Utiliser %1$@ pour votre second";
 "accountsCustomApiUseModel" = "Utiliser %1$@";
 "accountsCustomApiUseOn" = "Utiliser %1$@";
+"accountsCustomApiUseProfileSizes" = "Utiliser ces tailles";
+"accountsCustomApiUseProfileSizesFor" = "Utiliser ces tailles pour %1$@";
 "accountsCustomApiUseTitle" = "Utiliser %1$@ %2$@";
 "accountsQuotaOpenCodeGoNoPlan" = "OpenCode Go n’a trouvé aucun forfait Go actif pour cette clé.";
 "accountsSavedResetBusy" = "Infinitary utilise déjà une réinitialisation enregistrée sur %1$@. Attendez qu’elle se termine.";

@@ -262,6 +262,7 @@
 "accountsCustomApiPriceName" = "Anzeigename";
 "accountsCustomApiPriceOutput" = "Ausgabe";
 "accountsCustomApiPriceTitle" = "Name und Preis";
+"accountsCustomApiProfileSizes" = "Der Server nennt für dieses Modell keine Größen. Das Profil %3$@ nennt %1$@ Kontext- und %2$@ Ausgabe-Tokens; die eigenen Grenzen deines Servers können niedriger sein.";
 "accountsCustomApiProfilesFailed" = "Die Fähigkeitsprofile konnten nicht gelesen werden. Schließ dieses Formular und öffne es erneut, um es noch einmal zu versuchen.";
 "accountsCustomApiProtocol" = "API-Protokoll";
 "accountsCustomApiRateLimit" = "Der Server begrenzt gerade die Anfragen. Warte einen Moment und drück dann noch einmal auf Speichern.";
@@ -336,6 +337,8 @@
 "accountsCustomApiUseForFirstMate" = "%1$@ für deinen ersten Offizier verwenden";
 "accountsCustomApiUseModel" = "%1$@ verwenden";
 "accountsCustomApiUseOn" = "Verwenden %1$@";
+"accountsCustomApiUseProfileSizes" = "Diese Größen verwenden";
+"accountsCustomApiUseProfileSizesFor" = "Diese Größen für %1$@ verwenden";
 "accountsCustomApiUseTitle" = "%1$@ %2$@ verwenden";
 "accountsQuotaOpenCodeGoNoPlan" = "OpenCode Go hat für diesen Schlüssel kein aktives Go-Abo gefunden.";
 "accountsSavedResetBusy" = "Infinitary löst bereits einen gespeicherten Reset für %1$@ ein. Warte, bis es fertig ist.";

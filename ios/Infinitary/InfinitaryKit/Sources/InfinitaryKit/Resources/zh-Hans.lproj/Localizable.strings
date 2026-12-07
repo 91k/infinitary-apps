@@ -262,6 +262,7 @@
 "accountsCustomApiPriceName" = "显示名称";
 "accountsCustomApiPriceOutput" = "输出";
 "accountsCustomApiPriceTitle" = "名称和价格";
+"accountsCustomApiProfileSizes" = "服务器没有给出此模型的大小。配置 %3$@ 列出的上下文为 %1$@ token，输出为 %2$@ token；你的服务器自身的上限可能更低。";
 "accountsCustomApiProfilesFailed" = "无法读取能力配置。请关闭并重新打开此表单再试。";
 "accountsCustomApiProtocol" = "API 协议";
 "accountsCustomApiRateLimit" = "服务器目前正在限制请求。请稍等片刻，然后再次点击“保存”。";
@@ -336,6 +337,8 @@
 "accountsCustomApiUseForFirstMate" = "让大副使用 %1$@";
 "accountsCustomApiUseModel" = "使用 %1$@";
 "accountsCustomApiUseOn" = "%1$@使用";
+"accountsCustomApiUseProfileSizes" = "使用这些大小";
+"accountsCustomApiUseProfileSizesFor" = "为 %1$@ 使用这些大小";
 "accountsCustomApiUseTitle" = "%2$@使用 %1$@";
 "accountsQuotaOpenCodeGoNoPlan" = "OpenCode Go 没有找到这个密钥的有效 Go 套餐。";
 "accountsSavedResetBusy" = "Infinitary 已在 %1$@ 上使用已保存的重置。请等待它完成。";

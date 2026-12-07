@@ -262,6 +262,7 @@
 "accountsCustomApiPriceName" = "Tên hiển thị";
 "accountsCustomApiPriceOutput" = "Đầu ra";
 "accountsCustomApiPriceTitle" = "Tên và giá";
+"accountsCustomApiProfileSizes" = "Máy chủ không nêu kích thước cho mô hình này. Cấu hình %3$@ nêu %1$@ token ngữ cảnh và %2$@ token đầu ra; giới hạn riêng của máy chủ bạn có thể thấp hơn.";
 "accountsCustomApiProfilesFailed" = "Không thể đọc các cấu hình năng lực. Hãy đóng và mở lại biểu mẫu này để thử lại.";
 "accountsCustomApiProtocol" = "Giao thức API";
 "accountsCustomApiRateLimit" = "Máy chủ hiện đang giới hạn số lượng yêu cầu. Hãy đợi một lát, rồi nhấn Lưu lại.";
@@ -336,6 +337,8 @@
 "accountsCustomApiUseForFirstMate" = "Dùng %1$@ cho thuyền phó của bạn";
 "accountsCustomApiUseModel" = "Dùng %1$@";
 "accountsCustomApiUseOn" = "Dùng %1$@";
+"accountsCustomApiUseProfileSizes" = "Dùng các kích thước này";
+"accountsCustomApiUseProfileSizesFor" = "Dùng các kích thước này cho %1$@";
 "accountsCustomApiUseTitle" = "Dùng %1$@ %2$@";
 "accountsQuotaOpenCodeGoNoPlan" = "OpenCode Go không tìm thấy gói Go nào đang hoạt động cho khóa này.";
 "accountsSavedResetBusy" = "Infinitary đang dùng một lượt đặt lại đã lưu trên %1$@. Hãy chờ quá trình hoàn tất.";

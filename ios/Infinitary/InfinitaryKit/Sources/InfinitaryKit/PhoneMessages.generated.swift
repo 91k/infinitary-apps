@@ -270,6 +270,7 @@ public enum PhoneMessages {
     public static func `accountsCustomApiPriceName`() -> String { PhoneWords.format("accountsCustomApiPriceName", []) }
     public static func `accountsCustomApiPriceOutput`() -> String { PhoneWords.format("accountsCustomApiPriceOutput", []) }
     public static func `accountsCustomApiPriceTitle`() -> String { PhoneWords.format("accountsCustomApiPriceTitle", []) }
+    public static func `accountsCustomApiProfileSizes`(`context`: String, `output`: String, `profile`: String) -> String { PhoneWords.format("accountsCustomApiProfileSizes", [`context`, `output`, `profile`]) }
     public static func `accountsCustomApiProfilesFailed`() -> String { PhoneWords.format("accountsCustomApiProfilesFailed", []) }
     public static func `accountsCustomApiProtocol`() -> String { PhoneWords.format("accountsCustomApiProtocol", []) }
     public static func `accountsCustomApiRateLimit`() -> String { PhoneWords.format("accountsCustomApiRateLimit", []) }
@@ -347,6 +348,8 @@ public enum PhoneMessages {
     public static func `accountsCustomApiUseForFirstMate`(`model`: String) -> String { PhoneWords.format("accountsCustomApiUseForFirstMate", [`model`]) }
     public static func `accountsCustomApiUseModel`(`model`: String) -> String { PhoneWords.format("accountsCustomApiUseModel", [`model`]) }
     public static func `accountsCustomApiUseOn`(`on`: String) -> String { PhoneWords.format("accountsCustomApiUseOn", [`on`]) }
+    public static func `accountsCustomApiUseProfileSizes`() -> String { PhoneWords.format("accountsCustomApiUseProfileSizes", []) }
+    public static func `accountsCustomApiUseProfileSizesFor`(`name`: String) -> String { PhoneWords.format("accountsCustomApiUseProfileSizesFor", [`name`]) }
     public static func `accountsCustomApiUseTitle`(`name`: String, `on`: String) -> String { PhoneWords.format("accountsCustomApiUseTitle", [`name`, `on`]) }
     public static func `accountsQuotaOpenCodeGoNoPlan`() -> String { PhoneWords.format("accountsQuotaOpenCodeGoNoPlan", []) }
     public static func `accountsSavedResetBusy`(`account`: String) -> String { PhoneWords.format("accountsSavedResetBusy", [`account`]) }
@@ -6583,6 +6586,7 @@ extension PhoneWords {
         "accountsCustomApiPriceName": [],
         "accountsCustomApiPriceOutput": [],
         "accountsCustomApiPriceTitle": [],
+        "accountsCustomApiProfileSizes": ["context", "output", "profile"],
         "accountsCustomApiProfilesFailed": [],
         "accountsCustomApiProtocol": [],
         "accountsCustomApiRateLimit": [],
@@ -6660,6 +6664,8 @@ extension PhoneWords {
         "accountsCustomApiUseForFirstMate": ["model"],
         "accountsCustomApiUseModel": ["model"],
         "accountsCustomApiUseOn": ["on"],
+        "accountsCustomApiUseProfileSizes": [],
+        "accountsCustomApiUseProfileSizesFor": ["name"],
         "accountsCustomApiUseTitle": ["name", "on"],
         "accountsQuotaOpenCodeGoNoPlan": [],
         "accountsSavedResetBusy": ["account"],

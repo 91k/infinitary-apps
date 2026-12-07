@@ -262,6 +262,7 @@
 "accountsCustomApiPriceName" = "Display name";
 "accountsCustomApiPriceOutput" = "Output";
 "accountsCustomApiPriceTitle" = "Name and price";
+"accountsCustomApiProfileSizes" = "The server states no sizes for this model. The profile %3$@ lists %1$@ context and %2$@ output tokens; your server's own limits may be lower.";
 "accountsCustomApiProfilesFailed" = "Capability profiles could not be read. Close and reopen this form to try again.";
 "accountsCustomApiProtocol" = "API protocol";
 "accountsCustomApiRateLimit" = "The server is limiting requests right now. Wait a moment, then press Save again.";
@@ -336,6 +337,8 @@
 "accountsCustomApiUseForFirstMate" = "Use %1$@ for your first mate";
 "accountsCustomApiUseModel" = "Use %1$@";
 "accountsCustomApiUseOn" = "Use %1$@";
+"accountsCustomApiUseProfileSizes" = "Use these sizes";
+"accountsCustomApiUseProfileSizesFor" = "Use these sizes for %1$@";
 "accountsCustomApiUseTitle" = "Use %1$@ %2$@";
 "accountsQuotaOpenCodeGoNoPlan" = "OpenCode Go found no active Go plan for this key.";
 "accountsSavedResetBusy" = "Infinitary is already using a saved reset on %1$@. Wait for it to finish.";

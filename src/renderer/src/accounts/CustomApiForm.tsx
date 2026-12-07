@@ -36,6 +36,7 @@ import { CustomCacheField } from "./CustomCacheField";
 import { CustomCheckedOnHome } from "./CustomCheckedOnHome";
 import { CustomListedModels } from "./CustomModelPicker";
 import { CustomModelPrice, type PriceText, priceText, typedCost } from "./CustomModelPrice";
+import { CustomProfileSizes, CustomSizeFields } from "./CustomModelSizes";
 import {
   CustomReaderApproval,
   CustomReaderField,
@@ -155,7 +156,6 @@ const hostOf = (value: string) => {
     return value;
   }
 };
-const digits = (value: string) => Number(value.replace(/[^0-9]/g, "")) || 0;
 /** Marks where a part drawn in its own type sits in a sentence, so the sentence stays one message. */
 const PART_MARK = "\u0000";
 const aroundPart = (text: string): [string, string] => {
@@ -1507,6 +1507,7 @@ export function CustomApiForm({
                   const dot = ROW_DOT[model.state ?? "none"];
                   const name = model.id.trim() || m.accountsCustomApiThisModelLower();
                   const stated = defined?.models.find((entry) => entry.id === model.id.trim());
+                  const sizesFailed = rowErrors[model.uiId]?.at === "sizes";
                   return (
                     <div
                       className="fm-custom-row"
@@ -1532,32 +1533,19 @@ export function CustomApiForm({
                         value={model.id}
                         onChange={(event) => changeModel(model.uiId, { id: event.target.value })}
                       />
-                      <FormInput
-                        mono
-                        inputMode="numeric"
-                        aria-label={m.accountsCustomApiContextFor({ name })}
-                        invalid={rowErrors[model.uiId]?.at === "sizes" && !model.context}
-                        placeholder={m.accountsCustomApiContext()}
-                        disabled={locked && Boolean(stated?.context)}
-                        value={model.context ? String(model.context) : ""}
-                        onChange={(event) =>
-                          changeModel(model.uiId, { context: digits(event.target.value) })
-                        }
-                      />
-                      <FormInput
-                        mono
-                        inputMode="numeric"
-                        aria-label={m.accountsCustomApiOutputFor({ name })}
-                        invalid={
-                          rowErrors[model.uiId]?.at === "sizes" &&
-                          (!model.output || model.output >= model.context)
-                        }
-                        placeholder={m.accountsCustomApiOutput()}
-                        disabled={locked && Boolean(stated?.output)}
-                        value={model.output ? String(model.output) : ""}
-                        onChange={(event) =>
-                          changeModel(model.uiId, { output: digits(event.target.value) })
-                        }
+                      <CustomSizeFields
+                        contextId={`${id}-model-${index}-context`}
+                        name={name}
+                        sizes={model}
+                        invalid={{
+                          context: sizesFailed && !model.context,
+                          output: sizesFailed && (!model.output || model.output >= model.context),
+                        }}
+                        locked={{
+                          context: locked && Boolean(stated?.context),
+                          output: locked && Boolean(stated?.output),
+                        }}
+                        onChange={(sizes) => changeModel(model.uiId, sizes)}
                       />
                       {locked ? (
                         // Its cell stays, so the row keeps its columns.
@@ -1589,6 +1577,15 @@ export function CustomApiForm({
                           </svg>
                         </IconButton>
                       )}
+                      <CustomProfileSizes
+                        contextId={`${id}-model-${index}-context`}
+                        name={name}
+                        line={model}
+                        profiles={profiles}
+                        listed={listed}
+                        sizesUnknown={sizesFailed}
+                        onUse={(sizes) => changeModel(model.uiId, sizes)}
+                      />
                       <div className="fm-custom-capabilities">
                         <CustomReasoningPicker
                           name={name}

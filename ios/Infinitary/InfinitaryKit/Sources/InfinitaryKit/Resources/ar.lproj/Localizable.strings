@@ -262,6 +262,7 @@
 "accountsCustomApiPriceName" = "الاسم المعروض";
 "accountsCustomApiPriceOutput" = "المخرجات";
 "accountsCustomApiPriceTitle" = "الاسم والسعر";
+"accountsCustomApiProfileSizes" = "لا يذكر الخادم أحجامًا لهذا النموذج. يذكر الملف %3$@ ‏%1$@ من رموز السياق و%2$@ من رموز المخرجات؛ وقد تكون حدود خادمك أقل.";
 "accountsCustomApiProfilesFailed" = "تعذّرت قراءة ملفات القدرات. أغلق هذه الاستمارة وأعد فتحها لتحاول مرة أخرى.";
 "accountsCustomApiProtocol" = "بروتوكول API";
 "accountsCustomApiRateLimit" = "يحدّ الخادم من الطلبات الآن. انتظر لحظة، ثم اضغط «حفظ» مرة أخرى.";
@@ -336,6 +337,8 @@
 "accountsCustomApiUseForFirstMate" = "استخدام %1$@ لنائب القبطان";
 "accountsCustomApiUseModel" = "استخدام %1$@";
 "accountsCustomApiUseOn" = "استخدام %1$@";
+"accountsCustomApiUseProfileSizes" = "استخدام هذه الأحجام";
+"accountsCustomApiUseProfileSizesFor" = "استخدام هذه الأحجام لـ %1$@";
 "accountsCustomApiUseTitle" = "استخدام %1$@ %2$@";
 "accountsQuotaOpenCodeGoNoPlan" = "لم يجد OpenCode Go خطة Go نشطة لهذا المفتاح.";
 "accountsSavedResetBusy" = "يستخدم Infinitary إعادة تعيين محفوظة على %1$@ بالفعل. انتظر حتى ينتهي.";

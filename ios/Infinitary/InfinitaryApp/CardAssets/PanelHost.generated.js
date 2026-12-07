@@ -14748,6 +14748,38 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Name and price`;
   }
+  function accountsCustomApiProfileSizes(input2) {
+    const context = input2.context;
+    const output = input2.output;
+    const profile = input2.profile;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يذكر الخادم أحجامًا لهذا النموذج. يذكر الملف ${profile} ‏${context} من رموز السياق و${output} من رموز المخرجات؛ وقد تكون حدود خادمك أقل.`;
+      case "de":
+        return `Der Server nennt für dieses Modell keine Größen. Das Profil ${profile} nennt ${context} Kontext- und ${output} Ausgabe-Tokens; die eigenen Grenzen deines Servers können niedriger sein.`;
+      case "es":
+        return `El servidor no indica tamaños para este modelo. El perfil ${profile} indica ${context} tokens de contexto y ${output} de salida; los límites de tu servidor pueden ser menores.`;
+      case "fr":
+        return `Le serveur n’indique aucune taille pour ce modèle. Le profil ${profile} indique ${context} jetons de contexte et ${output} jetons de sortie ; les limites de votre serveur peuvent être plus basses.`;
+      case "ja":
+        return `サーバーはこのモデルのサイズを示していません。プロファイル ${profile} では、コンテキストが ${context} トークン、出力が ${output} トークンです。サーバー自身の上限はこれより低い場合があります。`;
+      case "ko":
+        return `서버가 이 모델의 크기를 알려 주지 않아요. 프로필 ${profile}에는 컨텍스트 ${context} 토큰, 출력 ${output} 토큰으로 나와 있어요. 서버 자체의 한도는 이보다 낮을 수 있어요.`;
+      case "pt-BR":
+        return `O servidor não informa tamanhos para este modelo. O perfil ${profile} informa ${context} tokens de contexto e ${output} de saída; os limites do seu servidor podem ser menores.`;
+      case "vi":
+        return `Máy chủ không nêu kích thước cho mô hình này. Cấu hình ${profile} nêu ${context} token ngữ cảnh và ${output} token đầu ra; giới hạn riêng của máy chủ bạn có thể thấp hơn.`;
+      case "zh-Hans":
+        return `服务器没有给出此模型的大小。配置 ${profile} 列出的上下文为 ${context} token，输出为 ${output} token；你的服务器自身的上限可能更低。`;
+      case "zh-Hant":
+        return `伺服器沒有提供此模型的大小。設定檔 ${profile} 列出的上下文為 ${context} token，輸出為 ${output} token；你的伺服器本身的上限可能更低。`;
+      case "en-XA":
+        return `[Ţĥé šéŕṽéŕ šţáţéš ñö šîžéš ƒöŕ ţĥîš ɱöðéļ. Ţĥé þŕöƒîļé ${profile} ļîšţš ${context} çöñţéẋţ áñð ${output} öûţþûţ ţöķéñš; ýöûŕ šéŕṽéŕ'š öŵñ ļîɱîţš ɱáý ƀé ļöŵéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The server states no sizes for this model. The profile ‬${profile}‮ lists ‬${context}‮ context and ‬${output}‮ output tokens; your server's own limits may be lower.‬`;
+    }
+    return `The server states no sizes for this model. The profile ${profile} lists ${context} context and ${output} output tokens; your server's own limits may be lower.`;
+  }
   function accountsCustomApiProfilesFailed() {
     switch (currentLanguage()) {
       case "ar":
@@ -17211,6 +17243,65 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Use ‬${on}`;
     }
     return `Use ${on}`;
+  }
+  function accountsCustomApiUseProfileSizes() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدام هذه الأحجام`;
+      case "de":
+        return `Diese Größen verwenden`;
+      case "es":
+        return `Usar estos tamaños`;
+      case "fr":
+        return `Utiliser ces tailles`;
+      case "ja":
+        return `このサイズを使う`;
+      case "ko":
+        return `이 크기 사용`;
+      case "pt-BR":
+        return `Usar estes tamanhos`;
+      case "vi":
+        return `Dùng các kích thước này`;
+      case "zh-Hans":
+        return `使用这些大小`;
+      case "zh-Hant":
+        return `使用這些大小`;
+      case "en-XA":
+        return `[Ûšé ţĥéšé šîžéš ~~~~~]`;
+      case "ar-XB":
+        return `‮Use these sizes‬`;
+    }
+    return `Use these sizes`;
+  }
+  function accountsCustomApiUseProfileSizesFor(input2) {
+    const name = input2.name;
+    switch (currentLanguage()) {
+      case "ar":
+        return `استخدام هذه الأحجام لـ ${name}`;
+      case "de":
+        return `Diese Größen für ${name} verwenden`;
+      case "es":
+        return `Usar estos tamaños para ${name}`;
+      case "fr":
+        return `Utiliser ces tailles pour ${name}`;
+      case "ja":
+        return `${name} にこのサイズを使う`;
+      case "ko":
+        return `${name}에 이 크기 사용`;
+      case "pt-BR":
+        return `Usar estes tamanhos para ${name}`;
+      case "vi":
+        return `Dùng các kích thước này cho ${name}`;
+      case "zh-Hans":
+        return `为 ${name} 使用这些大小`;
+      case "zh-Hant":
+        return `為 ${name} 使用這些大小`;
+      case "en-XA":
+        return `[Ûšé ţĥéšé šîžéš ƒöŕ ${name} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Use these sizes for ‬${name}`;
+    }
+    return `Use these sizes for ${name}`;
   }
   function accountsCustomApiUseTitle(input2) {
     const name = input2.name;
@@ -166187,6 +166278,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiPriceName,
     accountsCustomApiPriceOutput,
     accountsCustomApiPriceTitle,
+    accountsCustomApiProfileSizes,
     accountsCustomApiProfilesFailed,
     accountsCustomApiProtocol,
     accountsCustomApiRateLimit,
@@ -166264,6 +166356,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     accountsCustomApiUseForFirstMate,
     accountsCustomApiUseModel,
     accountsCustomApiUseOn,
+    accountsCustomApiUseProfileSizes,
+    accountsCustomApiUseProfileSizesFor,
     accountsCustomApiUseTitle,
     accountsQuotaOpenCodeGoNoPlan,
     accountsSavedResetBusy,
@@ -171246,6 +171340,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiPriceName": [],
     "accountsCustomApiPriceOutput": [],
     "accountsCustomApiPriceTitle": [],
+    "accountsCustomApiProfileSizes": ["context", "output", "profile"],
     "accountsCustomApiProfilesFailed": [],
     "accountsCustomApiProtocol": [],
     "accountsCustomApiRateLimit": [],
@@ -171323,6 +171418,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "accountsCustomApiUseForFirstMate": ["model"],
     "accountsCustomApiUseModel": ["model"],
     "accountsCustomApiUseOn": ["on"],
+    "accountsCustomApiUseProfileSizes": [],
+    "accountsCustomApiUseProfileSizesFor": ["name"],
     "accountsCustomApiUseTitle": ["name", "on"],
     "accountsQuotaOpenCodeGoNoPlan": [],
     "accountsSavedResetBusy": ["account"],
@@ -187499,7 +187596,13 @@ ${FRAME_KEYBOARD_SCRIPT}
     id: string(),
     label: string(),
     protocol: customProtocolSchema,
-    cacheRetentions: array(customCacheRetentionSchema)
+    cacheRetentions: array(customCacheRetentionSchema),
+    /**
+     * The catalog entry's context window and output limit, only when it states
+     * both and the output leaves room for input. An offer the person may take for
+     * a line no server sized, never a size applied on its own.
+     */
+    sizes: object({ context: number().int().positive(), output: number().int().positive() }).optional()
   });
   const customPriceSchema = number().finite().nonnegative().max(1e6);
   const customModelCostSchema = object({

@@ -24628,6 +24628,25 @@
                   "long"
                 ]
               }
+            },
+            "sizes": {
+              "type": "object",
+              "properties": {
+                "context": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "output": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "context",
+                "output"
+              ]
             }
           },
           "required": [
@@ -38497,6 +38516,25 @@
                   "long"
                 ]
               }
+            },
+            "sizes": {
+              "type": "object",
+              "properties": {
+                "context": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "output": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "context",
+                "output"
+              ]
             }
           },
           "required": [
@@ -161014,6 +161052,25 @@
                     "long"
                   ]
                 }
+              },
+              "sizes": {
+                "type": "object",
+                "properties": {
+                  "context": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "output": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "context",
+                  "output"
+                ]
               }
             },
             "required": [

@@ -262,6 +262,7 @@
 "accountsCustomApiPriceName" = "表示名";
 "accountsCustomApiPriceOutput" = "出力";
 "accountsCustomApiPriceTitle" = "名前と価格";
+"accountsCustomApiProfileSizes" = "サーバーはこのモデルのサイズを示していません。プロファイル %3$@ では、コンテキストが %1$@ トークン、出力が %2$@ トークンです。サーバー自身の上限はこれより低い場合があります。";
 "accountsCustomApiProfilesFailed" = "機能プロファイルを読み取れませんでした。このフォームを閉じて開き直し、もう一度お試しください。";
 "accountsCustomApiProtocol" = "API プロトコル";
 "accountsCustomApiRateLimit" = "サーバーが現在リクエストを制限しています。少し待ってから、もう一度「保存」を押してください。";
@@ -336,6 +337,8 @@
 "accountsCustomApiUseForFirstMate" = "一等航海士に %1$@ を使う";
 "accountsCustomApiUseModel" = "%1$@ を使う";
 "accountsCustomApiUseOn" = "これを%1$@使う";
+"accountsCustomApiUseProfileSizes" = "このサイズを使う";
+"accountsCustomApiUseProfileSizesFor" = "%1$@ にこのサイズを使う";
 "accountsCustomApiUseTitle" = "%1$@ を%2$@使う";
 "accountsQuotaOpenCodeGoNoPlan" = "OpenCode Go で、このキーに有効な Go プランが見つかりませんでした。";
 "accountsSavedResetBusy" = "Infinitary はすでに %1$@ で保存済みのリセットを使っています。終わるまでお待ちください。";

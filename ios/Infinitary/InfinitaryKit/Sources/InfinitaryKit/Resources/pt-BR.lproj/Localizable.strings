@@ -262,6 +262,7 @@
 "accountsCustomApiPriceName" = "Nome de exibição";
 "accountsCustomApiPriceOutput" = "Saída";
 "accountsCustomApiPriceTitle" = "Nome e preço";
+"accountsCustomApiProfileSizes" = "O servidor não informa tamanhos para este modelo. O perfil %3$@ informa %1$@ tokens de contexto e %2$@ de saída; os limites do seu servidor podem ser menores.";
 "accountsCustomApiProfilesFailed" = "Não foi possível ler os perfis de recursos. Feche e abra este formulário de novo para tentar outra vez.";
 "accountsCustomApiProtocol" = "Protocolo de API";
 "accountsCustomApiRateLimit" = "O servidor está limitando as solicitações agora. Aguarde um momento e clique em Salvar de novo.";
@@ -336,6 +337,8 @@
 "accountsCustomApiUseForFirstMate" = "Usar %1$@ para o seu imediato";
 "accountsCustomApiUseModel" = "Usar %1$@";
 "accountsCustomApiUseOn" = "Usar %1$@";
+"accountsCustomApiUseProfileSizes" = "Usar estes tamanhos";
+"accountsCustomApiUseProfileSizesFor" = "Usar estes tamanhos para %1$@";
 "accountsCustomApiUseTitle" = "Usar %1$@ %2$@";
 "accountsQuotaOpenCodeGoNoPlan" = "O OpenCode Go não encontrou um plano Go ativo para esta chave.";
 "accountsSavedResetBusy" = "O Infinitary já está usando uma redefinição salva em %1$@. Espere terminar.";

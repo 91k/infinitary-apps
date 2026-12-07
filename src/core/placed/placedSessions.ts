@@ -64,7 +64,7 @@ import { type HomePersonal, PersonalSync } from "./personalSync";
 import { accountKey, PlacedAccounts, type PlacedAccountsOptions } from "./placedAccounts";
 import { answerCall, type CallbackReach, NotHeldHere, replayReport } from "./placedCallbacks";
 import { PlacedCloses } from "./placedCloses";
-import { PlacedCopies, type PlacedCopy } from "./placedCopies";
+import { PlacedCopies, type PlacedCopiesOptions, type PlacedCopy } from "./placedCopies";
 import { PlacedLedger, reportOf } from "./placedLedger";
 import { deleteOutside, type OutsideReach } from "./placedOutside";
 import { metCutOff, PlacedSession, working } from "./placedSession";
@@ -194,6 +194,7 @@ export type PlacedSessionsOptions = {
   folderMissing?: (repoId: string, taskId: string) => string;
   /** A project's saved address, cloned from while its folder here is missing (`PlacedCopies`). */
   projectOrigin?: (repoId: string) => string | null | undefined;
+  workingBranch?: PlacedCopiesOptions["workingBranch"];
   /** Every project's id, to find the one a leftover working copy there was cloned from. */
   projects?: () => readonly string[];
   /**
@@ -294,11 +295,10 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       devices: options.devices,
       paths: options.paths,
       homeRepo: options.homeRepo ?? (async () => undefined),
-      ...(options.refreshDefaultBranch
-        ? { refreshDefaultBranch: options.refreshDefaultBranch }
-        : {}),
-      ...(options.folderMissing ? { folderMissing: options.folderMissing } : {}),
-      ...(options.projectOrigin ? { projectOrigin: options.projectOrigin } : {}),
+      refreshDefaultBranch: options.refreshDefaultBranch,
+      folderMissing: options.folderMissing,
+      projectOrigin: options.projectOrigin,
+      workingBranch: options.workingBranch,
       projects: options.projects ?? (() => []),
       deviceName: (deviceId) => this.nameOf(deviceId),
       projectName: options.projectName,

@@ -247,6 +247,60 @@ describe("the reviewed tier: the version a review reads (delivery rigor phase 2)
       repo.dispose();
     }
   });
+
+  // Intent: the captain chose to measure reviews from the project's working branch (PR #348):
+  // the reviewer's brief names that branch's ref, the one the change reading measured from.
+  it("names the project's working branch in the reviewer's diff while one is set", async () => {
+    const repo = gitRepo();
+    try {
+      // staging lives in the project's folder, and a clone's copy of it as fetched from origin.
+      execFileSync("git", ["-C", repo.dir, "branch", "staging"]);
+      execFileSync("git", ["-C", repo.dir, "update-ref", "refs/remotes/origin/staging", "staging"]);
+      const [builder, reviewer] = [fakeCrewmate(), fakeCrewmate()];
+      const { supervisor, tasks, repos } = setup(builder, {
+        realWorkspace: true,
+        crewmates: [reviewer],
+      });
+      const { repo: view } = await repos.setup({ kind: "adopt", path: repo.dir, name: repo.name });
+      repos.configure(view.id, { delivery: "direct-pr", workingBranch: "staging" });
+      const { taskId, started } = await supervisor.intake.commission({
+        title: "Fix the meter test",
+        intent: intentOf("fix it"),
+        repoId: view.id,
+        shape: { rigor_ask: "reviewed" },
+      });
+      await started;
+      await tick();
+      await reportTurn(builder, taskId, BUILDER_REPORT);
+      const worktree = tasks.get(taskId)?.worktreeDir;
+      if (!worktree) throw new Error(`${taskId} has no working copy yet.`);
+      const run = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-C", worktree, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+          { encoding: "utf8" },
+        ).trim();
+      writeFileSync(join(worktree, "meter.test.ts"), "await queue.flush();\n");
+      run("add", "meter.test.ts");
+      run("commit", "-m", "fix: await the queue flush");
+      const built = run("rev-parse", "HEAD");
+
+      await supervisor.intake.commission({
+        title: "Review",
+        intent: intentOf("fix it"),
+        shape: { review_of: taskId },
+      });
+      await vi.waitFor(() => expect(reviewer.promptCalls).toHaveLength(1));
+      const brief = reviewer.promptCalls[0] ?? "";
+      expect(brief).toContain(`git diff refs/remotes/origin/staging...${built}`);
+      expect(brief).toContain(
+        `Changed-file checklist at ${built} (committed paths against refs/remotes/origin/staging, the branch work goes into where the project lives now):`,
+      );
+      expect(brief).toContain('- "meter.test.ts"');
+    } finally {
+      repo.dispose();
+    }
+  });
 });
 
 // INF-3141 (the captain's direction 1, "Show the version everywhere and fix

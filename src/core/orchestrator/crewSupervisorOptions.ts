@@ -681,7 +681,7 @@ export type CrewSupervisorOptions = {
    */
   readComments?: (taskId: string) => Promise<void>;
   /**
-   * The default branch's checks for projects with a standing baseline wait
+   * The checks of the branch work goes into for projects with a standing baseline wait
    * (INF-833 Fix 4, `ChangeChecks.readDefaultBranchChecks`). Absent means a
    * main failure still resumes only when the named task closes.
    */

@@ -1323,6 +1323,10 @@
     "other": "{count} 个任务"
   },
   "settingsProjectsTasksLabel": "任务",
+  "settingsProjectsWorkingBranch": "工作分支",
+  "settingsProjectsWorkingBranchDescription": "新工作从该分支开始，与它对齐，并提交到该分支。留空则使用项目的默认分支。",
+  "settingsProjectsWorkingBranchEmpty": "默认分支",
+  "settingsProjectsWorkingBranchInvalid": "输入分支名称，例如 staging，或留空。",
   "settingsProjectsWorkspace": "工作区",
   "settingsProjectsWorkspaceDescription": "就地构建：没有工作副本，也没有拉取请求。",
   "settingsReaderApprove": "Infinitary 将每五分钟运行一次此命令：",

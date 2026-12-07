@@ -904,7 +904,7 @@ export function renderBranchFromCarriedLine(source: {
   ref: string;
   carried: string;
 }): string {
-  return `Your task branches from ${source.key} "${source.title}"'s last commit (${source.ref}), whose work was kept on the computer the first mate lives on and has been copied into this repository at ${source.carried}. Your working copy was made at the default branch, not at that commit. Your first step, before you read or change anything else: check that git status --porcelain prints nothing and that your branch holds no commit of your own; only then run git reset --hard ${source.carried} on your branch, and confirm git rev-parse HEAD prints the same commit as git rev-parse ${source.carried}. Do this even when the default branch already contains that commit. If there are edits not yet committed, a commit of your own, or you cannot tell that your working copy is still as it was made, never reset: stop and report what you found. Stop and report too if the commit does not match after the reset. Continue from that commit, never from the default branch.`;
+  return `Your task branches from ${source.key} "${source.title}"'s last commit (${source.ref}), whose work was kept on the computer the first mate lives on and has been copied into this repository at ${source.carried}. Your working copy was made at the branch work goes into, not at that commit. Your first step, before you read or change anything else: check that git status --porcelain prints nothing and that your branch holds no commit of your own; only then run git reset --hard ${source.carried} on your branch, and confirm git rev-parse HEAD prints the same commit as git rev-parse ${source.carried}. Do this even when the branch work goes into already contains that commit. If there are edits not yet committed, a commit of your own, or you cannot tell that your working copy is still as it was made, never reset: stop and report what you found. Stop and report too if the commit does not match after the reset. Continue from that commit, never from the branch work goes into.`;
 }
 
 /**
@@ -919,7 +919,7 @@ export function renderBuiltOnLine(base: {
   branch: string;
   head: string;
 }): string {
-  return `Your working copy starts at ${base.head}, the version of ${base.key} "${base.title}" (branch ${base.branch}) whose merge the captain approved; it is not merged yet. Its commits are already on your branch: build on them, never change them, and do not bring your branch up to date onto the default branch while ${base.key} waits to merge. Your change is your own difference against ${base.head}: give that commit as your story's base. Your merge waits in line behind ${base.key}: it joins a batch right behind ${base.key}'s change, or a later one once ${base.key} merged. If ${base.key} loses its approval, you are told once, and your merge waits until it is approved again.`;
+  return `Your working copy starts at ${base.head}, the version of ${base.key} "${base.title}" (branch ${base.branch}) whose merge the captain approved; it is not merged yet. Its commits are already on your branch: build on them, never change them, and do not bring your branch up to date onto the branch work goes into while ${base.key} waits to merge. Your change is your own difference against ${base.head}: give that commit as your story's base. Your merge waits in line behind ${base.key}: it joins a batch right behind ${base.key}'s change, or a later one once ${base.key} merged. If ${base.key} loses its approval, you are told once, and your merge waits until it is approved again.`;
 }
 
 /**
@@ -1272,9 +1272,10 @@ export type ReviewBriefFacts = {
   branch: string;
   headSha: string;
   /**
-   * The default branch the change was read against, as a full ref, when it
-   * is not the one the clone's `origin` names: a builder that followed its
-   * project to a new address is read against that address's.
+   * The branch the change was read against, as a full ref, when it is not
+   * the default branch the clone's `origin` names: the project's working
+   * branch when set, or for a builder that followed its project to a new
+   * address, that address's default branch.
    */
   base?: string;
   /**
@@ -1527,7 +1528,7 @@ export function renderFolderRepairBrief(
       ? `${facts.workdir}, the nearest folder above the missing one that exists`
       : `${facts.folder}, the project's folder itself, which is there now`;
     return [
-      `Goal: bring back the folder of ${facts.project} at ${facts.folder}: there again, checked out on its default branch, with no uncommitted edits, and level with where the project lives.`,
+      `Goal: bring back the folder of ${facts.project} at ${facts.folder}: there again, checked out on the branch work goes into, with no uncommitted edits, and level with where the project lives.`,
       "",
       `Infinitary filed this task itself. ${found}, the project's folder was not there: ${folderRefreshWords(facts.cause)}. Work that needs the folder cannot run until it is back.`,
       "",
@@ -1537,7 +1538,7 @@ export function renderFolderRepairBrief(
       "Find out why the folder is missing first: whether it was deleted, moved or renamed elsewhere, sits on a drive that is not connected, or was kept only on this computer.",
       `Only if it was deleted, and the project has an address where it lives, clone it again from there into exactly ${facts.folder}. A fresh clone cannot bring back branches or edits that were only in the deleted folder: say so in your report.`,
       "In every other case change nothing and ask the captain on a card what to do. Never move, rename or delete another folder, and never clone into any other path.",
-      `Once the folder is back, clean, on its default branch and level with where the project lives, report what you did and why it was missing in a few sentences. Infinitary sees the folder back and closes this task itself; show a card only when you must ask the captain.`,
+      `Once the folder is back, clean, on the branch work goes into and level with where the project lives, report what you did and why it was missing in a few sentences. Infinitary sees the folder back and closes this task itself; show a card only when you must ask the captain.`,
     ].join("\n");
   }
   // With no default branch read, the folder is up to date only once origin's
@@ -1558,18 +1559,18 @@ export function renderFolderRepairBrief(
         "Infinitary reads the folder's default branch from origin's HEAD (refs/remotes/origin/HEAD), after every merge and to see that this task is done, and it read none this time. Make sure origin's HEAD names the default branch: `git remote set-head origin --auto` sets it from where the project lives, while a pull or fetch of one branch leaves it unset.",
       ];
   return [
-    `Goal: bring the folder of ${facts.project} at ${facts.folder} up to date: checked out on its default branch${facts.branch ? ` ${facts.branch}` : ""}, with no uncommitted edits, ${facts.branch ? "and " : ""}at or past ${reach}${facts.branch ? "" : ", and with origin's HEAD naming that branch"}.`,
+    `Goal: bring the folder of ${facts.project} at ${facts.folder} up to date: checked out on the branch work goes into${facts.branch ? ` ${facts.branch}` : ""}, with no uncommitted edits, ${facts.branch ? "and " : ""}at or past ${reach}${facts.branch ? "" : ", and with origin's HEAD naming that branch"}.`,
     "",
-    `Infinitary filed this task itself. ${found}, it could not bring the project's folder up to date: ${folderRefreshWords(facts.cause)}. It only ever fast-forwards a clean folder on its default branch, so the rest is yours to judge.`,
+    `Infinitary filed this task itself. ${found}, it could not bring the project's folder up to date: ${folderRefreshWords(facts.cause)}. It only ever fast-forwards a clean folder on the branch work goes into, so the rest is yours to judge.`,
     "",
     ...factLines,
     "",
     `${IN_PLACE_OPENING}: your working directory is this folder itself, not a working copy of your own. This task has no branch, no pull request and no merge card, and it ships nothing.`,
-    `Read the folder first: its status, the branch it is on, its stashes, and how ${facts.branch ? `its ${facts.branch}` : "its default branch"} compares with origin's.`,
+    `Read the folder first: its status, the branch it is on, its stashes, and how ${facts.branch ? `its ${facts.branch}` : "the branch work goes into"} compares with origin's.`,
     ...unnamed,
     `Judge whether it is safe to bring up to date. A clean folder on ${branch} only needs a fetch and a fast-forward.`,
     `Uncommitted edits or unpushed commits are the captain's: set them aside safely, on a backup branch or a stash with a message naming this task, then bring ${branch} up to date, and report exactly what you set aside and where.`,
-    "Never do any of these without the captain's word on a card: discard or overwrite uncommitted edits or unpushed commits, switch the folder off its default branch, push, or open a pull request. Setting edits aside on a backup branch or a stash is allowed.",
+    "Never do any of these without the captain's word on a card: discard or overwrite uncommitted edits or unpushed commits, switch the folder off the branch work goes into, push, or open a pull request. Setting edits aside on a backup branch or a stash is allowed.",
     "When something of the captain's would have to go, or you cannot tell whether it is safe, ask them on a card before you change anything.",
     "If you can tell, say what put the folder in that state.",
     `Once ${facts.branch ? `the folder is clean, on ${branch}` : "origin's HEAD names the default branch and the folder is clean, on that branch"} and at or past the merged version, report what you did in a few sentences. Infinitary sees the folder up to date and closes this task itself; show a card only when you must ask the captain.`,
@@ -1695,11 +1696,11 @@ export function renderReviewBrief(
   const userWords = words
     ? [USER_WORDS_PRECEDENCE, words]
     : [`${NO_RECORDED_WORDS_LEAD}${JSON.stringify(standIn)}`];
-  // The default branch the change is read against, by its ref where it is not origin's.
+  // The branch the change is read against, by its ref where it is not origin's default branch.
   const from = facts.base ?? "<default>";
   // i18n-exempt: served to the reviewer crewmate in its brief, stays English
   const against = facts.base
-    ? `${facts.base}, the default branch where the project lives now`
+    ? `${facts.base}, the branch work goes into where the project lives now`
     : "the default branch";
   const assigned = facts.builtOn
     ? `Review branch ${facts.branch} at head ${facts.headSha} - this repository's worktrees share refs, so read the diff of the assigned commit yourself. It started on ${facts.builtOn.head}, the version of ${facts.builtOn.task} whose merge the captain approved on its own, so the change under review is only its difference against that version (git diff ${facts.builtOn.head}...${facts.headSha}); a path only ${facts.builtOn.task} changed is out of scope`

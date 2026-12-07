@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -188,6 +188,13 @@ Wie auf deinem Computer warten Karten zu anderen Projekten außerhalb von **Übe
 ## Wie Änderungen in dein Projekt kommen {#how-changes-reach-your-project}
 
 Öffne ein Projekt unter **Einstellungen → Projekte**, um zu wählen, wie seine fertige Arbeit zusammengeführt wird.
+
+**Arbeitsbranch** nennt den Branch, von dem neue Arbeit startet, mit dem sie auf den neuesten Stand gebracht wird und auf den sie angeboten wird.
+Der Projektordner wird nach einer Zusammenführung auf diesem Branch auf den neuesten Stand gebracht.
+Ein gekoppelter Computer wird gebeten, sich zu aktualisieren, bevor neue Arbeit in diesem Projekt dort startet.
+Leer lassen heißt, den Standardbranch des Projekts zu verwenden.
+Ein Name, der dort kein Branch ist, wird abgelehnt, und die Arbeit startet nicht von einem anderen Branch.
+Ein Pull Request, den du auf einen anderen Branch zielst, bleibt dort gezielt.
 **Wohin Änderungen gehen** bietet:
 
 - **Pull Requests**: Jede Änderung wird als Pull Request auf GitHub, GitLab oder Bitbucket angeboten.

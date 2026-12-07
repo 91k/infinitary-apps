@@ -3339,6 +3339,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ in a clone of %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ in %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ in a new project?";
+"projectsWorkingBranchMissing" = "%1$@ is not a branch where this project lives, so work cannot start from it.";
+"projectsWorkingBranchUpdate" = "%2$@ must be updated before new work can start from %1$@.";
 "recordAgeJustNow" = "just now";
 "recordAgeShortDays" = "%1$@d";
 "recordAgeShortHours" = "%1$@h";
@@ -4867,6 +4869,10 @@
 "settingsProjectsTagsSuggestUnknown" = "This project is gone, so nothing was sent.";
 "settingsProjectsTagsSuggestWords" = "Suggest tags for %1$@";
 "settingsProjectsTasksLabel" = "Tasks";
+"settingsProjectsWorkingBranch" = "Working branch";
+"settingsProjectsWorkingBranchDescription" = "New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.";
+"settingsProjectsWorkingBranchEmpty" = "Default branch";
+"settingsProjectsWorkingBranchInvalid" = "Enter a branch name, such as staging, or leave it empty.";
 "settingsProjectsWorkspace" = "Workspace";
 "settingsProjectsWorkspaceDescription" = "Builds in place: no working copy and no pull request.";
 "settingsReaderApprove" = "Infinitary will run this command every five minutes:";

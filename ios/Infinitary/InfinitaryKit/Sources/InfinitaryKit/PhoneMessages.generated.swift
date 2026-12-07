@@ -3486,6 +3486,8 @@ public enum PhoneMessages {
     public static func `projectsSetupWorkTitleClone`(`name`: String, `work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleClone", [`name`, `work`]) }
     public static func `projectsSetupWorkTitleFolder`(`name`: String, `work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleFolder", [`name`, `work`]) }
     public static func `projectsSetupWorkTitleNew`(`work`: String) -> String { PhoneWords.format("projectsSetupWorkTitleNew", [`work`]) }
+    public static func `projectsWorkingBranchMissing`(`branch`: String) -> String { PhoneWords.format("projectsWorkingBranchMissing", [`branch`]) }
+    public static func `projectsWorkingBranchUpdate`(`branch`: String, `name`: String) -> String { PhoneWords.format("projectsWorkingBranchUpdate", [`branch`, `name`]) }
     public static func `recordAgeDays`(`count`: Int) -> String { PhoneWords.format("recordAgeDays", [`count`]) }
     public static func `recordAgeHours`(`count`: Int) -> String { PhoneWords.format("recordAgeHours", [`count`]) }
     public static func `recordAgeJustNow`() -> String { PhoneWords.format("recordAgeJustNow", []) }
@@ -5070,6 +5072,10 @@ public enum PhoneMessages {
     public static func `settingsProjectsTagsSuggestWords`(`project`: String) -> String { PhoneWords.format("settingsProjectsTagsSuggestWords", [`project`]) }
     public static func `settingsProjectsTagsTasks`(`count`: Int) -> String { PhoneWords.format("settingsProjectsTagsTasks", [`count`]) }
     public static func `settingsProjectsTasksLabel`() -> String { PhoneWords.format("settingsProjectsTasksLabel", []) }
+    public static func `settingsProjectsWorkingBranch`() -> String { PhoneWords.format("settingsProjectsWorkingBranch", []) }
+    public static func `settingsProjectsWorkingBranchDescription`() -> String { PhoneWords.format("settingsProjectsWorkingBranchDescription", []) }
+    public static func `settingsProjectsWorkingBranchEmpty`() -> String { PhoneWords.format("settingsProjectsWorkingBranchEmpty", []) }
+    public static func `settingsProjectsWorkingBranchInvalid`() -> String { PhoneWords.format("settingsProjectsWorkingBranchInvalid", []) }
     public static func `settingsProjectsWorkspace`() -> String { PhoneWords.format("settingsProjectsWorkspace", []) }
     public static func `settingsProjectsWorkspaceDescription`() -> String { PhoneWords.format("settingsProjectsWorkspaceDescription", []) }
     public static func `settingsReaderApprove`() -> String { PhoneWords.format("settingsReaderApprove", []) }
@@ -9859,6 +9865,8 @@ extension PhoneWords {
         "projectsSetupWorkTitleClone": ["name", "work"],
         "projectsSetupWorkTitleFolder": ["name", "work"],
         "projectsSetupWorkTitleNew": ["work"],
+        "projectsWorkingBranchMissing": ["branch"],
+        "projectsWorkingBranchUpdate": ["branch", "name"],
         "recordAgeDays": ["count"],
         "recordAgeHours": ["count"],
         "recordAgeJustNow": [],
@@ -11443,6 +11451,10 @@ extension PhoneWords {
         "settingsProjectsTagsSuggestWords": ["project"],
         "settingsProjectsTagsTasks": ["count"],
         "settingsProjectsTasksLabel": [],
+        "settingsProjectsWorkingBranch": [],
+        "settingsProjectsWorkingBranchDescription": [],
+        "settingsProjectsWorkingBranchEmpty": [],
+        "settingsProjectsWorkingBranchInvalid": [],
         "settingsProjectsWorkspace": [],
         "settingsProjectsWorkspaceDescription": [],
         "settingsReaderApprove": [],

@@ -3339,6 +3339,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ في نسخة مستنسخة من %1$@؟";
 "projectsSetupWorkTitleFolder" = "%2$@ في %1$@؟";
 "projectsSetupWorkTitleNew" = "%1$@ في مشروع جديد؟";
+"projectsWorkingBranchMissing" = "%1$@ ليس فرعًا حيث يعيش هذا المشروع، لذلك لا يمكن أن يبدأ العمل منه.";
+"projectsWorkingBranchUpdate" = "يجب تحديث %2$@ قبل أن يبدأ العمل الجديد من %1$@.";
 "recordAgeJustNow" = "قبل لحظات";
 "recordAgeShortDays" = "%1$@ ي";
 "recordAgeShortHours" = "%1$@ س";
@@ -4867,6 +4869,10 @@
 "settingsProjectsTagsSuggestUnknown" = "لم يعد هذا المشروع موجودًا، لذا لم يُرسَل شيء.";
 "settingsProjectsTagsSuggestWords" = "اقترح وسومًا لـ %1$@";
 "settingsProjectsTasksLabel" = "المهام";
+"settingsProjectsWorkingBranch" = "فرع العمل";
+"settingsProjectsWorkingBranchDescription" = "يبدأ العمل الجديد من هذا الفرع، ويُحدَّث معه، ويُعرض عليه. اتركه فارغًا لاستخدام الفرع الافتراضي للمشروع.";
+"settingsProjectsWorkingBranchEmpty" = "الفرع الافتراضي";
+"settingsProjectsWorkingBranchInvalid" = "أدخل اسم فرع، مثل staging، أو اتركه فارغًا.";
 "settingsProjectsWorkspace" = "مساحة العمل";
 "settingsProjectsWorkspaceDescription" = "يُبنى في مكانه: لا نسخة عمل ولا طلب سحب.";
 "settingsReaderApprove" = "سيشغّل Infinitary هذا الأمر كل خمس دقائق:";

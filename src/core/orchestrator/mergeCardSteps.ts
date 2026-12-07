@@ -404,7 +404,12 @@ export class MergeCardSteps {
     const changeFor = async (): Promise<ForgeChange | null> =>
       (await host.changeFor(changeBranch)) ??
       (hosted && changeBranch === ownBranch && this.context.ownBatch(taskId)
-        ? await this.context.pushedBranch(host, changeBranch)
+        ? await this.context.pushedBranch(
+            host,
+            changeBranch,
+            undefined,
+            repoId ? this.context.options.repos.get(repoId)?.workingBranch : undefined,
+          )
         : null);
     if (open === undefined) {
       try {

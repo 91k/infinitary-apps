@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -188,6 +188,13 @@ Como en tu computadora, las tarjetas de otros proyectos esperan fuera de **Inici
 ## Cómo llegan los cambios a tu proyecto {#how-changes-reach-your-project}
 
 Abre un proyecto en **Configuración → Proyectos** para elegir cómo se fusiona su trabajo terminado.
+
+**Rama de trabajo** nombra la rama de la que empieza el trabajo nuevo, con la que se pone al día y hacia la que se ofrece.
+La carpeta del proyecto se pone al día en esa rama después de una fusión.
+Se pide a un ordenador emparejado que se actualice antes de que el trabajo nuevo de ese proyecto empiece allí.
+Déjala vacía para usar la rama predeterminada del proyecto.
+Un nombre que no es una rama donde vive el proyecto se rechaza, y el trabajo no empieza desde otra rama.
+Una solicitud de incorporación que apuntes a otra rama sigue apuntando allí.
 **Adónde van los cambios** ofrece:
 
 - **solicitudes de incorporación de cambios**: cada cambio se ofrece como una solicitud de incorporación de cambios en GitHub, GitLab o Bitbucket.

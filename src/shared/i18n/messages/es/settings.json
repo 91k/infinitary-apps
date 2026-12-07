@@ -1391,6 +1391,10 @@
     "other": "{count} tareas"
   },
   "settingsProjectsTasksLabel": "Tareas",
+  "settingsProjectsWorkingBranch": "Rama de trabajo",
+  "settingsProjectsWorkingBranchDescription": "El trabajo nuevo empieza en esta rama, se pone al día con ella y se ofrece hacia ella. Déjala vacía para usar la rama predeterminada del proyecto.",
+  "settingsProjectsWorkingBranchEmpty": "Rama predeterminada",
+  "settingsProjectsWorkingBranchInvalid": "Escribe un nombre de rama, como staging, o déjalo vacío.",
   "settingsProjectsWorkspace": "Espacio de trabajo",
   "settingsProjectsWorkspaceDescription": "Se construye en el lugar: sin copia de trabajo y sin solicitud de incorporación de cambios.",
   "settingsReaderApprove": "Infinitary ejecutará este comando cada cinco minutos:",

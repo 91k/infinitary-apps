@@ -47,7 +47,9 @@ export function taskChangeReader(
         batchBases?: readonly string[],
       ): Promise<string | null>;
     };
-    repos: { get(repoId: string): { batch?: BatchRecord } | undefined };
+    repos: {
+      get(repoId: string): { batch?: BatchRecord; workingBranch?: string | null } | undefined;
+    };
     machines?: {
       revision(
         machine: string,
@@ -65,7 +67,10 @@ export function taskChangeReader(
   return async (repoDir, sha) => {
     const here = await (host.workspace
       ? host.workspace.reviewChangeReading(repoDir, sha, undefined, bases)
-      : readChangeReading(repoDir, sha, { batchBases: bases })
+      : readChangeReading(repoDir, sha, {
+          batchBases: bases,
+          workingBranch: record.repoId ? host.repos.get(record.repoId)?.workingBranch : undefined,
+        })
     ).catch(() => null);
     if (here || !record.deviceId || !host.machines) return here;
     const there = await host.machines

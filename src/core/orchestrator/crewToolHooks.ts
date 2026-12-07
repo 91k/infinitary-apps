@@ -180,8 +180,13 @@ export class CrewToolHooks {
     // An unsafe data reader holds strangers' words, so it gets no shell and none
     // of the commands that ride it, no program, and no read of the captain's
     // record or saved knowledge (docs/agents-reach.md, "An unsafe data reader").
-    const reader = this.core.options.tasks.get(task.id)?.shape?.unsafe_data_reader === true;
+    const record = this.core.options.tasks.get(task.id);
+    const reader = record?.shape?.unsafe_data_reader === true;
+    const workBranch = record?.repoId
+      ? this.core.options.repos.get(record.repoId)?.workingBranch
+      : undefined;
     return {
+      ...(workBranch ? { workBranch } : {}),
       ...(reader ? { fenced: true as const } : {}),
       onSpeed: (model, selection) => this.noteSpeed(task.id, model, selection),
       requestedSpeed: (model) =>

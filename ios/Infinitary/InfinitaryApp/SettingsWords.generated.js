@@ -21006,6 +21006,18 @@ ${events}` : prompt;
     }).optional(),
     told: literal(true).optional()
   });
+  function isWorkingBranchName(name) {
+    if (name.length < 1 || name.length > 250) return false;
+    if (name.startsWith("-") || name.startsWith("/") || name.endsWith("/") || name.endsWith("."))
+      return false;
+    if (name.includes("..") || name.includes("@{") || name.includes("//") || name.includes("\\"))
+      return false;
+    return /^[\p{L}\p{N}._/-]+$/u.test(name);
+  }
+  const workingBranchSchema = string().trim().min(1).max(250).refine(isWorkingBranchName, {
+    // i18n-exempt: a tool answer, not shown in the window
+    message: "Not a branch name."
+  });
   const repoSetupKindSchema = _enum(["clone", "init", "adopt"]);
   const projectKeyChoiceSchema = string().trim().min(1).max(16);
   const projectJoinSchema = string().trim().min(1).max(16);
@@ -21102,9 +21114,16 @@ ${events}` : prompt;
      * drafts that the merge click sends for review; false opens them ready,
      * and the app records nothing more on its own.
      */
-    reviewGate: boolean().optional()
+    reviewGate: boolean().optional(),
+    /**
+     * Settings → Projects' Working branch: the branch new work starts from,
+     * is brought up to date with, and is offered onto. Null clears it, and
+     * an empty setting keeps the host's default branch.
+     */
+    workingBranch: workingBranchSchema.nullable().optional()
   }).strict().refine((patch) => Object.values(patch).some((value) => value !== void 0), {
-    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, or several"
+    // i18n-exempt: a tool answer served to the first mate
+    message: "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several"
   });
   const noChecksRecordSchema = object({
     at: number(),
@@ -21194,6 +21213,11 @@ ${events}` : prompt;
      * found (`reviewGateRecordSchema`); absent while nothing says so.
      */
     reviewGate: reviewGateRecordSchema.optional(),
+    /**
+     * The branch new work starts from, is brought up to date with, and is
+     * offered onto; absent, the host's default branch.
+     */
+    workingBranch: workingBranchSchema.optional(),
     /**
      * Whether a runbook that is on at the home offers batched pull requests,
      * so the project may newly choose them (`deliveryChoices`); absent from an

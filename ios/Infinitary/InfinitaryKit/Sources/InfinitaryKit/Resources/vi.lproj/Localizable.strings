@@ -3339,6 +3339,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ trong một bản clone của %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ trong %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ trong một dự án mới?";
+"projectsWorkingBranchMissing" = "%1$@ không phải là một nhánh tại nơi lưu trữ dự án này, nên không thể bắt đầu công việc từ nhánh đó.";
+"projectsWorkingBranchUpdate" = "Cần cập nhật %2$@ trước khi công việc mới có thể bắt đầu từ %1$@.";
 "recordAgeJustNow" = "vừa xong";
 "recordAgeShortDays" = "%1$@ ng";
 "recordAgeShortHours" = "%1$@ g";
@@ -4867,6 +4869,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Dự án này không còn tồn tại nên chưa có gì được gửi.";
 "settingsProjectsTagsSuggestWords" = "Gợi ý nhãn cho %1$@";
 "settingsProjectsTasksLabel" = "Tác vụ";
+"settingsProjectsWorkingBranch" = "Nhánh làm việc";
+"settingsProjectsWorkingBranchDescription" = "Công việc mới bắt đầu từ nhánh này, được cập nhật theo nhánh này và được đề xuất vào nhánh này. Để trống để dùng nhánh mặc định của dự án.";
+"settingsProjectsWorkingBranchEmpty" = "Nhánh mặc định";
+"settingsProjectsWorkingBranchInvalid" = "Nhập tên một nhánh, chẳng hạn staging, hoặc để trống.";
 "settingsProjectsWorkspace" = "Không gian làm việc";
 "settingsProjectsWorkspaceDescription" = "Xây dựng tại chỗ: không có bản sao làm việc và không có pull request.";
 "settingsReaderApprove" = "Infinitary sẽ chạy lệnh này mỗi năm phút:";

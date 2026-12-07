@@ -9,6 +9,7 @@ import { MERGE_REVIEW_CAP, type MergeReview } from "@shared/mergeReview";
 import type { PullReview } from "@shared/pullReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
+import { resolvedWorkBranch } from "@shared/workingBranch";
 import type { NamingRule } from "../../shared/runbooks";
 import type { Batches } from "../batches/batches";
 import { fixBase } from "../batches/combine";
@@ -194,6 +195,8 @@ export class ChangeContext {
     forge: Forge,
     branch: string,
     known?: TaskRecord["delivery"],
+    /** The branch the compare page is against; absent, the host's default branch. */
+    into?: string,
   ): Promise<ForgeChange | null> {
     if (!forge.branchHead) return null;
     try {
@@ -201,13 +204,21 @@ export class ChangeContext {
       const kept =
         known?.prNumber === undefined && known?.changeLabel === branch ? known.prUrl : undefined;
       // A page the host could not name leaves the branch unlinked, never unread.
-      const url = kept ?? (await forge.branchPage?.(branch).catch(() => null)) ?? null;
+      const url = kept ?? (await forge.branchPage?.(branch, into).catch(() => null)) ?? null;
       return { branch, headSha, url };
     } catch (caught) {
       // The host's refusal is its answer for a branch that is not there yet.
       if (caught instanceof ForgeError && caught.failure === "refused") return null;
       throw caught;
     }
+  }
+
+  /** The branch work goes into: the working branch when set, otherwise the host default. */
+  async workBranch(
+    repo: { workingBranch?: string | null } | undefined,
+    forge: Forge,
+  ): Promise<string> {
+    return resolvedWorkBranch(repo?.workingBranch, () => forge.defaultBranch());
   }
 
   now(): number {
@@ -510,8 +521,9 @@ export class ChangeContext {
     const origin = task && registry ? publicationRepo(task, registry).origin : undefined;
     const trackedTip = (tracked: string) =>
       git(dir, ["rev-parse", "--verify", "--quiet", `${tracked}^{commit}`]).catch(() => "");
+    const work = registry?.workingBranch?.trim() || undefined;
     if (!origin || !task) {
-      const name = await forge.defaultBranch();
+      const name = work || (await forge.defaultBranch());
       const cached = await trackedTip(`refs/remotes/origin/${name}`);
       return git(dir, ["merge-base", head, cached || name]);
     }
@@ -540,12 +552,16 @@ export class ChangeContext {
         timeoutMs: 30_000,
       }).catch(() => {
         // Transport diagnostics may contain the configured URL and its sign-in.
-        throw new Error("Could not refresh the approved project's default branch from origin.");
+        throw new Error(
+          work
+            ? `Could not refresh ${work}, this project's working branch, from origin.`
+            : "Could not refresh the approved project's default branch from origin.",
+        );
       });
     await assertOrigin();
     let name: string | undefined;
     let tip: string | undefined;
-    if (pin) {
+    if (pin && !work) {
       const advertised = await readOrigin(["ls-remote", "--exit-code", "--symref", remote, "HEAD"]);
       const lines = advertised.split("\n");
       name = /^ref: refs\/heads\/(.+)\tHEAD$/m.exec(advertised)?.[1];
@@ -553,7 +569,7 @@ export class ChangeContext {
         .find((line) => /^(?:[0-9a-f]{40}|[0-9a-f]{64})\tHEAD$/.test(line))
         ?.split("\t")[0];
     } else {
-      name = await forge.defaultBranch();
+      name = work || (await forge.defaultBranch());
       await assertOrigin();
       const ref = `refs/heads/${name}`;
       const [sha, named] = (
@@ -562,7 +578,11 @@ export class ChangeContext {
       if (named === ref && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(sha ?? "")) tip = sha;
     }
     if (!name || !tip)
-      throw new Error("Could not read the approved project's default branch from origin.");
+      throw new Error(
+        work
+          ? `Could not read ${work}, this project's working branch, from origin.`
+          : "Could not read the approved project's default branch from origin.",
+      );
     const tracked = pin ? `refs/infinitary/range/${pin}/${name}` : `refs/remotes/origin/${name}`;
     const cached = await trackedTip(tracked);
     await assertOrigin();
@@ -571,7 +591,9 @@ export class ChangeContext {
       await assertOrigin();
       if ((await trackedTip(tracked)) !== tip)
         throw new Error(
-          "The approved project's default branch changed during the refresh. Try again.",
+          work
+            ? `${work}, this project's working branch, changed during the refresh. Try again.`
+            : "The approved project's default branch changed during the refresh. Try again.",
         );
     }
     return git(dir, ["merge-base", head, tip]);

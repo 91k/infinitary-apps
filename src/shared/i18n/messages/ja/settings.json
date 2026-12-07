@@ -1323,6 +1323,10 @@
     "other": "{count} 件のタスク"
   },
   "settingsProjectsTasksLabel": "タスク",
+  "settingsProjectsWorkingBranch": "作業ブランチ",
+  "settingsProjectsWorkingBranchDescription": "新しい作業はこのブランチから始まり、このブランチに合わせて更新され、このブランチへ提案されます。空のままにすると、プロジェクトのデフォルトブランチを使います。",
+  "settingsProjectsWorkingBranchEmpty": "デフォルトブランチ",
+  "settingsProjectsWorkingBranchInvalid": "staging のようなブランチ名を入力するか、空のままにしてください。",
   "settingsProjectsWorkspace": "ワークスペース",
   "settingsProjectsWorkspaceDescription": "その場で作成：作業コピーもプルリクエストもありません。",
   "settingsReaderApprove": "Infinitary はこのコマンドを5分ごとに実行します:",

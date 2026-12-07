@@ -87,7 +87,7 @@ export class CrewWatch {
   /** Serializes inbox sweeps: a resume-heavy pass must not overlap itself. */
   private sweepingInbox = false;
   private readonly checkWatch: CheckWatcher | undefined;
-  /** Wakes baseline waits when the default branch's own run of that check passes. */
+  /** Wakes baseline waits when that check's own run on the branch work goes into passes. */
   private readonly mainCheckWake: MainCheckWatcher | undefined;
   private readonly runWatch: RunWatcher | undefined;
 

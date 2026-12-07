@@ -3339,6 +3339,8 @@
 "projectsSetupWorkTitleClone" = "%1$@ 복제본에서 %2$@ 작업을 시작할까요?";
 "projectsSetupWorkTitleFolder" = "%1$@에서 %2$@ 작업을 시작할까요?";
 "projectsSetupWorkTitleNew" = "새 프로젝트에서 %1$@ 작업을 시작할까요?";
+"projectsWorkingBranchMissing" = "%1$@은(는) 이 프로젝트가 있는 곳의 브랜치가 아니므로 거기서 작업을 시작할 수 없습니다.";
+"projectsWorkingBranchUpdate" = "새 작업을 %1$@에서 시작하기 전에 %2$@을(를) 업데이트해야 합니다.";
 "recordAgeJustNow" = "방금";
 "recordAgeShortDays" = "%1$@일";
 "recordAgeShortHours" = "%1$@시간";
@@ -4869,6 +4871,10 @@
 "settingsProjectsTagsSuggestUnknown" = "이 프로젝트가 더 이상 없어 아무것도 보내지 않았어요.";
 "settingsProjectsTagsSuggestWords" = "%1$@의 태그를 제안해 줘";
 "settingsProjectsTasksLabel" = "작업";
+"settingsProjectsWorkingBranch" = "작업 브랜치";
+"settingsProjectsWorkingBranchDescription" = "새 작업은 이 브랜치에서 시작하고, 이 브랜치에 맞추어 갱신되며, 이 브랜치로 제안됩니다. 비워 두면 프로젝트의 기본 브랜치를 사용합니다.";
+"settingsProjectsWorkingBranchEmpty" = "기본 브랜치";
+"settingsProjectsWorkingBranchInvalid" = "staging 같은 브랜치 이름을 입력하거나 비워 두세요.";
 "settingsProjectsWorkspace" = "작업 공간";
 "settingsProjectsWorkspaceDescription" = "그 자리에서 만들어요: 작업 사본도, 끌어오기 요청도 없어요.";
 "settingsReaderApprove" = "Infinitary가 이 명령을 5분마다 실행합니다:";

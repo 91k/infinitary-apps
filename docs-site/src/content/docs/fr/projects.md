@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -188,7 +188,14 @@ Comme sur votre ordinateur, les cartes sur d’autres projets attendent hors de 
 ## Comment les changements arrivent dans votre projet {#how-changes-reach-your-project}
 
 Ouvrez un projet dans **Réglages → Projets** pour choisir comment son travail terminé est fusionné.
-**Où vont les modifications** propose :
+
+**Branche de travail** nomme la branche d'où le nouveau travail part, avec laquelle il est mis à jour, et vers laquelle il est proposé.
+Le dossier du projet est mis à jour sur cette branche après une fusion.
+Un ordinateur jumelé est invité à se mettre à jour avant que le nouveau travail de ce projet n'y commence.
+Laissez-la vide pour utiliser la branche par défaut du projet.
+Un nom qui n'est pas une branche là où le projet vit est refusé, et le travail ne part pas d'une autre branche.
+Une demande de fusion que vous visez vers une autre branche y reste visée.
+**Où vont les modifications** propose :
 
 - **demandes de tirage** : chaque changement est proposé en demande de tirage sur GitHub, GitLab ou Bitbucket.
 - **demandes de tirage groupées** : vos changements approuvés sont réunis en une seule demande de tirage groupée, un commit pour chaque changement, et fusionnés une fois ses vérifications réussies.

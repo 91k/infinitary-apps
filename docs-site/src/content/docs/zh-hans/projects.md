@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -188,6 +188,13 @@ Infinitary 重新启动后会记住你的聚焦。
 ## 改动如何进入你的项目 {#how-changes-reach-your-project}
 
 在 **设置 → 项目** 中打开一个项目，选择它完成的工作如何合并。
+
+**工作分支** 指定新工作从哪个分支开始、与哪个分支保持同步，以及提交到哪个分支。
+项目文件夹在合并之后在该分支上更新。
+配对的电脑会在该项目的新工作在那里开始之前被要求更新。
+留空则使用项目的默认分支。
+如果这个名字不是项目所在位置的分支，会被拒绝，工作也不会改从别的分支开始。
+你指向另一个分支的拉取请求仍指向那里。
 **改动去向** 提供：
 
 - **拉取请求**：每个改动都在 GitHub、GitLab 或 Bitbucket 上以拉取请求提交。

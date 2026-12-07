@@ -3339,6 +3339,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ em um clone de %1$@?";
 "projectsSetupWorkTitleFolder" = "%2$@ em %1$@?";
 "projectsSetupWorkTitleNew" = "%1$@ em um novo projeto?";
+"projectsWorkingBranchMissing" = "%1$@ não é um branch onde este projeto vive, então o trabalho não pode começar dele.";
+"projectsWorkingBranchUpdate" = "%2$@ precisa ser atualizado antes que o trabalho novo possa começar de %1$@.";
 "recordAgeJustNow" = "agora mesmo";
 "recordAgeShortDays" = "%1$@ d";
 "recordAgeShortHours" = "%1$@ h";
@@ -4867,6 +4869,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Este projeto não existe mais, então nada foi enviado.";
 "settingsProjectsTagsSuggestWords" = "Sugira etiquetas para %1$@";
 "settingsProjectsTasksLabel" = "Tarefas";
+"settingsProjectsWorkingBranch" = "Branch de trabalho";
+"settingsProjectsWorkingBranchDescription" = "O trabalho novo começa neste branch, é atualizado com ele e é oferecido para ele. Deixe vazio para usar o branch padrão do projeto.";
+"settingsProjectsWorkingBranchEmpty" = "Branch padrão";
+"settingsProjectsWorkingBranchInvalid" = "Digite um nome de branch, como staging, ou deixe vazio.";
 "settingsProjectsWorkspace" = "Espaço de trabalho";
 "settingsProjectsWorkspaceDescription" = "Feito no local: sem cópia de trabalho e sem solicitação de pull.";
 "settingsReaderApprove" = "O Infinitary vai executar este comando a cada cinco minutos:";

@@ -3339,6 +3339,8 @@
 "projectsSetupWorkTitleClone" = "%2$@ dans un clone de %1$@ ?";
 "projectsSetupWorkTitleFolder" = "%2$@ dans %1$@ ?";
 "projectsSetupWorkTitleNew" = "%1$@ dans un nouveau projet ?";
+"projectsWorkingBranchMissing" = "%1$@ n’est pas une branche là où ce projet vit, donc le travail ne peut pas en partir.";
+"projectsWorkingBranchUpdate" = "%2$@ doit être mis à jour avant qu’un nouveau travail puisse partir de %1$@.";
 "recordAgeJustNow" = "à l’instant";
 "recordAgeShortDays" = "%1$@ j";
 "recordAgeShortHours" = "%1$@ h";
@@ -4867,6 +4869,10 @@
 "settingsProjectsTagsSuggestUnknown" = "Ce projet n’existe plus, donc rien n’a été envoyé.";
 "settingsProjectsTagsSuggestWords" = "Suggère des étiquettes pour %1$@";
 "settingsProjectsTasksLabel" = "Tâches";
+"settingsProjectsWorkingBranch" = "Branche de travail";
+"settingsProjectsWorkingBranchDescription" = "Le nouveau travail part de cette branche, est mis à jour avec elle et lui est proposé. Laissez vide pour utiliser la branche par défaut du projet.";
+"settingsProjectsWorkingBranchEmpty" = "Branche par défaut";
+"settingsProjectsWorkingBranchInvalid" = "Saisissez un nom de branche, comme staging, ou laissez vide.";
 "settingsProjectsWorkspace" = "Espace de travail";
 "settingsProjectsWorkspaceDescription" = "Construit sur place : pas de copie de travail ni de demande de tirage.";
 "settingsReaderApprove" = "Infinitary exécutera cette commande toutes les cinq minutes :";

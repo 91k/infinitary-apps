@@ -161,6 +161,13 @@ As on your computer, cards about other projects wait off **Home** until you pick
 ## How changes reach your project
 
 Open a project in **Settings → Projects** to choose how its finished work is merged.
+
+**Working branch** names the branch new work starts from, is brought up to date with, and is offered onto.
+The project's folder is brought up to date on that branch after a merge.
+A paired computer is asked to update before new work in that project starts there.
+Leave it empty to use the project's default branch.
+A name that is not a branch where the project lives is refused, and work does not start from another branch instead.
+A pull request you aim at a different branch stays aimed there.
 **Where changes go** offers:
 
 - **pull requests**: each change is offered as a pull request on GitHub, GitLab or Bitbucket.

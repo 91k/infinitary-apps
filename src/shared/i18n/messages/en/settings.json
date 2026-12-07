@@ -1357,6 +1357,10 @@
     "other": "{count} tasks"
   },
   "settingsProjectsTasksLabel": "Tasks",
+  "settingsProjectsWorkingBranch": "Working branch",
+  "settingsProjectsWorkingBranchDescription": "New work starts from this branch, is brought up to date with it, and is offered onto it. Leave it empty to use the project's default branch.",
+  "settingsProjectsWorkingBranchEmpty": "Default branch",
+  "settingsProjectsWorkingBranchInvalid": "Enter a branch name, such as staging, or leave it empty.",
   "settingsProjectsWorkspace": "Workspace",
   "settingsProjectsWorkspaceDescription": "Builds in place: no working copy and no pull request.",
   "settingsReaderApprove": "Infinitary will run this command every five minutes:",

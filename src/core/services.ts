@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
 import { saidLine } from "@shared/i18n/said";
@@ -249,7 +249,13 @@ export async function createServices(
     appPath: host.app.appDir,
   });
   const namingRule = () => runbooks.naming();
-  const workspace = homeCopyKeeper(paths, namingRule, knownHosts);
+  const workspace = homeCopyKeeper(
+    paths,
+    namingRule,
+    knownHosts,
+    (repoDir) =>
+      repos.list().find((repo) => resolve(repo.path) === resolve(repoDir))?.workingBranch,
+  );
   const settings = new SettingsStore(db, desktopConventions(host.app.platform).dictationKey);
   const pluginRecords = new PluginRecords(db);
   const runbooks = new Runbooks(
@@ -1170,8 +1176,7 @@ export async function createServices(
     integrationInbox,
     runbooks,
     repos,
-    defaultBranchHead: async (repoDir, fetch) =>
-      (await workspace.dispatchBase(repoDir, "origin", { fetch })).sha,
+    defaultBranchHead: (repoDir, fetch) => workspace.projectFilesHead(repoDir, fetch),
     offerAnswers,
   });
   const decisionUses = { db, tasks, models: decisions, settings, ticker };

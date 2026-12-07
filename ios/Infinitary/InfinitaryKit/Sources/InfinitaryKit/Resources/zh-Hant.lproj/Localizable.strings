@@ -3339,6 +3339,8 @@
 "projectsSetupWorkTitleClone" = "在 %1$@ 的複製本中%2$@？";
 "projectsSetupWorkTitleFolder" = "在 %1$@ 中%2$@？";
 "projectsSetupWorkTitleNew" = "在新專案中%1$@？";
+"projectsWorkingBranchMissing" = "%1$@ 不是此專案所在位置的分支，因此無法從它開始工作。";
+"projectsWorkingBranchUpdate" = "必須先更新 %2$@，新工作才能從 %1$@ 開始。";
 "recordAgeJustNow" = "剛剛";
 "recordAgeShortDays" = "%1$@ 天";
 "recordAgeShortHours" = "%1$@ 小時";
@@ -4867,6 +4869,10 @@
 "settingsProjectsTagsSuggestUnknown" = "這個專案已不存在，因此沒有傳送任何內容。";
 "settingsProjectsTagsSuggestWords" = "為 %1$@ 建議標籤";
 "settingsProjectsTasksLabel" = "任務";
+"settingsProjectsWorkingBranch" = "工作分支";
+"settingsProjectsWorkingBranchDescription" = "新工作從該分支開始，與它對齊，並提交到該分支。留空則使用專案的預設分支。";
+"settingsProjectsWorkingBranchEmpty" = "預設分支";
+"settingsProjectsWorkingBranchInvalid" = "輸入分支名稱，例如 staging，或留空。";
 "settingsProjectsWorkspace" = "工作區";
 "settingsProjectsWorkspaceDescription" = "就地建置：沒有工作副本，也沒有 pull request。";
 "settingsReaderApprove" = "Infinitary 將每五分鐘執行一次這個指令：";

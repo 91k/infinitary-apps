@@ -1391,6 +1391,10 @@
     "other": "{count} tarefas"
   },
   "settingsProjectsTasksLabel": "Tarefas",
+  "settingsProjectsWorkingBranch": "Branch de trabalho",
+  "settingsProjectsWorkingBranchDescription": "O trabalho novo começa neste branch, é atualizado com ele e é oferecido para ele. Deixe vazio para usar o branch padrão do projeto.",
+  "settingsProjectsWorkingBranchEmpty": "Branch padrão",
+  "settingsProjectsWorkingBranchInvalid": "Digite um nome de branch, como staging, ou deixe vazio.",
   "settingsProjectsWorkspace": "Espaço de trabalho",
   "settingsProjectsWorkspaceDescription": "Feito no local: sem cópia de trabalho e sem solicitação de pull.",
   "settingsReaderApprove": "O Infinitary vai executar este comando a cada cinco minutos:",

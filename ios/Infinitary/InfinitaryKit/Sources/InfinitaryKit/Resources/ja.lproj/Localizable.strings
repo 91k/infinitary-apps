@@ -3339,6 +3339,8 @@
 "projectsSetupWorkTitleClone" = "%1$@ のクローンで「%2$@」を始めますか？";
 "projectsSetupWorkTitleFolder" = "%1$@ で「%2$@」を始めますか？";
 "projectsSetupWorkTitleNew" = "新しいプロジェクトで「%1$@」を始めますか？";
+"projectsWorkingBranchMissing" = "%1$@ はこのプロジェクトがある場所のブランチではないため、そこから作業を始められません。";
+"projectsWorkingBranchUpdate" = "新しい作業を %1$@ から始める前に、%2$@ を更新する必要があります。";
 "recordAgeJustNow" = "たった今";
 "recordAgeShortDays" = "%1$@日";
 "recordAgeShortHours" = "%1$@時間";
@@ -4867,6 +4869,10 @@
 "settingsProjectsTagsSuggestUnknown" = "このプロジェクトはもうないため、何も送信していません。";
 "settingsProjectsTagsSuggestWords" = "%1$@ のタグを提案して";
 "settingsProjectsTasksLabel" = "タスク";
+"settingsProjectsWorkingBranch" = "作業ブランチ";
+"settingsProjectsWorkingBranchDescription" = "新しい作業はこのブランチから始まり、このブランチに合わせて更新され、このブランチへ提案されます。空のままにすると、プロジェクトのデフォルトブランチを使います。";
+"settingsProjectsWorkingBranchEmpty" = "デフォルトブランチ";
+"settingsProjectsWorkingBranchInvalid" = "staging のようなブランチ名を入力するか、空のままにしてください。";
 "settingsProjectsWorkspace" = "ワークスペース";
 "settingsProjectsWorkspaceDescription" = "その場で作成：作業コピーもプルリクエストもありません。";
 "settingsReaderApprove" = "Infinitary はこのコマンドを5分ごとに実行します:";

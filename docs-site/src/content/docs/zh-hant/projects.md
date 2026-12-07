@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "526dbc18389e88ed"
+    "0d10fcfd6eaceb04"
   "#settings-from-a-projects-files":
     "db63456d6390a9f5"
   "#the-accounts-a-project-uses":
@@ -188,6 +188,13 @@ Infinitary 重新啟動後會記得你的聚焦設定。
 ## 變更如何進入你的專案 {#how-changes-reach-your-project}
 
 在 **設定 → 專案** 打開一個專案，就能選擇完成的工作要怎麼合併。
+
+**工作分支** 指定新工作從哪個分支開始、與哪個分支保持同步，以及提交到哪個分支。
+專案資料夾在合併之後在該分支上更新。
+配對的電腦會在該專案的新工作在那裡開始之前被要求更新。
+留空則使用專案的預設分支。
+如果這個名字不是專案所在位置的分支，會被拒絕，工作也不會改從別的分支開始。
+你指向另一個分支的拉取請求仍指向那裡。
 **變更去向** 提供這些選項：
 
 - **pull request**：每個變更都會在 GitHub、GitLab 或 Bitbucket 上以 pull request 提出。

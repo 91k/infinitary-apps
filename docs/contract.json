@@ -5311,6 +5311,11 @@
                 "from"
               ]
             },
+            "workingBranch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 250
+            },
             "batchesOffered": {
               "type": "boolean"
             },
@@ -7516,6 +7521,11 @@
                   "from"
                 ]
               },
+              "workingBranch": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 250
+              },
               "batchesOffered": {
                 "type": "boolean"
               },
@@ -8115,6 +8125,18 @@
               },
               "reviewGate": {
                 "type": "boolean"
+              },
+              "workingBranch": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 250
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "additionalProperties": false
@@ -10078,6 +10100,11 @@
               "at",
               "from"
             ]
+          },
+          "workingBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
           },
           "batchesOffered": {
             "type": "boolean"
@@ -12171,6 +12198,11 @@
               "at",
               "from"
             ]
+          },
+          "workingBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
           },
           "batchesOffered": {
             "type": "boolean"
@@ -22329,6 +22361,11 @@
               "at",
               "from"
             ]
+          },
+          "workingBranch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
           },
           "batchesOffered": {
             "type": "boolean"
@@ -158846,6 +158883,11 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 255
+                },
+                "workingBranch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 250
                 }
               },
               "required": [
@@ -159186,6 +159228,11 @@
                 },
                 "freshReading": {
                   "type": "boolean"
+                },
+                "workingBranch": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 250
                 }
               },
               "required": [

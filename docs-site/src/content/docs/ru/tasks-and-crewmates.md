@@ -5,7 +5,7 @@ source:
   "#where-a-task-stands":
     "efaed21c967abc09"
   "#the-mark-beside-each-task":
-    "5aef6f4313035048"
+    "031faab8fbe2762e"
   "#the-task-board":
     "dcf26d19e2edd05a"
   "#a-tasks-card":
@@ -63,6 +63,7 @@ description: Что такое задача, как она проходит пу
 Его форма показывает, на каком этапе задача, а цвет это подкрепляет.
 
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **Бэклог**: она ждёт, когда вы нажмёте **Запустить**.
+  Задача, которую член экипажа создал, работая над другой задачей, при наведении на неё или на её плитку на доске сообщает, посмотрел ли её уже старпом, а если посмотрел — почему она ждёт вас.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **В очереди**: она запустится сама, когда сможет.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **Запускается**: Infinitary готовит для неё члена экипажа.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **В работе**: член экипажа работает над ней прямо сейчас.

@@ -131,6 +131,7 @@
   "nowPanelBoardTileActions": "Действия с задачей {key}",
   "nowPanelBoardTileFoundOn": "найдена в задаче {key}",
   "nowPanelBoardTilePartOf": "часть задачи {key}",
+  "nowPanelBoardTileVerdict": "Старпом: {verdict}",
   "nowPanelBoardUnpinDetail": "Снова показывает её в списке задач по состоянию · сразу",
   "nowPanelBoardUnqueueLabel": "Вернуть в бэклог",
   "nowPanelBoardViewBacklog": "Бэклог",

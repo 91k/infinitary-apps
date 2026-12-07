@@ -64,6 +64,8 @@
     "other": "{name} · {when} · через {count} задачи"
   },
   "phoneAskedPicture": "Изображение",
+  "phoneAskedReplied": "Вы ответили",
+  "phoneAskedRepliedOn": "Вы ответили в карточке «{card}»",
   "phoneAskedSaid": "Вы сказали",
   "phoneCardBrowser": "Браузер",
   "phoneCardFileMismatch": "Полученный файл не соответствует этой карточке. Повторите попытку.",

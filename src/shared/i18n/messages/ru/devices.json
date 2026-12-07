@@ -155,6 +155,7 @@
   "devicesMoveSpace": "На компьютере {computer} свободно {free}, а для переноса нужно около {needs}. Сначала освободите там около {short}.",
   "devicesMoveSpaceHere": "На компьютере {computer} свободно {free}, а для подготовки переноса нужно около {needs}. Сначала освободите около {short} на компьютере {computer}.",
   "devicesMoveStoppedAnswering": "Компьютер {computer} перестал отвечать, пока Infinitary его проверял. Попробуйте ещё раз чуть позже.",
+  "devicesMoveWaitingInCopy": "Компьютер {computer} вне досягаемости, поэтому копирование ждёт его. Оно продолжится с того места, где остановилось, когда компьютер {computer} вернётся.",
   "devicesNearbyPort": "Порт",
   "devicesNearbyPortPlaceholder": "Порт 22",
   "devicesNearbyRemoteLoginOn": "Там должен быть включён «Удаленный вход».",

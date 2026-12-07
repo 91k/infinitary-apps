@@ -9,7 +9,7 @@ source:
   "#a-mac-copy-from-homebrew":
     "c6ad36d0920072a7"
   "#linux":
-    "584a86dc05deeb51"
+    "5bc654e57e7df6da"
   "#windows":
     "87eab9a58ad7fddf"
   "#stable-or-alpha":
@@ -78,7 +78,7 @@ brew update && brew upgrade --cask infinitary-labs/tap/infinitary
 
 ## Linux {#linux}
 
-- **Ubuntu, Debian и Fedora**, пакет .deb или .rpm: нажмите **Установить**.
+- **Ubuntu, Debian, Fedora и openSUSE**, пакет .deb или .rpm: нажмите **Установить**.
   Infinitary загружает новую версию, проверяет её, сохраняет работу вашего экипажа и запрашивает ваш пароль, а затем запускается снова.
 - **AppImage**: нажмите **Установить**.
   Infinitary заменяет файл AppImage новой версией и запускается снова, без пароля.

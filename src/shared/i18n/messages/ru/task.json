@@ -77,6 +77,8 @@
   "taskPostureReviewUnnamed": "Ждёт обязательного ревью",
   "taskPostureWaitingFor": "Ждёт: {who}",
   "taskQueueWaitEvent": "Ждёт события: {event}",
+  "taskQueueWaitFilingUnread": "Старпом ещё не посмотрел её",
+  "taskQueueWaitFilingYours": "Ждёт, пока вы нажмёте «Запустить»",
   "taskQueueWaitPlanParts": "Ждёт, пока будут созданы части плана",
   "taskQueueWaitSince": "{wait} · с {since}",
   "taskQueueWaitSinceUnrecorded": "{wait} · начало ожидания не записано",

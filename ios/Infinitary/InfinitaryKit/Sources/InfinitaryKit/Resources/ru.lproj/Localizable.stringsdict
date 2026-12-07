@@ -3963,6 +3963,66 @@
       <string>%1$ld задачи</string>
     </dict>
   </dict>
+  <key>settingsSpendModelsNoPrice</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>У %1$ld модели нет цены</string>
+      <key>few</key>
+      <string>У %1$ld моделей нет цены</string>
+      <key>many</key>
+      <string>У %1$ld моделей нет цены</string>
+      <key>other</key>
+      <string>У %1$ld модели нет цены</string>
+    </dict>
+  </dict>
+  <key>settingsSpendNoCounts</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld ответ не сообщил о токенах</string>
+      <key>few</key>
+      <string>%1$ld ответа не сообщили о токенах</string>
+      <key>many</key>
+      <string>%1$ld ответов не сообщили о токенах</string>
+      <key>other</key>
+      <string>%1$ld ответа не сообщили о токенах</string>
+    </dict>
+  </dict>
+  <key>settingsSpendNoPrice</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>У %1$ld ответа не было цены</string>
+      <key>few</key>
+      <string>У %1$ld ответов не было цены</string>
+      <key>many</key>
+      <string>У %1$ld ответов не было цены</string>
+      <key>other</key>
+      <string>У %1$ld ответа не было цены</string>
+    </dict>
+  </dict>
   <key>settingsSubscriptionsSavedResets</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

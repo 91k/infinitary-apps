@@ -12907,6 +12907,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model}에 가격이 없습니다`;
       case "pt-BR":
         return `${model} não tem preço`;
+      case "ru":
+        return `У модели ${model} нет цены`;
       case "vi":
         return `${model} chưa có giá`;
       case "zh-Hans":
@@ -12982,6 +12984,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${count} modelos não têm preço`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `У ${count} модели нет цены`;
+          case "few":
+            return `У ${count} моделей нет цены`;
+          case "many":
+            return `У ${count} моделей нет цены`;
+          default:
+            return `У ${count} модели нет цены`;
+        }
       case "vi":
         switch (pluralCategory(input.count)) {
           default:
@@ -13036,6 +13049,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `이번 달 약 ${amount}(추정)`;
       case "pt-BR":
         return `Cerca de ${amount} este mês, estimado`;
+      case "ru":
+        return `Около ${amount} в этом месяце, по оценке`;
       case "vi":
         return `Khoảng ${amount} tháng này, ước tính`;
       case "zh-Hans":
@@ -13111,6 +13126,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${count} respostas não informaram tokens`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} ответ не сообщил о токенах`;
+          case "few":
+            return `${count} ответа не сообщили о токенах`;
+          case "many":
+            return `${count} ответов не сообщили о токенах`;
+          default:
+            return `${count} ответа не сообщили о токенах`;
+        }
       case "vi":
         switch (pluralCategory(input.count)) {
           default:
@@ -13164,6 +13190,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `이번 달 추정치 없음`;
       case "pt-BR":
         return `Sem estimativa este mês`;
+      case "ru":
+        return `В этом месяце оценки нет`;
       case "vi":
         return `Chưa có ước tính tháng này`;
       case "zh-Hans":
@@ -13239,6 +13267,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${count} respostas não tinham preço`;
         }
+      case "ru":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `У ${count} ответа не было цены`;
+          case "few":
+            return `У ${count} ответов не было цены`;
+          case "many":
+            return `У ${count} ответов не было цены`;
+          default:
+            return `У ${count} ответа не было цены`;
+        }
       case "vi":
         switch (pluralCategory(input.count)) {
           default:
@@ -13292,6 +13331,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `이번 달 기록 없음`;
       case "pt-BR":
         return `Nada registrado este mês`;
+      case "ru":
+        return `В этом месяце ничего не записано`;
       case "vi":
         return `Tháng này chưa ghi nhận gì`;
       case "zh-Hans":

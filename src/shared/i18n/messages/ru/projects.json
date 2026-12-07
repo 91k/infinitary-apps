@@ -92,5 +92,7 @@
   "projectsSetupWorkSuggested": "Предлагаемые настройки · {delivery} · {autonomy} · {care}",
   "projectsSetupWorkTitleClone": "{work} в клоне репозитория {name}?",
   "projectsSetupWorkTitleFolder": "{work} в папке {name}?",
-  "projectsSetupWorkTitleNew": "{work} в новом проекте?"
+  "projectsSetupWorkTitleNew": "{work} в новом проекте?",
+  "projectsWorkingBranchMissing": "Ветки {branch} нет там, где размещён этот проект, поэтому работа не может начаться с неё.",
+  "projectsWorkingBranchUpdate": "Компьютер {name} нужно обновить, прежде чем новая работа сможет начинаться с ветки {branch}."
 }

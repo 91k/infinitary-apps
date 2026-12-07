@@ -643,6 +643,46 @@
       <string>%2$@ отправятся вместе с вашим выбором</string>
     </dict>
   </dict>
+  <key>cardClaudeSwitchIdle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld простаивающая задача, которая тоже перейдёт по нажатию:</string>
+      <key>few</key>
+      <string>%1$ld простаивающие задачи, которые тоже перейдут по нажатию:</string>
+      <key>many</key>
+      <string>%1$ld простаивающих задач, которые тоже перейдут по нажатию:</string>
+      <key>other</key>
+      <string>%1$ld простаивающие задачи, которые тоже перейдут по нажатию:</string>
+    </dict>
+  </dict>
+  <key>cardClaudeSwitchStopped</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld задача остановлена до сброса:</string>
+      <key>few</key>
+      <string>%1$ld задачи остановлены до сброса:</string>
+      <key>many</key>
+      <string>%1$ld задач остановлено до сброса:</string>
+      <key>other</key>
+      <string>%1$ld задачи остановлены до сброса:</string>
+    </dict>
+  </dict>
   <key>cardConsentRunbookPanels</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2561,6 +2601,66 @@
       <string>%1$ld в работе</string>
       <key>other</key>
       <string>%1$ld в работе</string>
+    </dict>
+  </dict>
+  <key>projectSummaryIdle</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld простаивает</string>
+      <key>few</key>
+      <string>%1$ld простаивают</string>
+      <key>many</key>
+      <string>%1$ld простаивают</string>
+      <key>other</key>
+      <string>%1$ld простаивают</string>
+    </dict>
+  </dict>
+  <key>projectSummaryWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld ждёт вас</string>
+      <key>few</key>
+      <string>%1$ld ждут вас</string>
+      <key>many</key>
+      <string>%1$ld ждут вас</string>
+      <key>other</key>
+      <string>%1$ld ждут вас</string>
+    </dict>
+  </dict>
+  <key>projectSummaryWorking</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld работает</string>
+      <key>few</key>
+      <string>%1$ld работают</string>
+      <key>many</key>
+      <string>%1$ld работают</string>
+      <key>other</key>
+      <string>%1$ld работают</string>
     </dict>
   </dict>
   <key>projectsContributionBuildLocally</key>

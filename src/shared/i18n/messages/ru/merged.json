@@ -6,6 +6,7 @@
   "mergedChangeSkippedReview": "Слит {change} на {place}. {place} позволил вашему входу обойти ревью, запрошенное у ревьюера {who}",
   "mergedChangeSkippedReviewUnnamed": "Слит {change} на {place}. {place} позволил вашему входу обойти обязательное ревью",
   "mergedChangeWhereItLives": "Слит {change} там, где размещён проект",
+  "mergedFiledNoShownStep": "На карточке слияния, которую вы нажали, были шаги на после слияния, но слияние не отложило в бэклог ни одного из них: {steps}. Вашему старпому сообщено.",
   "mergedInCommit": "Слито в коммите {commit}",
   "mergedInPull": "Слито в пул-реквесте {change}",
   "mergedOn": "Слито на {place}",

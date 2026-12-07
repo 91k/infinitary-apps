@@ -108,6 +108,7 @@
   "batchesPanelOpenSettings": "Открыть в Настройках",
   "batchesPanelOpenTask": "Открыть {key}",
   "batchesPanelOpening": "открывается",
+  "batchesPanelPassedOnRerun": "Пройдены при повторном запуске: {names}",
   "batchesPanelPause": "Пауза",
   "batchesPanelPausedFor": "на паузе {duration}",
   "batchesPanelPausedHeading": "Новые пакеты на паузе",
@@ -206,5 +207,6 @@
   "batchesPanelWhoRepairing": "{key} чинит непройденные проверки. От вас ничего не требуется.",
   "batchesPanelWhoRule": "Его задерживает правило там, где размещён ваш проект, например обязательное ревью.",
   "batchesPanelWhoSentBack": "Задача {key} убрала непройденные изменения и исправляет остальное.",
+  "batchesPanelWhoStalled": "Этот пакет никто не двигает: задача {key} остановилась, и проверки не выполняются.",
   "batchesReadWords": "ваши пакеты одобренных изменений"
 }

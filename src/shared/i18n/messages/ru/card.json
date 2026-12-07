@@ -144,6 +144,8 @@
     "many": "{items} отправятся вместе с вашим выбором",
     "other": "{items} отправятся вместе с вашим выбором"
   },
+  "cardCheckChangedBody": "Член экипажа изменил то, что эта проверка делает, использует или сколько она стоит, поэтому я убрал кнопки этого вопроса. Он спросит снова о проверке в её нынешнем виде.",
+  "cardCheckChangedTitle": "Эта проверка изменилась до вашего ответа",
   "cardChosenAutomaticallyByProject": "Настройка «Карточки решений» этого проекта выбрала вариант «{label}».",
   "cardChosenAutomaticallyByTask": "Настройка «Карточки решений» этой задачи выбрала вариант «{label}».",
   "cardChosenAutomaticallyReply": "Ответьте здесь, чтобы изменить курс; пока работа продолжается с этим выбором.",
@@ -165,12 +167,26 @@
   "cardClaudeOwnFolderTitle": "Войдите в аккаунт {account} ещё раз",
   "cardClaudeOwnFolderTitleThere": "Войдите в аккаунт {account} {where} ещё раз",
   "cardClaudeOwnFolderWho": "Войдите в аккаунт {account} в организации {organization}, чтобы у аккаунта остался тот же вход.",
-  "cardClaudeSwitchBody": "У аккаунта {from} закончился лимит, поэтому эта работа ждёт его сброса:",
+  "cardClaudeSwitchBody": "У аккаунта {from} закончился лимит. Эта работа идёт на нём.",
+  "cardClaudeSwitchIdle": {
+    "plural": "count",
+    "one": "{count} простаивающая задача, которая тоже перейдёт по нажатию:",
+    "few": "{count} простаивающие задачи, которые тоже перейдут по нажатию:",
+    "many": "{count} простаивающих задач, которые тоже перейдут по нажатию:",
+    "other": "{count} простаивающие задачи, которые тоже перейдут по нажатию:"
+  },
   "cardClaudeSwitchKeepWaiting": "Ждать дальше",
   "cardClaudeSwitchMove": "Перенести в аккаунт {to}",
   "cardClaudeSwitchNothingWaits": "Ожидающей работы больше нет",
   "cardClaudeSwitchOutdated": "Это предложение переноса устарело, поэтому ничего не перенесено. Новая карточка снова предлагает перенос.",
   "cardClaudeSwitchRoom": "У аккаунта {to} теперь есть лимит. Каждый разговор продолжится там.",
+  "cardClaudeSwitchStopped": {
+    "plural": "count",
+    "one": "{count} задача остановлена до сброса:",
+    "few": "{count} задачи остановлены до сброса:",
+    "many": "{count} задач остановлено до сброса:",
+    "other": "{count} задачи остановлены до сброса:"
+  },
   "cardClaudeSwitchThere": "Эта работа выполняется {where}, и там тоже выполнен вход в аккаунт {to}, поэтому работа остаётся на том компьютере.",
   "cardClaudeSwitchTitle": "Перенести ожидающую работу Claude в аккаунт {to}?",
   "cardConsentChanges": "Меняет",
@@ -254,6 +270,7 @@
   "cardFileSave": "Сохранить",
   "cardFileSaved": "сохранён в «Загрузках» как {savedAs}",
   "cardFileSaving": "Сохранение",
+  "cardFileView": "Просмотреть",
   "cardFilesAll": {
     "plural": "count",
     "one": "{count} файл",

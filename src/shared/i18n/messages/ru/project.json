@@ -48,5 +48,28 @@
   "projectFilesSettingsWaitingLabel": "Изменение файла настроек ждёт",
   "projectFilesSetup": "Эта автоматизация взята из файлов репозитория. Чтобы изменить её название, время запуска или сообщение, измените {json} и {md} в основной ветке.",
   "projectFilesSource": "Из файла {file} на коммите {commit}",
-  "projectFilesUpdateApp": "Эта автоматизация взята из файлов проекта, которые эта версия приложения не может показать. Чтобы изменить её, обновите приложение."
+  "projectFilesUpdateApp": "Эта автоматизация взята из файлов проекта, которые эта версия приложения не может показать. Чтобы изменить её, обновите приложение.",
+  "projectSummaryIdle": {
+    "plural": "count",
+    "one": "{count} простаивает",
+    "few": "{count} простаивают",
+    "many": "{count} простаивают",
+    "other": "{count} простаивают"
+  },
+  "projectSummaryQuiet": "Ничего не ждёт вас и не работает",
+  "projectSummaryRepositories": "Репозитории",
+  "projectSummaryWaiting": {
+    "plural": "count",
+    "one": "{count} ждёт вас",
+    "few": "{count} ждут вас",
+    "many": "{count} ждут вас",
+    "other": "{count} ждут вас"
+  },
+  "projectSummaryWorking": {
+    "plural": "count",
+    "one": "{count} работает",
+    "few": "{count} работают",
+    "many": "{count} работают",
+    "other": "{count} работают"
+  }
 }

@@ -58,6 +58,7 @@ import type { SettleOwners } from "./settleOwners";
 import { describeStatus } from "./settleService";
 import { workspaceOf } from "./taskClose";
 import type { TaskPlacement } from "./taskPlacement";
+import { unknownRepoRefusal } from "./unknownRepoRefusal";
 import { limitWaitFor } from "./useOnHold";
 import {
   type EscalationPlan,
@@ -1005,9 +1006,7 @@ export class TaskIntake {
     if (input.repoId) {
       const repo = this.options.repos.get(input.repoId);
       if (!repo) {
-        throw new Error(
-          `Unknown repo_id "${input.repoId}". Use a repo_id from the context block, or omit it for the default workspace.`,
-        );
+        throw new Error(unknownRepoRefusal(input.repoId, this.options.repos));
       }
       repoId = repo.id;
     }

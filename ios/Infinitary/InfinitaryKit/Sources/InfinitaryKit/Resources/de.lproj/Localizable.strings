@@ -4988,6 +4988,7 @@
 "settingsSecretsCrewOffBody" = "Er kann nicht bestätigen, dass du es bist, und eine Nutzung zu erlauben braucht das. Nutzungen, die du mit Immer erlauben gespeichert hast, laufen weiter, was du hier aufbewahrst, bleibt, und deine Anmeldungen unter Integrationen funktionieren weiter.";
 "settingsSecretsCrewOffNix" = "Installiere Infinitary in deiner NixOS-Systemkonfiguration statt in einem Benutzerprofil: Das installiert die Bestätigung.";
 "settingsSecretsCrewOffNote" = "Aus, bis dieser Computer bestätigen kann, dass du es bist";
+"settingsSecretsCrewOffNoteThere" = "Aus, bis %1$@ bestätigen kann, dass du es bist";
 "settingsSecretsCrewOffOther" = "Starte Infinitary aus deiner eigenen angemeldeten Desktop-Sitzung, wo es bestätigen kann, dass du es bist.";
 "settingsSecretsCrewOffPackage" = "Starte Infinitary aus der Desktop-Sitzung an diesem Computer, wo polkit dich fragen kann: Es lehnt Remote-Desktop, SSH und eine Sitzung im Hintergrund ab. Läuft es schon dort, starte polkit und den polkit-Authentifizierungsagenten deines Desktops oder installiere das Paket von Infinitary neu.";
 "settingsSecretsCrewOffTitle" = "Dieser Computer kann keine neuen Nutzungen von Geheimnissen erlauben";
@@ -5027,6 +5028,9 @@
 "settingsSecretsReading" = "Geheimnisse werden gelesen …";
 "settingsSecretsRecoveredAt" = "Wiederhergestellt: %1$@";
 "settingsSecretsRecoveredSource" = "Quelle: %1$@";
+"settingsSecretsRecoveryCannotConfirm" = "Infinitary kann die auf diesem Computer aufbewahrten Secrets und gespeicherten Entscheidungen nicht mehr lesen, daher ist keine Nutzung erlaubt. Um sie aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss dieser Computer bestätigen, dass du es bist, und das kann er nicht.";
+"settingsSecretsRecoveryCannotConfirmRefused" = "Nichts wurde geändert. Um aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss dieser Computer bestätigen, dass du es bist, und das kann er nicht.";
+"settingsSecretsRecoveryCannotConfirmThere" = "Infinitary kann die auf %1$@ aufbewahrten Secrets und gespeicherten Entscheidungen nicht mehr lesen, daher ist keine Nutzung erlaubt. Um sie aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss %1$@ bestätigen, dass du es bist, und das kann er nicht. Was auf %1$@ zu tun ist:";
 "settingsSecretsRecoveryFiles" = "Wähle die Dateien und bestätige dann an deinem Computer. Abbrechen ändert nichts. Gib den Wiederherstellungsschlüssel nie in eine Karte oder Unterhaltung ein.";
 "settingsSecretsRecoveryNeeded" = "Wiederherstellung nötig";
 "settingsSecretsRecoveryNeededThere" = "Infinitary kann die auf %1$@ aufbewahrten Secrets und gespeicherten Entscheidungen nicht mehr lesen, daher ist keine Nutzung erlaubt. Stelle sie aus einer Sicherung wieder her oder beginne neu mit einer leeren Liste.";

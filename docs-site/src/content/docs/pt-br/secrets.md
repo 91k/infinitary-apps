@@ -25,7 +25,7 @@ source:
   "#when-your-computer-cannot-confirm-you":
     "ee654e7301e13374"
   "#when-secrets-cannot-open":
-    "60edd3e493c98b74"
+    "bcca90b0ddfadcd4"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -226,6 +226,7 @@ Um cartão que pede para você adicionar um segredo mostra o mesmo passo no luga
 Se o Infinitary não conseguir mais ler o que guardou, Segredos mostra **Recuperação necessária** e não permite nenhum uso.
 **Opções de recuperação** abre **Backup e restauração**, para restaurar de um backup.
 **Começar do zero** apaga seus segredos guardados, as decisões salvas, as aprovações pelo celular e os acessos temporários, e não pode ser desfeito.
+Em um computador que não consegue confirmar que é você, **Restaurar do backup** e **Começar do zero** ficam desativados, e o aviso diz o que mudar para que esse computador consiga confirmar você.
 
 ## Sites com login {#signed-in-sites}
 

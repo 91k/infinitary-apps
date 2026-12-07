@@ -25,7 +25,7 @@ source:
   "#when-your-computer-cannot-confirm-you":
     "ee654e7301e13374"
   "#when-secrets-cannot-open":
-    "60edd3e493c98b74"
+    "bcca90b0ddfadcd4"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -226,6 +226,7 @@ Une carte qui vous demande d'ajouter un secret affiche la même étape à la pla
 Si Infinitary ne peut plus lire ce qu’il a gardé, Secrets affiche **Récupération nécessaire** et n’autorise aucune utilisation.
 **Options de récupération** ouvre **Sauvegarde et restauration**, pour restaurer depuis une sauvegarde.
 **Tout recommencer** efface vos secrets stockés, vos décisions enregistrées, vos approbations par téléphone et vos accès temporaires, et ne peut pas être annulé.
+Sur un ordinateur qui ne peut pas confirmer que c’est vous, **Restaurer depuis une sauvegarde** et **Tout recommencer** sont désactivés, et l’avis indique ce qu’il faut changer pour que cet ordinateur puisse vous confirmer.
 
 ## Sites connectés {#signed-in-sites}
 

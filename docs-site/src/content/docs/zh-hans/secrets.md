@@ -25,7 +25,7 @@ source:
   "#when-your-computer-cannot-confirm-you":
     "ee654e7301e13374"
   "#when-secrets-cannot-open":
-    "60edd3e493c98b74"
+    "bcca90b0ddfadcd4"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -226,6 +226,7 @@ Infinitary 使用它们时不会询问，因为登录或添加带密钥的服务
 如果 Infinitary 再也无法读取它保存的内容，机密会显示**需要恢复**，并且不允许任何使用。
 **恢复选项**会打开**备份与恢复**，以便从备份恢复。
 **重新开始**会清除你已存储的机密、已保存的决定、手机批准和临时访问权限，而且无法撤销。
+在无法确认是你本人的电脑上，**从备份恢复**和**重新开始**处于关闭状态，通知会说明要改变什么才能让那台电脑确认你。
 
 ## 已登录的网站 {#signed-in-sites}
 

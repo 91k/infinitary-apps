@@ -5191,6 +5191,7 @@ public enum PhoneMessages {
     public static func `settingsSecretsCrewOffBody`() -> String { PhoneWords.format("settingsSecretsCrewOffBody", []) }
     public static func `settingsSecretsCrewOffNix`() -> String { PhoneWords.format("settingsSecretsCrewOffNix", []) }
     public static func `settingsSecretsCrewOffNote`() -> String { PhoneWords.format("settingsSecretsCrewOffNote", []) }
+    public static func `settingsSecretsCrewOffNoteThere`(`mac`: String) -> String { PhoneWords.format("settingsSecretsCrewOffNoteThere", [`mac`]) }
     public static func `settingsSecretsCrewOffOther`() -> String { PhoneWords.format("settingsSecretsCrewOffOther", []) }
     public static func `settingsSecretsCrewOffPackage`() -> String { PhoneWords.format("settingsSecretsCrewOffPackage", []) }
     public static func `settingsSecretsCrewOffTitle`() -> String { PhoneWords.format("settingsSecretsCrewOffTitle", []) }
@@ -5230,6 +5231,9 @@ public enum PhoneMessages {
     public static func `settingsSecretsReading`() -> String { PhoneWords.format("settingsSecretsReading", []) }
     public static func `settingsSecretsRecoveredAt`(`at`: String) -> String { PhoneWords.format("settingsSecretsRecoveredAt", [`at`]) }
     public static func `settingsSecretsRecoveredSource`(`source`: String) -> String { PhoneWords.format("settingsSecretsRecoveredSource", [`source`]) }
+    public static func `settingsSecretsRecoveryCannotConfirm`() -> String { PhoneWords.format("settingsSecretsRecoveryCannotConfirm", []) }
+    public static func `settingsSecretsRecoveryCannotConfirmRefused`() -> String { PhoneWords.format("settingsSecretsRecoveryCannotConfirmRefused", []) }
+    public static func `settingsSecretsRecoveryCannotConfirmThere`(`mac`: String) -> String { PhoneWords.format("settingsSecretsRecoveryCannotConfirmThere", [`mac`]) }
     public static func `settingsSecretsRecoveryFiles`() -> String { PhoneWords.format("settingsSecretsRecoveryFiles", []) }
     public static func `settingsSecretsRecoveryNeeded`() -> String { PhoneWords.format("settingsSecretsRecoveryNeeded", []) }
     public static func `settingsSecretsRecoveryNeededThere`(`mac`: String) -> String { PhoneWords.format("settingsSecretsRecoveryNeededThere", [`mac`]) }
@@ -11546,6 +11550,7 @@ extension PhoneWords {
         "settingsSecretsCrewOffBody": [],
         "settingsSecretsCrewOffNix": [],
         "settingsSecretsCrewOffNote": [],
+        "settingsSecretsCrewOffNoteThere": ["mac"],
         "settingsSecretsCrewOffOther": [],
         "settingsSecretsCrewOffPackage": [],
         "settingsSecretsCrewOffTitle": [],
@@ -11585,6 +11590,9 @@ extension PhoneWords {
         "settingsSecretsReading": [],
         "settingsSecretsRecoveredAt": ["at"],
         "settingsSecretsRecoveredSource": ["source"],
+        "settingsSecretsRecoveryCannotConfirm": [],
+        "settingsSecretsRecoveryCannotConfirmRefused": [],
+        "settingsSecretsRecoveryCannotConfirmThere": ["mac"],
         "settingsSecretsRecoveryFiles": [],
         "settingsSecretsRecoveryNeeded": [],
         "settingsSecretsRecoveryNeededThere": ["mac"],

@@ -25,7 +25,7 @@ source:
   "#when-your-computer-cannot-confirm-you":
     "ee654e7301e13374"
   "#when-secrets-cannot-open":
-    "60edd3e493c98b74"
+    "bcca90b0ddfadcd4"
   "#signed-in-sites":
     "3555cb855578838e"
   "#when-your-first-mate-moves":
@@ -226,6 +226,7 @@ Một thẻ yêu cầu bạn thêm bí mật sẽ hiển thị cùng bước nà
 Nếu Infinitary không còn đọc được những gì nó đã giữ, Bí mật hiển thị **Cần khôi phục** và không cho phép lần dùng nào.
 **Tùy chọn khôi phục** mở **Sao lưu và khôi phục**, để khôi phục từ một bản sao lưu.
 **Bắt đầu lại** xóa các bí mật bạn đã lưu, các quyết định đã lưu, việc duyệt bằng điện thoại và quyền truy cập tạm thời, và không thể hoàn tác.
+Trên máy tính không thể xác nhận đó là bạn, **Khôi phục từ bản sao lưu** và **Bắt đầu lại** bị tắt, và thông báo cho biết cần thay đổi gì để máy tính đó xác nhận được bạn.
 
 ## Trang đã đăng nhập {#signed-in-sites}
 

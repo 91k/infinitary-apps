@@ -4988,6 +4988,7 @@
 "settingsSecretsCrewOffBody" = "Ele não consegue confirmar que é você, e permitir um uso precisa disso. Usos que você salvou com Sempre permitir continuam rodando, o que você guarda aqui continua, e seus logins em Integrações continuam funcionando.";
 "settingsSecretsCrewOffNix" = "Instale o Infinitary na configuração do sistema do NixOS em vez de um perfil de usuário: isso instala a confirmação.";
 "settingsSecretsCrewOffNote" = "Desativado até que este computador consiga confirmar que é você";
+"settingsSecretsCrewOffNoteThere" = "Desativado até que %1$@ consiga confirmar que é você";
 "settingsSecretsCrewOffOther" = "Abra o Infinitary pela sua própria sessão de desktop conectada, onde ele consegue confirmar que é você.";
 "settingsSecretsCrewOffPackage" = "Abra o Infinitary pela sessão de desktop deste próprio computador, onde o polkit consegue perguntar a você: ele recusa área de trabalho remota, SSH ou uma sessão em segundo plano. Se ele já roda lá, inicie o polkit e o agente de autenticação do polkit do seu desktop, ou reinstale o pacote do Infinitary.";
 "settingsSecretsCrewOffTitle" = "Este computador não pode permitir novos usos de segredos";
@@ -5027,6 +5028,9 @@
 "settingsSecretsReading" = "Lendo Segredos…";
 "settingsSecretsRecoveredAt" = "Recuperado: %1$@";
 "settingsSecretsRecoveredSource" = "Origem: %1$@";
+"settingsSecretsRecoveryCannotConfirm" = "O Infinitary não consegue mais ler os segredos e as decisões salvas guardados neste computador, então nenhum uso é permitido. Para restaurá-los de um backup ou recomeçar, este computador precisa confirmar que é você, e ele não consegue.";
+"settingsSecretsRecoveryCannotConfirmRefused" = "Nada mudou. Para restaurar de um backup ou recomeçar, este computador precisa confirmar que é você, e ele não consegue.";
+"settingsSecretsRecoveryCannotConfirmThere" = "O Infinitary não consegue mais ler os segredos e as decisões salvas guardados em %1$@, então nenhum uso é permitido. Para restaurá-los de um backup ou recomeçar, %1$@ precisa confirmar que é você, e ele não consegue. O que fazer em %1$@:";
 "settingsSecretsRecoveryFiles" = "Escolha os arquivos e depois confirme com seu computador. Cancelar não muda nada. Nunca coloque a chave de recuperação em um cartão ou conversa.";
 "settingsSecretsRecoveryNeeded" = "Recuperação necessária";
 "settingsSecretsRecoveryNeededThere" = "O Infinitary não consegue mais ler os segredos e as decisões salvas guardados em %1$@, então nenhum uso é permitido. Restaure-os de um backup ou recomece com uma lista vazia.";

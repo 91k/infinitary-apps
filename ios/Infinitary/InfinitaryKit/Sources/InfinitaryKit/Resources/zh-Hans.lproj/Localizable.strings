@@ -4988,6 +4988,7 @@
 "settingsSecretsCrewOffBody" = "它无法确认是你本人，而允许使用需要这项确认。你用“始终允许”保存的使用仍会运行，你在这里保存的内容会保留，集成中的登录也照常可用。";
 "settingsSecretsCrewOffNix" = "请把 Infinitary 安装在 NixOS 系统配置中，而不是用户配置文件中：这样会安装这项确认。";
 "settingsSecretsCrewOffNote" = "在这台电脑能确认是你本人之前保持关闭";
+"settingsSecretsCrewOffNoteThere" = "在 %1$@ 能确认是你本人之前保持关闭";
 "settingsSecretsCrewOffOther" = "请从你自己已登录的桌面会话启动 Infinitary，在那里它可以确认是你本人。";
 "settingsSecretsCrewOffPackage" = "请从这台电脑本机的桌面会话启动 Infinitary，polkit 在那里才能询问你：它会拒绝远程桌面、SSH 或在后台的会话。如果它已经在那里运行，请启动 polkit 和桌面的 polkit 身份验证代理，或重新安装 Infinitary 的安装包。";
 "settingsSecretsCrewOffTitle" = "这台电脑无法允许新的机密使用";
@@ -5027,6 +5028,9 @@
 "settingsSecretsReading" = "正在读取机密…";
 "settingsSecretsRecoveredAt" = "恢复时间：%1$@";
 "settingsSecretsRecoveredSource" = "来源：%1$@";
+"settingsSecretsRecoveryCannotConfirm" = "Infinitary 无法再读取保存在这台电脑上的密钥和已保存的决定，因此不允许任何使用。从备份恢复或重新开始需要这台电脑确认是你本人，而它做不到。";
+"settingsSecretsRecoveryCannotConfirmRefused" = "没有任何更改。从备份恢复或重新开始需要这台电脑确认是你本人，而它做不到。";
+"settingsSecretsRecoveryCannotConfirmThere" = "Infinitary 无法再读取保存在 %1$@ 上的密钥和已保存的决定，因此不允许任何使用。从备份恢复或重新开始需要 %1$@ 确认是你本人，而它做不到。在 %1$@ 上要做的事：";
 "settingsSecretsRecoveryFiles" = "选择文件，然后在你的电脑上确认。取消不会改变任何内容。切勿把恢复密钥放进卡片或对话中。";
 "settingsSecretsRecoveryNeeded" = "需要恢复";
 "settingsSecretsRecoveryNeededThere" = "Infinitary 无法再读取保存在 %1$@ 上的密钥和已保存的决定，因此不允许任何使用。请从备份恢复，或以空列表重新开始。";

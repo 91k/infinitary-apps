@@ -893,6 +893,13 @@ export class SecretsSettings {
       this.message = SECRETS_RECOVERY_WORDS.choosing;
       return;
     }
+    // A restore activates only after this computer's own fresh confirmation, so
+    // where none can be asked no file chooser opens (docs/secrets.md, "On a
+    // computer that cannot confirm you").
+    if (kind === "restore-recovery" && !(await owner.protected.canConfirm())) {
+      this.message = SECRETS_RECOVERY_WORDS.cannotConfirmRefused;
+      return;
+    }
     this.choosingRecovery = true;
     let selected: RecoveryFiles | undefined;
     let restoring = false;
@@ -949,6 +956,16 @@ export class SecretsSettings {
       const current = opened ? owner : await this.ready();
       if (!current) {
         this.message = SECRETS_RECOVERY_WORDS.startOver.unavailable;
+        return;
+      }
+      // Where storage needs recovery, only this computer's own confirmation starts
+      // over, so one it cannot ask is refused here rather than answered "not accepted".
+      const reading = await current.protected.status();
+      if (
+        (reading === "lost" || reading === "tampered") &&
+        !(await current.protected.canConfirm())
+      ) {
+        this.message = SECRETS_RECOVERY_WORDS.cannotConfirmRefused;
         return;
       }
       const result = await current.protected.startOver(() => current.requests.pauseForRecovery());

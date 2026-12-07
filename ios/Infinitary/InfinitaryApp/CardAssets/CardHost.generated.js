@@ -131242,6 +131242,36 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Off until this computer can confirm it is you`;
   }
+  function settingsSecretsCrewOffNoteThere(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `متوقف حتى يستطيع ${mac} التأكد من أنك أنت`;
+      case "de":
+        return `Aus, bis ${mac} bestätigen kann, dass du es bist`;
+      case "es":
+        return `Desactivado hasta que ${mac} pueda confirmar que eres tú`;
+      case "fr":
+        return `Désactivé tant que ${mac} ne peut pas confirmer que c’est vous`;
+      case "ja":
+        return `${mac} でご本人の確認ができるまでオフです`;
+      case "ko":
+        return `${mac}에서 본인인지 확인할 수 있을 때까지 꺼져 있어요`;
+      case "pt-BR":
+        return `Desativado até que ${mac} consiga confirmar que é você`;
+      case "vi":
+        return `Tắt cho đến khi ${mac} có thể xác nhận đó là bạn`;
+      case "zh-Hans":
+        return `在 ${mac} 能确认是你本人之前保持关闭`;
+      case "zh-Hant":
+        return `在 ${mac} 能確認是你本人之前保持關閉`;
+      case "en-XA":
+        return `[Öƒƒ ûñţîļ ${mac} çáñ çöñƒîŕɱ îţ îš ýöû ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Off until ‬${mac}‮ can confirm it is you‬`;
+    }
+    return `Off until ${mac} can confirm it is you`;
+  }
   function settingsSecretsCrewOffOther() {
     switch (currentLanguage()) {
       case "ar":
@@ -132379,6 +132409,94 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Source: ‬${source}`;
     }
     return `Source: ${source}`;
+  }
+  function settingsSecretsRecoveryCannotConfirm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يعد بإمكان Infinitary قراءة الأسرار والقرارات المحفوظة على هذا الحاسوب، لذا لا يُسمح بأي استخدام. تتطلب استعادتها من نسخة احتياطية أو البدء من جديد أن يتأكد هذا الحاسوب من أنك أنت، وهو لا يستطيع ذلك.`;
+      case "de":
+        return `Infinitary kann die auf diesem Computer aufbewahrten Secrets und gespeicherten Entscheidungen nicht mehr lesen, daher ist keine Nutzung erlaubt. Um sie aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss dieser Computer bestätigen, dass du es bist, und das kann er nicht.`;
+      case "es":
+        return `Infinitary ya no puede leer los secretos y las decisiones guardadas en esta computadora, así que no se permite ningún uso. Para restaurarlos desde una copia de seguridad o empezar de nuevo, esta computadora debe confirmar que eres tú, y no puede hacerlo.`;
+      case "fr":
+        return `Infinitary ne peut plus lire les secrets et les décisions enregistrées conservés sur cet ordinateur, aucune utilisation n’est donc autorisée. Pour les restaurer depuis une sauvegarde ou recommencer, cet ordinateur doit confirmer que c’est vous, ce qu’il ne peut pas faire.`;
+      case "ja":
+        return `Infinitary はこのコンピュータに保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップからの復元ややり直しにはこのコンピュータでのご本人確認が必要ですが、このコンピュータでは確認できません。`;
+      case "ko":
+        return `Infinitary가 이 컴퓨터에 보관된 시크릿과 저장된 결정을 더 이상 읽을 수 없어 사용이 허용되지 않습니다. 백업에서 복원하거나 다시 시작하려면 이 컴퓨터가 본인인지 확인해야 하지만, 이 컴퓨터는 확인할 수 없습니다.`;
+      case "pt-BR":
+        return `O Infinitary não consegue mais ler os segredos e as decisões salvas guardados neste computador, então nenhum uso é permitido. Para restaurá-los de um backup ou recomeçar, este computador precisa confirmar que é você, e ele não consegue.`;
+      case "vi":
+        return `Infinitary không thể đọc được các bí mật và quyết định đã lưu trên máy tính này nữa, nên mọi lượt dùng đều bị chặn. Để khôi phục từ bản sao lưu hoặc bắt đầu lại, máy tính này cần xác nhận đó là bạn, nhưng nó không làm được.`;
+      case "zh-Hans":
+        return `Infinitary 无法再读取保存在这台电脑上的密钥和已保存的决定，因此不允许任何使用。从备份恢复或重新开始需要这台电脑确认是你本人，而它做不到。`;
+      case "zh-Hant":
+        return `Infinitary 無法再讀取保存在這台電腦上的密鑰和已儲存的決定，因此不允許任何使用。從備份還原或重新開始需要這台電腦確認是你本人，而它做不到。`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çáñ ñö ļöñĝéŕ ŕéáð ţĥé šéçŕéţš áñð šáṽéð ðéçîšîöñš ķéþţ öñ ţĥîš çöɱþûţéŕ, šö ñö ûšé îš áļļöŵéð. Ŕéšţöŕîñĝ ţĥéɱ ƒŕöɱ á ƀáçķûþ öŕ šţáŕţîñĝ öṽéŕ ñééðš ţĥîš çöɱþûţéŕ ţö çöñƒîŕɱ îţ îš ýöû, ŵĥîçĥ îţ çáññöţ ðö. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary can no longer read the secrets and saved decisions kept on this computer, so no use is allowed. Restoring them from a backup or starting over needs this computer to confirm it is you, which it cannot do.‬`;
+    }
+    return `Infinitary can no longer read the secrets and saved decisions kept on this computer, so no use is allowed. Restoring them from a backup or starting over needs this computer to confirm it is you, which it cannot do.`;
+  }
+  function settingsSecretsRecoveryCannotConfirmRefused() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتغير شيء. تتطلب الاستعادة من نسخة احتياطية أو البدء من جديد أن يتأكد هذا الحاسوب من أنك أنت، وهو لا يستطيع ذلك.`;
+      case "de":
+        return `Nichts wurde geändert. Um aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss dieser Computer bestätigen, dass du es bist, und das kann er nicht.`;
+      case "es":
+        return `No cambió nada. Para restaurar desde una copia de seguridad o empezar de nuevo, esta computadora debe confirmar que eres tú, y no puede hacerlo.`;
+      case "fr":
+        return `Rien n’a changé. Pour restaurer depuis une sauvegarde ou recommencer, cet ordinateur doit confirmer que c’est vous, ce qu’il ne peut pas faire.`;
+      case "ja":
+        return `何も変更されていません。バックアップからの復元ややり直しにはこのコンピュータでのご本人確認が必要ですが、このコンピュータでは確認できません。`;
+      case "ko":
+        return `아무것도 바뀌지 않았습니다. 백업에서 복원하거나 다시 시작하려면 이 컴퓨터가 본인인지 확인해야 하지만, 이 컴퓨터는 확인할 수 없습니다.`;
+      case "pt-BR":
+        return `Nada mudou. Para restaurar de um backup ou recomeçar, este computador precisa confirmar que é você, e ele não consegue.`;
+      case "vi":
+        return `Không có gì thay đổi. Để khôi phục từ bản sao lưu hoặc bắt đầu lại, máy tính này cần xác nhận đó là bạn, nhưng nó không làm được.`;
+      case "zh-Hans":
+        return `没有任何更改。从备份恢复或重新开始需要这台电脑确认是你本人，而它做不到。`;
+      case "zh-Hant":
+        return `沒有任何變更。從備份還原或重新開始需要這台電腦確認是你本人，而它做不到。`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ çĥáñĝéð. Ŕéšţöŕîñĝ ƒŕöɱ á ƀáçķûþ öŕ šţáŕţîñĝ öṽéŕ ñééðš ţĥîš çöɱþûţéŕ ţö çöñƒîŕɱ îţ îš ýöû, ŵĥîçĥ îţ çáññöţ ðö. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing changed. Restoring from a backup or starting over needs this computer to confirm it is you, which it cannot do.‬`;
+    }
+    return `Nothing changed. Restoring from a backup or starting over needs this computer to confirm it is you, which it cannot do.`;
+  }
+  function settingsSecretsRecoveryCannotConfirmThere(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يعد بإمكان Infinitary قراءة الأسرار والقرارات المحفوظة على ${mac}، لذا لا يُسمح بأي استخدام. تتطلب استعادتها من نسخة احتياطية أو البدء من جديد أن يتأكد ${mac} من أنك أنت، وهو لا يستطيع ذلك. ما يجب فعله على ${mac}:`;
+      case "de":
+        return `Infinitary kann die auf ${mac} aufbewahrten Secrets und gespeicherten Entscheidungen nicht mehr lesen, daher ist keine Nutzung erlaubt. Um sie aus einer Sicherung wiederherzustellen oder neu zu beginnen, muss ${mac} bestätigen, dass du es bist, und das kann er nicht. Was auf ${mac} zu tun ist:`;
+      case "es":
+        return `Infinitary ya no puede leer los secretos y las decisiones guardadas en ${mac}, así que no se permite ningún uso. Para restaurarlos desde una copia de seguridad o empezar de nuevo, ${mac} debe confirmar que eres tú, y no puede hacerlo. Qué hacer en ${mac}:`;
+      case "fr":
+        return `Infinitary ne peut plus lire les secrets et les décisions enregistrées conservés sur ${mac}, aucune utilisation n’est donc autorisée. Pour les restaurer depuis une sauvegarde ou recommencer, ${mac} doit confirmer que c’est vous, ce qu’il ne peut pas faire. Que faire sur ${mac} :`;
+      case "ja":
+        return `Infinitary は ${mac} に保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップからの復元ややり直しには ${mac} でのご本人確認が必要ですが、${mac} では確認できません。${mac} で行うこと:`;
+      case "ko":
+        return `Infinitary가 ${mac}에 보관된 시크릿과 저장된 결정을 더 이상 읽을 수 없어 사용이 허용되지 않습니다. 백업에서 복원하거나 다시 시작하려면 ${mac}이(가) 본인인지 확인해야 하지만, ${mac}은(는) 확인할 수 없습니다. ${mac}에서 할 일:`;
+      case "pt-BR":
+        return `O Infinitary não consegue mais ler os segredos e as decisões salvas guardados em ${mac}, então nenhum uso é permitido. Para restaurá-los de um backup ou recomeçar, ${mac} precisa confirmar que é você, e ele não consegue. O que fazer em ${mac}:`;
+      case "vi":
+        return `Infinitary không thể đọc được các bí mật và quyết định đã lưu trên ${mac} nữa, nên mọi lượt dùng đều bị chặn. Để khôi phục từ bản sao lưu hoặc bắt đầu lại, ${mac} cần xác nhận đó là bạn, nhưng nó không làm được. Việc cần làm trên ${mac}:`;
+      case "zh-Hans":
+        return `Infinitary 无法再读取保存在 ${mac} 上的密钥和已保存的决定，因此不允许任何使用。从备份恢复或重新开始需要 ${mac} 确认是你本人，而它做不到。在 ${mac} 上要做的事：`;
+      case "zh-Hant":
+        return `Infinitary 無法再讀取保存在 ${mac} 上的密鑰和已儲存的決定，因此不允許任何使用。從備份還原或重新開始需要 ${mac} 確認是你本人，而它做不到。在 ${mac} 上要做的事：`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý çáñ ñö ļöñĝéŕ ŕéáð ţĥé šéçŕéţš áñð šáṽéð ðéçîšîöñš ķéþţ öñ ${mac}, šö ñö ûšé îš áļļöŵéð. Ŕéšţöŕîñĝ ţĥéɱ ƒŕöɱ á ƀáçķûþ öŕ šţáŕţîñĝ öṽéŕ ñééðš ${mac} ţö çöñƒîŕɱ îţ îš ýöû, ŵĥîçĥ îţ çáññöţ ðö. Ŵĥáţ ţö ðö öñ ${mac}: ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary can no longer read the secrets and saved decisions kept on ‬${mac}‮, so no use is allowed. Restoring them from a backup or starting over needs ‬${mac}‮ to confirm it is you, which it cannot do. What to do on ‬${mac}‮:‬`;
+    }
+    return `Infinitary can no longer read the secrets and saved decisions kept on ${mac}, so no use is allowed. Restoring them from a backup or starting over needs ${mac} to confirm it is you, which it cannot do. What to do on ${mac}:`;
   }
   function settingsSecretsRecoveryFiles() {
     switch (currentLanguage()) {
@@ -171044,6 +171162,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsCrewOffBody,
     settingsSecretsCrewOffNix,
     settingsSecretsCrewOffNote,
+    settingsSecretsCrewOffNoteThere,
     settingsSecretsCrewOffOther,
     settingsSecretsCrewOffPackage,
     settingsSecretsCrewOffTitle,
@@ -171083,6 +171202,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSecretsReading,
     settingsSecretsRecoveredAt,
     settingsSecretsRecoveredSource,
+    settingsSecretsRecoveryCannotConfirm,
+    settingsSecretsRecoveryCannotConfirmRefused,
+    settingsSecretsRecoveryCannotConfirmThere,
     settingsSecretsRecoveryFiles,
     settingsSecretsRecoveryNeeded,
     settingsSecretsRecoveryNeededThere,
@@ -176144,6 +176266,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsCrewOffBody": [],
     "settingsSecretsCrewOffNix": [],
     "settingsSecretsCrewOffNote": [],
+    "settingsSecretsCrewOffNoteThere": ["mac"],
     "settingsSecretsCrewOffOther": [],
     "settingsSecretsCrewOffPackage": [],
     "settingsSecretsCrewOffTitle": [],
@@ -176183,6 +176306,9 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSecretsReading": [],
     "settingsSecretsRecoveredAt": ["at"],
     "settingsSecretsRecoveredSource": ["source"],
+    "settingsSecretsRecoveryCannotConfirm": [],
+    "settingsSecretsRecoveryCannotConfirmRefused": [],
+    "settingsSecretsRecoveryCannotConfirmThere": ["mac"],
     "settingsSecretsRecoveryFiles": [],
     "settingsSecretsRecoveryNeeded": [],
     "settingsSecretsRecoveryNeededThere": ["mac"],

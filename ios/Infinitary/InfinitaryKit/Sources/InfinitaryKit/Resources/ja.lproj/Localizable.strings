@@ -4988,6 +4988,7 @@
 "settingsSecretsCrewOffBody" = "このコンピュータはご本人の確認ができず、使用の許可にはその確認が必要です。「常に許可」で保存した使用は引き続き実行され、ここに保管したものは残り、連携のサインインも引き続き使えます。";
 "settingsSecretsCrewOffNix" = "ユーザープロファイルではなく、NixOSのシステム設定にInfinitaryを入れてください。そうすると確認が入ります。";
 "settingsSecretsCrewOffNote" = "このコンピュータでご本人の確認ができるまでオフです";
+"settingsSecretsCrewOffNoteThere" = "%1$@ でご本人の確認ができるまでオフです";
 "settingsSecretsCrewOffOther" = "ご本人の確認ができるよう、サインイン済みのご自身のデスクトップセッションからInfinitaryを起動してください。";
 "settingsSecretsCrewOffPackage" = "polkitが確認できるよう、このコンピュータ自体のデスクトップセッションからInfinitaryを起動してください。リモートデスクトップ、SSH、バックグラウンドのセッションでは確認できません。すでにそこで動いている場合は、polkitとデスクトップのpolkit認証エージェントを起動するか、Infinitaryのパッケージを入れ直してください。";
 "settingsSecretsCrewOffTitle" = "このコンピュータではシークレットの新しい使用を許可できません";
@@ -5027,6 +5028,9 @@
 "settingsSecretsReading" = "シークレットを読み込み中…";
 "settingsSecretsRecoveredAt" = "復元日時：%1$@";
 "settingsSecretsRecoveredSource" = "取得元：%1$@";
+"settingsSecretsRecoveryCannotConfirm" = "Infinitary はこのコンピュータに保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップからの復元ややり直しにはこのコンピュータでのご本人確認が必要ですが、このコンピュータでは確認できません。";
+"settingsSecretsRecoveryCannotConfirmRefused" = "何も変更されていません。バックアップからの復元ややり直しにはこのコンピュータでのご本人確認が必要ですが、このコンピュータでは確認できません。";
+"settingsSecretsRecoveryCannotConfirmThere" = "Infinitary は %1$@ に保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップからの復元ややり直しには %1$@ でのご本人確認が必要ですが、%1$@ では確認できません。%1$@ で行うこと:";
 "settingsSecretsRecoveryFiles" = "ファイルを選んでから、コンピューターで確認してください。キャンセルしても何も変わりません。復元キーは決してカードや会話に入れないでください。";
 "settingsSecretsRecoveryNeeded" = "復元が必要です";
 "settingsSecretsRecoveryNeededThere" = "Infinitary は %1$@ に保管されたシークレットと保存済みの判断を読み取れなくなったため、使用は許可されません。バックアップから復元するか、空のリストからやり直してください。";

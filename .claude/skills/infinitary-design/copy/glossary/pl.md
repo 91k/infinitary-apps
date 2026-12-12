@@ -90,6 +90,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | direction (a standing knowledge entry) | wytyczna | Kept apart from its kinds: instruction "polecenie", advice "rada". |
 | discard | odrzucić | |
 | Done / Got it | Gotowe / Rozumiem | |
+| draft (a pull request or an automation) | wersja robocza | |
 | drop (a task) | porzucić | "Porzuć zadanie", "zadanie porzucone"; kept apart from discard. |
 | Dynamic routing | Dynamiczny przydział | |
 | early run (a held batch's checks run with its fix before the fix is approved) | wczesny przebieg | |
@@ -171,6 +172,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | panel | panel | Masculine. |
 | part (of a task) | część | Plural "części", as in "Zwiń wszystkie części". |
 | passcode (iOS) | kod | iOS Polish says "Face ID i kod". |
+| pause / resume (what a person pauses) | wstrzymać / wznowić | "Wstrzymaj", "Wznów", "Wstrzymane"; kept apart from "zatrzymany", a held batch. |
 | phone | telefon | |
 | picture | obraz | |
 | pin / unpin (a task) | przypiąć / odpiąć | |
@@ -237,6 +239,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | stop | zatrzymać | |
 | story (a change's) | opis zmiany | What a change says about itself; "historia" would read as a log of the past. |
 | subscription | subskrypcja | |
+| tab (a task's or a panel's) | zakładka | Never "karta", which is a card. |
 | tag (a name a project gives one commit, such as v1.2.0) | tag | Git's own word, as Polish developer tools say it; "tag osiągnięty" for work a tag holds. |
 | tag (a project's name for a kind of task) | etykieta | As GitHub's Polish pages name labels; a task "ma" its tags. |
 | Take over (become your first mate's computer) | Przejmij rolę | The button; "przejąć pracę" in a sentence. |
@@ -266,6 +269,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | web search (Settings > Intelligence list) | wyszukiwanie w sieci | Exa Free keeps its own name. |
 | Website sign-ins | Logowania na stronach | |
 | where the project lives | gdzie znajduje się projekt | "tam, gdzie znajduje się projekt". |
+| working (a task's state or lane) | w toku | "Pracuje" for a crewmate at work. |
 | working copy | kopia robocza | Replaces worktree. |
 | workspace (the personal one) | przestrzeń robocza | Kept apart from "kopia robocza". |
 | Wrapped (Usage's shareable picture) | Wrapped | A feature name kept as is: „Otwórz Wrapped”. |

@@ -1,0 +1,15 @@
+{
+  "placeAs": "jako {user}",
+  "placeHere": "tutaj",
+  "placeOn": "na komputerze {computer}",
+  "placeOnOther": "na drugim komputerze",
+  "placeOther": "Drugi komputer",
+  "placePremiumModelWait": "Oczekiwanie: {model}, model wskazany dla tego zadania, ma teraz poziom Premium, a o premium nie proszono. Rozpoczęta praca zostaje tam, gdzie się zaczęła.",
+  "placeRunningAs": "Działa jako {user}",
+  "placeSignInWait": "Oczekiwanie na logowanie do dostawcy {provider} na tym komputerze, które przestało działać. Zadanie uruchomi się samo, gdy logowanie znów zacznie działać.",
+  "placeSourceHomeWait": "Oczekiwanie, aż praca zadania {task} wróci z komputera {computer}. Zadanie uruchomi się samo, gdy ta praca zostanie zapisana.",
+  "placeTaskWait": "„{title}”: {wait}",
+  "placeThisComputer": "ten komputer",
+  "placeUseOnNoneHere": "Żadne konto na tym komputerze nie może wykonywać pracy tego projektu. Dodaj projekt do listy „Używaj w” wybranego konta w sekcji Ustawienia → Inteligencja.",
+  "placeUseOnWait": "Oczekiwanie: żadne dostępne konto nie może wykonywać pracy projektu {project}. Dodaj projekt {project} do listy „Używaj w” wybranego konta w sekcji Ustawienia → Inteligencja."
+}

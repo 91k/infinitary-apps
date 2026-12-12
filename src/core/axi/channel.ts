@@ -33,13 +33,8 @@ import {
 } from "../integrations";
 import { JOB_ID } from "../jobs/jobManager";
 import { windowsBash } from "../pi/windowsBash";
-import {
-  type LoadClaim,
-  type LoadReceipt,
-  loadLargeWords,
-  loadWaitWords,
-  type TaskLoad,
-} from "../placed/loadLine";
+import type { LoadClaim, LoadReceipt, TaskLoad } from "../placed/loadLine";
+import { loadLargeWords, loadWaitWords } from "../placed/loadWords";
 import { claimShellGroup, type ShellGroups } from "../placed/shellGroups";
 import { hostPlatform } from "../platform";
 import type { SecretAskInput } from "../secrets/asks";

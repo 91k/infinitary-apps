@@ -8,7 +8,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { softHoldWords } from "@shared/holds";
 import {
   LOAD_ORDER,
   type LoadDemand,
@@ -258,6 +257,13 @@ export class LoadLine {
   private readonly uncollected = new Set<string>();
   /** Holds their task is cancelling: whichever pass sees the group end first, it keeps no place. */
   private readonly cancelling = new Set<string>();
+  /**
+   * When each hold's wrapper last asked, on this host lifetime's clock. Its group was alive
+   * then, so a process table whose reading began earlier proves nothing about its end: the
+   * sampler hands the line a table only after reading folders and memory, so a wrapper can
+   * start, ask and be admitted between that table's read and its arrival (INF-12524).
+   */
+  private readonly asked = new Map<string, number>();
   private blocked: string | undefined;
   /**
    * The run first in line and when its passing window started, on this host
@@ -476,8 +482,11 @@ export class LoadLine {
       if (processes) {
         const byPid = new Map(processes.map((row) => [row.pid, row]));
         const groups = new Set(processes.map((row) => row.group));
+        const tableAt = this.latest.at;
+        const predates = (held: Held) => (this.asked.get(held.id) ?? -Infinity) > tableAt;
         this.commit(
           this.held.filter((held) => {
+            if (predates(held)) return true;
             if (!groups.has(held.pid)) return false;
             const leader = byPid.get(held.pid);
             // A reused group identifier is not the group this caller registered.
@@ -495,7 +504,9 @@ export class LoadLine {
         for (const key of this.left.keys())
           if (!byPid.has(Number(key.slice(0, key.indexOf(":"))))) this.left.delete(key);
         this.exited = new Set(
-          this.held.filter((held) => this.programExited(held, byPid)).map((held) => held.id),
+          this.held
+            .filter((held) => !predates(held) && this.programExited(held, byPid))
+            .map((held) => held.id),
         );
       }
       if (cpuWindow && observation.status === "sampled") {
@@ -753,6 +764,7 @@ export class LoadLine {
 
   private async claimOnce(taskId: string, input: LoadClaim): Promise<LoadClaimAnswer> {
     this.check();
+    const asked = this.now();
     const demand = loadDemandSchema.parse(input.demand);
     if (!Number.isSafeInteger(input.pid) || input.pid <= 0)
       throw new Error("The run has no process identity.");
@@ -901,6 +913,7 @@ export class LoadLine {
     this.watch();
     const held = this.held.find((held) => held.taskId === taskId && held.pid === row.pid);
     if (!held) throw new Error("The requesting process group has ended.");
+    this.asked.set(held.id, asked);
     const answer = this.runOf(held.id);
     if (answer.state === "running") {
       this.granted.add(held.id);
@@ -1353,6 +1366,7 @@ export class LoadLine {
       this.roots.get(held.id)?.();
       this.roots.delete(held.id);
       this.verified.delete(held.id);
+      this.asked.delete(held.id);
       this.granted.delete(held.id);
       this.admittedAt.delete(held.id);
       this.uncollected.delete(held.id);
@@ -1521,25 +1535,6 @@ function shown(run: { state: string; ahead: number; reason?: string }): string {
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-export function loadWaitWords(): string {
-  return softHoldWords("load-line", "crewmate");
-}
-
-/** The warning a waiting wrapper prints for a run whose ask only a nearly empty computer gives. */
-export function loadLargeWords(hold: string, demand: LoadDemand, large: LoadLarge): string {
-  // i18n-exempt: a command answer served to a model in English
-  const asks = [
-    ...(large.cpu === undefined ? [] : [`${demand.cpu} of the ${large.cpu} processors`]),
-    ...(large.memoryBytes === undefined
-      ? []
-      : [
-          `${Math.ceil(demand.memoryBytes / MIB)} of the ${Math.floor(large.memoryBytes / MIB)} MiB of memory`,
-        ]),
-  ].join(" and ");
-  // i18n-exempt: a command answer served to a model in English
-  return `This run asks for ${asks} this computer gives one run with nothing else running. That is more than half, so it starts only when the line is nearly empty, and once it has been first in line for ${PASSING_WINDOW_MS / 60_000} minutes no run behind it starts. If the program can do its work with less, cancel it with infinitary-load-axi cancel ${hold} and run it again asking for less; it joins the end of the line.`;
 }
 
 /**

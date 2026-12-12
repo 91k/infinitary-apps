@@ -763,6 +763,64 @@ describe("reservations that nothing uses", () => {
     ]);
   });
 
+  // INF-12524: the sampler reads its process table, then working folders and memory, and only
+  // then hands the line that reading, so a wrapper that started and was admitted in between is
+  // missing from it. The line dropped the hold, the program ran with nothing reserved, and the
+  // local Mac journey launcher's nested setup was refused after its build.
+  it("keeps a run admitted after its reading began, and its nested claim rides it", async () => {
+    const shell = table(`  4210  4100  4210 0:00.30  5100 Tue Nov  3 21:19:40 2026
+`);
+    // The outer wrapper 4301, its group's leader 4302 (the supervisor), the payload 4400
+    // and the payload's nested wrapper 4420, all in the group 4302 leads.
+    const run = table(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026
+  4302  4301  4302 0:00.04  3120 Tue Nov  3 21:20:01 2026
+  4400  4302  4302 0:01.10 90000 Tue Nov  3 21:20:01 2026
+  4420  4400  4302 0:00.02  2900 Tue Nov  3 21:20:37 2026
+`);
+    const clock = { now: 0 };
+    let rows = [...shell, ...run.slice(0, 2)];
+    const f = line(
+      () => rows,
+      undefined,
+      () => clock.now,
+    );
+    f.line.observe(busy, shell, 0);
+    // The sampler's next reading begins at 1,000 ms and reads a table without the wrapper.
+    const began = 1_000;
+    clock.now = 1_500;
+    const outer = await f.line
+      .forTask("INF-12270")
+      .claim({ pid: 4302, demand: { cpu: 2, memoryBytes: 7 * gib } });
+    expect(outer.state).toBe("running");
+    clock.now = 1_800;
+    f.line.observe(busy, shell, began);
+    expect(f.line.snapshot().runs).toMatchObject([{ id: outer.id, state: "running" }]);
+    expect(
+      f.journal().filter((entry) => entry.event === "release" || entry.event === "exited"),
+    ).toEqual([]);
+
+    // The build ends and the nested journey setup asks inside the same group.
+    rows = [...shell, ...run];
+    clock.now = 37_000;
+    f.line.observe(busy, rows, 35_000);
+    expect(
+      await f.line.forTask("INF-12270").claim({
+        pid: 4420,
+        demand: { cpu: 2, memoryBytes: 3.5 * gib },
+        parent: outer.id,
+      }),
+    ).toMatchObject({ id: outer.id, state: "running" });
+
+    // A reading that began after the wrapper asked still releases a group that ended.
+    rows = shell;
+    clock.now = 40_000;
+    f.line.observe(busy, rows, 39_000);
+    expect(f.line.snapshot().runs).toEqual([]);
+    expect(f.journal().filter((entry) => entry.event === "release")).toMatchObject([
+      { hold: outer.id, why: "its process group ended" },
+    ]);
+  });
+
   it("journals each admission and block with the capacity it compared against", async () => {
     const rows = table(`  4301  4210  4210 0:00.02  2800 Tue Nov  3 21:20:01 2026
   4302  4301  4302 0:00.04  3120 Tue Nov  3 21:20:01 2026

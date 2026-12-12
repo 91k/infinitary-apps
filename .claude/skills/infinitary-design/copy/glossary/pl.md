@@ -237,6 +237,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | starter | podpowiedź | A button that begins a sentence in the message box. |
 | Steer (button) | Pokieruj | |
 | stop | zatrzymać | |
+| stop (a batch) | przerwać | "Przerwij pakiet", "przerwany przez ciebie"; "zatrzymany" already means a held batch, and a task is still "zatrzymać". |
 | story (a change's) | opis zmiany | What a change says about itself; "historia" would read as a log of the past. |
 | subscription | subskrypcja | |
 | tab (a task's or a panel's) | zakładka | Never "karta", which is a card. |

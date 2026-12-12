@@ -9,4 +9,4 @@ The Android app's store listing, in the folder layout Gradle Play Publisher read
 - `listings/en-US/graphics/feature-graphic/feature-graphic.png` is the feature graphic, 1024 by 500 without alpha: the icon's mark and the Infinitary name in Space Grotesk on the icon's background.
 - `listings/en-US/graphics/phone-screenshots/` takes at least two phone screenshots before the first move to the closed test; Play shows every language the English pictures unless a language has its own.
 
-Play's locale codes differ from the App Store's: `ar` is `ar-SA` there, `ja-JP` is `ja`, `ko-KR` is `ko`, `ru-RU` is `ru`, `zh-CN` is `zh-Hans` and `zh-TW` is `zh-Hant`.
+Play's locale codes differ from the App Store's: `ar` is `ar-SA` there, `ja-JP` is `ja`, `ko-KR` is `ko`, `pl-PL` is `pl`, `ru-RU` is `ru`, `zh-CN` is `zh-Hans` and `zh-TW` is `zh-Hant`.

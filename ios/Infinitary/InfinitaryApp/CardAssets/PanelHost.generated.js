@@ -49879,7 +49879,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄, 병합, 끌어오기 요청, 보류, 대기 중`;
       case "pl":
-        return `pakiet, scalenie, pull, request, wstrzymany, czeka`;
+        return `pakiet, scalenie, pull, request, zatrzymany, czeka`;
       case "pt-BR":
         return `lote, mesclar, solicitação de pull, retido, esperando`;
       case "ru":
@@ -50110,7 +50110,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `열린 일괄 끌어오기 요청 중지`;
       case "pl":
-        return `Zatrzymaj otwarty pakiet`;
+        return `Przerwij otwarty pakiet`;
       case "pt-BR":
         return `Parar o lote aberto`;
       case "ru":
@@ -50143,7 +50143,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄, 중지, 닫기, 취소`;
       case "pl":
-        return `pakiet, zatrzymaj, zamknij, anuluj`;
+        return `pakiet, przerwij, zatrzymaj, zamknij, anuluj`;
       case "pt-BR":
         return `lote, parar, fechar, cancelar`;
       case "ru":
@@ -95801,7 +95801,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `프로젝트의 일괄 끌어오기 요청을 시작, 일시 정지, 재개 또는 중지하기`;
       case "pl":
-        return `Uruchom, wstrzymaj, wznów lub zatrzymaj pakiety projektu`;
+        return `Uruchom, wstrzymaj, wznów lub przerwij pakiety projektu`;
       case "pt-BR":
         return `Iniciar, pausar, retomar ou parar os lotes de um projeto`;
       case "ru":

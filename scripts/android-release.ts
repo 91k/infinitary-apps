@@ -99,7 +99,7 @@ export const LISTING_LIMITS = { "title.txt": 30, "short-description.txt": 80, "f
 
 /** The catalog languages, by the locale codes Play's listings use (packaging/play-store/README.md). */
 export const LISTING_LOCALES = [
-  "en-US", "ar", "de-DE", "es-ES", "fr-FR", "ja-JP", "ko-KR", "pt-BR", "ru-RU", "vi", "zh-CN", "zh-TW",
+  "en-US", "ar", "de-DE", "es-ES", "fr-FR", "ja-JP", "ko-KR", "pl-PL", "pt-BR", "ru-RU", "vi", "zh-CN", "zh-TW",
 ] as const;
 
 const PNG = "\x89PNG\r\n\x1a\n";

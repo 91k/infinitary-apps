@@ -116,7 +116,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | harness (the program the crew runs in, which enforces its rules) | środowisko uruchomieniowe | "Infinitary to własne środowisko uruchomieniowe". |
 | header (a request header) | nagłówek | Only in the custom API form and the usage reporting form. |
 | heartbeat (a computer's regular report to the collector) | puls | As Azure Monitor's Polish names it. |
-| held (a batch that stopped) | wstrzymany | "Pakiet wstrzymany", "Wstrzymany od {since}"; "pauza" stays for what a person pauses. |
+| held (a batch that stopped) | zatrzymany | "Pakiet zatrzymany", "Zatrzymany od {since}"; "wstrzymać" and "wznowić" stay for what a person pauses and resumes. |
 | hold (on a task) | blokować, blokada | "gdy tylko nic nie będzie go blokować". |
 | holds an override passes (named on a task's Activity) | asking first: pytanie na początku; the open decisions: otwarte decyzje; the waits: oczekiwanie na inną pracę; the open parts: otwarte części; the checks: kontrole; the delivery proof: potwierdzenie dostarczenia; the saved story: zapisany opis zmiany; the heavy-run line: kolejka ciężkich uruchomień; the cost limit: limit kosztów; a retired hold: blokada, której już nie ma | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | hook | Masculine, plural "hooki", the word Polish developers use; the setting is „Hooki”. |

@@ -1,0 +1,10 @@
+Infinitary na Androida utrzymuje cię w kontakcie z Infinitary na twoim komputerze, gdzie pierwszy oficer i załoga agentów AI pracują nad twoimi projektami w ramach twoich własnych subskrypcji modeli.
+
+Z telefonu możesz:
+- Odpowiadać na karty, które kładzie przed tobą pierwszy oficer: wybór, plan do zatwierdzenia, zmianę do scalenia.
+- Wysyłać pierwszemu oficerowi wiadomości i zdjęcia oraz uruchamiać, kontynuować, kierować i zatrzymywać zadania.
+- Widzieć każde zadanie i to, czym zajmuje się każdy członek załogi, oraz śledzić na bieżąco aktywność swojego komputera.
+
+Twoja praca pozostaje twoja. Twoje wiadomości i odpowiedzi trafiają wyłącznie na twój własny komputer, przez szyfrowane połączenie, które ufa tylko kluczowi twojego komputera. Aplikacja niczego nie wysyła dostawcom AI, nie wymaga konta i nie wyświetla reklam.
+
+Jak zacząć: zainstaluj Infinitary na komputerze Mac albo komputerze z systemem Windows lub Linux ze strony getinfinitary.com, a następnie otwórz Ustawienia, Urządzenia, Telefon i zeskanuj kod tą aplikacją.

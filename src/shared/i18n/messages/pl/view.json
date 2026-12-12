@@ -26,7 +26,7 @@
   "viewHomeUpdateOffered": "Na komputerze {name} czeka gotowa wersja {version}.",
   "viewHomeUpdatePasswordLine": "Uruchom to raz na komputerze {name}, a jego aktualizacje będą się instalować bez hasła, więc „Zaktualizuj” zadziała stąd:",
   "viewHomeUpdateRestarting": "Ponowne uruchamianie komputera {name}.",
-  "viewHomeUpdateResuming": "Komputer {name} wznawia pracę wstrzymaną przez aktualizację.",
+  "viewHomeUpdateResuming": "Komputer {name} wznawia pracę zapauzowaną przez aktualizację.",
   "viewHomeUpdateRow": "Infinitary na komputerze {name}",
   "viewHomeUpdateSaving": "Zapisywanie pracy na komputerze {name}.",
   "viewHomeUpdateStarting": "Uruchamianie aktualizacji na komputerze {name}.",

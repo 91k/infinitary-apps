@@ -9020,7 +9020,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `자동화가 일시 정지되어서 일등항해사가 읽기 전에 거둬들였어요.`;
       case "pl":
-        return `Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację wstrzymano.`;
+        return `Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację zapauzowano.`;
       case "pt-BR":
         return `Retirada antes que seu imediato a lesse, porque a automação foi pausada.`;
       case "ru":
@@ -10374,7 +10374,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지`;
       case "pl":
-        return `Wstrzymaj`;
+        return `Zapauzuj`;
       case "pt-BR":
         return `Pausar`;
       case "ru":
@@ -10407,7 +10407,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `모두 일시 정지`;
       case "pl":
-        return `Wstrzymaj wszystkie`;
+        return `Zapauzuj wszystkie`;
       case "pt-BR":
         return `Pausar todas`;
       case "ru":
@@ -11838,7 +11838,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `로그인은 ${home}에 보관돼요. 계정 추가, 일시 정지, 제거는 그곳에서 하세요.`;
       case "pl":
-        return `Logowania pozostają na komputerze ${home}. Tam dodasz, wstrzymasz lub usuniesz konto.`;
+        return `Logowania pozostają na komputerze ${home}. Tam dodasz, zapauzujesz lub usuniesz konto.`;
       case "pt-BR":
         return `Os logins ficam em ${home}. Adicione, pause ou remova uma conta lá.`;
       case "ru":
@@ -12432,13 +12432,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pl":
         switch (pluralCategory(input.count)) {
           case "one":
-            return `Wstrzymać ${count} działającą automatyzację?`;
+            return `Zapauzować ${count} działającą automatyzację?`;
           case "few":
-            return `Wstrzymać wszystkie ${count} działające automatyzacje?`;
+            return `Zapauzować wszystkie ${count} działające automatyzacje?`;
           case "many":
-            return `Wstrzymać wszystkie ${count} działających automatyzacji?`;
+            return `Zapauzować wszystkie ${count} działających automatyzacji?`;
           default:
-            return `Wstrzymać wszystkie ${count} działającej automatyzacji?`;
+            return `Zapauzować wszystkie ${count} działającej automatyzacji?`;
         }
       case "pt-BR":
         switch (pluralCategory(input.count)) {
@@ -18689,7 +18689,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지됨`;
       case "pl":
-        return `wstrzymane`;
+        return `pauza`;
       case "pt-BR":
         return `pausada`;
       case "ru":
@@ -19109,7 +19109,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `다시 로그인할 때까지 작업이 일시 정지돼요.`;
       case "pl":
-        return `Praca jest wstrzymana, dopóki nie zalogujesz się ponownie.`;
+        return `Praca jest na pauzie, dopóki nie zalogujesz się ponownie.`;
       case "pt-BR":
         return `O trabalho está pausado até você fazer login de novo.`;
       case "ru":

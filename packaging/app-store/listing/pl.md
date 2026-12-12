@@ -51,5 +51,5 @@ Część z tych zmian wymaga najnowszej wersji Infinitary na twoim komputerze.
 ## URLs
 
 Privacy Policy URL: `https://getinfinitary.com/privacy/`
-Support URL: `https://docs.getinfinitary.com/pl/get-help/`
-Marketing URL: `https://getinfinitary.com/pl/`
+Support URL: `https://docs.getinfinitary.com/get-help/`
+Marketing URL: `https://getinfinitary.com/`

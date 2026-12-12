@@ -63,7 +63,7 @@ const PAUSED = {
   fr: "En pause",
   ja: "一時停止中",
   ko: "일시 중지됨",
-  pl: "Wstrzymano",
+  pl: "Pauza",
   "pt-BR": "Pausado",
   ru: "На паузе",
   vi: "Đã tạm dừng",

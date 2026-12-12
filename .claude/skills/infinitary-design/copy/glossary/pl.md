@@ -117,7 +117,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | harness (the program the crew runs in, which enforces its rules) | środowisko uruchomieniowe | "Infinitary to własne środowisko uruchomieniowe". |
 | header (a request header) | nagłówek | Only in the custom API form and the usage reporting form. |
 | heartbeat (a computer's regular report to the collector) | puls | As Azure Monitor's Polish names it. |
-| held (a batch that stopped) | zatrzymany | "Pakiet zatrzymany", "Zatrzymany od {since}"; "wstrzymać" and "wznowić" stay for what a person pauses and resumes. |
+| held (a batch that stopped) | wstrzymany | "Pakiet wstrzymany", "Wstrzymany od {since}"; "pauza" stays for what a person pauses. |
 | hold (on a task) | blokować, blokada | "gdy tylko nic nie będzie go blokować". |
 | holds an override passes (named on a task's Activity) | asking first: pytanie na początku; the open decisions: otwarte decyzje; the waits: oczekiwanie na inną pracę; the open parts: otwarte części; the checks: kontrole; the delivery proof: potwierdzenie dostarczenia; the saved story: zapisany opis zmiany; the heavy-run line: kolejka ciężkich uruchomień; the cost limit: limit kosztów; a retired hold: blokada, której już nie ma | Joined as one list in the reader's language on the line. |
 | hook (Claude Code's, run before or after a call) | hook | Masculine, plural "hooki", the word Polish developers use; the setting is „Hooki”. |
@@ -172,7 +172,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | panel | panel | Masculine. |
 | part (of a task) | część | Plural "części", as in "Zwiń wszystkie części". |
 | passcode (iOS) | kod | iOS Polish says "Face ID i kod". |
-| pause / resume (what a person pauses) | wstrzymać / wznowić | "Wstrzymaj", "Wznów", "Wstrzymane"; kept apart from "zatrzymany", a held batch. |
+| pause / resume (what a person pauses) | zapauzować / wznowić | "Zapauzuj", "Wznów"; a paused thing is "na pauzie", its label "Pauza"; kept apart from "wstrzymany", a held batch. |
 | phone | telefon | |
 | picture | obraz | |
 | pin / unpin (a task) | przypiąć / odpiąć | |
@@ -237,7 +237,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | starter | podpowiedź | A button that begins a sentence in the message box. |
 | Steer (button) | Pokieruj | |
 | stop | zatrzymać | |
-| stop (a batch) | przerwać | "Przerwij pakiet", "przerwany przez ciebie"; "zatrzymany" already means a held batch, and a task is still "zatrzymać". |
+| stop (a batch) | przerwać | "Przerwij pakiet", "przerwany przez ciebie"; kept apart from "wstrzymany", a held batch; a task is still "zatrzymać". |
 | story (a change's) | opis zmiany | What a change says about itself; "historia" would read as a log of the past. |
 | subscription | subskrypcja | |
 | tab (a task's or a panel's) | zakładka | Never "karta", which is a card. |

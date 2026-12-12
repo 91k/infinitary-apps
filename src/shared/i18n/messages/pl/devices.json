@@ -309,7 +309,7 @@
   "devicesUpdateLaterFailed": "Nie udało się przerwać aktualizacji.",
   "devicesUpdateLaterNamed": "Zaktualizuj komputer {device} później",
   "devicesUpdateLetGo": "Komputera {device} nie zaktualizowano, bo wybrano „Zaktualizuj później”. Jego praca trwa dalej.",
-  "devicesUpdateResuming": "Komputer {device} wznawia pracę wstrzymaną przez aktualizację.",
+  "devicesUpdateResuming": "Komputer {device} wznawia pracę zapauzowaną przez aktualizację.",
   "devicesUpdateSaving": "Zapisywanie pracy na komputerze {device}.",
   "devicesUpdateSavingUntil": "Jeśli o {time} praca będzie jeszcze trwać, zostanie wtedy zatrzymana i będzie kontynuowana po aktualizacji.",
   "devicesUpdateWaitingFor": "Oczekiwanie, aż zakończy się to, co jest uruchomione w zadaniach: {tasks}.",

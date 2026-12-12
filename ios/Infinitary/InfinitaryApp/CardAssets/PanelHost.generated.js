@@ -12977,7 +12977,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `연결 파일에서 이 연결의 주소, 프로토콜 또는 헤더가 바뀌어서 다시 승인할 때까지 일시 정지돼요.`;
       case "pl":
-        return `Twój plik połączeń zmienił adres, protokół lub nagłówki tego połączenia, więc jest ono wstrzymane, dopóki nie zatwierdzisz go ponownie.`;
+        return `Twój plik połączeń zmienił adres, protokół lub nagłówki tego połączenia, więc jest ono na pauzie, dopóki nie zatwierdzisz go ponownie.`;
       case "pt-BR":
         return `Seu arquivo de conexões mudou o endereço, o protocolo ou os cabeçalhos desta conexão, então ela fica pausada até você aprová-la de novo.`;
       case "ru":
@@ -13177,7 +13177,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `이 연결이 더 이상 연결 파일에 없어서 일시 정지됐어요. 필요 없으면 연결을 해제하세요.`;
       case "pl":
-        return `Tego połączenia nie ma już w twoim pliku połączeń, więc jest wstrzymane. Rozłącz je, jeśli już go nie potrzebujesz.`;
+        return `Tego połączenia nie ma już w twoim pliku połączeń, więc jest na pauzie. Rozłącz je, jeśli już go nie potrzebujesz.`;
       case "pt-BR":
         return `Esta conexão não está mais no seu arquivo de conexões, então ficou pausada. Desconecte-a se não precisar mais dela.`;
       case "ru":
@@ -13827,7 +13827,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `연결 파일의 같은 항목으로 만든 새 연결을 쓰고 있어서 이 연결은 일시 정지된 상태로 남아요. 필요 없으면 연결을 해제하세요.`;
       case "pl":
-        return `W użyciu jest nowsze połączenie z tego samego wpisu w twoim pliku połączeń, więc to pozostaje wstrzymane. Rozłącz je, jeśli już go nie potrzebujesz.`;
+        return `W użyciu jest nowsze połączenie z tego samego wpisu w twoim pliku połączeń, więc to pozostaje na pauzie. Rozłącz je, jeśli już go nie potrzebujesz.`;
       case "pt-BR":
         return `Uma conexão mais nova da mesma entrada do seu arquivo de conexões está em uso, então esta continua pausada. Desconecte-a se não precisar mais dela.`;
       case "ru":
@@ -14426,7 +14426,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${home}의 연결에서 주소, 프로토콜 또는 헤더가 바뀌어서 다시 승인할 때까지 ${who}의 이 연결은 일시 정지돼요.`;
       case "pl":
-        return `Połączenie na komputerze ${home} zmieniło adres, protokół lub nagłówki, więc to połączenie jest wstrzymane na komputerze ${who}, dopóki nie zatwierdzisz go ponownie.`;
+        return `Połączenie na komputerze ${home} zmieniło adres, protokół lub nagłówki, więc to połączenie jest na pauzie na komputerze ${who}, dopóki nie zatwierdzisz go ponownie.`;
       case "pt-BR":
         return `A conexão em ${home} mudou o endereço, o protocolo ou os cabeçalhos, então esta fica pausada em ${who} até você aprová-la de novo.`;
       case "ru":
@@ -14461,7 +14461,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${home}의 연결이 없어져서 ${who}의 이 연결은 일시 정지됐어요. 필요 없으면 연결을 해제하세요.`;
       case "pl":
-        return `Połączenia na komputerze ${home} już nie ma, więc to połączenie jest wstrzymane na komputerze ${who}. Rozłącz je, jeśli już go nie potrzebujesz.`;
+        return `Połączenia na komputerze ${home} już nie ma, więc to połączenie jest na pauzie na komputerze ${who}. Rozłącz je, jeśli już go nie potrzebujesz.`;
       case "pt-BR":
         return `A conexão em ${home} não existe mais, então esta ficou pausada em ${who}. Desconecte-a se não precisar mais dela.`;
       case "ru":
@@ -14496,7 +14496,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${home}의 같은 연결로 만든 ${who}의 새 연결을 쓰고 있어서 이 연결은 일시 정지된 상태로 남아요. 필요 없으면 연결을 해제하세요.`;
       case "pl":
-        return `Na komputerze ${who} w użyciu jest nowsze połączenie utworzone z tego samego połączenia na komputerze ${home}, więc to pozostaje wstrzymane. Rozłącz je, jeśli już go nie potrzebujesz.`;
+        return `Na komputerze ${who} w użyciu jest nowsze połączenie utworzone z tego samego połączenia na komputerze ${home}, więc to pozostaje na pauzie. Rozłącz je, jeśli już go nie potrzebujesz.`;
       case "pt-BR":
         return `Uma conexão mais nova em ${who}, da mesma conexão em ${home}, está em uso, então esta continua pausada. Desconecte-a se não precisar mais dela.`;
       case "ru":
@@ -16222,7 +16222,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지`;
       case "pl":
-        return `Wstrzymaj`;
+        return `Zapauzuj`;
       case "pt-BR":
         return `Pausar`;
       case "ru":
@@ -16255,7 +16255,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지됨. 이 모델들을 쓰려면 다시 시작하세요.`;
       case "pl":
-        return `Wstrzymane. Wznów, aby używać tych modeli.`;
+        return `Pauza. Wznów, aby używać tych modeli.`;
       case "pt-BR":
         return `Pausada. Retome para usar estes modelos.`;
       case "ru":
@@ -18137,7 +18137,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `확인 없이 일시 정지 상태로 저장`;
       case "pl":
-        return `Zapisz jako wstrzymane, bez sprawdzania`;
+        return `Zapisz na pauzie, bez sprawdzania`;
       case "pt-BR":
         return `Salvar pausada sem verificar`;
       case "ru":
@@ -19014,7 +19014,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지됨`;
       case "pl":
-        return `Wstrzymane`;
+        return `Pauza`;
       case "pt-BR":
         return `Pausada`;
       case "ru":
@@ -19047,7 +19047,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지됨 · 확인 안 됨`;
       case "pl":
-        return `Wstrzymane · niesprawdzone`;
+        return `Pauza · niesprawdzone`;
       case "pt-BR":
         return `Pausada · não verificada`;
       case "ru":
@@ -22288,7 +22288,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}에 이미 ${label}이(가) 열려 있어서 새 일괄 끌어오기 요청을 시작하지 않았어요. 새 일괄 끌어오기 요청이 일시 정지되어 있어서 다음 요청은 직접 시작하거나 재개할 때까지 기다려요.`;
       case "pl":
-        return `W projekcie ${project} jest już otwarty pakiet ${label}, więc nie uruchomiono nowego. Nowe pakiety są wstrzymane, więc następny poczeka, aż go uruchomisz albo wznowisz nowe pakiety.`;
+        return `W projekcie ${project} jest już otwarty pakiet ${label}, więc nie uruchomiono nowego. Nowe pakiety są na pauzie, więc następny poczeka, aż go uruchomisz albo wznowisz nowe pakiety.`;
       case "pt-BR":
         return `${project} já tem ${label} aberto, então nenhum lote novo começou. Os lotes novos estão pausados, então o próximo espera até você começá-lo ou retomá-los.`;
       case "ru":
@@ -22355,7 +22355,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${label}이(가) 보류 중이라 중지하지 않았어요. 대신 다시 시도하거나 변경을 돌려보내세요.`;
       case "pl":
-        return `Pakiet ${label} jest zatrzymany, więc go nie przerwano. Spróbuj go ponowić albo odeślij zmiany.`;
+        return `Pakiet ${label} jest wstrzymany, więc go nie przerwano. Spróbuj go ponowić albo odeślij zmiany.`;
       case "pt-BR":
         return `${label} está retido, então não foi parado. Tente de novo ou devolva alterações em vez disso.`;
       case "ru":
@@ -22524,7 +22524,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `앱이 ${label}을(를) 닫도록 요청했지만 프로젝트가 있는 곳에서 다시 읽지 못해서 닫혔는지 알 수 없어요. 새 일괄 끌어오기 요청은 일시 정지되어 있고, 앱이 다음 확인 때 다시 읽어요.`;
       case "pl":
-        return `Aplikacja poprosiła o zamknięcie pakietu ${label}, ale nie udało się odczytać jego stanu tam, gdzie znajduje się projekt, więc nie wiadomo, czy został zamknięty. Nowe pakiety są wstrzymane, a aplikacja odczyta go ponownie przy następnym przebiegu.`;
+        return `Aplikacja poprosiła o zamknięcie pakietu ${label}, ale nie udało się odczytać jego stanu tam, gdzie znajduje się projekt, więc nie wiadomo, czy został zamknięty. Nowe pakiety są na pauzie, a aplikacja odczyta go ponownie przy następnym przebiegu.`;
       case "pt-BR":
         return `O app pediu para fechar ${label}, mas não conseguiu lê-lo de volta onde o projeto fica, então não sabe se fechou. Novos lotes estão pausados, e o app lê de novo na próxima passagem.`;
       case "ru":
@@ -23533,7 +23533,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${from}이(가) 일시 중지되어 이 작업이 기다리고 있어요:`;
       case "pl":
-        return `Konto ${from} jest wstrzymane, więc ta praca czeka:`;
+        return `Konto ${from} jest na pauzie, więc ta praca czeka:`;
       case "pt-BR":
         return `${from} está em pausa, então este trabalho está aguardando:`;
       case "ru":
@@ -31685,7 +31685,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `다시 시작할 때까지 이 계정에서는 새 크루 작업이 시작되지 않고, 이미 이 계정에서 진행 중인 크루 작업도 기다립니다. 계정 일시 중지나 제거는 계속 설정에서 합니다.`;
       case "pl":
-        return `Na tym koncie nie rusza żadna nowa praca załogi, a ta, która już na nim jest, czeka, dopóki jej nie wznowisz. Wstrzymanie lub usunięcie konta pozostaje w Ustawieniach.`;
+        return `Na tym koncie nie rusza żadna nowa praca załogi, a ta, która już na nim jest, czeka, dopóki jej nie wznowisz. Zapauzowanie lub usunięcie konta pozostaje w Ustawieniach.`;
       case "pt-BR":
         return `Nenhum trabalho novo da tripulação começa nesta conta, e o que já está nela espera, até você retomá-la. Pausar ou remover a conta continua nos Ajustes.`;
       case "ru":
@@ -42828,7 +42828,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일등항해사가 다른 로그인(직접 설정한 환경이 넘겨주는 토큰 등)으로 ${provider}에 닿는다면, 다시 시도하면 메시지를 한 번 보내요. 사용량이 여전히 소진됐다면 다시 일시 중지돼요.`;
       case "pl":
-        return `Jeśli twój pierwszy oficer łączy się z ${provider} przez inne logowanie, na przykład token przekazywany przez twoją własną konfigurację, ponowna próba wyśle twoje wiadomości raz; jeśli limit nadal będzie wyczerpany, praca znów się wstrzyma.`;
+        return `Jeśli twój pierwszy oficer łączy się z ${provider} przez inne logowanie, na przykład token przekazywany przez twoją własną konfigurację, ponowna próba wyśle twoje wiadomości raz; jeśli limit nadal będzie wyczerpany, praca znów przejdzie na pauzę.`;
       case "pt-BR":
         return `Se o seu imediato chega ao ${provider} por outro login, como um token que a sua própria configuração passa, tentar de novo envia suas mensagens uma vez; se a franquia continuar esgotada, ele pausa de novo.`;
       case "ru":
@@ -45158,7 +45158,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `모든 자동화 일시 정지`;
       case "pl":
-        return `Wstrzymaj wszystkie automatyzacje`;
+        return `Zapauzuj wszystkie automatyzacje`;
       case "pt-BR":
         return `Pausar todas as automações`;
       case "ru":
@@ -47435,7 +47435,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `카드의 소리 재생 또는 일시정지`;
       case "pl":
-        return `Odtwórz lub wstrzymaj dźwięk karty`;
+        return `Odtwórz lub zapauzuj dźwięk karty`;
       case "pt-BR":
         return `Tocar ou pausar o som do cartão`;
       case "ru":
@@ -49879,7 +49879,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄, 병합, 끌어오기 요청, 보류, 대기 중`;
       case "pl":
-        return `pakiet, scalenie, pull, request, zatrzymany, czeka`;
+        return `pakiet, scalenie, pull, request, wstrzymany, czeka`;
       case "pt-BR":
         return `lote, mesclar, solicitação de pull, retido, esperando`;
       case "ru":
@@ -49912,7 +49912,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `새 일괄 끌어오기 요청 일시 정지`;
       case "pl":
-        return `Wstrzymaj nowe pakiety`;
+        return `Zapauzuj nowe pakiety`;
       case "pt-BR":
         return `Pausar novos lotes`;
       case "ru":
@@ -49945,7 +49945,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄, 일시정지, 멈춤, 대기`;
       case "pl":
-        return `pakiet, pauza, wstrzymaj, czekaj`;
+        return `pakiet, pauza, zapauzuj, wstrzymaj, czekaj`;
       case "pt-BR":
         return `lote, pausar, segurar, esperar`;
       case "ru":
@@ -57074,7 +57074,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `멈춤 · 선장님이 브라우저를 쥐고 있어요`;
       case "pl":
-        return `Wstrzymany · sterujesz jego przeglądarką`;
+        return `Pauza · sterujesz jego przeglądarką`;
       case "pt-BR":
         return `Em pausa · você está com o navegador dele`;
       case "ru":
@@ -70431,7 +70431,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${device}이 업데이트로 멈춘 작업을 다시 시작하고 있어요.`;
       case "pl":
-        return `Komputer ${device} wznawia pracę wstrzymaną przez aktualizację.`;
+        return `Komputer ${device} wznawia pracę zapauzowaną przez aktualizację.`;
       case "pt-BR":
         return `${device} está retomando o trabalho que a atualização pausou.`;
       case "ru":
@@ -71833,7 +71833,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: ${label}을(를) 중지했지만, 실행 중인 검사를 프로젝트가 있는 곳에서 취소하지 못해 끝날 때까지 실행돼요: ${detail}`;
       case "pl":
-        return `${project}: pakiet ${label} zatrzymano, ale trwających jeszcze kontroli nie anulowano tam, gdzie znajduje się projekt, więc będą działać do końca: ${detail}`;
+        return `${project}: pakiet ${label} przerwano, ale trwających jeszcze kontroli nie anulowano tam, gdzie znajduje się projekt, więc będą działać do końca: ${detail}`;
       case "pt-BR":
         return `${project}: ${label} foi parado, mas as verificações ainda em andamento não foram canceladas onde o projeto fica, então elas seguem até terminar: ${detail}`;
       case "ru":
@@ -71904,7 +71904,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 기다리던 복구가 수정이 승인되기 전에 닫혀서 ${label}은(는) 계속 보류돼요. 다른 복구의 수정이나 다시 시도로 보류가 풀려요.`;
       case "pl":
-        return `${project}: pakiet ${label} pozostaje zatrzymany, bo naprawa, na którą czekał, została zamknięta przed zatwierdzeniem jej poprawki. Blokadę zakończy poprawka z innej naprawy albo „Spróbuj ponownie”.`;
+        return `${project}: pakiet ${label} pozostaje wstrzymany, bo naprawa, na którą czekał, została zamknięta przed zatwierdzeniem jej poprawki. Blokadę zakończy poprawka z innej naprawy albo „Spróbuj ponownie”.`;
       case "pt-BR":
         return `${project}: ${label} continua retido porque o reparo que ele esperava foi fechado antes de a correção ser aprovada. A correção de outro reparo, ou Tentar de novo, encerra a retenção.`;
       case "ru":
@@ -72098,7 +72098,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 다음 검사가 실패해서 ${label}이(가) 보류됐어요: ${checks}. 그동안 승인된 변경은 이것을 기다려요.`;
       case "pl":
-        return `${project}: pakiet ${label} jest zatrzymany – kontrole niezaliczone: ${checks}. Zmiany zatwierdzone w tym czasie czekają na niego.`;
+        return `${project}: pakiet ${label} jest wstrzymany – kontrole niezaliczone: ${checks}. Zmiany zatwierdzone w tym czasie czekają na niego.`;
       case "pt-BR":
         return `${project}: ${label} está retido porque estas verificações falharam: ${checks}. As alterações aprovadas enquanto isso esperam por ele.`;
       case "ru":
@@ -72133,7 +72133,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 프로젝트가 변경마다 커밋 하나씩 남기는 병합을 허용하지 않아서 ${label}이(가) 보류됐어요.`;
       case "pl":
-        return `${project}: pakiet ${label} jest zatrzymany, bo projekt nie pozwala na żadne scalenie, które zachowuje osobny commit dla każdej zmiany.`;
+        return `${project}: pakiet ${label} jest wstrzymany, bo projekt nie pozwala na żadne scalenie, które zachowuje osobny commit dla każdej zmiany.`;
       case "pt-BR":
         return `${project}: ${label} está retido porque o projeto não permite nenhuma mesclagem que mantenha um commit para cada alteração.`;
       case "ru":
@@ -72169,7 +72169,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 프로젝트가 있는 곳에서 병합을 거부해서 ${label}이(가) 보류됐어요: ${detail}`;
       case "pl":
-        return `${project}: pakiet ${label} jest zatrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: ${detail}`;
+        return `${project}: pakiet ${label} jest wstrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: ${detail}`;
       case "pt-BR":
         return `${project}: ${label} está retido porque a mesclagem foi recusada onde o projeto fica: ${detail}`;
       case "ru":
@@ -72205,7 +72205,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 프로젝트가 있는 곳에서 병합을 거부해서 ${label}이(가) 보류됐어요: ${place}이(가) 끌어오기 요청을 병합하지 않고 병합 대기열에서 뺐어요. 이유는 그곳의 페이지에 있어요.`;
       case "pl":
-        return `${project}: pakiet ${label} jest zatrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: pull request został usunięty z kolejki scalania (${place}) bez scalenia go; przyczynę podaje jego strona w tym miejscu.`;
+        return `${project}: pakiet ${label} jest wstrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: pull request został usunięty z kolejki scalania (${place}) bez scalenia go; przyczynę podaje jego strona w tym miejscu.`;
       case "pt-BR":
         return `${project}: ${label} está retido porque a mesclagem foi recusada onde o projeto fica: o ${place} tirou a solicitação de pull da fila de mesclagem sem mesclá-la; a página dela lá diz por quê.`;
       case "ru":
@@ -72240,7 +72240,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 프로젝트가 있는 곳에서 병합을 거부해서 ${label}이(가) 보류됐어요: 프로젝트 호스트가 끌어오기 요청을 병합하지 않고 병합 대기열에서 뺐어요. 이유는 그곳의 페이지에 있어요.`;
       case "pl":
-        return `${project}: pakiet ${label} jest zatrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: hosting projektu usunął pull request ze swojej kolejki scalania bez scalenia go; przyczynę podaje jego strona w tym miejscu.`;
+        return `${project}: pakiet ${label} jest wstrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: hosting projektu usunął pull request ze swojej kolejki scalania bez scalenia go; przyczynę podaje jego strona w tym miejscu.`;
       case "pt-BR":
         return `${project}: ${label} está retido porque a mesclagem foi recusada onde o projeto fica: o host do projeto tirou a solicitação de pull da fila de mesclagem sem mesclá-la; a página dela lá diz por quê.`;
       case "ru":
@@ -72276,7 +72276,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: ${place}이(가) 병합을 확인하지 않았고 끌어오기 요청이 그곳에서 아직 열려 있어서 ${label}이(가) 보류됐어요. 아무것도 다시 보내지 않았어요. 다시 시도하면 새 병합을 보내요.`;
       case "pl":
-        return `${project}: pakiet ${label} jest zatrzymany, bo brak potwierdzenia scalenia (${place}), a pull request jest tam nadal otwarty. Niczego nie wysłano ponownie: „Spróbuj ponownie” wyśle nowe scalenie.`;
+        return `${project}: pakiet ${label} jest wstrzymany, bo brak potwierdzenia scalenia (${place}), a pull request jest tam nadal otwarty. Niczego nie wysłano ponownie: „Spróbuj ponownie” wyśle nowe scalenie.`;
       case "pt-BR":
         return `${project}: ${label} está retido porque o ${place} não confirmou a mesclagem e a solicitação de pull continua aberta lá. Nada foi enviado de novo: Tentar de novo envia uma nova mesclagem.`;
       case "ru":
@@ -72311,7 +72311,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 프로젝트 호스트가 병합을 확인하지 않았고 끌어오기 요청이 그곳에서 아직 열려 있어서 ${label}이(가) 보류됐어요. 아무것도 다시 보내지 않았어요. 다시 시도하면 새 병합을 보내요.`;
       case "pl":
-        return `${project}: pakiet ${label} jest zatrzymany, bo hosting projektu nie potwierdził scalenia, a pull request jest tam nadal otwarty. Niczego nie wysłano ponownie: „Spróbuj ponownie” wyśle nowe scalenie.`;
+        return `${project}: pakiet ${label} jest wstrzymany, bo hosting projektu nie potwierdził scalenia, a pull request jest tam nadal otwarty. Niczego nie wysłano ponownie: „Spróbuj ponownie” wyśle nowe scalenie.`;
       case "pt-BR":
         return `${project}: ${label} está retido porque o host do projeto não confirmou a mesclagem e a solicitação de pull continua aberta lá. Nada foi enviado de novo: Tentar de novo envia uma nova mesclagem.`;
       case "ru":
@@ -72346,7 +72346,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 검사가 실패해서 ${label}이(가) 보류됐어요. 그동안 승인된 변경은 이것을 기다려요.`;
       case "pl":
-        return `${project}: pakiet ${label} jest zatrzymany, bo jego kontrole są niezaliczone. Zmiany zatwierdzone w tym czasie czekają na niego.`;
+        return `${project}: pakiet ${label} jest wstrzymany, bo jego kontrole są niezaliczone. Zmiany zatwierdzone w tym czasie czekają na niego.`;
       case "pt-BR":
         return `${project}: ${label} está retido porque as verificações falharam. As alterações aprovadas enquanto isso esperam por ele.`;
       case "ru":
@@ -72894,7 +72894,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 선언된 수정을 포함해 다음 검사가 실패해서 ${label}은(는) 계속 보류돼요: ${checks}. 수정의 선원이 새 버전으로 고쳐요.`;
       case "pl":
-        return `${project}: pakiet ${label} pozostaje zatrzymany, ponieważ z zadeklarowaną poprawką nie zaliczono: ${checks}. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.`;
+        return `${project}: pakiet ${label} pozostaje wstrzymany, ponieważ z zadeklarowaną poprawką nie zaliczono: ${checks}. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.`;
       case "pt-BR":
         return `${project}: ${label} continua retido porque estas verificações falharam com a correção declarada: ${checks}. O tripulante da correção a repara em uma nova versão.`;
       case "ru":
@@ -72929,7 +72929,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${project}: 선언된 수정을 포함해 검사가 실패해서 ${label}은(는) 계속 보류돼요. 수정의 선원이 새 버전으로 고쳐요.`;
       case "pl":
-        return `${project}: pakiet ${label} pozostaje zatrzymany, ponieważ jego kontrole z zadeklarowaną poprawką są niezaliczone. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.`;
+        return `${project}: pakiet ${label} pozostaje wstrzymany, ponieważ jego kontrole z zadeklarowaną poprawką są niezaliczone. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.`;
       case "pt-BR":
         return `${project}: ${label} continua retido porque as verificações falharam com a correção declarada. O tripulante da correção a repara em uma nova versão.`;
       case "ru":
@@ -74749,7 +74749,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${program2} 일시 정지: 디스크 공간 부족`;
       case "pl":
-        return `Wstrzymano ${program2}: mało miejsca na dysku`;
+        return `Zapauzowano ${program2}: mało miejsca na dysku`;
       case "pt-BR":
         return `${program2} em pausa: pouco espaço em disco`;
       case "ru":
@@ -93985,7 +93985,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `이 패널의 백그라운드 작업이 일시 정지됐어요: 앱의 이전 버전용으로 만들어졌어요.`;
       case "pl":
-        return `Proces w tle tego panelu jest wstrzymany: panel powstał dla wcześniejszej wersji aplikacji.`;
+        return `Proces w tle tego panelu jest na pauzie: panel powstał dla wcześniejszej wersji aplikacji.`;
       case "pt-BR":
         return `O trabalho em segundo plano deste painel está pausado: ele foi feito para uma versão anterior do app.`;
       case "ru":
@@ -94117,7 +94117,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `계정 일시 중지 또는 재개`;
       case "pl":
-        return `Wstrzymanie lub wznowienie konta`;
+        return `Zapauzowanie lub wznowienie konta`;
       case "pt-BR":
         return `Pausar ou retomar uma conta`;
       case "ru":
@@ -94381,7 +94381,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `모든 자동화 일시 중지`;
       case "pl":
-        return `Wstrzymanie wszystkich automatyzacji`;
+        return `Zapauzowanie wszystkich automatyzacji`;
       case "pt-BR":
         return `Pausar todas as automações`;
       case "ru":
@@ -94414,7 +94414,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `자동화 일시 중지 또는 재개`;
       case "pl":
-        return `Wstrzymanie lub wznowienie automatyzacji`;
+        return `Zapauzowanie lub wznowienie automatyzacji`;
       case "pt-BR":
         return `Pausar ou retomar uma automação`;
       case "ru":
@@ -95801,7 +95801,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `프로젝트의 일괄 끌어오기 요청을 시작, 일시 정지, 재개 또는 중지하기`;
       case "pl":
-        return `Uruchom, wstrzymaj, wznów lub przerwij pakiety projektu`;
+        return `Uruchom, zapauzuj, wznów lub przerwij pakiety projektu`;
       case "pt-BR":
         return `Iniciar, pausar, retomar ou parar os lotes de um projeto`;
       case "ru":
@@ -97648,7 +97648,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `백그라운드 작업이 일시 정지됐어요`;
       case "pl":
-        return `Praca w tle wstrzymana`;
+        return `Praca w tle na pauzie`;
       case "pt-BR":
         return `Trabalho em segundo plano pausado`;
       case "ru":
@@ -127514,7 +127514,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `자동화가 일시 정지되어서 일등항해사가 읽기 전에 거둬들였어요.`;
       case "pl":
-        return `Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację wstrzymano.`;
+        return `Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację zapauzowano.`;
       case "pt-BR":
         return `Retirada antes que seu imediato a lesse, porque a automação foi pausada.`;
       case "ru":
@@ -131251,7 +131251,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지`;
       case "pl":
-        return `Wstrzymaj`;
+        return `Zapauzuj`;
       case "pt-BR":
         return `Pausar`;
       case "ru":
@@ -131284,7 +131284,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `모두 일시 정지`;
       case "pl":
-        return `Wstrzymaj wszystkie`;
+        return `Zapauzuj wszystkie`;
       case "pt-BR":
         return `Pausar todas`;
       case "ru":
@@ -133805,7 +133805,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `Infinitary는 이 계정의 한도를 읽지 않아요. 예산을 정하면 선원들이 구독처럼 정한 금액에 맞춰 작업 속도를 조절하고, 예산을 다 쓰면 계정을 일시 중지해요.`;
       case "pl":
-        return `Infinitary nie odczytuje limitu dla tego konta. Budżet pozwala załodze rozkładać pracę w ramach wybranej przez ciebie kwoty, tak jak w ramach subskrypcji, i wstrzymuje konto, gdy budżet zostanie wydany.`;
+        return `Infinitary nie odczytuje limitu dla tego konta. Budżet pozwala załodze rozkładać pracę w ramach wybranej przez ciebie kwoty, tak jak w ramach subskrypcji, i pauzuje konto, gdy budżet zostanie wydany.`;
       case "pt-BR":
         return `O Infinitary não lê nenhuma franquia desta conta. Um orçamento deixa a tripulação ajustar o ritmo do trabalho a um valor que você escolhe, como faz com uma assinatura, e pausa a conta quando o orçamento acaba.`;
       case "ru":
@@ -161539,7 +161539,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지됨`;
       case "pl":
-        return `wstrzymana`;
+        return `pauza`;
       case "pt-BR":
         return `pausada`;
       case "ru":
@@ -168485,7 +168485,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지됨`;
       case "pl":
-        return `Wstrzymane`;
+        return `Pauza`;
       case "pt-BR":
         return `Pausada`;
       case "ru":
@@ -170379,7 +170379,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `로그인은 ${home}에 보관돼요. 계정 추가, 일시 정지, 제거는 그곳에서 하세요.`;
       case "pl":
-        return `Logowania pozostają na komputerze ${home}. Tam dodasz, wstrzymasz lub usuniesz konto.`;
+        return `Logowania pozostają na komputerze ${home}. Tam dodasz, zapauzujesz lub usuniesz konto.`;
       case "pt-BR":
         return `Os logins ficam em ${home}. Adicione, pause ou remova uma conta lá.`;
       case "ru":
@@ -170973,13 +170973,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pl":
         switch (pluralCategory(input2.count)) {
           case "one":
-            return `Wstrzymać ${count} działającą automatyzację?`;
+            return `Zapauzować ${count} działającą automatyzację?`;
           case "few":
-            return `Wstrzymać wszystkie ${count} działające automatyzacje?`;
+            return `Zapauzować wszystkie ${count} działające automatyzacje?`;
           case "many":
-            return `Wstrzymać wszystkie ${count} działających automatyzacji?`;
+            return `Zapauzować wszystkie ${count} działających automatyzacji?`;
           default:
-            return `Wstrzymać wszystkie ${count} działającej automatyzacji?`;
+            return `Zapauzować wszystkie ${count} działającej automatyzacji?`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -175967,7 +175967,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `어느 답이든 보류가 바로 풀리고, 복구는 일괄 끌어오기 요청을 다시 읽어요.`;
       case "pl":
-        return `Każda z tych odpowiedzi od razu kończy zatrzymanie, a naprawa ponownie odczytuje pakiet.`;
+        return `Każda z tych odpowiedzi od razu kończy wstrzymanie, a naprawa ponownie odczytuje pakiet.`;
       case "pt-BR":
         return `Qualquer uma das respostas encerra a retenção agora, e o reparo lê o lote de novo.`;
       case "ru":
@@ -176203,7 +176203,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${key}의 수정을 포함할 수 없었어요: ${reason}. 아무것도 보내지 않았고, 일괄 끌어오기 요청은 보류 상태로 유지돼요.`;
       case "pl":
-        return `Nie udało się dołączyć poprawki z zadania ${key}: ${reason}. Niczego nie wypchnięto, a pakiet pozostaje zatrzymany.`;
+        return `Nie udało się dołączyć poprawki z zadania ${key}: ${reason}. Niczego nie wypchnięto, a pakiet pozostaje wstrzymany.`;
       case "pt-BR":
         return `A correção de ${key} não pôde ser incluída: ${reason}. Nada foi enviado e o lote continua retido.`;
       case "ru":
@@ -176269,7 +176269,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `간격이 길수록 일괄 끌어오기 요청마다 승인된 변경이 더 많이 들어가서 검사가 덜 자주 실행돼요. 보류된 일괄 끌어오기 요청의 수정은 기다리지 않아요.`;
       case "pl":
-        return `Dłuższy odstęp między pakietami sprawia, że w każdym jest więcej zatwierdzonych zmian, więc ich kontrole uruchamiają się rzadziej. Naprawa zatrzymanego pakietu nigdy nie czeka.`;
+        return `Dłuższy odstęp między pakietami sprawia, że w każdym jest więcej zatwierdzonych zmian, więc ich kontrole uruchamiają się rzadziej. Naprawa wstrzymanego pakietu nigdy nie czeka.`;
       case "pt-BR":
         return `Um intervalo maior coloca mais alterações aprovadas em cada lote, então as verificações rodam com menos frequência. O reparo de um lote retido nunca espera.`;
       case "ru":
@@ -176572,7 +176572,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${time2}에 새 일괄 끌어오기 요청을 일시 정지했어요. 일괄 끌어오기 요청 패널에서 시작하거나 재개할 수 있어요.`;
       case "pl":
-        return `Nowe pakiety wstrzymano na twoje polecenie o ${time2}. Uruchomisz lub wznowisz je w panelu Pakiety.`;
+        return `Nowe pakiety zapauzowano na twoje polecenie o ${time2}. Uruchomisz lub wznowisz je w panelu Pakiety.`;
       case "pt-BR":
         return `Você pausou novos lotes às ${time2}. O painel Lotes começa ou retoma os lotes.`;
       case "ru":
@@ -176605,7 +176605,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨`;
       case "pl":
-        return `Pakiet zatrzymany`;
+        return `Pakiet wstrzymany`;
       case "pt-BR":
         return `Lote retido`;
       case "ru":
@@ -176681,13 +176681,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pl":
         switch (pluralCategory(input2.count)) {
           case "one":
-            return `Zatrzymany od ${since}: niezaliczone kontrole – ${checks}, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: niezaliczone kontrole – ${checks}, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           case "few":
-            return `Zatrzymany od ${since}: niezaliczone kontrole – ${checks}, więc czekają ${count} zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: niezaliczone kontrole – ${checks}, więc czekają ${count} zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           case "many":
-            return `Zatrzymany od ${since}: niezaliczone kontrole – ${checks}, więc czeka ${count} zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: niezaliczone kontrole – ${checks}, więc czeka ${count} zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           default:
-            return `Zatrzymany od ${since}: niezaliczone kontrole – ${checks}, więc czeka ${count} zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: niezaliczone kontrole – ${checks}, więc czeka ${count} zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -176803,13 +176803,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pl":
         switch (pluralCategory(input2.count)) {
           case "one":
-            return `Zatrzymany od ${since}: jego kontrole nie zostały zaliczone, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: jego kontrole nie zostały zaliczone, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           case "few":
-            return `Zatrzymany od ${since}: jego kontrole nie zostały zaliczone, więc czekają ${count} zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: jego kontrole nie zostały zaliczone, więc czekają ${count} zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           case "many":
-            return `Zatrzymany od ${since}: jego kontrole nie zostały zaliczone, więc czeka ${count} zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: jego kontrole nie zostały zaliczone, więc czeka ${count} zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           default:
-            return `Zatrzymany od ${since}: jego kontrole nie zostały zaliczone, więc czeka ${count} zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: jego kontrole nie zostały zaliczone, więc czeka ${count} zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -176884,7 +176884,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${since}부터 보류 중: 이 프로젝트는 변경마다 커밋 하나를 유지하는 병합을 허용하지 않아요. 프로젝트가 있는 곳에서 리베이스 병합이나 병합 커밋을 허용한 다음 다시 시도하세요.`;
       case "pl":
-        return `Zatrzymany od ${since}: ten projekt nie pozwala na żadne scalenie, które zachowuje jeden commit na każdą zmianę. Zezwól na scalenia ze zmianą bazy lub commity scalające tam, gdzie znajduje się projekt, a potem spróbuj ponownie.`;
+        return `Wstrzymany od ${since}: ten projekt nie pozwala na żadne scalenie, które zachowuje jeden commit na każdą zmianę. Zezwól na scalenia ze zmianą bazy lub commity scalające tam, gdzie znajduje się projekt, a potem spróbuj ponownie.`;
       case "pt-BR":
         return `Retido desde as ${since}: este projeto não permite nenhuma mesclagem que mantenha um commit para cada alteração. Permita mesclagens com rebase ou commits de mesclagem onde o projeto fica e tente de novo.`;
       case "ru":
@@ -176959,13 +176959,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "pl":
         switch (pluralCategory(input2.count)) {
           case "one":
-            return `Zatrzymany od ${since}: jednej ze zmian nie udało się dołączyć, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: jednej ze zmian nie udało się dołączyć, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           case "few":
-            return `Zatrzymany od ${since}: jednej ze zmian nie udało się dołączyć, więc czekają ${count} zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: jednej ze zmian nie udało się dołączyć, więc czekają ${count} zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           case "many":
-            return `Zatrzymany od ${since}: jednej ze zmian nie udało się dołączyć, więc czeka ${count} zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: jednej ze zmian nie udało się dołączyć, więc czeka ${count} zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
           default:
-            return `Zatrzymany od ${since}: jednej ze zmian nie udało się dołączyć, więc czeka ${count} zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
+            return `Wstrzymany od ${since}: jednej ze zmian nie udało się dołączyć, więc czeka ${count} zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -177041,7 +177041,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${since}부터 보류 중: 프로젝트가 있는 곳에서 병합을 거부했어요: ${detail}`;
       case "pl":
-        return `Zatrzymany od ${since}: scalenia odmówiono tam, gdzie znajduje się projekt: ${detail}`;
+        return `Wstrzymany od ${since}: scalenia odmówiono tam, gdzie znajduje się projekt: ${detail}`;
       case "pt-BR":
         return `Retido desde as ${since}: a mesclagem foi recusada onde o projeto fica: ${detail}`;
       case "ru":
@@ -177075,7 +177075,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${since}부터 보류 중: 검사는 통과했지만, 필수 검토 같은 프로젝트가 있는 곳의 규칙이 막고 있어요. 그 규칙이 허용하면 저절로 병합돼요.`;
       case "pl":
-        return `Zatrzymany od ${since}: jego kontrole zostały zaliczone, ale blokuje go reguła obowiązująca tam, gdzie znajduje się projekt, na przykład wymagana recenzja. Scali się sam, gdy tylko ta reguła go przepuści.`;
+        return `Wstrzymany od ${since}: jego kontrole zostały zaliczone, ale blokuje go reguła obowiązująca tam, gdzie znajduje się projekt, na przykład wymagana recenzja. Scali się sam, gdy tylko ta reguła go przepuści.`;
       case "pt-BR":
         return `Retido desde as ${since}: as verificações passaram, mas uma regra onde o projeto fica o retém, como uma revisão obrigatória. Ele é mesclado sozinho assim que essa regra permitir.`;
       case "ru":
@@ -177108,7 +177108,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨: 수정이 승인을 기다려요`;
       case "pl":
-        return `Pakiet zatrzymany: poprawka czeka na twoje zatwierdzenie`;
+        return `Pakiet wstrzymany: poprawka czeka na twoje zatwierdzenie`;
       case "pt-BR":
         return `Lote retido: a correção aguarda sua aprovação`;
       case "ru":
@@ -177141,7 +177141,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨: 복구가 답을 기다려요`;
       case "pl":
-        return `Pakiet zatrzymany: naprawa czeka na twoją odpowiedź`;
+        return `Pakiet wstrzymany: naprawa czeka na twoją odpowiedź`;
       case "pt-BR":
         return `Lote retido: o reparo aguarda sua resposta`;
       case "ru":
@@ -177174,7 +177174,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨: 진행 중인 복구가 없어요`;
       case "pl":
-        return `Pakiet zatrzymany: żadna naprawa nad nim nie pracuje`;
+        return `Pakiet wstrzymany: żadna naprawa nad nim nie pracuje`;
       case "pt-BR":
         return `Lote retido: nenhum reparo está trabalhando nele`;
       case "ru":
@@ -177207,7 +177207,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨: 변경의 선원이 복구하고 있어요`;
       case "pl":
-        return `Pakiet zatrzymany: naprawia go jego własny członek załogi`;
+        return `Pakiet wstrzymany: naprawia go jego własny członek załogi`;
       case "pt-BR":
         return `Lote retido: o próprio tripulante está reparando`;
       case "ru":
@@ -177240,7 +177240,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨: 실패한 검사가 다시 실행해서 통과했어요`;
       case "pl":
-        return `Pakiet zatrzymany: przy ponownym uruchomieniu niezaliczona kontrola została zaliczona`;
+        return `Pakiet wstrzymany: przy ponownym uruchomieniu niezaliczona kontrola została zaliczona`;
       case "pt-BR":
         return `Lote retido: a verificação que falhou passou ao rodar de novo`;
       case "ru":
@@ -177273,7 +177273,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨: 복구가 진행 중이에요`;
       case "pl":
-        return `Pakiet zatrzymany: trwa jego naprawa`;
+        return `Pakiet wstrzymany: trwa jego naprawa`;
       case "pt-BR":
         return `Lote retido: um reparo está trabalhando nele`;
       case "ru":
@@ -177306,7 +177306,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `프로젝트가 있는 곳의 규칙으로 일괄 끌어오기 요청 보류됨`;
       case "pl":
-        return `Pakiet zatrzymany przez regułę tam, gdzie znajduje się twój projekt`;
+        return `Pakiet wstrzymany przez regułę tam, gdzie znajduje się twój projekt`;
       case "pt-BR":
         return `Lote retido por uma regra onde seu projeto fica`;
       case "ru":
@@ -177339,7 +177339,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨: 프로젝트 설정이 병합을 막아요`;
       case "pl":
-        return `Pakiet zatrzymany: ustawienie projektu blokuje scalenie`;
+        return `Pakiet wstrzymany: ustawienie projektu blokuje scalenie`;
       case "pt-BR":
         return `Lote retido: um ajuste do projeto impede a mesclagem`;
       case "ru":
@@ -177372,7 +177372,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일괄 끌어오기 요청 보류됨: 진행 중인 것이 없어요`;
       case "pl":
-        return `Pakiet zatrzymany: nic go nie posuwa naprzód`;
+        return `Pakiet wstrzymany: nic go nie posuwa naprzód`;
       case "pt-BR":
         return `Lote retido: nada está movendo ele`;
       case "ru":
@@ -177643,7 +177643,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `이 배치를 고치는 사람이 없습니다. 보류되었을 때 일등항해사에게 알렸습니다.`;
       case "pl":
-        return `Nikt nie naprawia tego pakietu. Twój pierwszy oficer dostał wiadomość, gdy pakiet został zatrzymany.`;
+        return `Nikt nie naprawia tego pakietu. Twój pierwszy oficer dostał wiadomość, gdy pakiet został wstrzymany.`;
       case "pt-BR":
         return `Ninguém está corrigindo este lote. Seu imediato foi avisado quando ele ficou retido.`;
       case "ru":
@@ -177915,7 +177915,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${key}을(를) 포함할 수 없었어요: ${reason}. 아무것도 보내지 않았고, 일괄 끌어오기 요청은 보류 상태로 유지돼요.`;
       case "pl":
-        return `Nie udało się dołączyć zmiany z zadania ${key}: ${reason}. Niczego nie wypchnięto, a pakiet pozostaje zatrzymany.`;
+        return `Nie udało się dołączyć zmiany z zadania ${key}: ${reason}. Niczego nie wypchnięto, a pakiet pozostaje wstrzymany.`;
       case "pt-BR":
         return `${key} não pôde ser incluído: ${reason}. Nada foi enviado e o lote continua retido.`;
       case "ru":
@@ -192655,7 +192655,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `자리를 비우면 일시 정지`;
       case "pl":
-        return `Wstrzymuj, gdy cię nie ma`;
+        return `Pauzuj, gdy cię nie ma`;
       case "pt-BR":
         return `Pausar quando você sair`;
       case "ru":
@@ -192688,7 +192688,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `화면이 꺼지거나 잠겨 있는 동안 일시 정지해, 음악 때문에 컴퓨터가 잠자기에 들지 못하는 일이 없어요. 돌아오면 다시 재생해요.`;
       case "pl":
-        return `Wstrzymuje muzykę, gdy ekran jest wyłączony lub zablokowany, aby nie utrzymywała komputera w stanie czuwania, i wznawia ją, gdy wrócisz.`;
+        return `Pauzuje muzykę, gdy ekran jest wyłączony lub zablokowany, aby nie utrzymywała komputera w stanie czuwania, i wznawia ją, gdy wrócisz.`;
       case "pt-BR":
         return `Pausa enquanto sua tela está desligada ou bloqueada, para que a música não mantenha seu computador acordado, e volta a tocar quando você retorna.`;
       case "ru":
@@ -197731,7 +197731,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지됨`;
       case "pl":
-        return `wstrzymane`;
+        return `pauza`;
       case "pt-BR":
         return `pausada`;
       case "ru":
@@ -198812,7 +198812,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `다시 로그인할 때까지 작업이 일시 정지돼요.`;
       case "pl":
-        return `Praca jest wstrzymana, dopóki nie zalogujesz się ponownie.`;
+        return `Praca jest na pauzie, dopóki nie zalogujesz się ponownie.`;
       case "pt-BR":
         return `O trabalho está pausado até você fazer login de novo.`;
       case "ru":
@@ -219218,7 +219218,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `도움을 기다리며 멈춤`;
       case "pl":
-        return `wstrzymana – czeka na twoją pomoc`;
+        return `na pauzie – czeka na twoją pomoc`;
       case "pt-BR":
         return `em pausa, esperando a sua ajuda`;
       case "ru":
@@ -226557,7 +226557,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일시 정지`;
       case "pl":
-        return `Wstrzymaj`;
+        return `Pauza`;
       case "pt-BR":
         return `Pausar`;
       case "ru":
@@ -232469,7 +232469,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `${name}이 업데이트로 멈춘 작업을 다시 시작하고 있어요.`;
       case "pl":
-        return `Komputer ${name} wznawia pracę wstrzymaną przez aktualizację.`;
+        return `Komputer ${name} wznawia pracę zapauzowaną przez aktualizację.`;
       case "pt-BR":
         return `${name} está retomando o trabalho que a atualização pausou.`;
       case "ru":

@@ -214,13 +214,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>%1$ld wstrzymana</string>
+      <string>%1$ld na pauzie</string>
       <key>few</key>
-      <string>%1$ld wstrzymane</string>
+      <string>%1$ld na pauzie</string>
       <key>many</key>
-      <string>%1$ld wstrzymanych</string>
+      <string>%1$ld na pauzie</string>
       <key>other</key>
-      <string>%1$ld wstrzymanej</string>
+      <string>%1$ld na pauzie</string>
     </dict>
   </dict>
   <key>automationRunSkipped</key>
@@ -494,13 +494,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Jego pull request zostanie zamknięty, a %1$ld zmiana wróci do kolejki i będzie wstrzymana, dopóki jej nie uruchomisz.</string>
+      <string>Jego pull request zostanie zamknięty, a %1$ld zmiana wróci do kolejki i będzie na pauzie, dopóki jej nie uruchomisz.</string>
       <key>few</key>
-      <string>Jego pull request zostanie zamknięty, a %1$ld zmiany wrócą do kolejki i będą wstrzymane, dopóki ich nie uruchomisz.</string>
+      <string>Jego pull request zostanie zamknięty, a %1$ld zmiany wrócą do kolejki i będą na pauzie, dopóki ich nie uruchomisz.</string>
       <key>many</key>
-      <string>Jego pull request zostanie zamknięty, a %1$ld zmian wróci do kolejki i będzie wstrzymanych, dopóki ich nie uruchomisz.</string>
+      <string>Jego pull request zostanie zamknięty, a %1$ld zmian wróci do kolejki i będzie na pauzie, dopóki ich nie uruchomisz.</string>
       <key>other</key>
-      <string>Jego pull request zostanie zamknięty, a %1$ld zmiany wróci do kolejki i będzie wstrzymane, dopóki ich nie uruchomisz.</string>
+      <string>Jego pull request zostanie zamknięty, a %1$ld zmiany wróci do kolejki i będzie na pauzie, dopóki ich nie uruchomisz.</string>
     </dict>
   </dict>
   <key>batchesPanelWaiting</key>
@@ -4154,13 +4154,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Wstrzymać %1$ld działającą automatyzację?</string>
+      <string>Zapauzować %1$ld działającą automatyzację?</string>
       <key>few</key>
-      <string>Wstrzymać wszystkie %1$ld działające automatyzacje?</string>
+      <string>Zapauzować wszystkie %1$ld działające automatyzacje?</string>
       <key>many</key>
-      <string>Wstrzymać wszystkie %1$ld działających automatyzacji?</string>
+      <string>Zapauzować wszystkie %1$ld działających automatyzacji?</string>
       <key>other</key>
-      <string>Wstrzymać wszystkie %1$ld działającej automatyzacji?</string>
+      <string>Zapauzować wszystkie %1$ld działającej automatyzacji?</string>
     </dict>
   </dict>
   <key>settingsProjectsBatchGapHours</key>
@@ -4214,13 +4214,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Zatrzymany od %3$@: niezaliczone kontrole – %1$@, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %3$@: niezaliczone kontrole – %1$@, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>few</key>
-      <string>Zatrzymany od %3$@: niezaliczone kontrole – %1$@, więc czekają %2$ld zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %3$@: niezaliczone kontrole – %1$@, więc czekają %2$ld zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>many</key>
-      <string>Zatrzymany od %3$@: niezaliczone kontrole – %1$@, więc czeka %2$ld zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %3$@: niezaliczone kontrole – %1$@, więc czeka %2$ld zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>other</key>
-      <string>Zatrzymany od %3$@: niezaliczone kontrole – %1$@, więc czeka %2$ld zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %3$@: niezaliczone kontrole – %1$@, więc czeka %2$ld zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
     </dict>
   </dict>
   <key>settingsProjectsBatchHeldChecksUnnamed</key>
@@ -4234,13 +4234,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Zatrzymany od %2$@: jego kontrole nie zostały zaliczone, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %2$@: jego kontrole nie zostały zaliczone, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>few</key>
-      <string>Zatrzymany od %2$@: jego kontrole nie zostały zaliczone, więc czekają %1$ld zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %2$@: jego kontrole nie zostały zaliczone, więc czekają %1$ld zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>many</key>
-      <string>Zatrzymany od %2$@: jego kontrole nie zostały zaliczone, więc czeka %1$ld zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %2$@: jego kontrole nie zostały zaliczone, więc czeka %1$ld zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>other</key>
-      <string>Zatrzymany od %2$@: jego kontrole nie zostały zaliczone, więc czeka %1$ld zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %2$@: jego kontrole nie zostały zaliczone, więc czeka %1$ld zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
     </dict>
   </dict>
   <key>settingsProjectsBatchHeldNotCarried</key>
@@ -4254,13 +4254,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Zatrzymany od %2$@: jednej ze zmian nie udało się dołączyć, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %2$@: jednej ze zmian nie udało się dołączyć, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>few</key>
-      <string>Zatrzymany od %2$@: jednej ze zmian nie udało się dołączyć, więc czekają %1$ld zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %2$@: jednej ze zmian nie udało się dołączyć, więc czekają %1$ld zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>many</key>
-      <string>Zatrzymany od %2$@: jednej ze zmian nie udało się dołączyć, więc czeka %1$ld zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %2$@: jednej ze zmian nie udało się dołączyć, więc czeka %1$ld zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
       <key>other</key>
-      <string>Zatrzymany od %2$@: jednej ze zmian nie udało się dołączyć, więc czeka %1$ld zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
+      <string>Wstrzymany od %2$@: jednej ze zmian nie udało się dołączyć, więc czeka %1$ld zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</string>
     </dict>
   </dict>
   <key>settingsProjectsBatchSentBack</key>

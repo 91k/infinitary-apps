@@ -24,10 +24,10 @@
   "automationPanelListLabel": "Automatyzacje",
   "automationPanelPausedCount": {
     "plural": "count",
-    "one": "{count} wstrzymana",
-    "few": "{count} wstrzymane",
-    "many": "{count} wstrzymanych",
-    "other": "{count} wstrzymanej"
+    "one": "{count} na pauzie",
+    "few": "{count} na pauzie",
+    "many": "{count} na pauzie",
+    "other": "{count} na pauzie"
   },
   "automationPanelUnreadableSummary": "nie można odczytać",
   "automationRunAlsoSkipped": "pominięto: {count}",

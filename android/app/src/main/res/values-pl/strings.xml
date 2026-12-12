@@ -188,13 +188,13 @@
     <string name="accountsCustomApiFileApproveAgain">Zatwierdź ponownie</string>
     <string name="accountsCustomApiFileApproveToUse">Zatwierdź to połączenie ponownie, aby z niego korzystać.</string>
     <string name="accountsCustomApiFileBuiltIn">%1$s to dostawca, którego Infinitary już ma, więc ten wpis nie jest odczytywany.</string>
-    <string name="accountsCustomApiFileChanged">Twój plik połączeń zmienił adres, protokół lub nagłówki tego połączenia, więc jest ono wstrzymane, dopóki nie zatwierdzisz go ponownie.</string>
+    <string name="accountsCustomApiFileChanged">Twój plik połączeń zmienił adres, protokół lub nagłówki tego połączenia, więc jest ono na pauzie, dopóki nie zatwierdzisz go ponownie.</string>
     <string name="accountsCustomApiFileChoose">Wybierz plik</string>
     <string name="accountsCustomApiFileChoosing">Wybieranie…</string>
     <string name="accountsCustomApiFileCompaction">Kompaktowanie ustawione dla modelu %1$s nie mieści się w jego oknie, więc Infinitary utrzymuje je w granicach okna.</string>
     <string name="accountsCustomApiFileDone">Plik połączeń ustawiono na %1$s</string>
     <string name="accountsCustomApiFileDoneNone">Żaden plik połączeń nie jest odczytywany</string>
-    <string name="accountsCustomApiFileGone">Tego połączenia nie ma już w twoim pliku połączeń, więc jest wstrzymane. Rozłącz je, jeśli już go nie potrzebujesz.</string>
+    <string name="accountsCustomApiFileGone">Tego połączenia nie ma już w twoim pliku połączeń, więc jest na pauzie. Rozłącz je, jeśli już go nie potrzebujesz.</string>
     <string name="accountsCustomApiFileHint">Infinitary może odczytywać własne połączenia z pliku w formacie models.json programu Pi i nigdy go nie zmienia. Każde połączenie zatwierdzasz tutaj własnym kluczem tego komputera.</string>
     <string name="accountsCustomApiFileInvalid">Ten plik nie jest w formacie models.json programu Pi. Jego połączenia zachowują ostatni odczyt.</string>
     <string name="accountsCustomApiFileInvalidEntry">Jedno z ustawień w tym wpisie ma niewłaściwą postać, więc wpis nie jest odczytywany.</string>
@@ -216,7 +216,7 @@
     <string name="accountsCustomApiFileReadFailed">Infinitary nie zdołało odczytać tego pliku. Spróbuj ponownie.</string>
     <string name="accountsCustomApiFileReadThis">Odczytaj ten plik</string>
     <string name="accountsCustomApiFileReasoning">Ustawione w twoim pliku</string>
-    <string name="accountsCustomApiFileReplaced">W użyciu jest nowsze połączenie z tego samego wpisu w twoim pliku połączeń, więc to pozostaje wstrzymane. Rozłącz je, jeśli już go nie potrzebujesz.</string>
+    <string name="accountsCustomApiFileReplaced">W użyciu jest nowsze połączenie z tego samego wpisu w twoim pliku połączeń, więc to pozostaje na pauzie. Rozłącz je, jeśli już go nie potrzebujesz.</string>
     <string name="accountsCustomApiFileSets">Twój plik połączeń ustawia nazwę, adres, protokół, nagłówki i modele tego połączenia. Wpisz klucz, wartości tajnych nagłówków i rozmiary modeli, których plik nie podaje – %1$s zachowa je u siebie – a potem zapisz, aby sprawdzić każdy model.</string>
     <string name="accountsCustomApiFileStop">Przestań odczytywać</string>
     <string name="accountsCustomApiFileTag">Z twojego pliku</string>
@@ -234,9 +234,9 @@
     <string name="accountsCustomApiHeaders">Sprawdź dodatkowe nagłówki: każda nazwa raz, z wartością w jednym wierszu, i żadnej nazwy, którą Infinitary ustawia samo. Tajną wartość wpisuje się ponownie dla nowego adresu.</string>
     <string name="accountsCustomApiHeadersHint">Nagłówki, których serwer twojej organizacji wymaga w każdym żądaniu. Tajna wartość jest zamaskowana, nigdy więcej nie jest pokazywana, a odpowiedź, która ją powtarza, jest odrzucana.</string>
     <string name="accountsCustomApiHeadersTitle">Dodatkowe nagłówki żądań</string>
-    <string name="accountsCustomApiHomeChanged">Połączenie na komputerze %1$s zmieniło adres, protokół lub nagłówki, więc to połączenie jest wstrzymane na komputerze %2$s, dopóki nie zatwierdzisz go ponownie.</string>
-    <string name="accountsCustomApiHomeGone">Połączenia na komputerze %1$s już nie ma, więc to połączenie jest wstrzymane na komputerze %2$s. Rozłącz je, jeśli już go nie potrzebujesz.</string>
-    <string name="accountsCustomApiHomeReplaced">Na komputerze %2$s w użyciu jest nowsze połączenie utworzone z tego samego połączenia na komputerze %1$s, więc to pozostaje wstrzymane. Rozłącz je, jeśli już go nie potrzebujesz.</string>
+    <string name="accountsCustomApiHomeChanged">Połączenie na komputerze %1$s zmieniło adres, protokół lub nagłówki, więc to połączenie jest na pauzie na komputerze %2$s, dopóki nie zatwierdzisz go ponownie.</string>
+    <string name="accountsCustomApiHomeGone">Połączenia na komputerze %1$s już nie ma, więc to połączenie jest na pauzie na komputerze %2$s. Rozłącz je, jeśli już go nie potrzebujesz.</string>
+    <string name="accountsCustomApiHomeReplaced">Na komputerze %2$s w użyciu jest nowsze połączenie utworzone z tego samego połączenia na komputerze %1$s, więc to pozostaje na pauzie. Rozłącz je, jeśli już go nie potrzebujesz.</string>
     <string name="accountsCustomApiHomeSets">Połączenie na komputerze %1$s ustawia nazwę, adres, protokół, nagłówki i modele tego połączenia. Wpisz klucz, wartości tajnych nagłówków i rozmiary modeli, których ono nie podaje – %2$s zachowa je u siebie – a potem zapisz, aby sprawdzić każdy model.</string>
     <string name="accountsCustomApiHomeTag">Z komputera %1$s</string>
     <string name="accountsCustomApiHostSlow">Host %1$s zbyt długo nie odpowiadał.</string>
@@ -290,8 +290,8 @@
     <string name="accountsCustomApiOutputFor">Tokeny wyjścia dla modelu %1$s</string>
     <string name="accountsCustomApiOutputTooLarge">Wpisz rozmiar wyjścia mniejszy niż rozmiar kontekstu.</string>
     <string name="accountsCustomApiOversized">Odpowiedź modelu %1$s była większa, niż pozwala test.</string>
-    <string name="accountsCustomApiPause">Wstrzymaj</string>
-    <string name="accountsCustomApiPausedHint">Wstrzymane. Wznów, aby używać tych modeli.</string>
+    <string name="accountsCustomApiPause">Zapauzuj</string>
+    <string name="accountsCustomApiPausedHint">Pauza. Wznów, aby używać tych modeli.</string>
     <string name="accountsCustomApiPrepareFailed">Twój pierwszy oficer nie zdołał przygotować tego połączenia. Spróbuj ponownie.</string>
     <string name="accountsCustomApiPriceCacheRead">Odczyt z pamięci podręcznej</string>
     <string name="accountsCustomApiPriceCacheWrite">Zapis do pamięci podręcznej</string>
@@ -350,7 +350,7 @@
     <string name="accountsCustomApiRowState">%1$s: %2$s</string>
     <string name="accountsCustomApiSave">Zapisz</string>
     <string name="accountsCustomApiSaveFailed">Nie udało się zapisać tego połączenia.</string>
-    <string name="accountsCustomApiSavePaused">Zapisz jako wstrzymane, bez sprawdzania</string>
+    <string name="accountsCustomApiSavePaused">Zapisz na pauzie, bez sprawdzania</string>
     <plurals name="accountsCustomApiSavePlanAll">
         <item quantity="one">„Zapisz” sprawdzi %1$s model.</item>
         <item quantity="few">„Zapisz” sprawdzi wszystkie %1$s modele.</item>
@@ -381,8 +381,8 @@
     <string name="accountsCustomApiShownCount">%2$s z %1$s</string>
     <string name="accountsCustomApiStatusChecked">Sprawdzone</string>
     <string name="accountsCustomApiStatusNotChecked">Niesprawdzone</string>
-    <string name="accountsCustomApiStatusPaused">Wstrzymane</string>
-    <string name="accountsCustomApiStatusPausedNotChecked">Wstrzymane · niesprawdzone</string>
+    <string name="accountsCustomApiStatusPaused">Pauza</string>
+    <string name="accountsCustomApiStatusPausedNotChecked">Pauza · niesprawdzone</string>
     <string name="accountsCustomApiStatusReady">Gotowe</string>
     <string name="accountsCustomApiStopAndDisconnect">Zatrzymaj pracę i rozłącz</string>
     <string name="accountsCustomApiStorage">Zezwól na domyślne ustawienia przechowywania tego serwera. Bez tego żądania proszą serwer, aby nie zapisywał odpowiedzi; z tym ustawieniem może je zachowywać. Żadna rozmowa zapisana na serwerze nie jest używana.</string>
@@ -461,10 +461,10 @@
     <string name="automationPanelKeptRow">%2$s · %1$s · Otwórz w Ustawieniach</string>
     <string name="automationPanelListLabel">Automatyzacje</string>
     <plurals name="automationPanelPausedCount">
-        <item quantity="one">%1$s wstrzymana</item>
-        <item quantity="few">%1$s wstrzymane</item>
-        <item quantity="many">%1$s wstrzymanych</item>
-        <item quantity="other">%1$s wstrzymanej</item>
+        <item quantity="one">%1$s na pauzie</item>
+        <item quantity="few">%1$s na pauzie</item>
+        <item quantity="many">%1$s na pauzie</item>
+        <item quantity="other">%1$s na pauzie</item>
     </plurals>
     <string name="automationPanelUnreadableSummary">nie można odczytać</string>
     <string name="automationRunAlsoSkipped">pominięto: %1$s</string>
@@ -484,14 +484,14 @@
     <string name="batchesControlNotBatched">Projekt %1$s nie wysyła swoich zmian w pakietach, więc nic nie zrobiono.</string>
     <string name="batchesControlStartEmpty">W projekcie %1$s nie ma w kolejce zmiany, która mogłaby teraz wejść do pakietu, więc nie uruchomiono żadnego pakietu.</string>
     <string name="batchesControlStartOpen">W projekcie %2$s jest już otwarty pakiet %1$s, więc nie uruchomiono nowego. Następny ruszy, gdy ten się zakończy.</string>
-    <string name="batchesControlStartOpenPaused">W projekcie %2$s jest już otwarty pakiet %1$s, więc nie uruchomiono nowego. Nowe pakiety są wstrzymane, więc następny poczeka, aż go uruchomisz albo wznowisz nowe pakiety.</string>
+    <string name="batchesControlStartOpenPaused">W projekcie %2$s jest już otwarty pakiet %1$s, więc nie uruchomiono nowego. Nowe pakiety są na pauzie, więc następny poczeka, aż go uruchomisz albo wznowisz nowe pakiety.</string>
     <string name="batchesControlStopEnded">Ten pakiet nie jest już otwarty w tej wersji, więc niczego nie przerwano. Panel Pakiety pokazuje jego obecny stan.</string>
-    <string name="batchesControlStopHeld">Pakiet %1$s jest zatrzymany, więc go nie przerwano. Spróbuj go ponowić albo odeślij zmiany.</string>
+    <string name="batchesControlStopHeld">Pakiet %1$s jest wstrzymany, więc go nie przerwano. Spróbuj go ponowić albo odeślij zmiany.</string>
     <string name="batchesControlStopOpening">Pull request tego pakietu nie jest jeszcze otwarty, więc niczego nie przerwano. Spróbuj ponownie za chwilę.</string>
     <string name="batchesControlStopQueued">Pakiet %1$s jest już w kolejce scalania tam, gdzie znajduje się projekt, więc nie można go już przerwać.</string>
     <string name="batchesControlStopStillOpen">Pakiet %1$s wciąż jest widoczny jako otwarty tam, gdzie znajduje się projekt, więc działa dalej. Spróbuj ponownie za chwilę.</string>
     <string name="batchesControlStopUnconfirmed">Scalenie pakietu %1$s zostało już wysłane, więc nie można go już przerwać.</string>
-    <string name="batchesControlStopUnread">Aplikacja poprosiła o zamknięcie pakietu %1$s, ale nie udało się odczytać jego stanu tam, gdzie znajduje się projekt, więc nie wiadomo, czy został zamknięty. Nowe pakiety są wstrzymane, a aplikacja odczyta go ponownie przy następnym przebiegu.</string>
+    <string name="batchesControlStopUnread">Aplikacja poprosiła o zamknięcie pakietu %1$s, ale nie udało się odczytać jego stanu tam, gdzie znajduje się projekt, więc nie wiadomo, czy został zamknięty. Nowe pakiety są na pauzie, a aplikacja odczyta go ponownie przy następnym przebiegu.</string>
     <string name="batchesPanelAfter">po #%1$s</string>
     <plurals name="batchesPanelBatchTitle">
         <item quantity="one">Pakiet #%2$s · %1$s zmiana</item>
@@ -510,7 +510,7 @@
     <string name="batchesPanelColumnChanges">Zmiany</string>
     <string name="batchesPanelColumnEnded">Zakończono</string>
     <string name="batchesPanelColumnFormed">Utworzono</string>
-    <string name="batchesPanelColumnHeld">Zatrzymania</string>
+    <string name="batchesPanelColumnHeld">Wstrzymania</string>
     <string name="batchesPanelColumnTook">Czas trwania</string>
     <string name="batchesPanelCombining">łączenie</string>
     <string name="batchesPanelCountFailed">niezaliczone: %1$s</string>
@@ -523,11 +523,11 @@
     <string name="batchesPanelFixRunFailed">kontrole z poprawką %1$s niezaliczone przed jej zatwierdzeniem</string>
     <string name="batchesPanelFixRunPassed">kontrole z poprawką %1$s zaliczone przed jej zatwierdzeniem</string>
     <string name="batchesPanelFixRunRunningFailed">kontrole trwają z poprawką %1$s przed jej zatwierdzeniem, część już niezaliczona</string>
-    <string name="batchesPanelHeld">zatrzymany %1$s</string>
-    <string name="batchesPanelHoldChecks">Zatrzymany od %1$s: kontrole niezaliczone</string>
-    <string name="batchesPanelHoldMergeWay">Zatrzymany od %1$s: ustawienia scalania twojego projektu nie pozwalają na ten sposób scalania</string>
-    <string name="batchesPanelHoldRefused">Zatrzymany od %2$s: scalenie odrzucono (%1$s)</string>
-    <string name="batchesPanelHoldRules">Zatrzymany od %1$s: reguły gałęzi twojego projektu nie pozwalają na scalenie</string>
+    <string name="batchesPanelHeld">wstrzymany %1$s</string>
+    <string name="batchesPanelHoldChecks">Wstrzymany od %1$s: kontrole niezaliczone</string>
+    <string name="batchesPanelHoldMergeWay">Wstrzymany od %1$s: ustawienia scalania twojego projektu nie pozwalają na ten sposób scalania</string>
+    <string name="batchesPanelHoldRefused">Wstrzymany od %2$s: scalenie odrzucono (%1$s)</string>
+    <string name="batchesPanelHoldRules">Wstrzymany od %1$s: reguły gałęzi twojego projektu nie pozwalają na scalenie</string>
     <string name="batchesPanelHours">%1$s godz. %2$s min</string>
     <string name="batchesPanelInQueue">w kolejce scalania</string>
     <string name="batchesPanelLastDay">Ostatnia doba</string>
@@ -585,10 +585,10 @@
     <string name="batchesPanelOpenTask">Otwórz %1$s</string>
     <string name="batchesPanelOpening">otwieranie</string>
     <string name="batchesPanelPassedOnRerun">Zaliczone przy ponownym uruchomieniu: %1$s</string>
-    <string name="batchesPanelPause">Wstrzymaj</string>
-    <string name="batchesPanelPausedFor">wstrzymane %1$s</string>
-    <string name="batchesPanelPausedHeading">Nowe pakiety wstrzymane</string>
-    <string name="batchesPanelPausedLine">Nowe pakiety wstrzymano o %1$s.</string>
+    <string name="batchesPanelPause">Zapauzuj</string>
+    <string name="batchesPanelPausedFor">na pauzie %1$s</string>
+    <string name="batchesPanelPausedHeading">Nowe pakiety na pauzie</string>
+    <string name="batchesPanelPausedLine">Nowe pakiety zapauzowano o %1$s.</string>
     <plurals name="batchesPanelPracticeClashes">
         <item quantity="one">%1$s koliduje</item>
         <item quantity="few">%1$s kolidują</item>
@@ -601,8 +601,8 @@
         <item quantity="many">%1$s pasuje</item>
         <item quantity="other">%1$s pasuje</item>
     </plurals>
-    <string name="batchesPanelPracticeHeldNote">Sprawdzono na migawce zatrzymanego pakietu #%1$s. Oczekujące zmiany nie biorą udziału w jego naprawie.</string>
-    <string name="batchesPanelPracticeOnHeld">na migawce zatrzymanego pakietu</string>
+    <string name="batchesPanelPracticeHeldNote">Sprawdzono na migawce wstrzymanego pakietu #%1$s. Oczekujące zmiany nie biorą udziału w jego naprawie.</string>
+    <string name="batchesPanelPracticeOnHeld">na migawce wstrzymanego pakietu</string>
     <string name="batchesPanelPracticeOnTrial">na wczesnym przebiegu</string>
     <plurals name="batchesPanelPracticeRebuilding">
         <item quantity="one">%1$s w przebudowie</item>
@@ -610,7 +610,7 @@
         <item quantity="many">%1$s w przebudowie</item>
         <item quantity="other">%1$s w przebudowie</item>
     </plurals>
-    <string name="batchesPanelPracticeTrialNote">Sprawdzono na wczesnym przebiegu zatrzymanego pakietu #%1$s. Zmiana, która tam koliduje, dostanie polecenie przebudowy dopiero wtedy, gdy ten przebieg stanie się wersją pakietu.</string>
+    <string name="batchesPanelPracticeTrialNote">Sprawdzono na wczesnym przebiegu wstrzymanego pakietu #%1$s. Zmiana, która tam koliduje, dostanie polecenie przebudowy dopiero wtedy, gdy ten przebieg stanie się wersją pakietu.</string>
     <plurals name="batchesPanelPracticeUnchecked">
         <item quantity="one">%1$s jeszcze niesprawdzona</item>
         <item quantity="few">%1$s jeszcze niesprawdzone</item>
@@ -656,10 +656,10 @@
     <string name="batchesPanelStopConfirm">Przerwij pakiet</string>
     <string name="batchesPanelStopKeep">Zostaw</string>
     <plurals name="batchesPanelStopSays">
-        <item quantity="one">Jego pull request zostanie zamknięty, a %1$s zmiana wróci do kolejki i będzie wstrzymana, dopóki jej nie uruchomisz.</item>
-        <item quantity="few">Jego pull request zostanie zamknięty, a %1$s zmiany wrócą do kolejki i będą wstrzymane, dopóki ich nie uruchomisz.</item>
-        <item quantity="many">Jego pull request zostanie zamknięty, a %1$s zmian wróci do kolejki i będzie wstrzymanych, dopóki ich nie uruchomisz.</item>
-        <item quantity="other">Jego pull request zostanie zamknięty, a %1$s zmiany wróci do kolejki i będzie wstrzymane, dopóki ich nie uruchomisz.</item>
+        <item quantity="one">Jego pull request zostanie zamknięty, a %1$s zmiana wróci do kolejki i będzie na pauzie, dopóki jej nie uruchomisz.</item>
+        <item quantity="few">Jego pull request zostanie zamknięty, a %1$s zmiany wrócą do kolejki i będą na pauzie, dopóki ich nie uruchomisz.</item>
+        <item quantity="many">Jego pull request zostanie zamknięty, a %1$s zmian wróci do kolejki i będzie na pauzie, dopóki ich nie uruchomisz.</item>
+        <item quantity="other">Jego pull request zostanie zamknięty, a %1$s zmiany wróci do kolejki i będzie na pauzie, dopóki ich nie uruchomisz.</item>
     </plurals>
     <string name="batchesPanelStopped">przerwany przez ciebie</string>
     <string name="batchesPanelStoppedNumber">#%1$s przerwany przez ciebie</string>
@@ -687,7 +687,7 @@
     <string name="batchesPanelWaitsClashesTrial">Koliduje na wczesnym przebiegu pakietu #%1$s; dostanie polecenie przebudowy, gdy ten przebieg stanie się wersją pakietu</string>
     <string name="batchesPanelWaitsFits">Pasuje do następnego pakietu</string>
     <string name="batchesPanelWaitsFitsAfter">Pasuje do następnego pakietu zaraz za zadaniem %1$s</string>
-    <string name="batchesPanelWaitsFix">Dołączy do zatrzymanego pakietu jako jego poprawka</string>
+    <string name="batchesPanelWaitsFix">Dołączy do wstrzymanego pakietu jako jego poprawka</string>
     <string name="batchesPanelWaitsForWords">czeka na zadanie %2$s %1$s</string>
     <string name="batchesPanelWaitsGap">Dołączy do następnego pakietu o %1$s</string>
     <string name="batchesPanelWaitsNow">Dołączy do następnego pakietu</string>
@@ -705,7 +705,7 @@
     <string name="batchesPanelWhoFixRunningFailed">Kontrole trwają ponownie z poprawką zadania %1$s, a część jest już niezaliczona.</string>
     <string name="batchesPanelWhoFixing">Zadanie %1$s przygotowało poprawkę. Dołączy ona do tego pakietu, a kontrole ruszą ponownie.</string>
     <string name="batchesPanelWhoNoWay">Ustawienia scalania twojego projektu nie pozwalają na ten sposób scalania.</string>
-    <string name="batchesPanelWhoNone">Nikt nie naprawia tego pakietu. Twój pierwszy oficer dostał wiadomość, gdy pakiet się zatrzymał.</string>
+    <string name="batchesPanelWhoNone">Nikt nie naprawia tego pakietu. Twój pierwszy oficer dostał wiadomość, gdy pakiet się wstrzymał.</string>
     <string name="batchesPanelWhoOwn">Zadanie %1$s naprawia własną zmianę. Nie musisz nic robić.</string>
     <string name="batchesPanelWhoPassed">Niezaliczona kontrola została zaliczona przy ponownym uruchomieniu. Pakiet zostanie scalony, gdy aplikacja sprawdzi go następnym razem. Nie musisz nic robić.</string>
     <plurals name="batchesPanelWhoPassedRunning">
@@ -748,7 +748,7 @@
     <string name="cardAccountSwitchActiveRoom">Konto %1$s ma teraz wolny limit. Przeniesione zadania zaczynają tam nową rozmowę.</string>
     <string name="cardAccountSwitchActiveTitle">Ustawić %2$s jako aktywne konto %1$s?</string>
     <string name="cardAccountSwitchNoneActiveBody">Żadne konto %1$s nie jest aktywne, więc ta praca czeka:</string>
-    <string name="cardAccountSwitchPausedBody">Konto %1$s jest wstrzymane, więc ta praca czeka:</string>
+    <string name="cardAccountSwitchPausedBody">Konto %1$s jest na pauzie, więc ta praca czeka:</string>
     <string name="cardAccountSwitchRemovedBody">Aktywne konto %1$s zostało usunięte, więc ta praca czeka:</string>
     <string name="cardAfterMergeDoerCrewmate">Zajmie się tym członek załogi w kopii roboczej</string>
     <string name="cardAfterMergeDoerFirstmate">Zajmie się tym twój pierwszy oficer w aplikacji; żaden członek załogi nie zostanie uruchomiony</string>
@@ -1029,7 +1029,7 @@
     <string name="cardConsentUsesLine">Używa integracji %1$s: %2$s</string>
     <string name="cardConsentUsesWhy">Dlaczego, jej słowami: „%1$s”</string>
     <string name="cardCreditsKeepWaiting">Czekaj dalej</string>
-    <string name="cardCrewRefusedHeld">Na tym koncie nie rusza żadna nowa praca załogi, a ta, która już na nim jest, czeka, dopóki jej nie wznowisz. Wstrzymanie lub usunięcie konta pozostaje w Ustawieniach.</string>
+    <string name="cardCrewRefusedHeld">Na tym koncie nie rusza żadna nowa praca załogi, a ta, która już na nim jest, czeka, dopóki jej nie wznowisz. Zapauzowanie lub usunięcie konta pozostaje w Ustawieniach.</string>
     <string name="cardCrewRefusedKeep">Zostaw zablokowane</string>
     <string name="cardCrewRefusedMoved">Twój pierwszy oficer odczytał raport zadania %2$s jako odmowę dostawcy %1$s dla tego konta i przeniósł zadanie do innego dostawcy. Treść raportu:</string>
     <string name="cardCrewRefusedResume">Wznów tam pracę załogi</string>
@@ -1390,7 +1390,7 @@
     <string name="cardSpentStartWait">Poczekaj na %1$s</string>
     <string name="cardSpentStartWaitLine">„Poczekaj na %1$s” zostawia je zatrzymane do resetu limitu o %2$s, a potem uruchomi je twój pierwszy oficer.</string>
     <string name="cardSpentStartWaitUnread">„Poczekaj na %1$s” zostawia je zatrzymane, dopóki odczyt nie pokaże, że limit wrócił, a potem uruchomi je twój pierwszy oficer.</string>
-    <string name="cardSpentTryOnce">Jeśli twój pierwszy oficer łączy się z %1$s przez inne logowanie, na przykład token przekazywany przez twoją własną konfigurację, ponowna próba wyśle twoje wiadomości raz; jeśli limit nadal będzie wyczerpany, praca znów się wstrzyma.</string>
+    <string name="cardSpentTryOnce">Jeśli twój pierwszy oficer łączy się z %1$s przez inne logowanie, na przykład token przekazywany przez twoją własną konfigurację, ponowna próba wyśle twoje wiadomości raz; jeśli limit nadal będzie wyczerpany, praca znów przejdzie na pauzę.</string>
     <string name="cardStallCrashHeld">Aplikacja dwukrotnie nieoczekiwanie zatrzymała się w trakcie jego tury, więc nie ma przycisku „Ponaglij”: twój pierwszy oficer zdecyduje, czy nim pokierować, uruchomić go ponownie, czy przenieść.</string>
     <string name="cardStallPullRequest">Jego pull request to %1$s.</string>
     <string name="cardStandingStripLead">%1$s prosi też pierwszego oficera, aby zachował to jako stałą wytyczną dla tego projektu</string>
@@ -1469,7 +1469,7 @@
     <string name="commandAmbientStyleWords">muzyka, styl, lofi, dźwięk, tło, nastrój, wybierz, zmień</string>
     <string name="commandAmbientToggle">Włącz lub zatrzymaj muzykę w tle</string>
     <string name="commandAmbientToggleWords">muzyka, lofi, dźwięk, tło, nastrój, zatrzymaj</string>
-    <string name="commandAutomationPauseAll">Wstrzymaj wszystkie automatyzacje</string>
+    <string name="commandAutomationPauseAll">Zapauzuj wszystkie automatyzacje</string>
     <string name="commandAutomationPauseAllWords">harmonogram, zaplanowane, cykliczne, zatrzymaj, pauza</string>
     <string name="commandBrowserAddress">Przejdź do adresu w przeglądarce</string>
     <string name="commandBrowserAddressWords">adres, url, link, otwórz, przeglądarka</string>
@@ -1538,7 +1538,7 @@
     <string name="commandCardsShowInfoWords">zadanie, dziennik, zakładka, otwórz</string>
     <string name="commandCardsShowTimeline">Pokaż Oś czasu</string>
     <string name="commandCardsShowTimelineWords">zadanie, dziennik, zakładka, czas, tory, oczekiwanie, jak długo</string>
-    <string name="commandCardsSound">Odtwórz lub wstrzymaj dźwięk karty</string>
+    <string name="commandCardsSound">Odtwórz lub zapauzuj dźwięk karty</string>
     <string name="commandCardsSoundWords">karta, dźwięk, audio, słuchaj, odtwórz, pauza, narracja</string>
     <string name="commandCardsThread">Pokaż lub ukryj wątek karty</string>
     <string name="commandCardsThreadNew">Przejdź do nowych wiadomości w wątku</string>
@@ -1612,9 +1612,9 @@
     <string name="commandNoticeWindowUpdated">Twój pierwszy oficer zakończył pracę na czas aktualizacji i nie uruchomił się ponownie. Uruchom go tutaj, aby znów działał.</string>
     <string name="commandNoticeWindowUpdating">Twój pierwszy oficer uruchamia się ponownie w nowej wersji. To okno na niego czeka.</string>
     <string name="commandPanelBatchesPanelOpen">Pokaż swoje pakiety</string>
-    <string name="commandPanelBatchesPanelOpenWords">pakiet, scalenie, pull, request, zatrzymany, czeka</string>
-    <string name="commandPanelBatchesPanelPause">Wstrzymaj nowe pakiety</string>
-    <string name="commandPanelBatchesPanelPauseWords">pakiet, pauza, wstrzymaj, czekaj</string>
+    <string name="commandPanelBatchesPanelOpenWords">pakiet, scalenie, pull, request, wstrzymany, czeka</string>
+    <string name="commandPanelBatchesPanelPause">Zapauzuj nowe pakiety</string>
+    <string name="commandPanelBatchesPanelPauseWords">pakiet, pauza, zapauzuj, wstrzymaj, czekaj</string>
     <string name="commandPanelBatchesPanelResume">Wznów nowe pakiety</string>
     <string name="commandPanelBatchesPanelResumeWords">pakiet, wznów, kontynuuj, koniec pauzy</string>
     <string name="commandPanelBatchesPanelStartNow">Uruchom następny pakiet teraz</string>
@@ -1832,7 +1832,7 @@
     <string name="crewmateNoOutput">brak danych wyjściowych</string>
     <string name="crewmateNoResult">brak wyniku</string>
     <string name="crewmateOpen">rozwiń</string>
-    <string name="crewmatePaused">Wstrzymany · sterujesz jego przeglądarką</string>
+    <string name="crewmatePaused">Pauza · sterujesz jego przeglądarką</string>
     <string name="crewmatePicture">Obraz, którym odpowiedziało wywołanie członka załogi</string>
     <string name="crewmatePictureLarger">Pokaż większy</string>
     <string name="crewmatePictureSmaller">Pokaż mniejszy</string>
@@ -2180,7 +2180,7 @@
     <string name="devicesUpdateLaterFailed">Nie udało się przerwać aktualizacji.</string>
     <string name="devicesUpdateLaterNamed">Zaktualizuj komputer %1$s później</string>
     <string name="devicesUpdateLetGo">Komputera %1$s nie zaktualizowano, bo wybrano „Zaktualizuj później”. Jego praca trwa dalej.</string>
-    <string name="devicesUpdateResuming">Komputer %1$s wznawia pracę wstrzymaną przez aktualizację.</string>
+    <string name="devicesUpdateResuming">Komputer %1$s wznawia pracę zapauzowaną przez aktualizację.</string>
     <string name="devicesUpdateSaving">Zapisywanie pracy na komputerze %1$s.</string>
     <string name="devicesUpdateSavingUntil">Jeśli o %1$s praca będzie jeszcze trwać, zostanie wtedy zatrzymana i będzie kontynuowana po aktualizacji.</string>
     <string name="devicesUpdateWaitingFor">Oczekiwanie, aż zakończy się to, co jest uruchomione w zadaniach: %1$s.</string>
@@ -2211,9 +2211,9 @@
     <string name="feedAsksFirst">najpierw pyta</string>
     <string name="feedBatchBlocked">%3$s: pakiet %1$s ma zaliczone kontrole, ale %2$s blokuje go z powodu wymaganej recenzji lub innej reguły gałęzi głównej. Zostanie scalony, gdy tylko ta reguła go przepuści.</string>
     <string name="feedBatchBlockedHost">%2$s: pakiet %1$s ma zaliczone kontrole, ale hosting projektu blokuje go z powodu wymaganej recenzji lub innej reguły gałęzi głównej. Zostanie scalony, gdy tylko ta reguła go przepuści.</string>
-    <string name="feedBatchChecksNotCancelled">%3$s: pakiet %2$s zatrzymano, ale trwających jeszcze kontroli nie anulowano tam, gdzie znajduje się projekt, więc będą działać do końca: %1$s</string>
+    <string name="feedBatchChecksNotCancelled">%3$s: pakiet %2$s przerwano, ale trwających jeszcze kontroli nie anulowano tam, gdzie znajduje się projekt, więc będą działać do końca: %1$s</string>
     <string name="feedBatchCreditMissing">%2$s: zmianę „%3$s” scalono, ale jej commit nie wymienia już tych osób: %1$s.</string>
-    <string name="feedBatchFixClosed">%2$s: pakiet %1$s pozostaje zatrzymany, bo naprawa, na którą czekał, została zamknięta przed zatwierdzeniem jej poprawki. Blokadę zakończy poprawka z innej naprawy albo „Spróbuj ponownie”.</string>
+    <string name="feedBatchFixClosed">%2$s: pakiet %1$s pozostaje wstrzymany, bo naprawa, na którą czekał, została zamknięta przed zatwierdzeniem jej poprawki. Blokadę zakończy poprawka z innej naprawy albo „Spróbuj ponownie”.</string>
     <plurals name="feedBatchFormedMany">
         <item quantity="one">%3$s: %1$s zatwierdzona zmiana została wysłana jako jeden pakiet, %2$s.</item>
         <item quantity="few">%3$s: %1$s zatwierdzone zmiany zostały wysłane jako jeden pakiet, %2$s.</item>
@@ -2221,14 +2221,14 @@
         <item quantity="other">%3$s: %1$s zatwierdzonej zmiany zostało wysłane jako jeden pakiet, %2$s.</item>
     </plurals>
     <string name="feedBatchFormedOne">%2$s: zatwierdzona zmiana została wysłana jako %1$s.</string>
-    <string name="feedBatchHeldChecks">%3$s: pakiet %2$s jest zatrzymany – kontrole niezaliczone: %1$s. Zmiany zatwierdzone w tym czasie czekają na niego.</string>
-    <string name="feedBatchHeldNoWay">%2$s: pakiet %1$s jest zatrzymany, bo projekt nie pozwala na żadne scalenie, które zachowuje osobny commit dla każdej zmiany.</string>
-    <string name="feedBatchHeldRefused">%3$s: pakiet %2$s jest zatrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: %1$s</string>
-    <string name="feedBatchHeldRemoved">%3$s: pakiet %1$s jest zatrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: pull request został usunięty z kolejki scalania (%2$s) bez scalenia go; przyczynę podaje jego strona w tym miejscu.</string>
-    <string name="feedBatchHeldRemovedHost">%2$s: pakiet %1$s jest zatrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: hosting projektu usunął pull request ze swojej kolejki scalania bez scalenia go; przyczynę podaje jego strona w tym miejscu.</string>
-    <string name="feedBatchHeldUnanswered">%3$s: pakiet %1$s jest zatrzymany, bo brak potwierdzenia scalenia (%2$s), a pull request jest tam nadal otwarty. Niczego nie wysłano ponownie: „Spróbuj ponownie” wyśle nowe scalenie.</string>
-    <string name="feedBatchHeldUnansweredHost">%2$s: pakiet %1$s jest zatrzymany, bo hosting projektu nie potwierdził scalenia, a pull request jest tam nadal otwarty. Niczego nie wysłano ponownie: „Spróbuj ponownie” wyśle nowe scalenie.</string>
-    <string name="feedBatchHeldUnnamed">%2$s: pakiet %1$s jest zatrzymany, bo jego kontrole są niezaliczone. Zmiany zatwierdzone w tym czasie czekają na niego.</string>
+    <string name="feedBatchHeldChecks">%3$s: pakiet %2$s jest wstrzymany – kontrole niezaliczone: %1$s. Zmiany zatwierdzone w tym czasie czekają na niego.</string>
+    <string name="feedBatchHeldNoWay">%2$s: pakiet %1$s jest wstrzymany, bo projekt nie pozwala na żadne scalenie, które zachowuje osobny commit dla każdej zmiany.</string>
+    <string name="feedBatchHeldRefused">%3$s: pakiet %2$s jest wstrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: %1$s</string>
+    <string name="feedBatchHeldRemoved">%3$s: pakiet %1$s jest wstrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: pull request został usunięty z kolejki scalania (%2$s) bez scalenia go; przyczynę podaje jego strona w tym miejscu.</string>
+    <string name="feedBatchHeldRemovedHost">%2$s: pakiet %1$s jest wstrzymany, bo scalenia odmówiono tam, gdzie znajduje się projekt: hosting projektu usunął pull request ze swojej kolejki scalania bez scalenia go; przyczynę podaje jego strona w tym miejscu.</string>
+    <string name="feedBatchHeldUnanswered">%3$s: pakiet %1$s jest wstrzymany, bo brak potwierdzenia scalenia (%2$s), a pull request jest tam nadal otwarty. Niczego nie wysłano ponownie: „Spróbuj ponownie” wyśle nowe scalenie.</string>
+    <string name="feedBatchHeldUnansweredHost">%2$s: pakiet %1$s jest wstrzymany, bo hosting projektu nie potwierdził scalenia, a pull request jest tam nadal otwarty. Niczego nie wysłano ponownie: „Spróbuj ponownie” wyśle nowe scalenie.</string>
+    <string name="feedBatchHeldUnnamed">%2$s: pakiet %1$s jest wstrzymany, bo jego kontrole są niezaliczone. Zmiany zatwierdzone w tym czasie czekają na niego.</string>
     <string name="feedBatchLeftForWords">%2$s: zadanie %3$s opuściło pakiet %1$s, bo 30 minut po zaliczeniu kontroli jego członek załogi wciąż nie odpowiedział na twoje nowsze słowa. Pozostałe zmiany idą dalej bez niego, a zadanie %3$s wróci do kolejki, gdy tylko jego członek załogi odpowie.</string>
     <string name="feedBatchMergeRunning">%3$s: scalenie pakietu %1$s zostało przyjęte (%2$s) i nadal jest tam widoczne jako trwające, więc niczego nie wysyła się ponownie, a zmiany zatwierdzone w tym czasie czekają. „Spróbuj ponownie” w Ustawienia → Projekty zamknie ten pull request i połączy zmiany w nowym.</string>
     <string name="feedBatchMergeRunningHost">%2$s: hosting projektu przyjął scalenie pakietu %1$s i nadal widzi je jako trwające, więc niczego nie wysyła się ponownie, a zmiany zatwierdzone w tym czasie czekają. „Spróbuj ponownie” w Ustawienia → Projekty zamknie ten pull request i połączy zmiany w nowym.</string>
@@ -2245,8 +2245,8 @@
     <string name="feedBatchRetried">%2$s: pakiet %1$s połączono ponownie i ponownie uruchomiono jego kontrole.</string>
     <string name="feedBatchSentBack">%1$s: zmianę „%3$s” odesłano z pakietu: %2$s</string>
     <string name="feedBatchTrial">%2$s: pakiet %1$s uruchamia kontrole z zadeklarowaną poprawką, zanim poprawka zostanie zatwierdzona. Gdy poprawka zostanie zatwierdzona w tej wersji, a te kontrole zostaną zaliczone, pakiet zostanie scalony bez zmian.</string>
-    <string name="feedBatchTrialFailed">%3$s: pakiet %2$s pozostaje zatrzymany, ponieważ z zadeklarowaną poprawką nie zaliczono: %1$s. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.</string>
-    <string name="feedBatchTrialFailedUnnamed">%2$s: pakiet %1$s pozostaje zatrzymany, ponieważ jego kontrole z zadeklarowaną poprawką są niezaliczone. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.</string>
+    <string name="feedBatchTrialFailed">%3$s: pakiet %2$s pozostaje wstrzymany, ponieważ z zadeklarowaną poprawką nie zaliczono: %1$s. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.</string>
+    <string name="feedBatchTrialFailedUnnamed">%2$s: pakiet %1$s pozostaje wstrzymany, ponieważ jego kontrole z zadeklarowaną poprawką są niezaliczone. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.</string>
     <string name="feedBatchWaitsForWords">%2$s: pakiet %1$s ma zaliczone kontrole i czeka na zadanie %3$s, którego członek załogi nie odpowiedział jeszcze na twoje nowsze słowa. Pakiet zostanie scalony, gdy nadejdzie odpowiedź, albo po 30 minutach pójdzie dalej bez zadania %3$s.</string>
     <string name="feedBranchPushed">Gałąź wypchnięta</string>
     <string name="feedBuildRowKept">Dodano „%2$s” do backlogu jako zadanie %1$s, na później.</string>
@@ -2302,7 +2302,7 @@
     <string name="feedDiscarded">Odrzucone</string>
     <string name="feedDiskFilling">Dysk się zapełnia · %1$s</string>
     <string name="feedDiskLow">Mało miejsca na dysku · %1$s</string>
-    <string name="feedDiskWriterPaused">Wstrzymano %1$s: mało miejsca na dysku</string>
+    <string name="feedDiskWriterPaused">Zapauzowano %1$s: mało miejsca na dysku</string>
     <string name="feedDropped">Porzucone: %1$s</string>
     <string name="feedFailed">Niepowodzenie: %1$s</string>
     <string name="feedFileSettingsApplied">Projekt %2$s · używa teraz ustawień z pliku .infinitary/settings.json w wersji %1$s.</string>
@@ -3398,11 +3398,11 @@
     <string name="nowPanelTagsNoProject">Żaden projekt nie ma jeszcze etykiet</string>
     <string name="nowPanelTagsNoneYet">Projekt %1$s nie ma jeszcze etykiet</string>
     <string name="panelBackgroundExited">Proces w tle tego panelu zatrzymał się.</string>
-    <string name="panelBackgroundPaused">Proces w tle tego panelu jest wstrzymany: panel powstał dla wcześniejszej wersji aplikacji.</string>
+    <string name="panelBackgroundPaused">Proces w tle tego panelu jest na pauzie: panel powstał dla wcześniejszej wersji aplikacji.</string>
     <string name="panelBackgroundStopped">Proces w tle tego panelu przestał odpowiadać.</string>
     <string name="panelBackgroundUpdate">Zaktualizuj panel</string>
     <string name="panelCardStopped">Ta karta przestała się rysować.</string>
-    <string name="panelChangeAccountPause">Wstrzymanie lub wznowienie konta</string>
+    <string name="panelChangeAccountPause">Zapauzowanie lub wznowienie konta</string>
     <string name="panelChangeAccountPrefer">Które konto ma pierwszeństwo</string>
     <string name="panelChangeAccountRename">Nazwa konta</string>
     <string name="panelChangeAccountUseOn">W których projektach używane jest konto</string>
@@ -3410,8 +3410,8 @@
     <string name="panelChangeAmbientMusic">Muzyka w tle</string>
     <string name="panelChangeAmbientOwnStyle">Twoje własne style muzyki w tle</string>
     <string name="panelChangeAutomationEdit">Napisanie lub zmiana automatyzacji</string>
-    <string name="panelChangeAutomationPauseAll">Wstrzymanie wszystkich automatyzacji</string>
-    <string name="panelChangeAutomationState">Wstrzymanie lub wznowienie automatyzacji</string>
+    <string name="panelChangeAutomationPauseAll">Zapauzowanie wszystkich automatyzacji</string>
+    <string name="panelChangeAutomationState">Zapauzowanie lub wznowienie automatyzacji</string>
     <string name="panelChangeCardSize">Rozmiar karty</string>
     <string name="panelChangeCopyStop">Zakończenie przechowywania kopii na innym komputerze</string>
     <string name="panelChangeCostLimit">Kiedy zadanie pyta, zanim wyda więcej</string>
@@ -3452,7 +3452,7 @@
     <string name="panelChangePersonalResources">Twoje zasoby osobiste</string>
     <string name="panelChangePrivateSiteRemove">Cofnij dostęp przeglądarki zadania do strony prywatnej</string>
     <string name="panelChangeProjectBatchAnswer">Odpowiedz na pytanie projektu o pakiet</string>
-    <string name="panelChangeProjectBatchControl">Uruchom, wstrzymaj, wznów lub przerwij pakiety projektu</string>
+    <string name="panelChangeProjectBatchControl">Uruchom, zapauzuj, wznów lub przerwij pakiety projektu</string>
     <string name="panelChangeProjectMove">W którym projekcie jest repozytorium</string>
     <string name="panelChangeProjectName">Nazwa projektu</string>
     <string name="panelChangeProjectRunsOn">Który komputer wykonuje zadania projektu</string>
@@ -3512,7 +3512,7 @@
     <string name="panelMarkDeclined">Wybrano „Nie teraz”: %1$s</string>
     <string name="panelMarkDetails">O panelu %1$s</string>
     <string name="panelMarkFailing">Odczyty w tle nie udają się od %1$s</string>
-    <string name="panelMarkPaused">Praca w tle wstrzymana</string>
+    <string name="panelMarkPaused">Praca w tle na pauzie</string>
     <string name="panelMarkStopped">Praca w tle zatrzymana</string>
     <string name="panelMountFailed">Nie udało się otworzyć tego panelu.</string>
     <string name="panelMountNoEntry">Nie udało się użyć kodu tego panelu: nie ma pliku, od którego można zacząć.</string>
@@ -3901,7 +3901,7 @@
     <string name="phoneRecordAttentionFailed">Zadanie się nie powiodło</string>
     <string name="phoneRecordAttentionInterrupted">Praca została przerwana</string>
     <string name="phoneRecordAttentionInterruptedGuidance">Zapytaj swojego pierwszego oficera, jak kontynuować.</string>
-    <string name="phoneRecordAttentionPaused">Praca jest wstrzymana</string>
+    <string name="phoneRecordAttentionPaused">Praca jest na pauzie</string>
     <string name="phoneRecordAttentionPausedGuidance">Nie zgłoszono jeszcze powodu.</string>
     <string name="phoneRecordAttentionStartTime">Zapisany czas uruchomienia nie gwarantuje, że praca została wznowiona.</string>
     <string name="phoneRecordAttentionWaitingOn">Czeka na %1$s</string>
@@ -4408,8 +4408,8 @@
         <item quantity="many">Pracę wykonuje jego %1$s części</item>
         <item quantity="other">Pracę wykonuje jego %1$s części</item>
     </plurals>
-    <string name="phoneTaskFactsPostureAccess">Wstrzymane do uzyskania dostępu</string>
-    <string name="phoneTaskFactsPostureCaptain">Praca jest wstrzymana</string>
+    <string name="phoneTaskFactsPostureAccess">Pauza do uzyskania dostępu</string>
+    <string name="phoneTaskFactsPostureCaptain">Praca jest na pauzie</string>
     <string name="phoneTaskFactsPostureChecks">Czeka na kontrole</string>
     <string name="phoneTaskFactsPostureGuidance">Odpowiedź jest w kolejce</string>
     <string name="phoneTaskFactsPostureInactive">Brak trwającej pracy</string>
@@ -5397,7 +5397,7 @@
     <string name="settingsAutomationBroughtNote">Jest częścią procedury Heartbeat. Aby ją zmienić lub usunąć, wyłącz tę procedurę w sekcji Ustawienia → Procedury.</string>
     <string name="settingsAutomationCancelCleared">Rozmowę twojego pierwszego oficera wyczyszczono, zanim to przeczytał.</string>
     <string name="settingsAutomationCancelEdited">Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację zmieniono.</string>
-    <string name="settingsAutomationCancelPaused">Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację wstrzymano.</string>
+    <string name="settingsAutomationCancelPaused">Wycofano, zanim twój pierwszy oficer to przeczytał, ponieważ automatyzację zapauzowano.</string>
     <string name="settingsAutomationCard">Karta: %1$s</string>
     <string name="settingsAutomationClockHere">Zegar tego komputera</string>
     <string name="settingsAutomationClockThere">Zegar komputera %1$s</string>
@@ -5501,8 +5501,8 @@
     <string name="settingsAutomationNothingRun">Nic jeszcze nie zostało uruchomione.</string>
     <string name="settingsAutomationPassed">Ta godzina już minęła.</string>
     <string name="settingsAutomationPastCard">Wcześniejsza karta: %1$s</string>
-    <string name="settingsAutomationPause">Wstrzymaj</string>
-    <string name="settingsAutomationPauseAll">Wstrzymaj wszystkie</string>
+    <string name="settingsAutomationPause">Zapauzuj</string>
+    <string name="settingsAutomationPauseAll">Zapauzuj wszystkie</string>
     <string name="settingsAutomationPickDateTime">Wybierz datę i godzinę.</string>
     <string name="settingsAutomationPickDays">Wybierz co najmniej jeden dzień.</string>
     <string name="settingsAutomationPickEvent">Wybierz, co ma się wydarzyć.</string>
@@ -5584,7 +5584,7 @@
     <string name="settingsBudgetCancel">Anuluj</string>
     <string name="settingsBudgetDay">Dzień</string>
     <string name="settingsBudgetHint">Liczony na podstawie szacunkowego kosztu każdej odpowiedzi na każdym komputerze, od północy, poniedziałku lub 1. dnia miesiąca według czasu tego komputera.</string>
-    <string name="settingsBudgetIntro">Infinitary nie odczytuje limitu dla tego konta. Budżet pozwala załodze rozkładać pracę w ramach wybranej przez ciebie kwoty, tak jak w ramach subskrypcji, i wstrzymuje konto, gdy budżet zostanie wydany.</string>
+    <string name="settingsBudgetIntro">Infinitary nie odczytuje limitu dla tego konta. Budżet pozwala załodze rozkładać pracę w ramach wybranej przez ciebie kwoty, tak jak w ramach subskrypcji, i pauzuje konto, gdy budżet zostanie wydany.</string>
     <string name="settingsBudgetLine">Budżet: %1$s</string>
     <string name="settingsBudgetMenu">Budżet wydatków</string>
     <string name="settingsBudgetMenuDetail">Rozkładaj pracę załogi w ramach ustalonej kwoty</string>
@@ -6404,7 +6404,7 @@
     <string name="settingsIntegrationsIntro">To, do czego twój pierwszy oficer i twoja załoga mają dostęp poza twoimi projektami. Każdy wiersz to jedno połączenie, zalogowane jako ty.</string>
     <string name="settingsIntegrationsMcpAdd">Serwer MCP</string>
     <string name="settingsIntegrationsPauseDetail">Nikt z niego nie korzysta, dopóki go nie wznowisz</string>
-    <string name="settingsIntegrationsPaused">wstrzymana</string>
+    <string name="settingsIntegrationsPaused">pauza</string>
     <string name="settingsIntegrationsPlace">Zawsze dozwolone tutaj</string>
     <string name="settingsIntegrationsPlaceKept">Zapamiętane przez: %1$s</string>
     <string name="settingsIntegrationsPlaceKeptAllowed">%1$s już nie pyta: dnia %3$s wybrano „%2$s”. Dopóki ustawione jest „%4$s”, każde takie działanie przechodzi bez pytania.</string>
@@ -6573,7 +6573,7 @@
     <string name="settingsLocalSeatModelLabel">Model lokalny</string>
     <string name="settingsLocalSeatRun">Uruchamiaj swojego pierwszego oficera na modelu lokalnym</string>
     <string name="settingsLocalSeatSaveFailed">Nie udało się zapisać ustawienia modelu lokalnego. Spróbuj ponownie.</string>
-    <string name="settingsMenuPaused">Wstrzymane</string>
+    <string name="settingsMenuPaused">Pauza</string>
     <string name="settingsModelsAutomaticChoice">Infinitary wybiera model dla każdego zadania. Wskaż model dla zadania albo przypnij modele, których ma próbować najpierw.</string>
     <string name="settingsModelsDormantPins">Te przypięcia były wyłączone przed aktualizacją. Infinitary nie będzie ich próbować, dopóki ich nie przywrócisz. Aby Infinitary znów wybierało, gdzie działa projekt, wybierz „Automatycznie” w Projekty → Działa na.</string>
     <string name="settingsModelsHeading">Modele</string>
@@ -6630,7 +6630,7 @@
     <string name="settingsPanelsWaitsForKnowledge">Pojawi się, gdy będzie jakaś wiedza</string>
     <string name="settingsPanelsWaitsForRule">Pojawi się, gdy zostanie zapisana reguła</string>
     <string name="settingsPersonalResourcesPolicyRefused">Zasady twojej organizacji wyłączają globalne instrukcje i umiejętności na tym komputerze, więc pozostają one wyłączone.</string>
-    <string name="settingsPhoneAccountsThere">Logowania pozostają na komputerze %1$s. Tam dodasz, wstrzymasz lub usuniesz konto.</string>
+    <string name="settingsPhoneAccountsThere">Logowania pozostają na komputerze %1$s. Tam dodasz, zapauzujesz lub usuniesz konto.</string>
     <string name="settingsPhoneAutomationLead">Wiadomości, które twój pierwszy oficer dostaje według harmonogramu.</string>
     <string name="settingsPhoneAutomationsThere">Aby utworzyć, zmienić lub usunąć automatyzację, otwórz Ustawienia → Automatyzacja na komputerze %1$s.</string>
     <string name="settingsPhoneByFirstMate">Skonfigurowane przez twojego pierwszego oficera</string>
@@ -6640,10 +6640,10 @@
     <string name="settingsPhoneNoAutomations">Nie ma jeszcze automatyzacji. Utwórz ją na komputerze %1$s albo powiedz swojemu pierwszemu oficerowi, co i kiedy ma uruchamiać.</string>
     <string name="settingsPhoneNoProjects">Nie ma jeszcze projektów. Dodaj projekt w Ustawienia → Projekty na komputerze %1$s.</string>
     <plurals name="settingsPhonePauseAllAsk">
-        <item quantity="one">Wstrzymać %1$s działającą automatyzację?</item>
-        <item quantity="few">Wstrzymać wszystkie %1$s działające automatyzacje?</item>
-        <item quantity="many">Wstrzymać wszystkie %1$s działających automatyzacji?</item>
-        <item quantity="other">Wstrzymać wszystkie %1$s działającej automatyzacji?</item>
+        <item quantity="one">Zapauzować %1$s działającą automatyzację?</item>
+        <item quantity="few">Zapauzować wszystkie %1$s działające automatyzacje?</item>
+        <item quantity="many">Zapauzować wszystkie %1$s działających automatyzacji?</item>
+        <item quantity="other">Zapauzować wszystkie %1$s działającej automatyzacji?</item>
     </plurals>
     <string name="settingsPhoneProjectsThere">Aby dodać lub usunąć projekt albo zmienić jego folder, otwórz Ustawienia → Projekty na komputerze %1$s.</string>
     <string name="settingsPhoneRunbooksLead">Wskazówki, którymi kierują się twój pierwszy oficer i załoga. Wyłącz procedurę, aby pracować bez niej.</string>
@@ -6769,16 +6769,16 @@
     <string name="settingsProjectsAutonomyOff">Ukończona praca czeka na twoje słowo.</string>
     <string name="settingsProjectsAutonomyOn">Praca, która zaliczy kontrole, może zostać scalona bez pytania cię o zgodę.</string>
     <string name="settingsProjectsAutonomyPersonal">Buduje bezpośrednio w folderze. Praca, która zaliczy kontrole, jest zapisywana od razu po ukończeniu.</string>
-    <string name="settingsProjectsBatchAnswerNote">Każda z tych odpowiedzi od razu kończy zatrzymanie, a naprawa ponownie odczytuje pakiet.</string>
+    <string name="settingsProjectsBatchAnswerNote">Każda z tych odpowiedzi od razu kończy wstrzymanie, a naprawa ponownie odczytuje pakiet.</string>
     <string name="settingsProjectsBatchAnswerRuleNote">Żadna z tych odpowiedzi nie spełnia reguły. Każda zmienia zawartość pakietu.</string>
     <string name="settingsProjectsBatchAnswerYourself">Zajmij się tym samodzielnie</string>
     <string name="settingsProjectsBatchChanges">Zmiany do odesłania</string>
     <string name="settingsProjectsBatchCheckingFix">Jego kontrole trwają teraz z poprawką z zadania %1$s, zanim ją zatwierdzisz. Jeśli zostaną zaliczone, zatwierdzenie poprawki scali pakiet w obecnej postaci.</string>
     <string name="settingsProjectsBatchCheckingFixFailed">Część jego kontroli nie została zaliczona z poprawką z zadania %1$s, zanim ją zatwierdzisz.</string>
     <string name="settingsProjectsBatchCheckingFixPassed">Jego kontrole zostały zaliczone z poprawką z zadania %1$s, zanim ją zatwierdzisz. Zatwierdzenie poprawki scali pakiet w obecnej postaci.</string>
-    <string name="settingsProjectsBatchFixRefused">Nie udało się dołączyć poprawki z zadania %1$s: %2$s. Niczego nie wypchnięto, a pakiet pozostaje zatrzymany.</string>
+    <string name="settingsProjectsBatchFixRefused">Nie udało się dołączyć poprawki z zadania %1$s: %2$s. Niczego nie wypchnięto, a pakiet pozostaje wstrzymany.</string>
     <string name="settingsProjectsBatchGap">Kiedy rusza pakiet</string>
-    <string name="settingsProjectsBatchGapDescription">Dłuższy odstęp między pakietami sprawia, że w każdym jest więcej zatwierdzonych zmian, więc ich kontrole uruchamiają się rzadziej. Naprawa zatrzymanego pakietu nigdy nie czeka.</string>
+    <string name="settingsProjectsBatchGapDescription">Dłuższy odstęp między pakietami sprawia, że w każdym jest więcej zatwierdzonych zmian, więc ich kontrole uruchamiają się rzadziej. Naprawa wstrzymanego pakietu nigdy nie czeka.</string>
     <plurals name="settingsProjectsBatchGapHours">
         <item quantity="one">Najwyżej co godzinę</item>
         <item quantity="few">Najwyżej co %1$s godziny</item>
@@ -6792,38 +6792,38 @@
         <item quantity="other">Najwyżej co %1$s minuty</item>
     </plurals>
     <string name="settingsProjectsBatchGapNow">Gdy tylko zmiana zostanie zatwierdzona</string>
-    <string name="settingsProjectsBatchGapPaused">Nowe pakiety wstrzymano na twoje polecenie o %1$s. Uruchomisz lub wznowisz je w panelu Pakiety.</string>
-    <string name="settingsProjectsBatchHeld">Pakiet zatrzymany</string>
+    <string name="settingsProjectsBatchGapPaused">Nowe pakiety zapauzowano na twoje polecenie o %1$s. Uruchomisz lub wznowisz je w panelu Pakiety.</string>
+    <string name="settingsProjectsBatchHeld">Pakiet wstrzymany</string>
     <plurals name="settingsProjectsBatchHeldChecks">
-        <item quantity="one">Zatrzymany od %3$s: niezaliczone kontrole – %1$s, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="few">Zatrzymany od %3$s: niezaliczone kontrole – %1$s, więc czekają %2$s zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="many">Zatrzymany od %3$s: niezaliczone kontrole – %1$s, więc czeka %2$s zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="other">Zatrzymany od %3$s: niezaliczone kontrole – %1$s, więc czeka %2$s zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="one">Wstrzymany od %3$s: niezaliczone kontrole – %1$s, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="few">Wstrzymany od %3$s: niezaliczone kontrole – %1$s, więc czekają %2$s zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="many">Wstrzymany od %3$s: niezaliczone kontrole – %1$s, więc czeka %2$s zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="other">Wstrzymany od %3$s: niezaliczone kontrole – %1$s, więc czeka %2$s zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
     </plurals>
     <plurals name="settingsProjectsBatchHeldChecksUnnamed">
-        <item quantity="one">Zatrzymany od %2$s: jego kontrole nie zostały zaliczone, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="few">Zatrzymany od %2$s: jego kontrole nie zostały zaliczone, więc czekają %1$s zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="many">Zatrzymany od %2$s: jego kontrole nie zostały zaliczone, więc czeka %1$s zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="other">Zatrzymany od %2$s: jego kontrole nie zostały zaliczone, więc czeka %1$s zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="one">Wstrzymany od %2$s: jego kontrole nie zostały zaliczone, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="few">Wstrzymany od %2$s: jego kontrole nie zostały zaliczone, więc czekają %1$s zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="many">Wstrzymany od %2$s: jego kontrole nie zostały zaliczone, więc czeka %1$s zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="other">Wstrzymany od %2$s: jego kontrole nie zostały zaliczone, więc czeka %1$s zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
     </plurals>
-    <string name="settingsProjectsBatchHeldNoWay">Zatrzymany od %1$s: ten projekt nie pozwala na żadne scalenie, które zachowuje jeden commit na każdą zmianę. Zezwól na scalenia ze zmianą bazy lub commity scalające tam, gdzie znajduje się projekt, a potem spróbuj ponownie.</string>
+    <string name="settingsProjectsBatchHeldNoWay">Wstrzymany od %1$s: ten projekt nie pozwala na żadne scalenie, które zachowuje jeden commit na każdą zmianę. Zezwól na scalenia ze zmianą bazy lub commity scalające tam, gdzie znajduje się projekt, a potem spróbuj ponownie.</string>
     <plurals name="settingsProjectsBatchHeldNotCarried">
-        <item quantity="one">Zatrzymany od %2$s: jednej ze zmian nie udało się dołączyć, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="few">Zatrzymany od %2$s: jednej ze zmian nie udało się dołączyć, więc czekają %1$s zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="many">Zatrzymany od %2$s: jednej ze zmian nie udało się dołączyć, więc czeka %1$s zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
-        <item quantity="other">Zatrzymany od %2$s: jednej ze zmian nie udało się dołączyć, więc czeka %1$s zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="one">Wstrzymany od %2$s: jednej ze zmian nie udało się dołączyć, więc czeka jedna zatwierdzona zmiana. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="few">Wstrzymany od %2$s: jednej ze zmian nie udało się dołączyć, więc czekają %1$s zatwierdzone zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="many">Wstrzymany od %2$s: jednej ze zmian nie udało się dołączyć, więc czeka %1$s zatwierdzonych zmian. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
+        <item quantity="other">Wstrzymany od %2$s: jednej ze zmian nie udało się dołączyć, więc czeka %1$s zatwierdzonej zmiany. Zmiany zatwierdzone w tym czasie czekają za nim w kolejce.</item>
     </plurals>
-    <string name="settingsProjectsBatchHeldRefused">Zatrzymany od %2$s: scalenia odmówiono tam, gdzie znajduje się projekt: %1$s</string>
-    <string name="settingsProjectsBatchHeldRules">Zatrzymany od %1$s: jego kontrole zostały zaliczone, ale blokuje go reguła obowiązująca tam, gdzie znajduje się projekt, na przykład wymagana recenzja. Scali się sam, gdy tylko ta reguła go przepuści.</string>
-    <string name="settingsProjectsBatchHeldTitleApprove">Pakiet zatrzymany: poprawka czeka na twoje zatwierdzenie</string>
-    <string name="settingsProjectsBatchHeldTitleCard">Pakiet zatrzymany: naprawa czeka na twoją odpowiedź</string>
-    <string name="settingsProjectsBatchHeldTitleNone">Pakiet zatrzymany: żadna naprawa nad nim nie pracuje</string>
-    <string name="settingsProjectsBatchHeldTitleOwn">Pakiet zatrzymany: naprawia go jego własny członek załogi</string>
-    <string name="settingsProjectsBatchHeldTitlePassed">Pakiet zatrzymany: przy ponownym uruchomieniu niezaliczona kontrola została zaliczona</string>
-    <string name="settingsProjectsBatchHeldTitleRepairing">Pakiet zatrzymany: trwa jego naprawa</string>
-    <string name="settingsProjectsBatchHeldTitleRule">Pakiet zatrzymany przez regułę tam, gdzie znajduje się twój projekt</string>
-    <string name="settingsProjectsBatchHeldTitleSetting">Pakiet zatrzymany: ustawienie projektu blokuje scalenie</string>
-    <string name="settingsProjectsBatchHeldTitleStalled">Pakiet zatrzymany: nic go nie posuwa naprzód</string>
+    <string name="settingsProjectsBatchHeldRefused">Wstrzymany od %2$s: scalenia odmówiono tam, gdzie znajduje się projekt: %1$s</string>
+    <string name="settingsProjectsBatchHeldRules">Wstrzymany od %1$s: jego kontrole zostały zaliczone, ale blokuje go reguła obowiązująca tam, gdzie znajduje się projekt, na przykład wymagana recenzja. Scali się sam, gdy tylko ta reguła go przepuści.</string>
+    <string name="settingsProjectsBatchHeldTitleApprove">Pakiet wstrzymany: poprawka czeka na twoje zatwierdzenie</string>
+    <string name="settingsProjectsBatchHeldTitleCard">Pakiet wstrzymany: naprawa czeka na twoją odpowiedź</string>
+    <string name="settingsProjectsBatchHeldTitleNone">Pakiet wstrzymany: żadna naprawa nad nim nie pracuje</string>
+    <string name="settingsProjectsBatchHeldTitleOwn">Pakiet wstrzymany: naprawia go jego własny członek załogi</string>
+    <string name="settingsProjectsBatchHeldTitlePassed">Pakiet wstrzymany: przy ponownym uruchomieniu niezaliczona kontrola została zaliczona</string>
+    <string name="settingsProjectsBatchHeldTitleRepairing">Pakiet wstrzymany: trwa jego naprawa</string>
+    <string name="settingsProjectsBatchHeldTitleRule">Pakiet wstrzymany przez regułę tam, gdzie znajduje się twój projekt</string>
+    <string name="settingsProjectsBatchHeldTitleSetting">Pakiet wstrzymany: ustawienie projektu blokuje scalenie</string>
+    <string name="settingsProjectsBatchHeldTitleStalled">Pakiet wstrzymany: nic go nie posuwa naprzód</string>
     <string name="settingsProjectsBatchHeldWhoApprove">Zadanie %1$s przygotowało poprawkę. Zatwierdź ją, aby scalić ten pakiet.</string>
     <string name="settingsProjectsBatchHeldWhoCard">Zadanie %1$s potrzebuje twojej odpowiedzi, aby iść dalej.</string>
     <string name="settingsProjectsBatchHeldWhoFixFailed">Kontrole z poprawką z zadania %1$s nie zostały zaliczone. Nic nie jest potrzebne z twojej strony.</string>
@@ -6831,7 +6831,7 @@
     <string name="settingsProjectsBatchHeldWhoFixRunning">Kontrole trwają ponownie z poprawką z zadania %1$s. Nic nie jest potrzebne z twojej strony.</string>
     <string name="settingsProjectsBatchHeldWhoFixRunningFailed">Kontrole trwają ponownie z poprawką z zadania %1$s, a część już nie została zaliczona. Nic nie jest potrzebne z twojej strony.</string>
     <string name="settingsProjectsBatchHeldWhoFixing">Zadanie %1$s przygotowało poprawkę. Trafia ona do tego pakietu, a kontrole uruchamiają się ponownie. Nic nie jest potrzebne z twojej strony.</string>
-    <string name="settingsProjectsBatchHeldWhoNone">Nikt nie naprawia tego pakietu. Twój pierwszy oficer dostał wiadomość, gdy pakiet został zatrzymany.</string>
+    <string name="settingsProjectsBatchHeldWhoNone">Nikt nie naprawia tego pakietu. Twój pierwszy oficer dostał wiadomość, gdy pakiet został wstrzymany.</string>
     <string name="settingsProjectsBatchHeldWhoOwn">Zadanie %1$s naprawia własną zmianę. Nic nie jest potrzebne z twojej strony.</string>
     <string name="settingsProjectsBatchHeldWhoPassed">Zadanie %1$s ponownie uruchomiło niezaliczoną kontrolę i została ona zaliczona. Nic nie jest potrzebne z twojej strony.</string>
     <string name="settingsProjectsBatchHeldWhoPassedUnnamed">Niezaliczona kontrola została zaliczona przy ponownym uruchomieniu. Nic nie jest potrzebne z twojej strony.</string>
@@ -6839,7 +6839,7 @@
     <string name="settingsProjectsBatchHeldWhoSentBack">Zadanie %1$s wyjęło zmiany, które nie zaliczyły kontroli, i naprawia resztę. Nic nie jest potrzebne z twojej strony.</string>
     <string name="settingsProjectsBatchHeldWhoStalled">Nic nie posuwa tego pakietu naprzód: zadanie %1$s zatrzymało się i nie trwają żadne kontrole.</string>
     <string name="settingsProjectsBatchLatestReport">Najnowszy raport: %1$s</string>
-    <string name="settingsProjectsBatchMemberRefused">Nie udało się dołączyć zmiany z zadania %1$s: %2$s. Niczego nie wypchnięto, a pakiet pozostaje zatrzymany.</string>
+    <string name="settingsProjectsBatchMemberRefused">Nie udało się dołączyć zmiany z zadania %1$s: %2$s. Niczego nie wypchnięto, a pakiet pozostaje wstrzymany.</string>
     <string name="settingsProjectsBatchNeedsChange">Najpierw wybierz zmiany do odesłania.</string>
     <string name="settingsProjectsBatchNeedsReason">Najpierw napisz, dlaczego każda wybrana zmiana wraca.</string>
     <string name="settingsProjectsBatchNoHost">Zbiorcze pull requesty nie są tu dostępne: Infinitary nie może otworzyć ani scalić zbiorczego pull requesta tam, gdzie znajduje się ten projekt.</string>
@@ -7296,8 +7296,8 @@
     <string name="settingsSoundOwnNoWords">Styl napisany dla ciebie przez twojego pierwszego oficera.</string>
     <string name="settingsSoundOwnRemove">Usuń</string>
     <string name="settingsSoundOwnRemoveNamed">Usuń styl %1$s</string>
-    <string name="settingsSoundPauseWhenAway">Wstrzymuj, gdy cię nie ma</string>
-    <string name="settingsSoundPauseWhenAwayDescription">Wstrzymuje muzykę, gdy ekran jest wyłączony lub zablokowany, aby nie utrzymywała komputera w stanie czuwania, i wznawia ją, gdy wrócisz.</string>
+    <string name="settingsSoundPauseWhenAway">Pauzuj, gdy cię nie ma</string>
+    <string name="settingsSoundPauseWhenAwayDescription">Pauzuje muzykę, gdy ekran jest wyłączony lub zablokowany, aby nie utrzymywała komputera w stanie czuwania, i wznawia ją, gdy wrócisz.</string>
     <string name="settingsSoundStyle">Styl</string>
     <string name="settingsSoundStyleColdSleep">Infinitary</string>
     <string name="settingsSoundStyleColdSleepDescription">Głównie fortepian: miękki, stłumiony filcem fortepian w ogromnej, zimnej sali, a pod nim niski dron, powolne bicie serca i łagodny wiatr.</string>
@@ -7451,7 +7451,7 @@
     <string name="settingsSubscriptionsOnPaceAll">w normie ✓</string>
     <string name="settingsSubscriptionsOneAtATime">po jednym naraz</string>
     <string name="settingsSubscriptionsOneAtATimeNoneActive">po jednym naraz · brak aktywnego</string>
-    <string name="settingsSubscriptionsPaused">wstrzymane</string>
+    <string name="settingsSubscriptionsPaused">pauza</string>
     <string name="settingsSubscriptionsPersonalResourcesDescription">Nowe rozmowy członków załogi korzystają z globalnych instrukcji i umiejętności komputera, na którym działa twój pierwszy oficer, oraz z umiejętności wtyczek agenta, które tam włączono. Inne komputery wykonujące pracę przechowują kopię, wysyłaną ponownie tylko wtedy, gdy się zmieni. Zasady załogi rządzą dostarczaniem; twój plik kształtuje styl i ocenę sytuacji.</string>
     <string name="settingsSubscriptionsPersonalResourcesTitle">Globalne instrukcje i umiejętności</string>
     <string name="settingsSubscriptionsReaderEmpty">Twój odczyt limitu nie znalazł żadnego limitu do pokazania, więc Infinitary go nie mierzy.</string>
@@ -7486,7 +7486,7 @@
     <string name="settingsSubscriptionsSignInAgainState">Zaloguj się ponownie.</string>
     <string name="settingsSubscriptionsSignedIn">zalogowano</string>
     <string name="settingsSubscriptionsSignedOutHoldLabel">zablokowane</string>
-    <string name="settingsSubscriptionsSignedOutHoldText">Praca jest wstrzymana, dopóki nie zalogujesz się ponownie.</string>
+    <string name="settingsSubscriptionsSignedOutHoldText">Praca jest na pauzie, dopóki nie zalogujesz się ponownie.</string>
     <string name="settingsSubscriptionsStale">nieaktualne</string>
     <string name="settingsSubscriptionsStopActive">%1$s, aktywne konto %2$s</string>
     <string name="settingsSubscriptionsStopMakeActive">Ustaw %1$s jako aktywne konto %2$s</string>
@@ -8120,7 +8120,7 @@
     <string name="taskBrowserDriverCrewmate">steruje członek załogi</string>
     <string name="taskBrowserDriverNobody">nikt nie steruje</string>
     <string name="taskBrowserDriverTaking">przejmujesz kontrolę</string>
-    <string name="taskBrowserDriverWaiting">wstrzymana – czeka na twoją pomoc</string>
+    <string name="taskBrowserDriverWaiting">na pauzie – czeka na twoją pomoc</string>
     <string name="taskBrowserStaleAttachment">przeglądarka tej karty została zatrzymana</string>
     <string name="taskBrowserStoppedCaptain">zatrzymana przez ciebie</string>
     <string name="taskBrowserStoppedCrewmate">zamknięta przez członka załogi</string>
@@ -8350,7 +8350,7 @@
     <string name="uiPictureViewerMenu">Działania na obrazie</string>
     <string name="uiPictureViewerNext">Następny obraz</string>
     <string name="uiPictureViewerPartFrom">%1$s, pełny ekran</string>
-    <string name="uiPictureViewerPause">Wstrzymaj</string>
+    <string name="uiPictureViewerPause">Pauza</string>
     <string name="uiPictureViewerPicturesFrom">Obrazy z: %1$s</string>
     <string name="uiPictureViewerPlay">Odtwórz</string>
     <string name="uiPictureViewerPrevious">Poprzedni obraz</string>
@@ -8538,7 +8538,7 @@
     <string name="viewHomeUpdateOffered">Na komputerze %1$s czeka gotowa wersja %2$s.</string>
     <string name="viewHomeUpdatePasswordLine">Uruchom to raz na komputerze %1$s, a jego aktualizacje będą się instalować bez hasła, więc „Zaktualizuj” zadziała stąd:</string>
     <string name="viewHomeUpdateRestarting">Ponowne uruchamianie komputera %1$s.</string>
-    <string name="viewHomeUpdateResuming">Komputer %1$s wznawia pracę wstrzymaną przez aktualizację.</string>
+    <string name="viewHomeUpdateResuming">Komputer %1$s wznawia pracę zapauzowaną przez aktualizację.</string>
     <string name="viewHomeUpdateRow">Infinitary na komputerze %1$s</string>
     <string name="viewHomeUpdateSaving">Zapisywanie pracy na komputerze %1$s.</string>
     <string name="viewHomeUpdateStarting">Uruchamianie aktualizacji na komputerze %1$s.</string>

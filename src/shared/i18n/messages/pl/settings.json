@@ -794,6 +794,7 @@
   "settingsDevicesTailscaleOtherTailnet": "W innej sieci Tailscale: {tailnet}. Z innej sieci urządzenie {device} nie połączy się z komputerem {home}.",
   "settingsDevicesTailscalePhoneInApp": "W sieci Tailscale przez Infinitary.",
   "settingsDevicesTailscalePhoneTurnOn": "Włącz go w Infinitary na urządzeniu {device}: Ustawienia, Urządzenia.",
+  "settingsDevicesTailscalePhoneTurnOnAndroid": "Włącz go w Infinitary na urządzeniu {device}: Ustawienia, Twój komputer.",
   "settingsDevicesTailscaleSignIn": "Zaloguj się do Tailscale",
   "settingsDevicesTailscaleSignOut": "Wyloguj się",
   "settingsDevicesTailscaleStarting": "Uruchamianie Tailscale…",
@@ -2229,7 +2230,6 @@
   "settingsSubscriptionsSwitchMoves": "Zadania z konta {from} przechodzą na konto {to} i zaczynają nową rozmowę.",
   "settingsSubscriptionsSwitchNoneActive": "Żadne konto {provider} nie jest aktywne.",
   "settingsSubscriptionsUseOnAll": "Wszystkie projekty",
-  "settingsSubscriptionsUseOnCancel": "Anuluj",
   "settingsSubscriptionsUseOnCount": {
     "plural": "count",
     "one": "{count} projekt",
@@ -2238,10 +2238,6 @@
     "other": "{count} projektu"
   },
   "settingsSubscriptionsUseOnLegend": "Gdzie używać konta {account}",
-  "settingsSubscriptionsUseOnNone": "Wybierz co najmniej jeden projekt",
-  "settingsSubscriptionsUseOnProjects": "Projekty",
-  "settingsSubscriptionsUseOnSave": "Zapisz",
-  "settingsSubscriptionsUseOnSelected": "Wybrane projekty",
   "settingsSubscriptionsUseOnTagTitle": "Używane tylko w: {projects}",
   "settingsSummaryPointAutomatic": "Automatycznie",
   "settingsSummaryPointDescriptionAutomatic": "Twój pierwszy oficer i załoga streszczają rozmowę przy {tokens} tokenów albo wcześniej, jeśli model powyżej niższego progu liczy drożej.",

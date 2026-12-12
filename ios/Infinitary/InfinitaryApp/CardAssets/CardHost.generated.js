@@ -151099,6 +151099,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${device}のInfinitaryで、設定のコンピューターからオンにしてください。`;
       case "ko":
         return `${device}의 Infinitary에서 설정, 내 컴퓨터에서 켜세요.`;
+      case "pl":
+        return `Włącz go w Infinitary na urządzeniu ${device}: Ustawienia, Twój komputer.`;
       case "pt-BR":
         return `Ative no Infinitary em ${device}, em Ajustes, Seu computador.`;
       case "ru":

@@ -3873,7 +3873,10 @@
     <string name="phonePromptLocalNetwork">Infinitary znajduje twój komputer i czyta jego karty i Aktywność w twojej sieci, a gdy łączysz się przez adres, pokazuje listę komputerów z włączonym „Zdalnym logowaniem”.</string>
     <string name="phonePromptPhotosAdd">Infinitary zapisuje obraz lub wideo z pliku karty w twoich zdjęciach, gdy tak zdecydujesz.</string>
     <string name="phonePushAskLine">Komputer %1$s pieczętuje każdą nową kartę i odpowiedź wyłącznie dla tego urządzenia (%2$s). Przekaźnik Infinitary przekazuje je do Apple i nie może ich odczytać.</string>
+    <string name="phonePushAskLineGoogle">Komputer %1$s pieczętuje każdą nową kartę i odpowiedź wyłącznie dla tego urządzenia (%2$s). Przekaźnik Infinitary przekazuje je do Google i nie może ich odczytać.</string>
     <string name="phonePushAskTitle">Otrzymywać powiadomienie o każdej karcie?</string>
+    <string name="phonePushCardReady">Karta jest gotowa</string>
+    <string name="phonePushChannel">Karty</string>
     <string name="phonePushNotNow">Nie teraz</string>
     <string name="phonePushTurnOn">Włącz</string>
     <string name="phoneReachCatchingUp">Nadrabianie tego, co pominięto</string>
@@ -4241,6 +4244,7 @@
     <string name="phoneSettingsLanguageOpen">Zmień w Ustawieniach</string>
     <string name="phoneSettingsLanguageScope">Ustawiany na stronie Infinitary w Ustawieniach urządzenia %2$s. Komputer %1$s zachowuje własny język i w nim pisze załoga.</string>
     <string name="phoneSettingsNotifications">Powiadomienia</string>
+    <string name="phoneSettingsNotificationsNeedPlay">Wyłączone: powiadomienia wymagają Usług Google Play, których to urządzenie (%1$s) nie ma.</string>
     <string name="phoneSettingsNotificationsNotAsked">Wyłączone. Włącz je, aby widzieć każdą nową kartę i odpowiedź z komputera %1$s, gdy aplikacja Infinitary jest zamknięta.</string>
     <string name="phoneSettingsNotificationsOff">Wyłączone w Ustawieniach urządzenia %2$s, więc komputer %1$s nie wysyła na nie żadnych.</string>
     <string name="phoneSettingsNotificationsOn">Włączone. Każda nowa karta i odpowiedź z komputera %1$s dociera na urządzenie %2$s, gdy aplikacja Infinitary jest zamknięta.</string>
@@ -6088,6 +6092,7 @@
     <string name="settingsDevicesTailscaleOtherTailnet">W innej sieci Tailscale: %3$s. Z innej sieci urządzenie %1$s nie połączy się z komputerem %2$s.</string>
     <string name="settingsDevicesTailscalePhoneInApp">W sieci Tailscale przez Infinitary.</string>
     <string name="settingsDevicesTailscalePhoneTurnOn">Włącz go w Infinitary na urządzeniu %1$s: Ustawienia, Urządzenia.</string>
+    <string name="settingsDevicesTailscalePhoneTurnOnAndroid">Włącz go w Infinitary na urządzeniu %1$s: Ustawienia, Twój komputer.</string>
     <string name="settingsDevicesTailscaleSignIn">Zaloguj się do Tailscale</string>
     <string name="settingsDevicesTailscaleSignOut">Wyloguj się</string>
     <string name="settingsDevicesTailscaleStarting">Uruchamianie Tailscale…</string>
@@ -7495,7 +7500,6 @@
     <string name="settingsSubscriptionsSwitchMoves">Zadania z konta %1$s przechodzą na konto %2$s i zaczynają nową rozmowę.</string>
     <string name="settingsSubscriptionsSwitchNoneActive">Żadne konto %1$s nie jest aktywne.</string>
     <string name="settingsSubscriptionsUseOnAll">Wszystkie projekty</string>
-    <string name="settingsSubscriptionsUseOnCancel">Anuluj</string>
     <plurals name="settingsSubscriptionsUseOnCount">
         <item quantity="one">%1$s projekt</item>
         <item quantity="few">%1$s projekty</item>
@@ -7503,10 +7507,6 @@
         <item quantity="other">%1$s projektu</item>
     </plurals>
     <string name="settingsSubscriptionsUseOnLegend">Gdzie używać konta %1$s</string>
-    <string name="settingsSubscriptionsUseOnNone">Wybierz co najmniej jeden projekt</string>
-    <string name="settingsSubscriptionsUseOnProjects">Projekty</string>
-    <string name="settingsSubscriptionsUseOnSave">Zapisz</string>
-    <string name="settingsSubscriptionsUseOnSelected">Wybrane projekty</string>
     <string name="settingsSubscriptionsUseOnTagTitle">Używane tylko w: %1$s</string>
     <string name="settingsSummaryPointAutomatic">Automatycznie</string>
     <string name="settingsSummaryPointDescriptionAutomatic">Twój pierwszy oficer i załoga streszczają rozmowę przy %1$s tokenów albo wcześniej, jeśli model powyżej niższego progu liczy drożej.</string>

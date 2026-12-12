@@ -3151,7 +3151,10 @@
 "phonePromptLocalNetwork" = "Infinitary znajduje twój komputer i czyta jego karty i Aktywność w twojej sieci, a gdy łączysz się przez adres, pokazuje listę komputerów z włączonym „Zdalnym logowaniem”.";
 "phonePromptPhotosAdd" = "Infinitary zapisuje obraz lub wideo z pliku karty w twoich zdjęciach, gdy tak zdecydujesz.";
 "phonePushAskLine" = "Komputer %1$@ pieczętuje każdą nową kartę i odpowiedź wyłącznie dla tego urządzenia (%2$@). Przekaźnik Infinitary przekazuje je do Apple i nie może ich odczytać.";
+"phonePushAskLineGoogle" = "Komputer %1$@ pieczętuje każdą nową kartę i odpowiedź wyłącznie dla tego urządzenia (%2$@). Przekaźnik Infinitary przekazuje je do Google i nie może ich odczytać.";
 "phonePushAskTitle" = "Otrzymywać powiadomienie o każdej karcie?";
+"phonePushCardReady" = "Karta jest gotowa";
+"phonePushChannel" = "Karty";
 "phonePushNotNow" = "Nie teraz";
 "phonePushTurnOn" = "Włącz";
 "phoneReachCatchingUp" = "Nadrabianie tego, co pominięto";
@@ -3423,6 +3426,7 @@
 "phoneSettingsLanguageOpen" = "Zmień w Ustawieniach";
 "phoneSettingsLanguageScope" = "Ustawiany na stronie Infinitary w Ustawieniach urządzenia %2$@. Komputer %1$@ zachowuje własny język i w nim pisze załoga.";
 "phoneSettingsNotifications" = "Powiadomienia";
+"phoneSettingsNotificationsNeedPlay" = "Wyłączone: powiadomienia wymagają Usług Google Play, których to urządzenie (%1$@) nie ma.";
 "phoneSettingsNotificationsNotAsked" = "Wyłączone. Włącz je, aby widzieć każdą nową kartę i odpowiedź z komputera %1$@, gdy aplikacja Infinitary jest zamknięta.";
 "phoneSettingsNotificationsOff" = "Wyłączone w Ustawieniach urządzenia %2$@, więc komputer %1$@ nie wysyła na nie żadnych.";
 "phoneSettingsNotificationsOn" = "Włączone. Każda nowa karta i odpowiedź z komputera %1$@ dociera na urządzenie %2$@, gdy aplikacja Infinitary jest zamknięta.";
@@ -4898,6 +4902,7 @@
 "settingsDevicesTailscaleOtherTailnet" = "W innej sieci Tailscale: %3$@. Z innej sieci urządzenie %1$@ nie połączy się z komputerem %2$@.";
 "settingsDevicesTailscalePhoneInApp" = "W sieci Tailscale przez Infinitary.";
 "settingsDevicesTailscalePhoneTurnOn" = "Włącz go w Infinitary na urządzeniu %1$@: Ustawienia, Urządzenia.";
+"settingsDevicesTailscalePhoneTurnOnAndroid" = "Włącz go w Infinitary na urządzeniu %1$@: Ustawienia, Twój komputer.";
 "settingsDevicesTailscaleSignIn" = "Zaloguj się do Tailscale";
 "settingsDevicesTailscaleSignOut" = "Wyloguj się";
 "settingsDevicesTailscaleStarting" = "Uruchamianie Tailscale…";
@@ -6137,12 +6142,7 @@
 "settingsSubscriptionsSwitchMoves" = "Zadania z konta %1$@ przechodzą na konto %2$@ i zaczynają nową rozmowę.";
 "settingsSubscriptionsSwitchNoneActive" = "Żadne konto %1$@ nie jest aktywne.";
 "settingsSubscriptionsUseOnAll" = "Wszystkie projekty";
-"settingsSubscriptionsUseOnCancel" = "Anuluj";
 "settingsSubscriptionsUseOnLegend" = "Gdzie używać konta %1$@";
-"settingsSubscriptionsUseOnNone" = "Wybierz co najmniej jeden projekt";
-"settingsSubscriptionsUseOnProjects" = "Projekty";
-"settingsSubscriptionsUseOnSave" = "Zapisz";
-"settingsSubscriptionsUseOnSelected" = "Wybrane projekty";
 "settingsSubscriptionsUseOnTagTitle" = "Używane tylko w: %1$@";
 "settingsSummaryPointAutomatic" = "Automatycznie";
 "settingsSummaryPointDescriptionAutomatic" = "Twój pierwszy oficer i załoga streszczają rozmowę przy %1$@ tokenów albo wcześniej, jeśli model powyżej niższego progu liczy drożej.";

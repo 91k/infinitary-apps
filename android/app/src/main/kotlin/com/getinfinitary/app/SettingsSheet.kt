@@ -60,19 +60,24 @@ import com.getinfinitary.kit.PhoneGoogle
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneOwnTheme
 import com.getinfinitary.kit.PhoneReach
+import com.getinfinitary.kit.PhoneSecrets
 import com.getinfinitary.kit.PhoneSession
 
-private enum class SettingsPage { List, Computer, Appearance, Integrations }
+private enum class SettingsPage { List, Computer, Appearance, Integrations, Devices }
 
 /**
  * Settings, the iPhone's `PhoneSettingsSheet` with what this phone does: Your computer (Leave and Forget), Appearance
- * (theme, text size, language), Integrations (Google's sign-in on the computer), Notifications, and the version with the
- * computer's own update. A page opens over the list and back, Escape or its Back returns to it.
+ * (theme, text size, language), Integrations (Google's sign-in on the computer), Devices while the computer offers
+ * Secrets approvals, Notifications, and the version with the computer's own update. A page opens over the list and back,
+ * Escape or its Back returns to it.
  */
 @Composable
 fun SettingsSheet(
     home: PhoneHome, session: PhoneSession, appearance: PhoneAppearance?, google: PhoneGoogle?, frosted: Boolean,
-    /** The desktop's section a panel opened Settings at: "appearance" and "integrations" open their pages; otherwise the list. */
+    /**
+     * The desktop's section a panel opened Settings at: "appearance", "integrations" or "devices" opens that page while
+     * its row shows; otherwise the list.
+     */
     opening: String? = null,
     onClose: () -> Unit,
 ) {
@@ -81,11 +86,15 @@ fun SettingsSheet(
     val reach by session.reach.collectAsState()
     val overTailscale by session.overTailscale.collectAsState()
     val googleState = google?.state?.collectAsState()?.value
+    val secrets = LocalSecrets.current
+    secrets?.approvals?.collectAsState()?.value
+    val approves = secrets != null && secrets.standing != PhoneSecrets.Standing.Unavailable
     var page by rememberSaveable {
         mutableStateOf(
             when {
                 opening == "appearance" && appearance != null -> SettingsPage.Appearance
                 opening == "integrations" && googleState?.read == true -> SettingsPage.Integrations
+                opening == "devices" && approves -> SettingsPage.Devices
                 else -> SettingsPage.List
             },
         )
@@ -142,6 +151,12 @@ fun SettingsSheet(
                                 PhoneIcons.plug, "settings-integrations",
                             ) { page = SettingsPage.Integrations }
                         }
+                        if (approves) {
+                            SettingsRow(
+                                PhoneMessages.`phoneSettingsDevices`(), PhoneMessages.`phoneSettingsSecretsApprovals`(),
+                                PhoneIcons.phone, "settings-devices",
+                            ) { page = SettingsPage.Devices }
+                        }
                     }
                     val pushes = home.pushes
                     if (pushes != null && !session.isSample) Group { CardAlertsSettings(pushes, session) }
@@ -169,6 +184,11 @@ fun SettingsSheet(
                 SettingsPage.Integrations -> if (google != null) {
                     Heading(PhoneMessages.`phoneSettingsIntegrations`())
                     GoogleSection(session, google)
+                }
+                SettingsPage.Devices -> {
+                    Heading(PhoneMessages.`phoneSettingsDevices`())
+                    Text(PhoneMessages.`phoneSettingsThisPhone`(), style = PhoneFonts.headline, color = palette.text)
+                    if (secrets != null) ApprovalsSection(session, secrets)
                 }
                 SettingsPage.Appearance -> if (appearance != null) {
                     Heading(PhoneMessages.`phoneSettingsAppearance`())

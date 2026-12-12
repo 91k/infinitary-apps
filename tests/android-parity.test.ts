@@ -64,23 +64,28 @@ describe("the Android app's parity with the iPhone's check", () => {
   });
 
   it("asks a row to name the Android journey once one checks its part", () => {
+    const iphone = [...PHONE_PARTS, { name: "pocket-dial", test: "testPocketDial" }];
+    const waiting = [
+      ...rows,
+      { part: "pocket-dial", iphoneTest: "testPocketDial", android: "Phase 2" },
+    ];
     const joined: AndroidPartRow[] = [
       ...ANDROID_PARTS,
       {
-        name: "cards-secret",
-        test: "com.getinfinitary.app.journeys.CardsSecretJourney",
-        iphone: "cards-secret",
+        name: "pocket-dial",
+        test: "com.getinfinitary.app.journeys.PocketDialJourney",
+        iphone: "pocket-dial",
       },
     ];
-    expect(parityGaps(rows, PHONE_PARTS, joined)).toEqual([
-      "cards-secret's row says Phase 2, not its journey cards-secret",
+    expect(parityGaps(waiting, iphone, joined)).toEqual([
+      "pocket-dial's row says Phase 2, not its journey pocket-dial",
     ]);
-    const named = rows.map((row) =>
-      row.part === "cards-secret" ? { ...row, android: "`CardsSecretJourney`" } : row,
+    const named = waiting.map((row) =>
+      row.part === "pocket-dial" ? { ...row, android: "`PocketDialJourney`" } : row,
     );
-    expect(parityGaps(named, PHONE_PARTS, joined)).toEqual([]);
-    expect(parityGaps(named, PHONE_PARTS, ANDROID_PARTS)).toEqual([
-      "cards-secret's row names `CardsSecretJourney`, which no Android part checks",
+    expect(parityGaps(named, iphone, joined)).toEqual([]);
+    expect(parityGaps(named, iphone, ANDROID_PARTS)).toEqual([
+      "pocket-dial's row names `PocketDialJourney`, which no Android part checks",
     ]);
   });
 });

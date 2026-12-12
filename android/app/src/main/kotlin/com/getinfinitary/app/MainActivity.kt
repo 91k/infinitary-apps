@@ -12,9 +12,11 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
+import androidx.biometric.registerForAuthenticationResult
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,6 +39,8 @@ class MainActivity : ComponentActivity() {
     private val allow = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         allowing?.complete(allowed); allowing = null
     }
+    // androidx.biometric takes the launcher only while the window is being made, never later.
+    private val approvals = registerForAuthenticationResult { (application as PhoneApp).approvalPrompt.answered(it) }
     private val network = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) { runOnUiThread { home.networkChanged() } }
     }
@@ -49,6 +53,7 @@ class MainActivity : ComponentActivity() {
             allowing?.cancel()
             CompletableDeferred<Boolean>().also { allowing = it; allow.launch(Manifest.permission.POST_NOTIFICATIONS) }.await()
         }
+        (application as PhoneApp).approvalPrompt.attach(approvals)
         setContent {
             val appearance = (application as PhoneApp).appearance
             PhoneLook(appearance = appearance) {
@@ -86,7 +91,13 @@ class MainActivity : ComponentActivity() {
                             PhoneWorkspace(home, shown.session, appearance)
                         } else {
                             val pin = shown.session.mac.value.pin
-                            key(pin) { places.SaveableStateProvider(pin) { PhoneWorkspace(home, shown.session, appearance) } }
+                            key(pin) {
+                                places.SaveableStateProvider(pin) {
+                                    CompositionLocalProvider(LocalSecrets provides home.secrets(shown.session)) {
+                                        PhoneWorkspace(home, shown.session, appearance)
+                                    }
+                                }
+                            }
                         }
                         PhoneHome.Screen.Removed -> RemovedScreen(home)
                     }
@@ -132,6 +143,7 @@ class MainActivity : ComponentActivity() {
         // A window remade while Android's question shows hears no answer; the next start reads Android's setting again.
         allowing?.complete(false); allowing = null
         if (isFinishing) alerts.asker = null
+        (application as PhoneApp).approvalPrompt.detach(approvals)
         super.onDestroy()
     }
 

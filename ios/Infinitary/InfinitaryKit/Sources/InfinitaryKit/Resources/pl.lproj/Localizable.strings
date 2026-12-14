@@ -630,8 +630,10 @@
 "cardBrowserActualSize" = "Rzeczywisty rozmiar";
 "cardBrowserAddress" = "Adres";
 "cardBrowserAddressFailed" = "Nie udało się otworzyć tego adresu. Spróbuj ponownie.";
+"cardBrowserAddressHttpLocked" = "Strona %1$@ nie odpowiedziała przez https, a twoja organizacja nie pozwala przeglądarkom zadań otwierać stron przez zwykłe http.";
 "cardBrowserAddressListener" = "Infinitary nie otworzyło adresu %1$@: pod nim nasłuchuje serwer. Wpisz zamiast tego localhost i jego port.";
 "cardBrowserAddressNoHttps" = "Strona %1$@ nie odpowiedziała przez https. Przy zwykłym http każdy w sieci po drodze może odczytać lub zmienić stronę.";
+"cardBrowserAddressPolicy" = "Twoja organizacja nie pozwala przeglądarkom zadań otwierać adresu %1$@.";
 "cardBrowserAddressPrivate" = "Infinitary nie otworzyło adresu %1$@, bo należy on do sieci prywatnej. Przeglądarka zadania łączy się z prywatną stroną tylko po jej nazwie, gdy zezwolisz na tę nazwę w Ustawieniach.";
 "cardBrowserAddressUpdate" = "Infinitary na komputerze, na którym działa ta przeglądarka, wymaga aktualizacji, zanim będzie można wpisać tu adres.";
 "cardBrowserAddressWords" = "Wpisz adres internetowy, na przykład example.com lub localhost:5173.";
@@ -641,6 +643,7 @@
 "cardBrowserBlockedInsecureHeld" = "Infinitary zablokowało adres %1$@ – stronę przez zwykłe http, którą każdy w sieci po drodze może odczytać lub zmienić.";
 "cardBrowserBlockedLocal" = "Infinitary zablokowało adres %1$@ – program na komputerze przeglądarki, którego członek załogi nie otworzył.";
 "cardBrowserBlockedLocalHeld" = "Infinitary zablokowało adres %1$@ – program na komputerze przeglądarki. Oddaj sterowanie, a członek załogi będzie mógł pozwolić stronie się z nim połączyć.";
+"cardBrowserBlockedPolicy" = "Twoja organizacja zablokowała adres %1$@ w przeglądarkach zadań.";
 "cardBrowserBlockedPrivate" = "Infinitary zablokowało adres %1$@, bo należy on do sieci prywatnej. Przeglądarka zadania łączy się z prywatną stroną tylko po jej nazwie, gdy zezwolisz na tę nazwę w Ustawieniach.";
 "cardBrowserControlName" = "%2$@. %1$@";
 "cardBrowserCopyAddress" = "Skopiuj adres strony";
@@ -820,6 +823,7 @@
 "cardLeaveHideRest" = "Ukryj · zadanie trwa dalej";
 "cardLinkRefused" = "Aplikacja Infinitary nie otworzyła tego adresu";
 "cardLinkRefusedDismiss" = "Zamknij";
+"cardModelAndEffort" = "%2$@ · Rozumowanie: %1$@";
 "cardModelCreditsMove" = "Przenieść do tego czasu twojego pierwszego oficera na model %1$@?";
 "cardModelCreditsOthers" = "Pozostałe modele tego konta nadal mają limit, a twoje wiadomości są zachowane.";
 "cardModelCreditsSpent" = "Model %2$@ wymaga dodatkowego użycia, a konto %1$@ już je wyczerpało";
@@ -2114,6 +2118,8 @@
 "integrationsGoogleAgentOn" = "Google przyjmuje już twojego klienta.";
 "integrationsGoogleAgentRefused" = "Oznacz swojego klienta jako przeznaczonego dla agentów";
 "integrationsGoogleAgentRefusedDetail" = "Serwery Gmaila, Kalendarza i Dysku Google przyjmują tylko klienta oznaczonego jako przeznaczony dla agenta opartego na AI. Otwórz swojego klienta w Google Cloud, zaznacz „Use this client for an AI-powered agent” i zapisz. Infinitary sprawdzi ponownie, gdy wrócisz.";
+"integrationsGoogleBlocked" = "Zasady twojej organizacji nie zezwalają na żaden z serwerów MCP Google, więc nie można zalogować się do Google.";
+"integrationsGoogleBlockedDetail" = "Zasady twojej organizacji nie zezwalają na żaden z serwerów MCP Google, więc nie ma dostępu do Gmaila, Kalendarza, Dysku, Dokumentów ani Arkuszy. Twoje logowanie zostaje zachowane. Usuń je albo poproś swoją organizację o zezwolenie na te serwery.";
 "integrationsGoogleChecking" = "Sprawdzanie…";
 "integrationsGoogleClientFileIncomplete" = "W tym pliku klienta nie ma identyfikatora ani sekretu klienta. Pobierz go ponownie ze strony Google.";
 "integrationsGoogleClientFileNotJson" = "To nie jest plik klienta Google. Na stronie Google pobierz plik swojego klienta przyciskiem „Download JSON”, a potem upuść go tutaj.";
@@ -2158,6 +2164,8 @@
 "integrationsGoogleWithoutDrive" = "Nie dodano Dysku, Dokumentów ani Arkuszy";
 "integrationsGoogleWithoutDriveDetail" = "Twoje logowanie do Google nie obejmuje Dysku, Dokumentów ani Arkuszy. Gmail i Kalendarz działają dalej. Aby je dodać, zaloguj się ponownie i kliknij „Select all” na stronie Google.";
 "integrationsMcpAdd" = "Dodaj %1$@";
+"integrationsMcpBlocked" = "Zablokowane przez twoją organizację";
+"integrationsMcpBlockedDetail" = "Zasady twojej organizacji nie zezwalają na ten serwer MCP, więc się on nie uruchamia. Jego klucze i logowanie zostają zachowane. Usuń go albo poproś swoją organizację o zezwolenie na niego.";
 "integrationsMcpEditCannotConnect" = "Nowe polecenie nie odpowiedziało jak serwer MCP. Zapisane polecenie się nie zmieniło.";
 "integrationsMcpEditChanged" = "Połączenie zmieniło się podczas zapisywania. Otwórz je ponownie i spróbuj jeszcze raz.";
 "integrationsMcpEditCommand" = "Edytuj polecenie";
@@ -2189,6 +2197,9 @@
 "integrationsMcpOwnAppOtherSite" = "Strona logowania serwera %1$@ jest pod adresem %2$@, ale według jego dokumentów kod i sekret twojej aplikacji trafiają do %3$@, czyli do innej witryny. Infinitary nie używa własnej aplikacji, gdy logowanie jest rozdzielone między witryny.";
 "integrationsMcpOwnAppReturn" = "Adres zwrotny";
 "integrationsMcpOwnAppSecret" = "Sekret aplikacji, jeśli go ma";
+"integrationsMcpPolicyNone" = "Zasady twojej organizacji nie zezwalają na żaden serwer MCP.";
+"integrationsMcpPolicyOnly" = "Zasady twojej organizacji zezwalają tylko na te serwery MCP: %1$@.";
+"integrationsMcpPolicySetting" = "Zasady twojej organizacji zezwalają tylko na wymienione serwery MCP, więc wiersz programu nie może ustawić: %1$@.";
 "integrationsMcpRegistrationRejected" = "Serwer %1$@ nie pozwolił Infinitary zarejestrować się samodzielnie na potrzeby logowania (status %2$@). Być może potrzebna jest własna aplikacja: zarejestruj ją tam, a potem połącz się, podając jej identyfikator w sekcji „Użyj własnej aplikacji” w formularzu serwera MCP.";
 "integrationsMcpRenewOperation" = "Odnów logowanie do serwera %1$@, aby jego narzędzia nadal działały";
 "integrationsMcpRenewReason" = "Infinitary odnawia twoje logowanie do serwera %1$@, aby jego narzędzia nadal działały.";
@@ -5529,7 +5540,7 @@
 "settingsPolicyAddressAnswered" = "Ostatnia odpowiedź: %1$@.";
 "settingsPolicyAddressApplied" = "Zastosowano";
 "settingsPolicyAddressExpired" = "Kopia zasad z tego adresu wygasła.";
-"settingsPolicyAddressLocked" = "Dopóki adres nie odpowie poprawną kopią, wszystkie pozostałe ustawienia powyżej są wyłączone, a serwery MCP na tym komputerze pozostają ograniczone.";
+"settingsPolicyAddressLocked" = "Dopóki adres nie odpowie poprawną kopią, wszystkie pozostałe ustawienia powyżej są wyłączone i nie uruchamia się żaden serwer MCP.";
 "settingsPolicyAddressNoCopy" = "Infinitary nie ma jeszcze podpisanej kopii zasad z tego adresu.";
 "settingsPolicyAddressNotAnswered" = "Brak odpowiedzi.";
 "settingsPolicyAddressNotPolicy" = "Odpowiedź z tego adresu nie zawiera podpisanych zasad, które Infinitary potrafi odczytać.";
@@ -5543,9 +5554,19 @@
 "settingsPolicyAutoReviewOverLimit" = "Reguł jest więcej, niż załoga może przyjąć, więc tryb „Automatyczna recenzja” nie jest dozwolony.";
 "settingsPolicyAutoReviewRules" = "Reguły dla recenzenta Claude: środowisko: %2$@, zezwolenia: %1$@, miękkie odmowy: %4$@, twarde odmowy: %3$@.";
 "settingsPolicyBrowser" = "Przeglądarki zadań";
+"settingsPolicyBrowserAllowed" = "Strony, które przeglądarki zadań mogą otwierać";
+"settingsPolicyBrowserBlocked" = "Strony, których przeglądarki zadań nigdy nie otwierają";
+"settingsPolicyBrowserDownloads" = "Pobieranie w przeglądarkach zadań";
+"settingsPolicyBrowserDownloadsOff" = "Wyłączone. Przeglądarka zadania nie zapisuje żadnego pliku, który oferuje strona.";
 "settingsPolicyBrowserEngine" = "Wbudowany silnik przeglądarki";
 "settingsPolicyBrowserEngineOff" = "Wyłączone. Przeglądarka załogi otwiera się tylko w zainstalowanym Chrome lub Edge, w nowym profilu dla każdej przeglądarki.";
 "settingsPolicyBrowserEngineOffBrowserOff" = "Wyłączone. Przeglądarki zadań też są wyłączone, więc załoga nie otwiera żadnej przeglądarki, nawet zainstalowanego Chrome ani Edge.";
+"settingsPolicyBrowserHeaders" = "Nagłówki wysyłane przez przeglądarki zadań";
+"settingsPolicyBrowserHeadersAdded" = "%1$@ do: %2$@.";
+"settingsPolicyBrowserHeadersClash" = "Nagłówek %1$@ ma dwie wartości dla: %2$@, więc przeglądarki zadań nie otwierają żadnej z tych stron.";
+"settingsPolicyBrowserHeadersNone" = "Nie jest dodawany żaden nagłówek.";
+"settingsPolicyBrowserHttp" = "Strony przez zwykłe http";
+"settingsPolicyBrowserHttpOff" = "Wyłączone. Gdy strona nie odpowiada przez https, przeglądarka zadania nie proponuje otwarcia jej przez zwykłe http.";
 "settingsPolicyBrowserOff" = "Wyłączone. Załoga nie otwiera żadnej strony internetowej we własnej przeglądarce.";
 "settingsPolicyDiagnostics" = "Diagnostyka";
 "settingsPolicyDiagnosticsOff" = "Wyłączone. Infinitary nie wysyła żadnych danych diagnostycznych z tego komputera ani ze sparowanych z nim telefonów.";
@@ -5570,6 +5591,9 @@
 "settingsPolicyLoopbackMcpLimited" = "Ograniczone. Z serwerem MCP na tym komputerze można się połączyć tylko pod adresem localhost lub 127.0.0.1, na porcie od 1024 do 65535.";
 "settingsPolicyManagedHooksOnly" = "Twoje własne hooki";
 "settingsPolicyManagedHooksOnlyOff" = "Działają tylko hooki twojej organizacji. Twoje własne hooki i hooki twoich projektów są wyłączone.";
+"settingsPolicyMcpServers" = "Dozwolone serwery MCP";
+"settingsPolicyMcpServersEvery" = "Tylko serwer, na który zezwala każde źródło. Wymieniają one: %1$@.";
+"settingsPolicyMcpTools" = "Zablokowane narzędzia MCP";
 "settingsPolicyOff" = "Wyłączone";
 "settingsPolicyOn" = "Dozwolone";
 "settingsPolicyPersonal" = "Globalne instrukcje i umiejętności";
@@ -5605,7 +5629,7 @@
 "settingsPolicyUnknownValues" = "Wartości list, których ta wersja nie zna";
 "settingsPolicyUnknownValuesDescription" = "%1$@. Ta wersja Infinitary niczego w związku z nimi nie dopuszcza ani nie blokuje.";
 "settingsPolicyUnreadable" = "Zasady, których nie udało się odczytać";
-"settingsPolicyUnreadableDescription" = "Infinitary nie może ich odczytać, więc do czasu, aż to się uda, wszystkie pozostałe ustawienia powyżej są wyłączone, serwery MCP na tym komputerze pozostają ograniczone, załoga pracuje tylko w trybie „Najpierw pytaj”, a aktualizacje obejmują wyłącznie wydania stabilne.";
+"settingsPolicyUnreadableDescription" = "Infinitary nie może ich odczytać, więc do czasu, aż to się uda, wszystkie pozostałe ustawienia powyżej są wyłączone, nie uruchamia się żaden serwer MCP, załoga pracuje tylko w trybie „Najpierw pytaj”, a aktualizacje obejmują wyłącznie wydania stabilne.";
 "settingsPolicyUpdateChannel" = "Kanał aktualizacji";
 "settingsPolicyUpdateChannelAlpha" = "Ten komputer aktualizuje się także do wczesnych wydań.";
 "settingsPolicyUpdateChannelStable" = "Ten komputer aktualizuje się tylko do wydań stabilnych i czeka na następne, zamiast wracać do starszej wersji.";

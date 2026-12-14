@@ -831,8 +831,10 @@
     <string name="cardBrowserActualSize">Rzeczywisty rozmiar</string>
     <string name="cardBrowserAddress">Adres</string>
     <string name="cardBrowserAddressFailed">Nie udało się otworzyć tego adresu. Spróbuj ponownie.</string>
+    <string name="cardBrowserAddressHttpLocked">Strona %1$s nie odpowiedziała przez https, a twoja organizacja nie pozwala przeglądarkom zadań otwierać stron przez zwykłe http.</string>
     <string name="cardBrowserAddressListener">Infinitary nie otworzyło adresu %1$s: pod nim nasłuchuje serwer. Wpisz zamiast tego localhost i jego port.</string>
     <string name="cardBrowserAddressNoHttps">Strona %1$s nie odpowiedziała przez https. Przy zwykłym http każdy w sieci po drodze może odczytać lub zmienić stronę.</string>
+    <string name="cardBrowserAddressPolicy">Twoja organizacja nie pozwala przeglądarkom zadań otwierać adresu %1$s.</string>
     <string name="cardBrowserAddressPrivate">Infinitary nie otworzyło adresu %1$s, bo należy on do sieci prywatnej. Przeglądarka zadania łączy się z prywatną stroną tylko po jej nazwie, gdy zezwolisz na tę nazwę w Ustawieniach.</string>
     <string name="cardBrowserAddressUpdate">Infinitary na komputerze, na którym działa ta przeglądarka, wymaga aktualizacji, zanim będzie można wpisać tu adres.</string>
     <string name="cardBrowserAddressWords">Wpisz adres internetowy, na przykład example.com lub localhost:5173.</string>
@@ -842,6 +844,7 @@
     <string name="cardBrowserBlockedInsecureHeld">Infinitary zablokowało adres %1$s – stronę przez zwykłe http, którą każdy w sieci po drodze może odczytać lub zmienić.</string>
     <string name="cardBrowserBlockedLocal">Infinitary zablokowało adres %1$s – program na komputerze przeglądarki, którego członek załogi nie otworzył.</string>
     <string name="cardBrowserBlockedLocalHeld">Infinitary zablokowało adres %1$s – program na komputerze przeglądarki. Oddaj sterowanie, a członek załogi będzie mógł pozwolić stronie się z nim połączyć.</string>
+    <string name="cardBrowserBlockedPolicy">Twoja organizacja zablokowała adres %1$s w przeglądarkach zadań.</string>
     <string name="cardBrowserBlockedPrivate">Infinitary zablokowało adres %1$s, bo należy on do sieci prywatnej. Przeglądarka zadania łączy się z prywatną stroną tylko po jej nazwie, gdy zezwolisz na tę nazwę w Ustawieniach.</string>
     <string name="cardBrowserControlName">%2$s. %1$s</string>
     <string name="cardBrowserCopyAddress">Skopiuj adres strony</string>
@@ -1123,6 +1126,7 @@
     <string name="cardLeaveHideRest">Ukryj · zadanie trwa dalej</string>
     <string name="cardLinkRefused">Aplikacja Infinitary nie otworzyła tego adresu</string>
     <string name="cardLinkRefusedDismiss">Zamknij</string>
+    <string name="cardModelAndEffort">%2$s · Rozumowanie: %1$s</string>
     <string name="cardModelCreditsMove">Przenieść do tego czasu twojego pierwszego oficera na model %1$s?</string>
     <string name="cardModelCreditsOthers">Pozostałe modele tego konta nadal mają limit, a twoje wiadomości są zachowane.</string>
     <string name="cardModelCreditsSpent">Model %2$s wymaga dodatkowego użycia, a konto %1$s już je wyczerpało</string>
@@ -2609,6 +2613,8 @@
     <string name="integrationsGoogleAgentOn">Google przyjmuje już twojego klienta.</string>
     <string name="integrationsGoogleAgentRefused">Oznacz swojego klienta jako przeznaczonego dla agentów</string>
     <string name="integrationsGoogleAgentRefusedDetail">Serwery Gmaila, Kalendarza i Dysku Google przyjmują tylko klienta oznaczonego jako przeznaczony dla agenta opartego na AI. Otwórz swojego klienta w Google Cloud, zaznacz „Use this client for an AI-powered agent” i zapisz. Infinitary sprawdzi ponownie, gdy wrócisz.</string>
+    <string name="integrationsGoogleBlocked">Zasady twojej organizacji nie zezwalają na żaden z serwerów MCP Google, więc nie można zalogować się do Google.</string>
+    <string name="integrationsGoogleBlockedDetail">Zasady twojej organizacji nie zezwalają na żaden z serwerów MCP Google, więc nie ma dostępu do Gmaila, Kalendarza, Dysku, Dokumentów ani Arkuszy. Twoje logowanie zostaje zachowane. Usuń je albo poproś swoją organizację o zezwolenie na te serwery.</string>
     <string name="integrationsGoogleChecking">Sprawdzanie…</string>
     <string name="integrationsGoogleClientFileIncomplete">W tym pliku klienta nie ma identyfikatora ani sekretu klienta. Pobierz go ponownie ze strony Google.</string>
     <string name="integrationsGoogleClientFileNotJson">To nie jest plik klienta Google. Na stronie Google pobierz plik swojego klienta przyciskiem „Download JSON”, a potem upuść go tutaj.</string>
@@ -2677,6 +2683,8 @@
     <string name="integrationsGoogleWithoutDrive">Nie dodano Dysku, Dokumentów ani Arkuszy</string>
     <string name="integrationsGoogleWithoutDriveDetail">Twoje logowanie do Google nie obejmuje Dysku, Dokumentów ani Arkuszy. Gmail i Kalendarz działają dalej. Aby je dodać, zaloguj się ponownie i kliknij „Select all” na stronie Google.</string>
     <string name="integrationsMcpAdd">Dodaj %1$s</string>
+    <string name="integrationsMcpBlocked">Zablokowane przez twoją organizację</string>
+    <string name="integrationsMcpBlockedDetail">Zasady twojej organizacji nie zezwalają na ten serwer MCP, więc się on nie uruchamia. Jego klucze i logowanie zostają zachowane. Usuń go albo poproś swoją organizację o zezwolenie na niego.</string>
     <string name="integrationsMcpEditCannotConnect">Nowe polecenie nie odpowiedziało jak serwer MCP. Zapisane polecenie się nie zmieniło.</string>
     <string name="integrationsMcpEditChanged">Połączenie zmieniło się podczas zapisywania. Otwórz je ponownie i spróbuj jeszcze raz.</string>
     <string name="integrationsMcpEditCommand">Edytuj polecenie</string>
@@ -2708,6 +2716,9 @@
     <string name="integrationsMcpOwnAppOtherSite">Strona logowania serwera %1$s jest pod adresem %2$s, ale według jego dokumentów kod i sekret twojej aplikacji trafiają do %3$s, czyli do innej witryny. Infinitary nie używa własnej aplikacji, gdy logowanie jest rozdzielone między witryny.</string>
     <string name="integrationsMcpOwnAppReturn">Adres zwrotny</string>
     <string name="integrationsMcpOwnAppSecret">Sekret aplikacji, jeśli go ma</string>
+    <string name="integrationsMcpPolicyNone">Zasady twojej organizacji nie zezwalają na żaden serwer MCP.</string>
+    <string name="integrationsMcpPolicyOnly">Zasady twojej organizacji zezwalają tylko na te serwery MCP: %1$s.</string>
+    <string name="integrationsMcpPolicySetting">Zasady twojej organizacji zezwalają tylko na wymienione serwery MCP, więc wiersz programu nie może ustawić: %1$s.</string>
     <string name="integrationsMcpRegistrationRejected">Serwer %1$s nie pozwolił Infinitary zarejestrować się samodzielnie na potrzeby logowania (status %2$s). Być może potrzebna jest własna aplikacja: zarejestruj ją tam, a potem połącz się, podając jej identyfikator w sekcji „Użyj własnej aplikacji” w formularzu serwera MCP.</string>
     <string name="integrationsMcpRenewOperation">Odnów logowanie do serwera %1$s, aby jego narzędzia nadal działały</string>
     <string name="integrationsMcpRenewReason">Infinitary odnawia twoje logowanie do serwera %1$s, aby jego narzędzia nadal działały.</string>
@@ -6810,7 +6821,7 @@
     <string name="settingsPolicyAddressAnswered">Ostatnia odpowiedź: %1$s.</string>
     <string name="settingsPolicyAddressApplied">Zastosowano</string>
     <string name="settingsPolicyAddressExpired">Kopia zasad z tego adresu wygasła.</string>
-    <string name="settingsPolicyAddressLocked">Dopóki adres nie odpowie poprawną kopią, wszystkie pozostałe ustawienia powyżej są wyłączone, a serwery MCP na tym komputerze pozostają ograniczone.</string>
+    <string name="settingsPolicyAddressLocked">Dopóki adres nie odpowie poprawną kopią, wszystkie pozostałe ustawienia powyżej są wyłączone i nie uruchamia się żaden serwer MCP.</string>
     <string name="settingsPolicyAddressNoCopy">Infinitary nie ma jeszcze podpisanej kopii zasad z tego adresu.</string>
     <string name="settingsPolicyAddressNotAnswered">Brak odpowiedzi.</string>
     <string name="settingsPolicyAddressNotPolicy">Odpowiedź z tego adresu nie zawiera podpisanych zasad, które Infinitary potrafi odczytać.</string>
@@ -6824,9 +6835,19 @@
     <string name="settingsPolicyAutoReviewOverLimit">Reguł jest więcej, niż załoga może przyjąć, więc tryb „Automatyczna recenzja” nie jest dozwolony.</string>
     <string name="settingsPolicyAutoReviewRules">Reguły dla recenzenta Claude: środowisko: %2$s, zezwolenia: %1$s, miękkie odmowy: %4$s, twarde odmowy: %3$s.</string>
     <string name="settingsPolicyBrowser">Przeglądarki zadań</string>
+    <string name="settingsPolicyBrowserAllowed">Strony, które przeglądarki zadań mogą otwierać</string>
+    <string name="settingsPolicyBrowserBlocked">Strony, których przeglądarki zadań nigdy nie otwierają</string>
+    <string name="settingsPolicyBrowserDownloads">Pobieranie w przeglądarkach zadań</string>
+    <string name="settingsPolicyBrowserDownloadsOff">Wyłączone. Przeglądarka zadania nie zapisuje żadnego pliku, który oferuje strona.</string>
     <string name="settingsPolicyBrowserEngine">Wbudowany silnik przeglądarki</string>
     <string name="settingsPolicyBrowserEngineOff">Wyłączone. Przeglądarka załogi otwiera się tylko w zainstalowanym Chrome lub Edge, w nowym profilu dla każdej przeglądarki.</string>
     <string name="settingsPolicyBrowserEngineOffBrowserOff">Wyłączone. Przeglądarki zadań też są wyłączone, więc załoga nie otwiera żadnej przeglądarki, nawet zainstalowanego Chrome ani Edge.</string>
+    <string name="settingsPolicyBrowserHeaders">Nagłówki wysyłane przez przeglądarki zadań</string>
+    <string name="settingsPolicyBrowserHeadersAdded">%1$s do: %2$s.</string>
+    <string name="settingsPolicyBrowserHeadersClash">Nagłówek %1$s ma dwie wartości dla: %2$s, więc przeglądarki zadań nie otwierają żadnej z tych stron.</string>
+    <string name="settingsPolicyBrowserHeadersNone">Nie jest dodawany żaden nagłówek.</string>
+    <string name="settingsPolicyBrowserHttp">Strony przez zwykłe http</string>
+    <string name="settingsPolicyBrowserHttpOff">Wyłączone. Gdy strona nie odpowiada przez https, przeglądarka zadania nie proponuje otwarcia jej przez zwykłe http.</string>
     <string name="settingsPolicyBrowserOff">Wyłączone. Załoga nie otwiera żadnej strony internetowej we własnej przeglądarce.</string>
     <string name="settingsPolicyDiagnostics">Diagnostyka</string>
     <string name="settingsPolicyDiagnosticsOff">Wyłączone. Infinitary nie wysyła żadnych danych diagnostycznych z tego komputera ani ze sparowanych z nim telefonów.</string>
@@ -6851,6 +6872,9 @@
     <string name="settingsPolicyLoopbackMcpLimited">Ograniczone. Z serwerem MCP na tym komputerze można się połączyć tylko pod adresem localhost lub 127.0.0.1, na porcie od 1024 do 65535.</string>
     <string name="settingsPolicyManagedHooksOnly">Twoje własne hooki</string>
     <string name="settingsPolicyManagedHooksOnlyOff">Działają tylko hooki twojej organizacji. Twoje własne hooki i hooki twoich projektów są wyłączone.</string>
+    <string name="settingsPolicyMcpServers">Dozwolone serwery MCP</string>
+    <string name="settingsPolicyMcpServersEvery">Tylko serwer, na który zezwala każde źródło. Wymieniają one: %1$s.</string>
+    <string name="settingsPolicyMcpTools">Zablokowane narzędzia MCP</string>
     <string name="settingsPolicyOff">Wyłączone</string>
     <string name="settingsPolicyOn">Dozwolone</string>
     <string name="settingsPolicyPersonal">Globalne instrukcje i umiejętności</string>
@@ -6886,7 +6910,7 @@
     <string name="settingsPolicyUnknownValues">Wartości list, których ta wersja nie zna</string>
     <string name="settingsPolicyUnknownValuesDescription">%1$s. Ta wersja Infinitary niczego w związku z nimi nie dopuszcza ani nie blokuje.</string>
     <string name="settingsPolicyUnreadable">Zasady, których nie udało się odczytać</string>
-    <string name="settingsPolicyUnreadableDescription">Infinitary nie może ich odczytać, więc do czasu, aż to się uda, wszystkie pozostałe ustawienia powyżej są wyłączone, serwery MCP na tym komputerze pozostają ograniczone, załoga pracuje tylko w trybie „Najpierw pytaj”, a aktualizacje obejmują wyłącznie wydania stabilne.</string>
+    <string name="settingsPolicyUnreadableDescription">Infinitary nie może ich odczytać, więc do czasu, aż to się uda, wszystkie pozostałe ustawienia powyżej są wyłączone, nie uruchamia się żaden serwer MCP, załoga pracuje tylko w trybie „Najpierw pytaj”, a aktualizacje obejmują wyłącznie wydania stabilne.</string>
     <string name="settingsPolicyUpdateChannel">Kanał aktualizacji</string>
     <string name="settingsPolicyUpdateChannelAlpha">Ten komputer aktualizuje się także do wczesnych wydań.</string>
     <string name="settingsPolicyUpdateChannelStable">Ten komputer aktualizuje się tylko do wydań stabilnych i czeka na następne, zamiast wracać do starszej wersji.</string>

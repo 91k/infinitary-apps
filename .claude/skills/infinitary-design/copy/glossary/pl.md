@@ -115,7 +115,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | General (Settings section) | Ogólne | As macOS Polish names its General settings. |
 | Group Policy (Windows) | zasady grupy | Windows' own Polish word. |
 | harness (the program the crew runs in, which enforces its rules) | środowisko uruchomieniowe | "Infinitary to własne środowisko uruchomieniowe". |
-| header (a request header) | nagłówek | Only in the custom API form and the usage reporting form. |
+| header (a request header) | nagłówek | In the custom API form, the usage reporting form and Settings → General's organization rows for the crew's browser. |
 | heartbeat (a computer's regular report to the collector) | puls | As Azure Monitor's Polish names it. |
 | held (a batch that stopped) | wstrzymany | "Pakiet wstrzymany", "Wstrzymany od {since}"; "pauza" stays for what a person pauses. |
 | hold (on a task) | blokować, blokada | "gdy tylko nic nie będzie go blokować". |

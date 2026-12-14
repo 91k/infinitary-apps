@@ -25878,6 +25878,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${site} は https で応答せず、組織の設定によりタスクのブラウザーは暗号化されていない http のWeb サイトを開けません。`;
       case "ko":
         return `${site}이(가) https로 응답하지 않았고, 조직에서 작업 브라우저가 암호화되지 않은 http 웹사이트를 열도록 허용하지 않아요.`;
+      case "pl":
+        return `Strona ${site} nie odpowiedziała przez https, a twoja organizacja nie pozwala przeglądarkom zadań otwierać stron przez zwykłe http.`;
       case "pt-BR":
         return `${site} não respondeu por https, e sua organização não permite que os navegadores das tarefas abram sites por http sem criptografia.`;
       case "ru":
@@ -25978,6 +25980,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織の設定により、タスクのブラウザーは ${site} を開けません。`;
       case "ko":
         return `조직에서 작업 브라우저가 ${site}을(를) 열도록 허용하지 않아요.`;
+      case "pl":
+        return `Twoja organizacja nie pozwala przeglądarkom zadań otwierać adresu ${site}.`;
       case "pt-BR":
         return `Sua organização não permite que os navegadores das tarefas abram ${site}.`;
       case "ru":
@@ -26312,6 +26316,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織がタスクのブラウザーで ${site} をブロックしました。`;
       case "ko":
         return `조직에서 작업 브라우저의 ${site}을(를) 차단했어요.`;
+      case "pl":
+        return `Twoja organizacja zablokowała adres ${site} w przeglądarkach zadań.`;
       case "pt-BR":
         return `Sua organização bloqueou ${site} nos navegadores das tarefas.`;
       case "ru":
@@ -34400,6 +34406,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} · 推論：${level}`;
       case "ko":
         return `${model} · 추론: ${level}`;
+      case "pl":
+        return `${model} · Rozumowanie: ${level}`;
       case "pt-BR":
         return `${model} · Raciocínio: ${level}`;
       case "ru":
@@ -82684,6 +82692,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織のポリシーが Google の MCP サーバーをどれも許可していないため、Google にサインインできません。`;
       case "ko":
         return `조직의 정책이 Google의 MCP 서버를 하나도 허용하지 않아서 Google에 로그인할 수 없어요.`;
+      case "pl":
+        return `Zasady twojej organizacji nie zezwalają na żaden z serwerów MCP Google, więc nie można zalogować się do Google.`;
       case "pt-BR":
         return `A política da sua organização não permite nenhum dos servidores MCP do Google, então não é possível entrar no Google.`;
       case "ru":
@@ -82715,6 +82725,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織のポリシーが Google の MCP サーバーをどれも許可していないため、Gmail、カレンダー、ドライブ、ドキュメント、スプレッドシートには接続しません。サインインは保持されます。削除するか、許可するよう組織に依頼してください。`;
       case "ko":
         return `조직의 정책이 Google의 MCP 서버를 하나도 허용하지 않아서 Gmail, Calendar, Drive, Docs, Sheets에 연결하지 않아요. 로그인은 그대로 남아 있어요. 제거하거나, 허용해 달라고 조직에 요청하세요.`;
+      case "pl":
+        return `Zasady twojej organizacji nie zezwalają na żaden z serwerów MCP Google, więc nie ma dostępu do Gmaila, Kalendarza, Dysku, Dokumentów ani Arkuszy. Twoje logowanie zostaje zachowane. Usuń je albo poproś swoją organizację o zezwolenie na te serwery.`;
       case "pt-BR":
         return `A política da sua organização não permite nenhum dos servidores MCP do Google, então Gmail, Agenda, Drive, Docs e Planilhas não são acessados. Seu login é mantido. Remova-o ou peça à sua organização que os permita.`;
       case "ru":
@@ -84690,6 +84702,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織がブロック中`;
       case "ko":
         return `조직이 차단함`;
+      case "pl":
+        return `Zablokowane przez twoją organizację`;
       case "pt-BR":
         return `Bloqueado pela sua organização`;
       case "ru":
@@ -84721,6 +84735,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織のポリシーがこの MCP サーバーを許可していないため、起動しません。キーとサインインは保持されます。削除するか、許可するよう組織に依頼してください。`;
       case "ko":
         return `조직의 정책이 이 MCP 서버를 허용하지 않아서 시작되지 않아요. 키와 로그인은 그대로 남아 있어요. 제거하거나, 허용해 달라고 조직에 요청하세요.`;
+      case "pl":
+        return `Zasady twojej organizacji nie zezwalają na ten serwer MCP, więc się on nie uruchamia. Jego klucze i logowanie zostają zachowane. Usuń go albo poproś swoją organizację o zezwolenie na niego.`;
       case "pt-BR":
         return `A política da sua organização não permite este servidor MCP, então ele não inicia. As chaves e o login dele são mantidos. Remova-o ou peça à sua organização que o permita.`;
       case "ru":
@@ -85782,6 +85798,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織のポリシーはどの MCP サーバーも許可していません。`;
       case "ko":
         return `조직의 정책이 어떤 MCP 서버도 허용하지 않아요.`;
+      case "pl":
+        return `Zasady twojej organizacji nie zezwalają na żaden serwer MCP.`;
       case "pt-BR":
         return `A política da sua organização não permite nenhum servidor MCP.`;
       case "ru":
@@ -85814,6 +85832,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織のポリシーが許可している MCP サーバーは次のものだけです: ${servers}。`;
       case "ko":
         return `조직의 정책이 허용하는 MCP 서버는 이것뿐이에요: ${servers}.`;
+      case "pl":
+        return `Zasady twojej organizacji zezwalają tylko na te serwery MCP: ${servers}.`;
       case "pt-BR":
         return `A política da sua organização permite somente estes servidores MCP: ${servers}.`;
       case "ru":
@@ -85846,6 +85866,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `組織のポリシーは一覧にある MCP サーバーだけを許可しているため、プログラムの行で ${names} は設定できません。`;
       case "ko":
         return `조직의 정책이 목록에 있는 MCP 서버만 허용해서, 프로그램 줄에서 ${names}을(를) 설정할 수 없어요.`;
+      case "pl":
+        return `Zasady twojej organizacji zezwalają tylko na wymienione serwery MCP, więc wiersz programu nie może ustawić: ${names}.`;
       case "pt-BR":
         return `A política da sua organização permite somente servidores MCP listados, então a linha do programa não pode definir ${names}.`;
       case "ru":
@@ -172534,7 +172556,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `올바른 사본으로 응답할 때까지 위의 다른 모든 설정은 꺼진 채로, MCP 서버는 시작되지 않아요.`;
       case "pl":
-        return `Dopóki adres nie odpowie poprawną kopią, wszystkie pozostałe ustawienia powyżej są wyłączone, a serwery MCP na tym komputerze pozostają ograniczone.`;
+        return `Dopóki adres nie odpowie poprawną kopią, wszystkie pozostałe ustawienia powyżej są wyłączone i nie uruchamia się żaden serwer MCP.`;
       case "pt-BR":
         return `Até que ele responda com uma cópia válida, cada outro ajuste acima fica desativado, e nenhum servidor MCP inicia.`;
       case "ru":
@@ -173031,6 +173053,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `タスクのブラウザーが開けるWeb サイト`;
       case "ko":
         return `작업 브라우저가 열 수 있는 웹사이트`;
+      case "pl":
+        return `Strony, które przeglądarki zadań mogą otwierać`;
       case "pt-BR":
         return `Sites que os navegadores das tarefas podem abrir`;
       case "ru":
@@ -173062,6 +173086,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `タスクのブラウザーが開かないWeb サイト`;
       case "ko":
         return `작업 브라우저가 열지 않는 웹사이트`;
+      case "pl":
+        return `Strony, których przeglądarki zadań nigdy nie otwierają`;
       case "pt-BR":
         return `Sites que os navegadores das tarefas nunca abrem`;
       case "ru":
@@ -173093,6 +173119,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `タスクのブラウザーでのダウンロード`;
       case "ko":
         return `작업 브라우저의 다운로드`;
+      case "pl":
+        return `Pobieranie w przeglądarkach zadań`;
       case "pt-BR":
         return `Downloads nos navegadores das tarefas`;
       case "ru":
@@ -173124,6 +173152,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `オフ。タスクのブラウザーはWeb サイトが提供するファイルを保存しません。`;
       case "ko":
         return `꺼짐. 작업 브라우저는 웹사이트가 제공하는 파일을 저장하지 않아요.`;
+      case "pl":
+        return `Wyłączone. Przeglądarka zadania nie zapisuje żadnego pliku, który oferuje strona.`;
       case "pt-BR":
         return `Desativado. Um navegador da tarefa não salva nenhum arquivo que um site oferece.`;
       case "ru":
@@ -173254,6 +173284,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `タスクのブラウザーが送るヘッダー`;
       case "ko":
         return `작업 브라우저가 보내는 헤더`;
+      case "pl":
+        return `Nagłówki wysyłane przez przeglądarki zadań`;
       case "pt-BR":
         return `Cabeçalhos que os navegadores das tarefas enviam`;
       case "ru":
@@ -173287,6 +173319,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${sites} に ${name}。`;
       case "ko":
         return `${sites}에 ${name}.`;
+      case "pl":
+        return `${name} do: ${sites}.`;
       case "pt-BR":
         return `${name} para ${sites}.`;
       case "ru":
@@ -173320,6 +173354,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${name} は ${sites} に対して 2 つの値があるため、タスクのブラウザーはどれも開きません。`;
       case "ko":
         return `${name}에 ${sites}에 대한 값이 두 개 있어 작업 브라우저는 그중 어느 것도 열지 않아요.`;
+      case "pl":
+        return `Nagłówek ${name} ma dwie wartości dla: ${sites}, więc przeglądarki zadań nie otwierają żadnej z tych stron.`;
       case "pt-BR":
         return `${name} tem dois valores para ${sites}, então os navegadores das tarefas não abrem nenhum deles.`;
       case "ru":
@@ -173351,6 +173387,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `追加するヘッダーはありません。`;
       case "ko":
         return `추가되는 헤더가 없어요.`;
+      case "pl":
+        return `Nie jest dodawany żaden nagłówek.`;
       case "pt-BR":
         return `Nenhum cabeçalho é adicionado.`;
       case "ru":
@@ -173382,6 +173420,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `暗号化されていない http のWeb サイト`;
       case "ko":
         return `암호화되지 않은 http 웹사이트`;
+      case "pl":
+        return `Strony przez zwykłe http`;
       case "pt-BR":
         return `Sites por http sem criptografia`;
       case "ru":
@@ -173413,6 +173453,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `オフ。Web サイトが https で応答しないとき、タスクのブラウザーは暗号化されていない http で開くことを提案しません。`;
       case "ko":
         return `꺼짐. 웹사이트가 https로 응답하지 않으면 작업 브라우저는 암호화되지 않은 http로 열겠다고 제안하지 않아요.`;
+      case "pl":
+        return `Wyłączone. Gdy strona nie odpowiada przez https, przeglądarka zadania nie proponuje otwarcia jej przez zwykłe http.`;
       case "pt-BR":
         return `Desativado. Quando um site não responde por https, um navegador da tarefa não oferece abri-lo por http sem criptografia.`;
       case "ru":
@@ -174336,6 +174378,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `許可された MCP サーバー`;
       case "ko":
         return `허용된 MCP 서버`;
+      case "pl":
+        return `Dozwolone serwery MCP`;
       case "pt-BR":
         return `Servidores MCP permitidos`;
       case "ru":
@@ -174368,6 +174412,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `すべての取得元が許可するサーバーだけです。挙げられているのは ${items} です。`;
       case "ko":
         return `모든 출처가 허용하는 서버만 돼요. 출처들이 적은 것은 ${items}예요.`;
+      case "pl":
+        return `Tylko serwer, na który zezwala każde źródło. Wymieniają one: ${items}.`;
       case "pt-BR":
         return `Somente um servidor que cada fonte permita. Elas citam ${items}.`;
       case "ru":
@@ -174399,6 +174445,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ブロックされた MCP ツール`;
       case "ko":
         return `차단된 MCP 도구`;
+      case "pl":
+        return `Zablokowane narzędzia MCP`;
       case "pt-BR":
         return `Ferramentas MCP bloqueadas`;
       case "ru":
@@ -175596,7 +175644,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `Infinitary가 이것을 읽지 못해서, 읽을 수 있을 때까지 위의 다른 모든 설정은 꺼진 채로, MCP 서버는 시작되지 않고, 선원들은 ‘먼저 묻기’로만 일하며, 업데이트는 안정 버전에 머물러요.`;
       case "pl":
-        return `Infinitary nie może ich odczytać, więc do czasu, aż to się uda, wszystkie pozostałe ustawienia powyżej są wyłączone, serwery MCP na tym komputerze pozostają ograniczone, załoga pracuje tylko w trybie „Najpierw pytaj”, a aktualizacje obejmują wyłącznie wydania stabilne.`;
+        return `Infinitary nie może ich odczytać, więc do czasu, aż to się uda, wszystkie pozostałe ustawienia powyżej są wyłączone, nie uruchamia się żaden serwer MCP, załoga pracuje tylko w trybie „Najpierw pytaj”, a aktualizacje obejmują wyłącznie wydania stabilne.`;
       case "pt-BR":
         return `O Infinitary não conseguiu lê-la, então cada outro ajuste acima fica desativado, nenhum servidor MCP inicia, a tripulação só trabalha em “Perguntar antes” e as atualizações ficam nas versões estáveis, até que consiga.`;
       case "ru":

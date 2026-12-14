@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.getinfinitary.kit.PhoneCardNotes
 import com.getinfinitary.kit.PhoneChoiceCarry
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.get
@@ -87,13 +89,13 @@ internal class CardHeld(val photos: List<PhonePhoto>, val notes: List<JsonElemen
     /** The field's photos once these went: whatever was added meanwhile. */
     fun photosLeft(now: List<PhonePhoto>): List<PhonePhoto> = now.filter { photo -> photos.none { it.id == photo.id } }
 
-    fun notesLeft(now: List<JsonElement>): List<JsonElement> = now.filter { note -> notes.none { same(it, note) } }
+    fun notesLeft(now: List<JsonElement>): List<JsonElement> = now.filter { note -> notes.none { PhoneCardNotes.same(it, note) } }
 
     /** A refusal puts the photos it took back in the field, ahead of any added since. */
     fun photosBack(now: List<PhonePhoto>): List<PhonePhoto> = photos + photosLeft(now)
 
     /** A refusal puts back each note the queue lost meanwhile; one queued again on the same target since keeps its place. */
-    fun notesBack(now: List<JsonElement>): List<JsonElement> = notes.fold(now) { queue, note -> if (queue.any { same(it, note) }) queue else queue + note }
+    fun notesBack(now: List<JsonElement>): List<JsonElement> = notes.fold(now) { queue, note -> if (queue.any { PhoneCardNotes.same(it, note) }) queue else queue + note }
 
     /**
      * What a reply carrying these reads as in its thread while it is sending, as the computer's plain lines read: its
@@ -107,9 +109,6 @@ internal class CardHeld(val photos: List<PhonePhoto>, val notes: List<JsonElemen
 
     companion object {
         val empty = CardHeld(emptyList(), emptyList())
-
-        /** The Mac's sameNote: one part, or one range of words, is one note. */
-        fun same(a: JsonElement, b: JsonElement): Boolean = a["key"] == b["key"] && a["start"] == b["start"] && a["span"] == b["span"]
     }
 }
 
@@ -140,7 +139,10 @@ internal fun CarriedLine(carry: PhoneChoiceCarry) {
  * takes no photos. `onFocus` hears whether the field holds the focus and `onPlaced` where the capsule lies, which the card
  * rests while it types; `room` caps the field's height, past which it scrolls its own lines. While the field holds the
  * software keyboard, the keyboard-down button sits just before send, the two on one center line however many lines the
- * reply grows to.
+ * reply grows to. `above` draws over the field, as the queued notes do, and `leading` inside the capsule's leading end
+ * before Add photos, in a 44 dp room, as the iPhone's Point at sits; it steps aside while the field holds the focus, so
+ * the words keep the capsule's whole width. The hint keeps one line, so the empty field keeps one height however much
+ * of the capsule's width the controls at its ends take.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -160,6 +162,9 @@ internal fun CardField(
     onFocus: (Boolean) -> Unit = {},
     onPlaced: (LayoutCoordinates) -> Unit = {},
     room: Dp = Dp.Infinity,
+    above: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val palette = LocalPalette.current
     val open = refusal == null
@@ -167,24 +172,30 @@ internal fun CardField(
     val hides = focused && WindowInsets.isImeVisible
     // A field that leaves with its side tells no focus change of its own.
     DisposableEffect(Unit) { onDispose { onFocus(false) } }
-    Column(Modifier.fillMaxWidth().padding(horizontal = PhoneTheme.space3)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = PhoneTheme.space3)) {
+        above?.invoke()
         if (photos.isNotEmpty()) {
             PhotoChips(photos, "reply-photo-chip", onRemovePhoto)
             Spacer(Modifier.size(PhoneTheme.space2))
         }
+        val pointsAt = leading != null && !focused
         Box(Modifier.alpha(if (open) 1f else 0.5f).onGloballyPositioned(onPlaced)) {
             // The words keep clear of the controls inside the capsule's ends.
             PhoneField(
                 words, onType, PhoneMessages.`cardReplyHint`(), tag = "card-reply", enabled = open, shape = RoundedCornerShape(22.dp),
-                leading = if (onAddPhotos != null) 44.dp else 0.dp, trailing = if (hides) 92.dp else 48.dp,
+                leading = (if (pointsAt) 44.dp else 0.dp) + (if (onAddPhotos != null) 44.dp else 0.dp), trailing = if (hides) 92.dp else 48.dp,
+                hintOnOneLine = true,
                 modifier = (if (focus != null) Modifier.focusRequester(focus) else Modifier).heightIn(max = room)
                     .onFocusChanged { focused = it.isFocused; onFocus(it.hasFocus) },
             )
-            if (onAddPhotos != null) IconButton(
-                onClick = onAddPhotos, enabled = open && addsPhotos,
-                modifier = Modifier.align(Alignment.CenterStart).size(44.dp).testTag("reply-photos")
-                    .semantics { contentDescription = PhoneMessages.`phoneCardsAddPhotos`() },
-            ) { Icon(PhoneIcons.image, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(18.dp)) }
+            Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
+                if (pointsAt) Box(Modifier.width(44.dp), contentAlignment = Alignment.Center) { leading?.invoke() }
+                if (onAddPhotos != null) IconButton(
+                    onClick = onAddPhotos, enabled = open && addsPhotos,
+                    modifier = Modifier.size(44.dp).testTag("reply-photos")
+                        .semantics { contentDescription = PhoneMessages.`phoneCardsAddPhotos`() },
+                ) { Icon(PhoneIcons.image, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(18.dp)) }
+            }
             val lit = open && canSend
             Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
                 if (hides) HideKeyboardButton(circle = 32.dp, width = 44.dp, height = 48.dp)

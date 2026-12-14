@@ -52,6 +52,8 @@
   "crewmateMoveCancelAsked": "Trwa anulowanie jego przeniesienia na komputer {to}; zostanie na komputerze {from}, gdy komputer {from} potwierdzi anulowanie",
   "crewmateMoveCancelConfirmed": "Komputer {computer} potwierdził anulowanie, więc zostaje tam",
   "crewmateMoveCancelled": "Jego przeniesienie na komputer {to} zostało anulowane; zostaje na komputerze {from}",
+  "crewmateMoveReviewAsksFirstmate": "twój pierwszy oficer odpowiada jego niezależnej recenzji",
+  "crewmateMoveReviewReadsValidation": "jego niezależna recenzja czyta jego walidację na żywo",
   "crewmateMoveSourceConfirms": "komputer {computer} potwierdza przeniesienie",
   "crewmateMoveSourceSilent": "Komputer {computer} jest połączony, ale nie odpowiada, więc przeniesienie nie może tam postępować",
   "crewmateNoOutput": "brak danych wyjściowych",

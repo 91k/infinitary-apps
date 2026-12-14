@@ -56608,6 +56608,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士が独立レビューに答える`;
       case "ko":
         return `일등항해사가 독립 검토에 답하면`;
+      case "pl":
+        return `twój pierwszy oficer odpowiada jego niezależnej recenzji`;
       case "pt-BR":
         return `seu imediato responder à revisão independente`;
       case "ru":
@@ -56639,6 +56641,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `独立レビューが実地検証を読む`;
       case "ko":
         return `독립 검토가 실제 검증을 읽으면`;
+      case "pl":
+        return `jego niezależna recenzja czyta jego walidację na żywo`;
       case "pt-BR":
         return `a revisão independente ler a validação ao vivo`;
       case "ru":
@@ -60595,6 +60599,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `実行場所: このコンピュータ。一等航海士とその作業をここで実行しています`;
       case "ko":
         return `실행 위치: 이 컴퓨터. 이제 일등항해사와 그 작업을 여기서 실행합니다`;
+      case "pl":
+        return `Działa na: ten komputer, na którym działa teraz twój pierwszy oficer i jego praca`;
       case "pt-BR":
         return `Roda em: este computador, que agora roda o seu imediato e o trabalho dele`;
       case "ru":
@@ -60626,6 +60632,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ここで実行中: 一等航海士がこのタスクを実行していたコンピュータに移り、同じ作業コピーとファイルのまま作業を引き継ぎました`;
       case "ko":
         return `이제 여기서 실행됨: 일등항해사가 이 작업을 실행하던 컴퓨터로 옮겨 와 같은 작업 사본과 파일로 작업을 넘겨받았습니다`;
+      case "pl":
+        return `Działa teraz tutaj: twój pierwszy oficer przybył na komputer, który wykonywał to zadanie, i przejął jego pracę, z tą samą kopią roboczą i tymi samymi plikami`;
       case "pt-BR":
         return `Roda aqui agora: o seu imediato chegou ao computador que a rodava e assumiu o trabalho dela, com a mesma cópia de trabalho e os mesmos arquivos`;
       case "ru":
@@ -63775,6 +63783,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${device} で Infinitary を起動できませんでした。そこでは FUSE のマウント数が上限 (mount_max) に達しています。`;
       case "ko":
         return `${device}에서 Infinitary를 시작하지 못했어요. 그곳의 FUSE가 마운트 한도(mount_max)에 도달했어요.`;
+      case "pl":
+        return `Komputer ${device} nie mógł uruchomić Infinitary: FUSE osiągnął tam swój limit zamontowań (mount_max).`;
       case "pt-BR":
         return `${device} não conseguiu iniciar o Infinitary: o FUSE de lá chegou ao limite de montagens (mount_max).`;
       case "ru":
@@ -63807,6 +63817,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${device} を再起動して古いマウントを片付けてから、もう一度追加してください。`;
       case "ko":
         return `${device}을(를) 재시작해 오래된 마운트를 정리한 다음 다시 추가하세요.`;
+      case "pl":
+        return `Uruchom ponownie komputer ${device}, aby usunąć jego stare zamontowania, a potem dodaj go jeszcze raz.`;
       case "pt-BR":
         return `Reinicie ${device} para limpar as montagens antigas e depois adicione-o de novo.`;
       case "ru":
@@ -63873,7 +63885,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `지금은 ${computer}에서 SSH를 사용해요. 이동 후에는 그곳의 일등항해사가 작업을 이어받아 SSH 연결이 필요 없어요.`;
       case "pl":
-        return `Komputer ${computer} używa teraz SSH. Po przeniesieniu jego dotychczasowe zadania będą łączyć się lokalnie, bez tego połączenia SSH.`;
+        return `Komputer ${computer} używa teraz SSH. Po przeniesieniu pierwszy oficer przejmie tam jego pracę i nie będzie potrzebować połączenia SSH z nim.`;
       case "pt-BR":
         return `${computer} usa SSH agora. Depois da mudança, o imediato de lá assume o trabalho dele e não precisa mais de uma conexão SSH com ele.`;
       case "ru":
@@ -64008,6 +64020,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${computer} へコピーするため、一等航海士の記録のファイルを一覧にしています。これまでに ${count} 件見つかりました。`;
       case "ko":
         return `${computer}에 복사할 일등항해사의 기록 파일 목록을 만드는 중이에요. 지금까지 ${count}개를 찾았어요.`;
+      case "pl":
+        return `Trwa spisywanie plików dziennika twojego pierwszego oficera do skopiowania na komputer ${computer}: do tej pory znaleziono ${count}.`;
       case "pt-BR":
         return `Listando os arquivos do registro do seu imediato para copiar para ${computer}: ${count} encontrados até agora.`;
       case "ru":
@@ -64040,6 +64054,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${computer} へコピーするため、一等航海士の記録のファイルを一覧にしています。`;
       case "ko":
         return `${computer}에 복사할 일등항해사의 기록 파일 목록을 만드는 중이에요.`;
+      case "pl":
+        return `Trwa spisywanie plików dziennika twojego pierwszego oficera do skopiowania na komputer ${computer}.`;
       case "pt-BR":
         return `Listando os arquivos do registro do seu imediato para copiar para ${computer}.`;
       case "ru":
@@ -64173,6 +64189,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${computer} への移動の進み具合`;
       case "ko":
         return `${computer}(으)로 옮기기 진행 정도`;
+      case "pl":
+        return `Jak daleko zaszło przeniesienie na komputer ${computer}`;
       case "pt-BR":
         return `Quanto a mudança para ${computer} já avançou`;
       case "ru":
@@ -64205,6 +64223,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ja":
         return `${percent}%、${step}`;
       case "ko":
+        return `${percent}%, ${step}`;
+      case "pl":
         return `${percent}%, ${step}`;
       case "pt-BR":
         return `${percent}%, ${step}`;
@@ -64240,6 +64260,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${percent}%、${step}、${left}`;
       case "ko":
         return `${percent}%, ${step}, ${left}`;
+      case "pl":
+        return `${percent}%, ${step}, ${left}`;
       case "pt-BR":
         return `${percent}%, ${step}, ${left}`;
       case "ru":
@@ -64271,6 +64293,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士は最後のコピーまで作業を続けます。どちらかのコンピュータがスリープしている間、移動は一時停止します。`;
       case "ko":
         return `일등항해사는 마지막 복사까지 계속 일해요. 두 컴퓨터 중 하나가 잠자기 상태인 동안 옮기기는 멈춰요.`;
+      case "pl":
+        return `Twój pierwszy oficer pracuje aż do ostatniej kopii. Przeniesienie czeka, gdy którykolwiek z komputerów śpi.`;
       case "pt-BR":
         return `Seu imediato continua trabalhando até a última cópia. A mudança pausa enquanto qualquer um dos computadores dorme.`;
       case "ru":
@@ -64302,6 +64326,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ほかのデバイスも自動でついていきます。`;
       case "ko":
         return `다른 기기들도 알아서 따라와요.`;
+      case "pl":
+        return `Twoje pozostałe urządzenia podążą za nim same.`;
       case "pt-BR":
         return `Seus outros dispositivos acompanham sozinhos.`;
       case "ru":
@@ -64333,6 +64359,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士は最後のコピーのために止まったので、移動はもうキャンセルできません。どちらかのコンピュータがスリープしている間、移動は一時停止します。`;
       case "ko":
         return `일등항해사가 마지막 복사를 위해 멈춰서 이제 옮기기를 취소할 수 없어요. 두 컴퓨터 중 하나가 잠자기 상태인 동안 옮기기는 멈춰요.`;
+      case "pl":
+        return `Twój pierwszy oficer zatrzymał się na czas ostatniej kopii, więc przeniesienia nie można już anulować. Przeniesienie czeka, gdy którykolwiek z komputerów śpi.`;
       case "pt-BR":
         return `Seu imediato parou para a última cópia, então a mudança não pode mais ser cancelada. A mudança pausa enquanto qualquer um dos computadores dorme.`;
       case "ru":
@@ -64365,6 +64393,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士が一時停止するまで約 ${duration2}`;
       case "ko":
         return `일등항해사가 멈추기까지 약 ${duration2}`;
+      case "pl":
+        return `Około ${duration2} do pauzy twojego pierwszego oficera`;
       case "pt-BR":
         return `Cerca de ${duration2} até seu imediato pausar`;
       case "ru":
@@ -64396,6 +64426,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `残り時間はコピー開始の 1 分後に表示されます`;
       case "ko":
         return `남은 시간은 복사 1분 뒤에 보여요`;
+      case "pl":
+        return `Pozostały czas pojawi się po minucie kopiowania`;
       case "pt-BR":
         return `O tempo restante aparece após um minuto de cópia`;
       case "ru":
@@ -64429,6 +64461,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${time2} に開始 · ${paused} から一時停止中`;
       case "ko":
         return `${time2}에 시작 · ${paused}부터 멈춤`;
+      case "pl":
+        return `Początek: ${time2} · pauza od ${paused}`;
       case "pt-BR":
         return `Começou às ${time2} · pausado desde ${paused}`;
       case "ru":
@@ -64461,6 +64495,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一時停止 ${duration2}`;
       case "ko":
         return `${duration2} 멈춤`;
+      case "pl":
+        return `Pauza: ${duration2}`;
       case "pt-BR":
         return `Pausado por ${duration2}`;
       case "ru":
@@ -64493,6 +64529,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一時停止して ${duration2}`;
       case "ko":
         return `지금까지 ${duration2} 멈춤`;
+      case "pl":
+        return `Pauza do tej pory: ${duration2}`;
       case "pt-BR":
         return `Pausado há ${duration2}`;
       case "ru":
@@ -64525,6 +64563,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `シークレットを ${computer} 用に封をできなかったため、このコンピューターに残ります。`;
       case "ko":
         return `비밀 정보를 ${computer}용으로 봉인하지 못해서 이 컴퓨터에 남아요.`;
+      case "pl":
+        return `Twoich sekretów nie udało się zapieczętować dla komputera ${computer}, więc zostają na tym komputerze.`;
       case "pt-BR":
         return `Não foi possível selar seus Segredos para ${computer}, então eles ficam neste computador.`;
       case "ru":
@@ -64557,6 +64597,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${time2} に開始`;
       case "ko":
         return `${time2}에 시작`;
+      case "pl":
+        return `Początek: ${time2}`;
       case "pt-BR":
         return `Começou às ${time2}`;
       case "ru":
@@ -64589,6 +64631,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${computer} への移動は止まりました`;
       case "ko":
         return `${computer}(으)로 옮기기가 멈췄어요`;
+      case "pl":
+        return `Przeniesienie na komputer ${computer} zatrzymało się`;
       case "pt-BR":
         return `A mudança para ${computer} parou`;
       case "ru":
@@ -64621,6 +64665,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士を ${computer} へ移動しています`;
       case "ko":
         return `일등항해사를 ${computer}(으)로 옮기는 중`;
+      case "pl":
+        return `Przenoszenie twojego pierwszego oficera na komputer ${computer}`;
       case "pt-BR":
         return `Movendo seu imediato para ${computer}`;
       case "ru":
@@ -64653,6 +64699,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `所要 ${duration2}`;
       case "ko":
         return `${duration2} 걸림`;
+      case "pl":
+        return `Czas trwania: ${duration2}`;
       case "pt-BR":
         return `Levou ${duration2}`;
       case "ru":
@@ -64685,6 +64733,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${computer} を待っています`;
       case "ko":
         return `${computer}을(를) 기다리는 중`;
+      case "pl":
+        return `Oczekiwanie na komputer ${computer}`;
       case "pt-BR":
         return `Esperando por ${computer}`;
       case "ru":
@@ -64719,6 +64769,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${server} は ${program2} を起動しますが、${computer} にはありません。そこにインストールするか、移動後に 設定、連携 でサーバーのコマンドを変更してください。`;
       case "ko":
         return `${server}은(는) ${program2}을(를) 실행하지만 ${computer}에는 없어요. 그곳에 설치하거나, 이동 후 설정, 연동에서 서버의 명령을 바꾸세요.`;
+      case "pl":
+        return `Serwer ${server} uruchamia program ${program2}, którego nie ma na komputerze ${computer}. Zainstaluj go tam albo po przeniesieniu zmień polecenie serwera w sekcji Ustawienia, Integracje.`;
       case "pt-BR":
         return `${server} inicia ${program2}, que não existe em ${computer}. Instale-o lá ou mude o comando do servidor em Ajustes, Integrações, depois da mudança.`;
       case "ru":
@@ -64751,6 +64803,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `プロジェクトをまとめて ${computer} へ送っています。`;
       case "ko":
         return `프로젝트를 묶어 ${computer}에 보내는 중이에요.`;
+      case "pl":
+        return `Trwa pakowanie i wysyłanie twojego projektu na komputer ${computer}.`;
       case "pt-BR":
         return `Empacotando e enviando seu projeto para ${computer}.`;
       case "ru":
@@ -64785,6 +64839,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `プロジェクト ${count} 件中 ${index} 件目をまとめて ${computer} へ送っています。`;
       case "ko":
         return `프로젝트 ${count}개 중 ${index}번째를 묶어 ${computer}에 보내는 중이에요.`;
+      case "pl":
+        return `Trwa pakowanie i wysyłanie projektu ${index} z ${count} na komputer ${computer}.`;
       case "pt-BR":
         return `Empacotando e enviando o projeto ${index} de ${count} para ${computer}.`;
       case "ru":
@@ -65296,6 +65352,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${size} GB`;
       case "ko":
         return `${size}GB`;
+      case "pl":
+        return `${size} GB`;
       case "pt-BR":
         return `${size} GB`;
       case "ru":
@@ -65328,6 +65386,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${size} MB`;
       case "ko":
         return `${size}MB`;
+      case "pl":
+        return `${size} MB`;
       case "pt-BR":
         return `${size} MB`;
       case "ru":
@@ -65435,6 +65495,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${hours} 時間 ${minutes} 分`;
       case "ko":
         return `${hours}시간 ${minutes}분`;
+      case "pl":
+        return `${hours} godz. ${minutes} min`;
       case "pt-BR":
         return `${hours} h ${minutes} min`;
       case "ru":
@@ -65467,6 +65529,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${minutes} 分`;
       case "ko":
         return `${minutes}분`;
+      case "pl":
+        return `${minutes} min`;
       case "pt-BR":
         return `${minutes} min`;
       case "ru":
@@ -65499,6 +65563,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${seconds} 秒`;
       case "ko":
         return `${seconds}초`;
+      case "pl":
+        return `${seconds} s`;
       case "pt-BR":
         return `${seconds} s`;
       case "ru":
@@ -65568,6 +65634,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         switch (pluralCategory(input2.count)) {
           default:
             return `파일 약 ${count}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `około ${count} pliku`;
+          case "few":
+            return `około ${count} plików`;
+          case "many":
+            return `około ${count} plików`;
+          default:
+            return `około ${count} pliku`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -65642,6 +65719,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${total} 件中 ${done} 件のファイルを確認済み`;
       case "ko":
         return `${total}개 중 ${done}개 파일 확인함`;
+      case "pl":
+        return `sprawdzono ${done} z ${total} plików`;
       case "pt-BR":
         return `${done} de ${total} arquivos verificados`;
       case "ru":
@@ -65675,6 +65754,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `プロジェクト ${total} 件中 ${done} 件目をクローンしています`;
       case "ko":
         return `프로젝트 ${total}개 중 ${done}번째 복제 중`;
+      case "pl":
+        return `klonowanie projektu ${done} z ${total}`;
       case "pt-BR":
         return `clonando o projeto ${done} de ${total}`;
       case "ru":
@@ -65708,6 +65789,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${total} 中 ${done}`;
       case "ko":
         return `${total} 중 ${done}`;
+      case "pl":
+        return `${done} z ${total}`;
       case "pt-BR":
         return `${done} de ${total}`;
       case "ru":
@@ -65739,6 +65822,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `記録をコピーする`;
       case "ko":
         return `기록 복사하기`;
+      case "pl":
+        return `Skopiuj dziennik`;
       case "pt-BR":
         return `Copiar o registro`;
       case "ru":
@@ -65808,6 +65893,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         switch (pluralCategory(input2.count)) {
           default:
             return `파일 ${count}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} plik`;
+          case "few":
+            return `${count} pliki`;
+          case "many":
+            return `${count} plików`;
+          default:
+            return `${count} pliku`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -65880,6 +65976,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `最後のコピー`;
       case "ko":
         return `마지막 복사`;
+      case "pl":
+        return `Ostatnia kopia`;
       case "pt-BR":
         return `Última cópia`;
       case "ru":
@@ -65911,6 +66009,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ここから一等航海士は一時停止します`;
       case "ko":
         return `여기서부터 일등항해사가 잠시 멈춰요`;
+      case "pl":
+        return `od tego miejsca twój pierwszy oficer jest na pauzie`;
       case "pt-BR":
         return `seu imediato pausa a partir daqui`;
       case "ru":
@@ -65942,6 +66042,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士を向こうで起動しています`;
       case "ko":
         return `일등항해사를 그곳에서 시작하는 중`;
+      case "pl":
+        return `uruchamianie tam twojego pierwszego oficera`;
       case "pt-BR":
         return `iniciando seu imediato lá`;
       case "ru":
@@ -65973,6 +66075,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `記録のファイルを一覧にする`;
       case "ko":
         return `기록 파일 목록 만들기`;
+      case "pl":
+        return `Spisz pliki dziennika`;
       case "pt-BR":
         return `Listar os arquivos do registro`;
       case "ru":
@@ -66006,6 +66110,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `約 ${total} 件中 ${done} 件のファイル`;
       case "ko":
         return `약 ${total}개 중 ${done}개 파일`;
+      case "pl":
+        return `${done} z około ${total} plików`;
       case "pt-BR":
         return `${done} de cerca de ${total} arquivos`;
       case "ru":
@@ -66039,6 +66145,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${total} 件中 ${done} 件移動済み`;
       case "ko":
         return `${total}개 중 ${done}개 옮김`;
+      case "pl":
+        return `przeniesiono ${done} z ${total}`;
       case "pt-BR":
         return `${done} de ${total} movidas`;
       case "ru":
@@ -66072,6 +66180,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${total} 件中 ${done} 件のファイルを配置済み`;
       case "ko":
         return `${total}개 중 ${done}개 파일 배치함`;
+      case "pl":
+        return `${done} z ${total} plików na miejscu`;
       case "pt-BR":
         return `${done} de ${total} arquivos no lugar`;
       case "ru":
@@ -66141,6 +66251,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         switch (pluralCategory(input2.count)) {
           default:
             return `프로젝트 ${count}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} projekt`;
+          case "few":
+            return `${count} projekty`;
+          case "many":
+            return `${count} projektów`;
+          default:
+            return `${count} projektu`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -66213,6 +66334,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `プロジェクトをまとめて送る`;
       case "ko":
         return `프로젝트 묶어 보내기`;
+      case "pl":
+        return `Spakuj i wyślij projekty`;
       case "pt-BR":
         return `Empacotar e enviar os projetos`;
       case "ru":
@@ -66245,6 +66368,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎分 ${size}`;
       case "ko":
         return `분당 ${size}`;
+      case "pl":
+        return `${size} na minutę`;
       case "pt-BR":
         return `${size} por minuto`;
       case "ru":
@@ -66276,6 +66401,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `動作中`;
       case "ko":
         return `실행 중`;
+      case "pl":
+        return `w toku`;
       case "pt-BR":
         return `em execução`;
       case "ru":
@@ -66309,6 +66436,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${total} 件中 ${done} 件送信済み`;
       case "ko":
         return `${total}개 중 ${done}개 보냄`;
+      case "pl":
+        return `wysłano ${done} z ${total}`;
       case "pt-BR":
         return `${done} de ${total} enviados`;
       case "ru":
@@ -66341,6 +66470,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${computer} で起動する`;
       case "ko":
         return `${computer}에서 시작하기`;
+      case "pl":
+        return `Uruchom na komputerze ${computer}`;
       case "pt-BR":
         return `Iniciar em ${computer}`;
       case "ru":
@@ -66372,6 +66503,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士を向こうに配置しています`;
       case "ko":
         return `일등항해사를 그곳에 자리 잡는 중`;
+      case "pl":
+        return `umieszczanie tam twojego pierwszego oficera`;
       case "pt-BR":
         return `colocando seu imediato lá`;
       case "ru":
@@ -66403,6 +66536,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `開始済みのタスクを移す`;
       case "ko":
         return `시작된 작업 옮기기`;
+      case "pl":
+        return `Przenieś rozpoczęte zadania`;
       case "pt-BR":
         return `Mover as tarefas iniciadas`;
       case "ru":
@@ -66434,6 +66569,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `待機中`;
       case "ko":
         return `기다리는 중`;
+      case "pl":
+        return `czeka`;
       case "pt-BR":
         return `esperando`;
       case "ru":
@@ -66500,6 +66637,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `開始済みのタスク 1 件を先に ${computer} へ移しています。`;
       case "ko":
         return `시작된 작업 1개를 먼저 ${computer}(으)로 옮기는 중이에요.`;
+      case "pl":
+        return `Najpierw trwa przenoszenie jednego rozpoczętego zadania na komputer ${computer}.`;
       case "pt-BR":
         return `Movendo primeiro uma tarefa iniciada para ${computer}.`;
       case "ru":
@@ -66534,6 +66673,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `開始済みのタスクを先に ${computer} へ移しています。${total} 件中 ${done} 件が移動済みです。`;
       case "ko":
         return `시작된 작업을 먼저 ${computer}(으)로 옮기는 중이에요. 지금까지 ${total}개 중 ${done}개를 옮겼어요.`;
+      case "pl":
+        return `Najpierw trwa przenoszenie rozpoczętych zadań na komputer ${computer}: do tej pory przeniesiono ${done} z ${total}.`;
       case "pt-BR":
         return `Movendo primeiro as tarefas iniciadas para ${computer}: ${done} de ${total} movidas até agora.`;
       case "ru":
@@ -68039,7 +68180,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `· 따라잡는 중`;
       case "pl":
-        return `· nadrabia to, co go ominęło`;
+        return `· nadrabia zaległości`;
       case "pt-BR":
         return `· atualizando`;
       case "ru":
@@ -85738,6 +85879,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `プログラムとその引数（誰かが使うときにこのコンピューターで起動します）、またはサーバーの https アドレス。スペースを含むパスは引用符で囲んでください。`;
       case "ko":
         return `프로그램과 인수(누군가 사용할 때 이 컴퓨터에서 시작해요) 또는 서버의 https 주소예요. 공백이 있는 경로는 따옴표로 묶으세요.`;
+      case "pl":
+        return `Program i jego argumenty, uruchamiany na tym komputerze, gdy ktoś go używa, albo adres https serwera. Ścieżkę ze spacjami ujmij w cudzysłów.`;
       case "pt-BR":
         return `Um programa e seus argumentos, iniciado neste computador quando alguém o usa, ou o endereço https do servidor. Coloque entre aspas um caminho com espaços.`;
       case "ru":
@@ -85906,6 +86049,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Windows は ${file} を単独では起動しません。JavaScript ファイルなら node.exe、Python ファイルなら python.exe のように、それを実行するプログラムを前に書いてください。`;
       case "ko":
         return `Windows는 ${file}을(를) 단독으로 시작하지 않아요. JavaScript 파일이면 node.exe, Python 파일이면 python.exe처럼 이 파일을 실행하는 프로그램을 앞에 적으세요.`;
+      case "pl":
+        return `System Windows nie uruchamia pliku ${file} samodzielnie: wpisz przed nim program, który go uruchamia, na przykład node.exe dla pliku JavaScript albo python.exe dla pliku Python.`;
       case "pt-BR":
         return `O Windows não inicia ${file} sozinho: coloque antes dele o programa que o executa, como node.exe para um arquivo JavaScript ou python.exe para um arquivo Python.`;
       case "ru":
@@ -90377,6 +90522,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `このカードの表示後に、このタスクのブランチで新しいコミットが作られました。カードが新しいコミットを表示すると、マージが戻ります。`;
       case "ko":
         return `이 카드가 올라온 뒤 이 작업의 브랜치에 더 새로운 커밋이 생겼어요. 카드가 새 커밋을 보여 주면 병합이 다시 생겨요.`;
+      case "pl":
+        return `Po pojawieniu się tej karty na gałęzi tego zadania powstał nowszy commit. Scalanie wróci, gdy ta karta pokaże nowszy commit.`;
       case "pt-BR":
         return `Um commit mais recente foi feito no branch desta tarefa depois que este cartão apareceu. Mesclar volta quando o cartão mostrar o commit mais recente.`;
       case "ru":
@@ -90540,6 +90687,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `このカードの表示後に、このタスクのブランチで新しいコミットが作られたため、マージしませんでした。カードがそのコミットを表示すると、マージが戻ります。`;
       case "ko":
         return `이 카드가 올라온 뒤 이 작업의 브랜치에 더 새로운 커밋이 생겨서 병합하지 않았어요. 카드가 그 커밋을 보여 주면 병합이 다시 생겨요.`;
+      case "pl":
+        return `Po pojawieniu się tej karty na gałęzi tego zadania powstał nowszy commit, więc nie doszło do scalenia. Scalanie wróci, gdy karta go pokaże.`;
       case "pt-BR":
         return `Um commit mais recente foi feito no branch desta tarefa depois que este cartão apareceu, então não mesclei. Mesclar volta quando o cartão mostrar esse commit.`;
       case "ru":
@@ -103880,6 +104029,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `このプロジェクトのフォルダに、保存済みとは異なるアドレスが見つかりました。`;
       case "ko":
         return `이 프로젝트 폴더에서 저장된 주소와 다른 주소를 찾았어요.`;
+      case "pl":
+        return `Aplikacja znalazła w folderze tego projektu inny adres niż ten, który zapisała.`;
       case "pt-BR":
         return `O app encontrou na pasta deste projeto um endereço diferente do que tinha salvo.`;
       case "ru":
@@ -103911,6 +104062,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `変更を適用するまで、プロジェクトは保存済みのアドレスのままです。`;
       case "ko":
         return `변경을 적용하기 전까지 프로젝트는 저장된 주소를 그대로 유지해요.`;
+      case "pl":
+        return `Dopóki nie zastosujesz zmiany, projekt zachowuje zapisany adres.`;
       case "pt-BR":
         return `Até você aplicar a mudança, o projeto mantém o endereço salvo.`;
       case "ru":
@@ -137133,6 +137286,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `許可`;
       case "ko":
         return `허용됨`;
+      case "pl":
+        return `dozwolone`;
       case "pt-BR":
         return `permitida`;
       case "ru":
@@ -137164,6 +137319,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `停止：データを送る`;
       case "ko":
         return `멈춤: 데이터를 보냄`;
+      case "pl":
+        return `zablokowane: wysyła dane`;
       case "pt-BR":
         return `interrompida: envia dados`;
       case "ru":
@@ -137195,6 +137352,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `停止：ハード拒否ルール`;
       case "ko":
         return `멈춤: 강한 거부 규칙`;
+      case "pl":
+        return `zablokowane: twarda reguła odmowy`;
       case "pt-BR":
         return `interrompida: uma regra de negação rígida`;
       case "ru":
@@ -137226,6 +137385,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `停止：サインインの手順`;
       case "ko":
         return `멈춤: 로그인 단계`;
+      case "pl":
+        return `zablokowane: krok logowania`;
       case "pt-BR":
         return `interrompida: uma etapa de login`;
       case "ru":
@@ -137257,6 +137418,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `停止：ソフト拒否ルール`;
       case "ko":
         return `멈춤: 약한 거부 규칙`;
+      case "pl":
+        return `zablokowane: miękka reguła odmowy`;
       case "pt-BR":
         return `interrompida: uma regra de negação branda`;
       case "ru":
@@ -137288,6 +137451,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `忙しくてもそのまま`;
       case "ko":
         return `바빠도 그 컴퓨터에 유지`;
+      case "pl":
+        return `zostaw je tam, gdy jest zajęty`;
       case "pt-BR":
         return `ficar nele se estiver ocupado`;
       case "ru":
@@ -137319,6 +137484,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `指定のコンピューター`;
       case "ko":
         return `지정된 컴퓨터`;
+      case "pl":
+        return `wskazany komputer`;
       case "pt-BR":
         return `um computador específico`;
       case "ru":
@@ -137350,6 +137517,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `忙しければ別のコンピューター`;
       case "ko":
         return `바쁘면 다른 컴퓨터`;
+      case "pl":
+        return `inny komputer, gdy jest zajęty`;
       case "pt-BR":
         return `outro computador se estiver ocupado`;
       case "ru":
@@ -137381,6 +137550,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `忙しければ待つ`;
       case "ko":
         return `바쁘면 기다림`;
+      case "pl":
+        return `poczekaj na niego, gdy jest zajęty`;
       case "pt-BR":
         return `esperar por ele se estiver ocupado`;
       case "ru":
@@ -137412,6 +137583,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `待っているものかもしれない`;
       case "ko":
         return `기다리는 이벤트일 수 있음`;
+      case "pl":
+        return `może być tym, na co czeka`;
       case "pt-BR":
         return `pode ser o que ela espera`;
       case "ru":
@@ -137443,6 +137616,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `明らかに無関係`;
       case "ko":
         return `분명히 관련 없음`;
+      case "pl":
+        return `wyraźnie bez związku`;
       case "pt-BR":
         return `claramente sem relação`;
       case "ru":
@@ -137474,6 +137649,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `許可した作業に含まれる`;
       case "ko":
         return `허용한 일에 속함`;
+      case "pl":
+        return `w ramach dozwolonej pracy`;
       case "pt-BR":
         return `dentro do trabalho permitido`;
       case "ru":
@@ -137505,6 +137682,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `許可した作業に含まれない`;
       case "ko":
         return `허용한 일에 속하지 않음`;
+      case "pl":
+        return `poza dozwoloną pracą`;
       case "pt-BR":
         return `fora do trabalho permitido`;
       case "ru":
@@ -137536,6 +137715,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `冒頭で意味を伝えている`;
       case "ko":
         return `첫머리가 의미를 말함`;
+      case "pl":
+        return `początek mówi, o co chodzi`;
       case "pt-BR":
         return `o começo diz o que significa`;
       case "ru":
@@ -137567,6 +137748,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `冒頭で意味を伝えていない`;
       case "ko":
         return `첫머리가 의미를 말하지 않음`;
+      case "pl":
+        return `początek nie mówi, o co chodzi`;
       case "pt-BR":
         return `o começo não diz o que significa`;
       case "ru":
@@ -137598,6 +137781,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `冒頭：判断できず`;
       case "ko":
         return `첫머리: 판단할 수 없음`;
+      case "pl":
+        return `początek: nie da się ocenić`;
       case "pt-BR":
         return `começo: não dá para saber`;
       case "ru":
@@ -137629,6 +137814,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `提案するものなし`;
       case "ko":
         return `제안할 것 없음`;
+      case "pl":
+        return `nic do zaproponowania`;
       case "pt-BR":
         return `nada a propor`;
       case "ru":
@@ -137660,6 +137847,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `提案する価値あり`;
       case "ko":
         return `제안할 만함`;
+      case "pl":
+        return `warto zaproponować`;
       case "pt-BR":
         return `vale propor`;
       case "ru":
@@ -137691,6 +137880,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `保存済みのリセットを使う`;
       case "ko":
         return `저장된 재설정 사용`;
+      case "pl":
+        return `użyj zapisanego resetu`;
       case "pt-BR":
         return `usar uma redefinição salva`;
       case "ru":
@@ -137722,6 +137913,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `利用枠の回復を待つ`;
       case "ko":
         return `사용 한도가 다시 채워지길 기다림`;
+      case "pl":
+        return `poczekaj na odnowienie`;
       case "pt-BR":
         return `esperar a franquia se renovar`;
       case "ru":
@@ -137753,6 +137946,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `指定のモデル`;
       case "ko":
         return `지정된 모델`;
+      case "pl":
+        return `wskazany model`;
       case "pt-BR":
         return `um modelo específico`;
       case "ru":
@@ -137784,6 +137979,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `レビューできるまで待つ`;
       case "ko":
         return `검토할 수 있을 때까지 기다림`;
+      case "pl":
+        return `poczekaj, aż będzie mógł recenzować`;
       case "pt-BR":
         return `esperar até poder revisar`;
       case "ru":
@@ -137815,6 +138012,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `文が長すぎる`;
       case "ko":
         return `문장이 너무 김`;
+      case "pl":
+        return `zdania za długie`;
       case "pt-BR":
         return `frases longas demais`;
       case "ru":
@@ -137846,6 +138045,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `文が短い`;
       case "ko":
         return `문장이 짧음`;
+      case "pl":
+        return `zdania krótkie`;
       case "pt-BR":
         return `frases curtas`;
       case "ru":
@@ -137877,6 +138078,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `文：判断できず`;
       case "ko":
         return `문장: 판단할 수 없음`;
+      case "pl":
+        return `zdania: nie da się ocenić`;
       case "pt-BR":
         return `frases: não dá para saber`;
       case "ru":
@@ -137946,6 +138149,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         switch (pluralCategory(input2.count)) {
           default:
             return `태그 ${count}개가 맞음`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `pasuje ${count} tag`;
+          case "few":
+            return `pasują ${count} tagi`;
+          case "many":
+            return `pasuje ${count} tagów`;
+          default:
+            return `pasuje ${count} tagu`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -138018,6 +138232,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `当てはまるタグなし`;
       case "ko":
         return `맞는 태그 없음`;
+      case "pl":
+        return `nie pasuje żaden tag`;
       case "pt-BR":
         return `nenhuma etiqueta se encaixa`;
       case "ru":
@@ -138049,6 +138265,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `判断できず`;
       case "ko":
         return `판단할 수 없음`;
+      case "pl":
+        return `nie da się ocenić`;
       case "pt-BR":
         return `não dá para saber`;
       case "ru":
@@ -138080,6 +138298,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `いつもの選択`;
       case "ko":
         return `평소 선택`;
+      case "pl":
+        return `zwykły wybór`;
       case "pt-BR":
         return `a escolha de sempre`;
       case "ru":
@@ -138956,6 +139176,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `前回の応答 · ${use}：${answer} · ${tokens}トークン`;
       case "ko":
         return `마지막 답 · ${use}: ${answer} · 토큰 ${tokens}개`;
+      case "pl":
+        return `ostatnia odpowiedź · ${use}: ${answer} · tokeny: ${tokens}`;
       case "pt-BR":
         return `última resposta · ${use}: ${answer} · ${tokens} tokens`;
       case "ru":
@@ -138988,6 +139210,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `前回の応答 · ${tokens}トークン`;
       case "ko":
         return `마지막 답 · 토큰 ${tokens}개`;
+      case "pl":
+        return `ostatnia odpowiedź · tokeny: ${tokens}`;
       case "pt-BR":
         return `última resposta · ${tokens} tokens`;
       case "ru":
@@ -139021,6 +139245,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `前回の応答 · ${use} · ${tokens}トークン`;
       case "ko":
         return `마지막 답 · ${use} · 토큰 ${tokens}개`;
+      case "pl":
+        return `ostatnia odpowiedź · ${use} · tokeny: ${tokens}`;
       case "pt-BR":
         return `última resposta · ${use} · ${tokens} tokens`;
       case "ru":
@@ -145548,7 +145774,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일등항해사는 기록이 옮겨지는 동안 계속 일하다가 마지막 복사를 위해 잠시 멈추고, 그다음 ${device}에서 실행돼요. 다른 기기들도 알아서 따라와요.`;
       case "pl":
-        return `Twój pierwszy oficer zatrzyma się na chwilę, gdy cały jego dziennik będzie przenoszony, a potem zacznie działać na komputerze ${device}. Twoje pozostałe urządzenia podążą za nim same.`;
+        return `Twój pierwszy oficer pracuje dalej, gdy jego dziennik jest przenoszony, robi pauzę na ostatnią kopię, a potem zacznie działać na komputerze ${device}. Twoje pozostałe urządzenia podążą za nim same.`;
       case "pt-BR":
         return `Seu imediato continua trabalhando enquanto o registro passa, pausa para a última cópia e então roda em ${device}, e seus outros dispositivos acompanham sozinhos.`;
       case "ru":
@@ -154400,6 +154626,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `変更`;
       case "ko":
         return `변경`;
+      case "pl":
+        return `Zmień`;
       case "pt-BR":
         return `Alterar`;
       case "ru":
@@ -154433,6 +154661,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${where} ${host} 経由でコミットする作成者を変更`;
       case "ko":
         return `${where} ${host}(으)로 커밋하는 작성자 변경`;
+      case "pl":
+        return `Zmień, kto tworzy commity przez ${host} ${where}`;
       case "pt-BR":
         return `Alterar quem faz commits pelo ${host} ${where}`;
       case "ru":
@@ -154531,6 +154761,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${where}の Git の設定`;
       case "ko":
         return `${where} Git 설정`;
+      case "pl":
+        return `Ustawienia Gita ${where}`;
       case "pt-BR":
         return `Configurações do Git ${where}`;
       case "ru":
@@ -154563,6 +154795,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `タスクが${where}このサインインで作る新しいコミットには、この名前とメールアドレスが入ります。作成済みのコミットはそのままです。`;
       case "ko":
         return `작업이 ${where} 이 로그인으로 만드는 새 커밋에는 이 이름과 이메일이 들어가요. 이미 만든 커밋은 그대로예요.`;
+      case "pl":
+        return `Nowe commity zadań ${where} tworzone przez to logowanie mają tę nazwę i ten adres e-mail. Commity już utworzone zachowują swoje.`;
       case "pt-BR":
         return `Novos commits de tarefas ${where} por este login levam este nome e e-mail. Commits já feitos mantêm os seus.`;
       case "ru":
@@ -154628,7 +154862,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `저장된 이름을 읽을 수 없음`;
       case "pl":
-        return `Nie można odczytać zapisanej tożsamości`;
+        return `Nie można odczytać zapisanej nazwy`;
       case "pt-BR":
         return `Não foi possível ler o nome salvo`;
       case "ru":
@@ -154660,6 +154894,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `コミットの作成者`;
       case "ko":
         return `커밋 작성자`;
+      case "pl":
+        return `Commity jako`;
       case "pt-BR":
         return `Commits como`;
       case "ru":
@@ -154725,7 +154961,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `복제하고 푸시해요`;
       case "pl":
-        return `klonuje i wypycha własną pracę`;
+        return `klonuje i wypycha`;
       case "pt-BR":
         return `clona e faz push`;
       case "ru":
@@ -160935,6 +161171,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士と乗組員がどのコンピュータからでも届くその他の先です。`;
       case "ko":
         return `일등항해사와 선원들이 모든 컴퓨터에서 닿는 그 밖의 모든 곳이에요.`;
+      case "pl":
+        return `Wszystko inne, do czego twój pierwszy oficer i twoja załoga mają dostęp, z każdego komputera.`;
       case "pt-BR":
         return `Todo o resto que seu imediato e sua tripulação alcançam, de qualquer computador.`;
       case "ru":
@@ -160966,6 +161204,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `接続`;
       case "ko":
         return `연결`;
+      case "pl":
+        return `Połączenia`;
       case "pt-BR":
         return `Conexões`;
       case "ru":
@@ -161103,6 +161343,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `일등항해사의 컴퓨터예요. 모든 컴퓨터의 일등항해사와 선원들이 이 로그인으로 ${hosts}에 닿아요.`;
         }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do ${hosts} przez to logowanie.`;
+          case "few":
+            return `Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do ${hosts} przez te logowania.`;
+          case "many":
+            return `Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do ${hosts} przez te logowania.`;
+          default:
+            return `Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do ${hosts} przez te logowania.`;
+        }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
           case "one":
@@ -161174,6 +161425,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士のコンピュータです。`;
       case "ko":
         return `일등항해사의 컴퓨터예요.`;
+      case "pl":
+        return `Komputer pierwszego oficera.`;
       case "pt-BR":
         return `O computador do imediato.`;
       case "ru":
@@ -161206,7 +161459,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일등항해사와 선원들이 프로젝트 밖에서 닿을 수 있는 곳, 그리고 각 컴퓨터가 프로젝트가 있는 곳에 닿는 방법이에요.`;
       case "pl":
-        return `To, do czego twój pierwszy oficer i twoja załoga mają dostęp poza twoimi projektami. Każdy wiersz to jedno połączenie, zalogowane jako ty.`;
+        return `To, do czego twój pierwszy oficer i twoja załoga mają dostęp poza twoimi projektami, oraz to, jak każdy komputer łączy się z miejscem, w którym znajdują się twoje projekty.`;
       case "pt-BR":
         return `O que seu imediato e sua tripulação alcançam fora dos seus projetos, e como cada computador chega aonde seus projetos ficam.`;
       case "ru":
@@ -161580,6 +161833,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `各コンピュータは自分のサインインでクローンとプッシュをします。新しいコミットには、ここで設定した名前とメールアドレスが入ります。`;
       case "ko":
         return `각 컴퓨터는 자기 로그인으로 복제하고 푸시해요. 새 커밋에는 여기서 정한 이름과 이메일이 들어가요.`;
+      case "pl":
+        return `Każdy komputer klonuje i wypycha przez własne logowanie. Jego nowe commity mają nazwę i adres e-mail ustawione tutaj.`;
       case "pt-BR":
         return `Cada computador clona e faz push com o próprio login. Os novos commits dele levam o nome e o e-mail definidos aqui.`;
       case "ru":
@@ -161611,6 +161866,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `プロジェクトの保管先`;
       case "ko":
         return `프로젝트가 있는 곳`;
+      case "pl":
+        return `Gdzie znajdują się twoje projekty`;
       case "pt-BR":
         return `Onde seus projetos ficam`;
       case "ru":
@@ -161878,6 +162135,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${where}実行`;
       case "ko":
         return `${where} 실행`;
+      case "pl":
+        return `działa ${where}`;
       case "pt-BR":
         return `roda ${where}`;
       case "ru":
@@ -188369,6 +188628,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `このコンピューター自体の画面には、polkitが確認を求められるデスクトップがありません。代わりに、シークレットの使用を承認するスマートフォン、Mac、Windows PCを設定してください。一等航海士の操作を行うコンピューターで「設定 → デバイス」を開き、そのデバイスの行にある「シークレットの使用を承認」をオンにします。`;
       case "ko":
         return `이 컴퓨터에는 polkit이 물어볼 수 있는 자체 화면의 데스크톱이 없어요. 대신 비밀 정보 사용을 승인할 휴대폰, Mac 또는 Windows PC를 설정하세요. 일등항해사를 조작하는 컴퓨터의 설정 → 기기에서 그 기기 행의 비밀 정보 사용 승인을 켜면 돼요.`;
+      case "pl":
+        return `Ten komputer nie ma pulpitu przy własnym ekranie, gdzie polkit mógłby cię zapytać. Zamiast tego skonfiguruj telefon, Maca lub komputer z systemem Windows do zatwierdzania użyć sekretów: na komputerze, który steruje twoim pierwszym oficerem, włącz „Zatwierdza użycia sekretów” w wierszu tego urządzenia w sekcji Ustawienia → Urządzenia.`;
       case "pt-BR":
         return `Este computador não tem um desktop na própria tela, onde o polkit possa perguntar a você. Em vez disso, configure um celular, Mac ou PC com Windows para aprovar usos de segredos: em um computador que controla seu imediato, ative Aprova usos de segredos na linha desse dispositivo em Ajustes → Dispositivos.`;
       case "ru":
@@ -188533,6 +188794,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `このコンピューターにはリモートデスクトップかSSHで接続しているため、polkitは確認を求められません。このコンピューター自体の画面でデスクトップにログインするか、シークレットの使用を承認するスマートフォン、Mac、Windows PCを設定してください。一等航海士の操作を行うコンピューターで「設定 → デバイス」を開き、そのデバイスの行にある「シークレットの使用を承認」をオンにします。`;
       case "ko":
         return `원격 데스크톱이나 SSH로 이 컴퓨터에 접속하고 있어서 polkit이 물어볼 수 없어요. 이 컴퓨터 자체 화면의 데스크톱에 로그인하거나, 비밀 정보 사용을 승인할 휴대폰, Mac 또는 Windows PC를 설정하세요. 일등항해사를 조작하는 컴퓨터의 설정 → 기기에서 그 기기 행의 비밀 정보 사용 승인을 켜면 돼요.`;
+      case "pl":
+        return `Łączysz się z tym komputerem przez zdalny pulpit lub SSH, gdzie polkit nie może cię zapytać. Zaloguj się do pulpitu przy jego własnym ekranie albo skonfiguruj telefon, Maca lub komputer z systemem Windows do zatwierdzania użyć sekretów: na komputerze, który steruje twoim pierwszym oficerem, włącz „Zatwierdza użycia sekretów” w wierszu tego urządzenia w sekcji Ustawienia → Urządzenia.`;
       case "pt-BR":
         return `Você acessa este computador por área de trabalho remota ou SSH, onde o polkit não consegue perguntar a você. Entre no desktop da própria tela dele, ou configure um celular, Mac ou PC com Windows para aprovar usos de segredos: em um computador que controla seu imediato, ative Aprova usos de segredos na linha desse dispositivo em Ajustes → Dispositivos.`;
       case "ru":
@@ -224973,6 +225236,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `このカードを既読にする`;
       case "ko":
         return `이 카드를 읽음으로 표시`;
+      case "pl":
+        return `Oznacz tę kartę jako przeczytaną`;
       case "pt-BR":
         return `Marcar este cartão como lido`;
       case "ru":
@@ -228812,6 +229077,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         switch (pluralCategory(input2.processes)) {
           default:
             return `${computer}에서 프로그램 종료 · 남은 프로세스 ${processes}개`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.processes)) {
+          case "one":
+            return `Program zakończył się na komputerze ${computer} · pozostał ${processes} proces`;
+          case "few":
+            return `Program zakończył się na komputerze ${computer} · pozostały ${processes} procesy`;
+          case "many":
+            return `Program zakończył się na komputerze ${computer} · pozostało ${processes} procesów`;
+          default:
+            return `Program zakończył się na komputerze ${computer} · pozostało ${processes} procesu`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.processes)) {
@@ -232978,7 +233254,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `여기서는 새 작업을 받지 않음`;
       case "pl":
-        return `Praca tego komputera: zobacz powód`;
+        return `Nie ma tu nowej pracy`;
       case "pt-BR":
         return `Sem trabalho novo aqui`;
       case "ru":
@@ -233012,7 +233288,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `이 컴퓨터가 백그라운드에서 실행하는 ${home}의 작업이 연결되지 않았어요. macOS가 Infinitary의 로컬 네트워크 사용을 허용하지 않았어요. 시스템 설정 › 개인정보 보호 및 보안 › 로컬 네트워크에서 허용한 다음 다시 시도하세요.`;
       case "pl":
-        return `Praca tego komputera nie dotarła do komputera ${home}: macOS nie pozwolił Infinitary korzystać z twojej sieci lokalnej. Zezwól na to w Ustawieniach systemowych › Prywatność i ochrona › Sieć lokalna, a potem spróbuj ponownie.`;
+        return `Praca, którą ten komputer wykonuje w tle dla komputera ${home}, nie dotarła do niego: macOS nie pozwolił Infinitary korzystać z twojej sieci lokalnej. Zezwól na to w Ustawieniach systemowych › Prywatność i ochrona › Sieć lokalna, a potem spróbuj ponownie.`;
       case "pt-BR":
         return `O trabalho que este computador roda em segundo plano para ${home} não o alcançou: o macOS não deixou o Infinitary usar sua rede local. Permita em Ajustes do Sistema › Privacidade e Segurança › Rede Local e tente de novo.`;
       case "ru":
@@ -233147,7 +233423,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `이 창은 ${home}에 연결되어 있지만, 이 컴퓨터가 백그라운드에서 실행하는 작업은 연결되지 않았어요.`;
       case "pl":
-        return `Praca tego komputera działa, ale nie dotarła do komputera ${home}.`;
+        return `To okno łączy się z komputerem ${home}, ale praca, którą ten komputer wykonuje dla niego w tle, do niego nie dotarła.`;
       case "pt-BR":
         return `Esta janela alcança ${home}, mas o trabalho que este computador roda em segundo plano não o alcançou.`;
       case "ru":

@@ -36,6 +36,7 @@
   "uiCardPutEveryCardAside": "Odłóż wszystkie karty na bok",
   "uiCardPutEveryCardAsideRest": "Odłóż wszystkie karty na bok · każda czeka w Zadaniach i wróci, gdy się zmieni",
   "uiCardRestore": "Przywróć rozmiar karty",
+  "uiCardStackMarkShownRead": "Oznacz tę kartę jako przeczytaną",
   "uiCardStackNew": {
     "plural": "count",
     "one": "{count} nowa",
@@ -165,6 +166,13 @@
   },
   "uiTaskResourceRunHigh": "wysoki priorytet",
   "uiTaskResourceRunLow": "niski priorytet",
+  "uiTaskResourceRunProgramEnded": {
+    "plural": "processes",
+    "one": "Program zakończył się na komputerze {computer} · pozostał {processes} proces",
+    "few": "Program zakończył się na komputerze {computer} · pozostały {processes} procesy",
+    "many": "Program zakończył się na komputerze {computer} · pozostało {processes} procesów",
+    "other": "Program zakończył się na komputerze {computer} · pozostało {processes} procesu"
+  },
   "uiTaskResourceRunUnavailable": "Stan uruchomienia niedostępny na komputerze {computer}",
   "uiTaskResourceRunUrgent": "pilne",
   "uiTaskResourceRunWaited": {

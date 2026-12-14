@@ -1443,6 +1443,66 @@
       <string>Nie rozpoczęto jeszcze %2$ld kroku · twój pierwszy oficer nadal działa na komputerze %1$@</string>
     </dict>
   </dict>
+  <key>devicesMoveStepAboutFiles</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>około %1$ld pliku</string>
+      <key>few</key>
+      <string>około %1$ld plików</string>
+      <key>many</key>
+      <string>około %1$ld plików</string>
+      <key>other</key>
+      <string>około %1$ld pliku</string>
+    </dict>
+  </dict>
+  <key>devicesMoveStepFiles</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld plik</string>
+      <key>few</key>
+      <string>%1$ld pliki</string>
+      <key>many</key>
+      <string>%1$ld plików</string>
+      <key>other</key>
+      <string>%1$ld pliku</string>
+    </dict>
+  </dict>
+  <key>devicesMoveStepProjectCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld projekt</string>
+      <key>few</key>
+      <string>%1$ld projekty</string>
+      <key>many</key>
+      <string>%1$ld projektów</string>
+      <key>other</key>
+      <string>%1$ld projektu</string>
+    </dict>
+  </dict>
   <key>feedBatchFormedMany</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3843,6 +3903,26 @@
       <string>Za każdym razem, gdy nadejdą nowe zdarzenia. Infinitary sprawdza co %1$ld minuty.</string>
     </dict>
   </dict>
+  <key>settingsDecisionsAnswerTagsFit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>pasuje %1$ld tag</string>
+      <key>few</key>
+      <string>pasują %1$ld tagi</string>
+      <key>many</key>
+      <string>pasuje %1$ld tagów</string>
+      <key>other</key>
+      <string>pasuje %1$ld tagu</string>
+    </dict>
+  </dict>
   <key>settingsDevicesCarryAsk</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -4141,6 +4221,26 @@
       <string>%1$ld działań</string>
       <key>other</key>
       <string>%1$ld działania</string>
+    </dict>
+  </dict>
+  <key>settingsIntegrationsHomeLine</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do %2$@ przez to logowanie.</string>
+      <key>few</key>
+      <string>Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do %2$@ przez te logowania.</string>
+      <key>many</key>
+      <string>Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do %2$@ przez te logowania.</string>
+      <key>other</key>
+      <string>Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do %2$@ przez te logowania.</string>
     </dict>
   </dict>
   <key>settingsPhonePauseAllAsk</key>
@@ -4921,6 +5021,26 @@
       <string>pierwsze w kolejce · wolne: %2$ld procesorów i %1$@ GB</string>
       <key>other</key>
       <string>pierwsze w kolejce · wolne: %2$ld procesora i %1$@ GB</string>
+    </dict>
+  </dict>
+  <key>uiTaskResourceRunProgramEnded</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@processes@</string>
+    <key>processes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Program zakończył się na komputerze %1$@ · pozostał %2$ld proces</string>
+      <key>few</key>
+      <string>Program zakończył się na komputerze %1$@ · pozostały %2$ld procesy</string>
+      <key>many</key>
+      <string>Program zakończył się na komputerze %1$@ · pozostało %2$ld procesów</string>
+      <key>other</key>
+      <string>Program zakończył się na komputerze %1$@ · pozostało %2$ld procesu</string>
     </dict>
   </dict>
   <key>uiTaskResourceRunWaited</key>

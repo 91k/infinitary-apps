@@ -93771,6 +93771,192 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Asks you when you approve this plan`;
   }
+  function planStepAtApproval() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسألك بعد موافقتك`;
+      case "de":
+        return `Fragt dich, sobald du freigibst`;
+      case "es":
+        return `Te pregunta cuando lo apruebes`;
+      case "fr":
+        return `Vous sollicite dès que vous approuvez`;
+      case "ja":
+        return `承認後に確認します`;
+      case "ko":
+        return `승인하면 물어봐요`;
+      case "pt-BR":
+        return `Pergunta a você quando você aprovar`;
+      case "ru":
+        return `Спросит вас, когда вы одобрите`;
+      case "vi":
+        return `Hỏi bạn sau khi bạn phê duyệt`;
+      case "zh-Hans":
+        return `你批准后来问你`;
+      case "zh-Hant":
+        return `你核准後來問你`;
+      case "en-XA":
+        return `[Åšķš ýöû öñçé ýöû áþþŕöṽé ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Asks you once you approve‬`;
+    }
+    return `Asks you once you approve`;
+  }
+  function planStepAtApprovalAfterWork() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يسألك بعد موافقتك واكتمال العمل الذي ينتظره`;
+      case "de":
+        return `Fragt dich, sobald du freigibst und die Arbeit fertig ist, auf die er wartet`;
+      case "es":
+        return `Te pregunta cuando lo apruebes y termine el trabajo que espera`;
+      case "fr":
+        return `Vous sollicite dès que vous approuvez et que le travail qu’il attend est terminé`;
+      case "ja":
+        return `承認され、待っている作業が完了すると確認します`;
+      case "ko":
+        return `승인하고 기다리는 작업이 끝나면 물어봐요`;
+      case "pt-BR":
+        return `Pergunta a você quando você aprovar e o trabalho que ele espera estiver concluído`;
+      case "ru":
+        return `Спросит вас, когда вы одобрите и работа, которую он ждёт, будет готова`;
+      case "vi":
+        return `Hỏi bạn sau khi bạn phê duyệt và việc nó chờ đã xong`;
+      case "zh-Hans":
+        return `你批准且它等的工作完成后来问你`;
+      case "zh-Hant":
+        return `你核准且它等的工作完成後來問你`;
+      case "en-XA":
+        return `[Åšķš ýöû öñçé ýöû áþþŕöṽé áñð ţĥé ŵöŕķ îţ ŵáîţš öñ îš ðöñé ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Asks you once you approve and the work it waits on is done‬`;
+    }
+    return `Asks you once you approve and the work it waits on is done`;
+  }
+  function planStepCardUpAfterWork() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تظهر بطاقته الخاصة بعد اكتمال العمل الذي ينتظره`;
+      case "de":
+        return `Seine eigene Karte kommt, sobald die Arbeit fertig ist, auf die er wartet`;
+      case "es":
+        return `Su propia tarjeta aparece cuando termine el trabajo que espera`;
+      case "fr":
+        return `Sa propre carte s’affiche dès que le travail qu’il attend est terminé`;
+      case "ja":
+        return `待っている作業が完了すると専用のカードを表示します`;
+      case "ko":
+        return `기다리는 작업이 끝나면 전용 카드가 표시돼요`;
+      case "pt-BR":
+        return `O cartão próprio dele aparece quando o trabalho que ele espera estiver concluído`;
+      case "ru":
+        return `Его отдельная карточка появится, когда работа, которую он ждёт, будет готова`;
+      case "vi":
+        return `Thẻ riêng của nó hiện ra khi việc nó chờ đã xong`;
+      case "zh-Hans":
+        return `它等的工作完成后，它自己的卡片才会显示`;
+      case "zh-Hant":
+        return `它等的工作完成後，它自己的卡片才會顯示`;
+      case "en-XA":
+        return `[Îţš öŵñ çáŕð çöɱéš ûþ öñçé ţĥé ŵöŕķ îţ ŵáîţš öñ îš ðöñé ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Its own card comes up once the work it waits on is done‬`;
+    }
+    return `Its own card comes up once the work it waits on is done`;
+  }
+  function planStepCardUpNow() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بطاقته الخاصة معروضة الآن`;
+      case "de":
+        return `Seine eigene Karte ist jetzt da`;
+      case "es":
+        return `Su propia tarjeta ya está a la vista`;
+      case "fr":
+        return `Sa propre carte est affichée`;
+      case "ja":
+        return `専用のカードを表示中です`;
+      case "ko":
+        return `전용 카드가 지금 표시돼요`;
+      case "pt-BR":
+        return `O cartão próprio dele já está à vista`;
+      case "ru":
+        return `Его отдельная карточка уже показана`;
+      case "vi":
+        return `Thẻ riêng của nó đang hiển thị`;
+      case "zh-Hans":
+        return `它自己的卡片现在已显示`;
+      case "zh-Hant":
+        return `它自己的卡片現在已顯示`;
+      case "en-XA":
+        return `[Îţš öŵñ çáŕð îš ûþ ñöŵ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Its own card is up now‬`;
+    }
+    return `Its own card is up now`;
+  }
+  function planStepClosed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أُغلق بالفعل، فلن يسألك مرة أخرى`;
+      case "de":
+        return `Schon abgeschlossen, er fragt dich nicht noch einmal`;
+      case "es":
+        return `Ya está cerrado, así que no te lo vuelve a pedir`;
+      case "fr":
+        return `Déjà clos, il ne vous sollicite plus`;
+      case "ja":
+        return `すでに完了しているため、もう一度は確認しません`;
+      case "ko":
+        return `이미 닫혀서 다시 묻지 않아요`;
+      case "pt-BR":
+        return `Já foi encerrado, então não pergunta de novo`;
+      case "ru":
+        return `Уже закрыт, поэтому не спросит вас снова`;
+      case "vi":
+        return `Đã đóng rồi, nên sẽ không hỏi bạn lần nữa`;
+      case "zh-Hans":
+        return `已经关闭，不会再来问你`;
+      case "zh-Hant":
+        return `已經關閉，不會再來問你`;
+      case "en-XA":
+        return `[Åļŕéáðý çļöšéð, šö îţ ðöéš ñöţ ášķ ýöû áĝáîñ ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Already closed, so it does not ask you again‬`;
+    }
+    return `Already closed, so it does not ask you again`;
+  }
+  function planStepCommand() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأمر الذي يشغّله`;
+      case "de":
+        return `Der Befehl, den er ausführt`;
+      case "es":
+        return `El comando que ejecuta`;
+      case "fr":
+        return `La commande qu’il exécute`;
+      case "ja":
+        return `実行するコマンド`;
+      case "ko":
+        return `실행할 명령`;
+      case "pt-BR":
+        return `O comando que ele executa`;
+      case "ru":
+        return `Команда, которую он выполняет`;
+      case "vi":
+        return `Lệnh mà nó chạy`;
+      case "zh-Hans":
+        return `它运行的命令`;
+      case "zh-Hant":
+        return `它執行的指令`;
+      case "en-XA":
+        return `[Ţĥé çöɱɱáñð îţ ŕûñš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮The command it runs‬`;
+    }
+    return `The command it runs`;
+  }
   function planStepYou() {
     switch (currentLanguage()) {
       case "ar":
@@ -219794,6 +219980,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     planStepAsksAfter,
     planStepAsksAfterAll,
     planStepAsksAtApproval,
+    planStepAtApproval,
+    planStepAtApprovalAfterWork,
+    planStepCardUpAfterWork,
+    planStepCardUpNow,
+    planStepClosed,
+    planStepCommand,
     planStepYou,
     policyAsksFirst,
     policyCareBound,
@@ -226048,6 +226240,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "planStepAsksAfter": ["need"],
     "planStepAsksAfterAll": [],
     "planStepAsksAtApproval": [],
+    "planStepAtApproval": [],
+    "planStepAtApprovalAfterWork": [],
+    "planStepCardUpAfterWork": [],
+    "planStepCardUpNow": [],
+    "planStepClosed": [],
+    "planStepCommand": [],
     "planStepYou": [],
     "policyAsksFirst": [],
     "policyCareBound": [],

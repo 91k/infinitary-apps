@@ -3763,6 +3763,12 @@
 "planStepAsksAfter" = "Fragt dich, sobald %1$@";
 "planStepAsksAfterAll" = "Fragt dich, sobald all das erledigt ist:";
 "planStepAsksAtApproval" = "Fragt dich, sobald du diesen Plan freigibst";
+"planStepAtApproval" = "Fragt dich, sobald du freigibst";
+"planStepAtApprovalAfterWork" = "Fragt dich, sobald du freigibst und die Arbeit fertig ist, auf die er wartet";
+"planStepCardUpAfterWork" = "Seine eigene Karte kommt, sobald die Arbeit fertig ist, auf die er wartet";
+"planStepCardUpNow" = "Seine eigene Karte ist jetzt da";
+"planStepClosed" = "Schon abgeschlossen, er fragt dich nicht noch einmal";
+"planStepCommand" = "Der Befehl, den er ausführt";
 "planStepYou" = "Du";
 "policyAsksFirst" = "Fragt vorher";
 "policyCareBound" = "Lokales Zusammenführen nutzt die Sorgfalt „Standard“; für Pull Requests bleibt „Sorgfältig“ angefordert.";

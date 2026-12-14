@@ -3459,8 +3459,8 @@
 "phoneSettingsApprovalConfirmOn" = "Potwierdź na komputerze %1$@. Sprawdź, czy pokazuje ten kod:";
 "phoneSettingsApprovalDamaged" = "%2$@: konfiguracja zatwierdzania jest uszkodzona. „Skonfiguruj zatwierdzanie ponownie” ją zastąpi, a potem komputer %1$@ poprosi cię o potwierdzenie nowego kodu.";
 "phoneSettingsApprovalEarlierListed" = "Jeśli komputer %1$@ nadal pokazuje wcześniejsze zatwierdzanie z %2$@, wyłącz je tam w: Ustawienia → Urządzenia.";
-"phoneSettingsApprovalEnrolled" = "%2$@ może zezwalać na użycia twoich sekretów. Każde „Zezwól” prosi o %1$@.";
-"phoneSettingsApprovalOffer" = "Zezwalaj na użycia swoich sekretów z %3$@; każde poprosi o %2$@. Najpierw komputer %1$@ poprosi cię o potwierdzenie.";
+"phoneSettingsApprovalEnrolled" = "%2$@ może zezwalać na użycia twoich sekretów. Każde „Zezwól” wymaga potwierdzenia: %1$@.";
+"phoneSettingsApprovalOffer" = "Zezwalaj na użycia swoich sekretów z %3$@; każde wymaga potwierdzenia: %2$@. Najpierw komputer %1$@ poprosi cię o potwierdzenie.";
 "phoneSettingsApprovalReplaced" = "Komputer %1$@ przechowuje wcześniejsze zatwierdzanie z %2$@. Włącz to ponownie, aby używać obecnego.";
 "phoneSettingsApprovalTurnOff" = "Aby to wyłączyć, otwórz Ustawienia → Urządzenia na komputerze %1$@.";
 "phoneSettingsApprovesSecretUses" = "Zatwierdza użycia sekretów";

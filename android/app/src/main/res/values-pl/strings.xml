@@ -4296,8 +4296,8 @@
     <string name="phoneSettingsApprovalConfirmOn">Potwierdź na komputerze %1$s. Sprawdź, czy pokazuje ten kod:</string>
     <string name="phoneSettingsApprovalDamaged">%2$s: konfiguracja zatwierdzania jest uszkodzona. „Skonfiguruj zatwierdzanie ponownie” ją zastąpi, a potem komputer %1$s poprosi cię o potwierdzenie nowego kodu.</string>
     <string name="phoneSettingsApprovalEarlierListed">Jeśli komputer %1$s nadal pokazuje wcześniejsze zatwierdzanie z %2$s, wyłącz je tam w: Ustawienia → Urządzenia.</string>
-    <string name="phoneSettingsApprovalEnrolled">%2$s może zezwalać na użycia twoich sekretów. Każde „Zezwól” prosi o %1$s.</string>
-    <string name="phoneSettingsApprovalOffer">Zezwalaj na użycia swoich sekretów z %3$s; każde poprosi o %2$s. Najpierw komputer %1$s poprosi cię o potwierdzenie.</string>
+    <string name="phoneSettingsApprovalEnrolled">%2$s może zezwalać na użycia twoich sekretów. Każde „Zezwól” wymaga potwierdzenia: %1$s.</string>
+    <string name="phoneSettingsApprovalOffer">Zezwalaj na użycia swoich sekretów z %3$s; każde wymaga potwierdzenia: %2$s. Najpierw komputer %1$s poprosi cię o potwierdzenie.</string>
     <string name="phoneSettingsApprovalReplaced">Komputer %1$s przechowuje wcześniejsze zatwierdzanie z %2$s. Włącz to ponownie, aby używać obecnego.</string>
     <string name="phoneSettingsApprovalTurnOff">Aby to wyłączyć, otwórz Ustawienia → Urządzenia na komputerze %1$s.</string>
     <string name="phoneSettingsApprovesSecretUses">Zatwierdza użycia sekretów</string>

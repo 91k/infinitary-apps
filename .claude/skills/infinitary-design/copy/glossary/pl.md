@@ -161,6 +161,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | model | model | |
 | Models (Settings section) | Modele | |
 | Models board | Tablica modeli | The board of models under Inteligencja in Settings. |
+| mount (a FUSE file system's, on Linux) | zamontowanie | "limit zamontowań" for FUSE's limit. |
 | move (a task or a project to another computer) | przeniesienie / przenieść | |
 | Not now | Nie teraz | |
 | note (a comment pointed at part of a card) | uwaga | The queued comment, "Wyślij 2 uwagi"; a note card stays "notatka". |

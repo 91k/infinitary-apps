@@ -60,6 +60,13 @@ class MoveReachJourney : SecretsJourney() {
         val add = device.findObject(By.res("add-computer")).visibleBounds
         assertTrue("The link sits above Add another computer\n${dump()}", section.visibleBounds.bottom <= add.top + 1)
         picture("reach-another-link")
+        // The field takes the keyboard, which leaves a half-open sheet a few pixels above it on a 320 by 640 screen: pull the
+        // sheet fully open first, as a person with a small phone does.
+        device.findObject(By.desc("Drag handle"))?.let { handle ->
+            val top = handle.visibleBounds
+            device.swipe(top.centerX(), top.centerY(), top.centerX(), 0, 12)
+            device.waitForIdle()
+        }
         tap(By.res("reach-another-open"))
         requireVisible(By.res("reach-another-address"), "the address field")
         // The field takes the keyboard as it opens and must stay in sight above it, so a person sees what they type.
@@ -100,7 +107,16 @@ class MoveReachJourney : SecretsJourney() {
         // before then lands on Add another computer, which takes Try it's place.
         if (!waitForGone(By.res("reach-another-said"))) fail("The words about the last address stayed after the text changed\n${dump()}")
         val deadline = SystemClock.uptimeMillis() + WAIT_MS
-        while (SystemClock.uptimeMillis() < deadline && device.findObject(By.res("reach-another-try"))?.isEnabled != true) SystemClock.sleep(100)
+        // The sheet re-lays out as the keyboard and the previous answer's line come and go, and a tap at a button's old place
+        // lands on Add another computer below it: tap once the button has held its place for a moment.
+        var held: android.graphics.Rect? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            val button = device.findObject(By.res("reach-another-try"))
+            val now = if (button?.isEnabled == true) button.visibleBounds else null
+            if (now != null && now == held) break
+            held = now
+            SystemClock.sleep(300)
+        }
         tap(By.res("reach-another-try"))
     }
 

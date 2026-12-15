@@ -5,7 +5,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
 import org.junit.Assert.fail
 import java.util.regex.Pattern
-import kotlin.math.abs
 
 /**
  * What the parts reading a card's body share (`cards-reads` and the keyboard parts): the shown card's body, read as the
@@ -15,12 +14,14 @@ import kotlin.math.abs
  * card's page, with the page's own elements beside it. So the shown body is the WebView inside the shown card's page.
  */
 abstract class CardBodyJourney : Journey() {
-    /** The shown card's page: of the pages drawn, the one more than half on screen nearest the row's middle. */
+    /**
+     * The shown card's page: of the pages drawn, the widest on screen. A neighbour shows as a sliver of 16 pixels at the
+     * row's edge, and the row is narrower than half a tablet's screen, so no fraction of the screen's width tells them apart.
+     */
     protected fun shownPage(): UiObject2? = runCatching {
-        val middle = device.displayWidth / 2
         device.findObjects(By.res(PAGE).clazz("android.widget.ScrollView"))
-            .filter { it.visibleBounds.width() > device.displayWidth / 2 }
-            .minByOrNull { abs(it.visibleBounds.centerX() - middle) }
+            .filter { it.visibleBounds.width() > MIN_PAGE_PX }
+            .maxByOrNull { it.visibleBounds.width() }
     }.getOrNull()
 
     /** The shown card's body. A neighbour's body draws the same lines, so only the shown page's is read. */
@@ -45,6 +46,7 @@ abstract class CardBodyJourney : Journey() {
     }
 
     companion object {
+        private const val MIN_PAGE_PX = 200
         private val PAGE = Pattern.compile("card-.+")
         private val DRAWN = Pattern.compile(".*\\S.*", Pattern.DOTALL)
         const val WEB_VIEW = "android.webkit.WebView"

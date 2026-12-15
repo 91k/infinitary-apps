@@ -43,11 +43,29 @@ abstract class Journey {
     private val joinLink: String get() = requireNotNull(arguments.getString("joinLink")) { "joinLink names the test home's link" }
     protected val control: String get() = requireNotNull(arguments.getString("control")) { "control names the test home" }
 
+    /** An instrumentation argument the runner passed, such as the emulator shape this journey was dealt (`shapeArguments`). */
+    protected fun argument(name: String): String? = arguments.getString(name)
+
+    /**
+     * Folds the emulator through the runner's device control, which sends the emulator console's `fold`, `posture 2` and
+     * `unfold` (scripts/android-device-control.ts). The console answers before Android has settled into the new state, so
+     * a journey waits for what it reads after (`FoldControlJourney`). Only a foldable shape accepts them.
+     */
+    protected fun fold(pose: FoldPose): JSONObject = home(pose.path, at = requireNotNull(argument("deviceControl")) { "deviceControl names the runner's emulator control" })
+
+    protected enum class FoldPose(val path: String) { Closed("fold"), Half("half-fold"), Open("unfold") }
+
     // The journey runs inside the app's own process, so it never force-stops the app: a stop would end the test too.
     // A "relaunch" is a new activity from the launcher with the old task cleared.
     @Before fun startFromTheHomeScreen() {
         CardAlerts.isolated = true
         device.pressHome()
+        // A class run before this one can leave the soft keyboard up, which squeezes a bottom sheet to a few pixels and
+        // hides its fields from the next class; Back closes the keyboard first.
+        if (device.executeShellCommand("dumpsys input_method").contains("mInputShown=true")) {
+            device.pressBack()
+            device.waitForIdle()
+        }
     }
 
     /**
@@ -158,9 +176,20 @@ abstract class Journey {
 
     /** Presses a tab of the bar's strip: `home`, `tasks` or `activity`. */
     protected fun tab(name: String) {
-        tap(By.res("tab-$name"))
+        // A wide screen has no strip: the sidebar's picker holds Tasks, Activity and Panels, and Home is always beside it.
+        if (waitFor(By.res("phone-sidebar"), 1_500) != null) {
+            if (name != "home") tap(By.res("sidebar-tab-$name"))
+        } else {
+            tap(By.res("tab-$name"))
+        }
         device.waitForIdle()
     }
+
+    /** Whether the screen is wide enough for the sidebar, where the strip's tabs are the sidebar picker's and Home is always shown. */
+    protected fun isWide(): Boolean = device.findObject(By.res("phone-sidebar")) != null
+
+    /** The resource of a tab's button: the strip's, or on a wide screen the sidebar picker's. */
+    protected fun tabRes(name: String): String = if (isWide()) "sidebar-tab-$name" else "tab-$name"
 
     /** The card whose title is on the stage, reached through the pager's chevrons the way a person pages. */
     protected fun showCard(title: String) {

@@ -81915,6 +81915,9 @@
                             "cancelledReason": {
                               "type": "string"
                             },
+                            "carriedBy": {
+                              "type": "string"
+                            },
                             "tag": {
                               "type": "object",
                               "properties": {

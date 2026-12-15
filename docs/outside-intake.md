@@ -169,7 +169,7 @@ The digest holds, for each listed item:
 - problem, version, steps, and what was seen against what was expected, in the reader's own words;
 - any error text as a quoted literal;
 - each measurement, named measured or estimated;
-- for a pull request: newest version (full commit id), required statuses, counted lines (without generated files or translations), file paths, check files, waiting or failed runs by id, the failed-check note (`<!-- failed-checks ... -->`), the issues it says it closes, whether its author allows edits by maintainers (`maintainer_can_modify`), and its reading of `STRATEGY.md` with evidence from the change;
+- for a pull request: newest version (full commit id), the state of its two required statuses, "Contributor License Agreement" and "PR raised with Infinitary's Careful review", from that version's commit status (`/repos/{owner}/{repo}/commits/{sha}/status`), never from a check run ("What a round reads"), counted lines (without generated files or translations), file paths, check files, waiting or failed runs by id, the failed-check note (`<!-- failed-checks ... -->`), the issues it says it closes, whether its author allows edits by maintainers (`maintainer_can_modify`), and its reading of `STRATEGY.md` with evidence from the change;
 - odd signs from "What is odd" that only the item's words show.
 
 It also counts the reads it used and names any item of its batch it could not read, which a later round lists again.
@@ -295,8 +295,9 @@ Everything comes through `github_read` on this project's own paths, fenced as da
 
 - **An issue**: its body, its labels and its newest 20 comments.
   A `/feedback` issue's body ends with the app's diagnostics and a hidden mark; they help find the cause, and a public reply never quotes them.
-- **A pull request**: first the commit statuses on its newest version, "Contributor License Agreement" and "PR raised with Infinitary's Careful review".
-  While either is missing or failing the round skips it unread, because that check already told its author what to do.
+- **A pull request**: first the commit statuses on its newest version, "Contributor License Agreement" and "PR raised with Infinitary's Careful review", read from `/repos/{owner}/{repo}/commits/{sha}/status` with the fields `statuses.context` and `statuses.state`.
+  Each status's `state` alone says whether it passes: the check runs of `contributor-agreement.yml` and `careful-review-check.yml`, which set the two statuses, conclude `success` after setting a `failure` status just as after a `success` one, so the round never takes either status from a check run's name or conclusion.
+  While either status is missing or failing the round skips it unread, because that check already told its author what to do.
   Once both pass it reads the description, the file list and the changes (`/pulls/{number}/files`), up to the size limit ("Which pull requests reach the review"); a larger one is asked to split, or to settle the change in an issue first.
   A file whose changes GitHub does not show in full counts as unread, so the round asks for a split.
   It also reads the runs and check results on the newest version, to know whether runs wait for approval, any check failed, or every check passed.

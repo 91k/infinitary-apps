@@ -364,6 +364,17 @@ The config's API key is restricted to the app's package with the committed debug
 Settings' Notifications says whether alerts are on for the computer shown, offers Turn on or Android's own notification settings for the app, and names a computer whose hello lacks `phone-push-fcm` for an update.
 The `push` part (`PushJourney`) joins the test home, turns alerts on, reads the kept record back through a fresh `CardAlertStore`, hands the app the stand-in relay's FCM messages as FCM's service would, sees no alert while Home shows that computer, sees a withdrawal cancel only the seen card's alert, opens the other alert's card and relaunches with no second ask; every other journey leaves alerts out (`CardAlerts.isolated`), as the iPhone's isolated checks do, and the benchmarks' join answers Not now; `PhonePushesTest` checks opening, withdrawing, the registration, letters and the resync against the computer's own sealed fixtures.
 
+#### The Phase 2 gate
+
+The gate is the `push-doze` part (`PushDozeJourney`), which proves what the stand-in relay cannot: an alert reaches a phone held idle, through Infinitary's live relay and Firebase.
+The journey joins a test home whose phone sender keeps the relay's own address (the runner sets `INFINITARY_LIVE_PUSH_RELAY`, which leaves out the stand-in relay's address), turns alerts on with no stand-in (`CardAlerts.isolated` off), and waits for the home to keep the phone's registration.
+With the app in the background it runs `dumpsys battery unplug` and `dumpsys deviceidle force-idle`, has the computer send a card, and expects an alert holding the card's title within 30 seconds; then it marks the card seen, steps Doze's maintenance windows while it waits, and expects the withdrawal to remove the alert within 70 seconds.
+When the app's own socket to the test home is refused while idle, the shell user posts the card with `scripts/android-doze-post.sh`, which the runner pushes to the emulator.
+A debuggable build writes each message FCM hands `CardAlertService` to `fcm-raw.jsonl` in the no-backup folder (`RawFcm`; a release build writes nothing), and the journey fails unless every message holds only `sealed` or `grant` beside `v` set to `1`, and none holds the card's words.
+Its `@After` runs `dumpsys deviceidle unforce` and `dumpsys battery reset`.
+The part is marked `live` in `scripts/android-test-plan.ts`: no request that names no part, and no affected request, deals it, so it runs only when a request names it (`parts: push-doze` on the Android check, a manual request that never runs on a pull request), because it sends through the live relay and Firebase on a Google APIs image.
+The gate passes once three such runs pass with no retries and every Phase 2 row of the ledger names a passing journey.
+
 ### Secrets approvals
 
 The phone approves secret uses as the iPhone does (`docs/secrets.md`, "Remote decisions"; `docs/ios.md`, "Settings").
@@ -383,6 +394,16 @@ The `cards-secret` part (`CardsSecretJourney`) keeps a secret from a stale and t
 Out of reach, Your computer offers Take over with each computer that keeps a copy of the record, as the welcome lists them, read live over that computer's own `/phone` link pinned to its key (`inf:standby:offer`), as on the iPhone (`docs/devices.md`, "Taking over from a phone"; `TakeOverSection.kt`, `PhoneTakeOver.kt`).
 Take over asks once in place, then the fingerprint, face or screen lock, and sends `inf:standby:take-over`; the phone then finds the home on that computer with no new code.
 The `take-over` part (`TakeOverJourney`) starts a standby with `tests/helpers/phoneTakeOver.ts`, stops the home, takes over and checks the phone is live at the new home while the old one and a second new one are refused; the journey runner forwards each port the standby lists in `standby-state` while the class runs.
+
+### Reaching a computer at another address
+
+The phone checks the computer a move goes to, as every other device does (`docs/ios.md`, "Moving the first mate"): its hello lists `home-move-reach-phone`, so the old home asks it `inf:devices:reach` by `inf:view:ask` and the phone answers by `inf:view:answer` (`PhoneMoveReach`).
+Each address is dialed at once, as one TLS 1.3 handshake pinned to the pin the ask carries, for 5 seconds (`PinnedTransport.dial`), and through the phone's Tailscale device too for a tailnet address while it is on.
+Another key reads as `other-key`, a refused or dropped connection as `refused` and no answer as `no-answer`.
+Out of reach, the computer's row on Your computer offers Reach <name> at another address under the out-of-reach line (`ReachAnother.kt`): the link opens a field, Cancel and Try it, where a host alone takes port 47623.
+Try it dials that address once and keeps it first in the saved addresses only where the computer answered with its own key, then dials again at once; another key, no answer or text that names no address keeps nothing, and the line above the field says which.
+Once in reach there, the phone gives the computer the address by `inf:devices:added-address:add` when its welcome lists `home-added-addresses`.
+The `move-reach` part (`MoveReachJourney`) has the test home's computers a move could go to listen; the journey runner forwards each port `reach-listens` names and tells the home with `reach-forwarded-<port>`, since the first ask dials them at once.
 
 ### Keyboard
 
@@ -592,7 +613,7 @@ A journey back without some of its iPhone part's cards names them here with the 
 | `panels` | `testPanelsTab` | `PanelsTabJourney` |
 | `fold` | `testLayoutFollowsTheFold` | Phase 3 |
 | `take-over` | `testTakeOverFromThePhone` | `TakeOverJourney` |
-| `move-reach` | `testMoveReachFromThePhone` | Phase 2 |
+| `move-reach` | `testMoveReachFromThePhone` | `MoveReachJourney` |
 | `push` | `testCardPushes` | `PushJourney` |
 | `homes` | `testSeveralComputers` | `HomesJourney` |
 | `weak-link` | `PhoneWeakLinkTests` (kit tests) | Phase 1, as JVM kit tests |

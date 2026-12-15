@@ -20,6 +20,16 @@ export type AndroidPartRow = {
    * journey starts it, so the runner forwards each port `standby-state` names while the class runs.
    */
   standby?: boolean;
+  /**
+   * The part's journey has the computers a move could go to listen (`tests/helpers/phoneMoveReach.ts`), so the runner
+   * forwards each port `reach-listens` names while the class runs and tells the home once it has.
+   */
+  reach?: boolean;
+  /**
+   * The part's journey sends through Infinitary's live push relay and Firebase, so the runner starts its home without the
+   * stand-in relay, and the part runs only when a request names it: no default or affected request deals it.
+   */
+  live?: boolean;
 };
 
 const TASK_LIST_JOURNEY = "android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/TaskListJourney.kt";
@@ -47,6 +57,9 @@ export const ANDROID_PARTS = [
   { name: "tailscale", test: "com.getinfinitary.app.journeys.TailscaleJourney", iphone: "tailscale" },
   // Card alerts: the app is handed the stand-in relay's FCM messages as FCM's service would hand them.
   { name: "push", test: "com.getinfinitary.app.journeys.PushJourney", iphone: "push" },
+  // The Phase 2 gate (docs/android.md, "The Phase 2 gate"): alerts through the live relay and Firebase to an emulator
+  // held idle in Doze. It has no iPhone part, and a request that names it runs it.
+  { name: "push-doze", test: "com.getinfinitary.app.journeys.PushDozeJourney", live: true },
   // The iPhone's task-list parts (issue #46): each sizes its own board through `TaskListJourney`, which only they read.
   { name: "task-updates-bottom", test: "com.getinfinitary.app.journeys.TaskListStartAtBottomJourney", iphone: "task-updates-bottom", owns: [TASK_LIST_JOURNEY] },
   { name: "task-updates-middle", test: "com.getinfinitary.app.journeys.TaskListStartInMiddleJourney", iphone: "task-updates-middle", owns: [TASK_LIST_JOURNEY] },
@@ -107,6 +120,8 @@ export const ANDROID_PARTS = [
   { name: "cards-secret-bring", test: "com.getinfinitary.app.journeys.CardsSecretBringJourney", iphone: "cards-secret-bring" },
   { name: "secrets-approvals", test: "com.getinfinitary.app.journeys.SecretsApprovalsJourney" },
   { name: "take-over", test: "com.getinfinitary.app.journeys.TakeOverJourney", iphone: "take-over", standby: true },
+  // A move's reach check asked of the phone, and Reach it at another address while the computer is out of reach.
+  { name: "move-reach", test: "com.getinfinitary.app.journeys.MoveReachJourney", iphone: "move-reach", reach: true },
   // The keyboard's room over a card (docs/android.md, "Home cards"): these parts read the screen through `KeyboardJourney`,
   // which only they read, and the card's body through `CardBodyJourney`, which only they and `cards-reads` read.
   { name: "keyboard-pinned", test: "com.getinfinitary.app.journeys.KeyboardPinnedJourney", iphone: "keyboard-pinned", owns: [KEYBOARD_PROBE, CARD_BODY] },
@@ -159,6 +174,9 @@ export function androidPath(path: string): boolean {
 /** A JVM test's file, which the check's JVM tests and pictures run and no emulator journey reads. */
 const jvmTest = (path: string) => /^android\/[^/]+\/src\/test\//.test(path);
 
+/** The parts a request that names none deals: a live part runs only when named. */
+export const onDefault = (parts: readonly AndroidPartRow[] = ANDROID_PARTS) => parts.filter((part) => !part.live);
+
 export type JourneyReach = { parts: string[]; why: string[] };
 
 /**
@@ -170,7 +188,7 @@ export function journeyReach(
   paths: readonly string[] | undefined,
   parts: readonly AndroidPartRow[] = ANDROID_PARTS,
 ): JourneyReach {
-  const every = (why: string): JourneyReach => ({ parts: parts.map((part) => part.name), why: [why] });
+  const every = (why: string): JourneyReach => ({ parts: onDefault(parts).map((part) => part.name), why: [why] });
   if (paths === undefined) return every("The change could not be read, so every part runs.");
   const reached = new Set<string>();
   const why: string[] = [];
@@ -190,7 +208,7 @@ export function journeyReach(
     }
     return every(`${path} reaches every part.`);
   }
-  return { parts: parts.filter((part) => reached.has(part.name)).map((part) => part.name), why };
+  return { parts: onDefault(parts).filter((part) => reached.has(part.name)).map((part) => part.name), why };
 }
 
 /**

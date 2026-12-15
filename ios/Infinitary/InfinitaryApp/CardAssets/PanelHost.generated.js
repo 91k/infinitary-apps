@@ -70290,6 +70290,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${here} はそのコマンドで受け取った内容を保存できませんでした。コマンドはもう使われています。${home} で新しく作成してください。`;
       case "ko":
         return `${here}은(는) 그 명령으로 받은 내용을 저장하지 못했어요. 명령은 이미 사용됐어요. ${home}에서 새로 만드세요.`;
+      case "pl":
+        return `Komputer ${here} nie mógł zapisać tego, co dało mu to polecenie, a polecenie zostało już użyte. Utwórz nowe na komputerze ${home}.`;
       case "pt-BR":
         return `${here} não conseguiu salvar o que esse comando deu a ele, e o comando já foi usado. Crie um novo em ${home}.`;
       case "ru":
@@ -71030,6 +71032,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${here} は ${home} が応答時に伝えた内容を保存できませんでした。作業は続き、次に ${home} が応答したときにもう一度試します。`;
       case "ko":
         return `${here}은(는) ${home}이(가) 응답할 때 알려 준 내용을 저장하지 못했어요. 작업은 계속되고, ${home}이(가) 다음에 응답할 때 다시 시도해요.`;
+      case "pl":
+        return `Komputer ${here} nie mógł zapisać tego, co odpowiedział komputer ${home}. Jego praca trwa dalej, a zapis zostanie ponowiony przy następnej odpowiedzi komputera ${home}.`;
       case "pt-BR":
         return `${here} não conseguiu salvar o que ${home} disse ao responder. O trabalho continua, e ele tenta de novo quando ${home} responder outra vez.`;
       case "ru":
@@ -157410,7 +157414,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `창이 뒤에 있을 때 결정과 보고를 컴퓨터에서 조용히 알려 줘요. 휴대폰과 태블릿은 각자의 알림 설정을 따라요.`;
       case "pl":
-        return `Ciche powiadomienie o decyzjach i raportach, gdy okno jest w tle.`;
+        return `Ciche powiadomienie na twoich komputerach o decyzjach i raportach, gdy okno jest w tle. Telefony i tablety korzystają z własnych ustawień powiadomień.`;
       case "pt-BR":
         return `Uma notificação discreta nos seus computadores para decisões e relatórios enquanto a janela está em segundo plano. Celulares e tablets seguem os próprios ajustes de notificação.`;
       case "ru":

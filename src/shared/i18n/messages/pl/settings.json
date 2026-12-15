@@ -1033,7 +1033,7 @@
   "settingsGeneralModelDescription": "Model, którym odpowiada sam pierwszy oficer. Tryb Auto próbuje twoich modeli do zadań trudnych, potem zwykłych, premium i na końcu prostych, we wszystkich twoich subskrypcjach; zmiana zaczyna działać w najbliższej bezczynnej chwili.",
   "settingsGeneralModelStranded": "{model} – nie może obsługiwać twojego pierwszego oficera",
   "settingsGeneralNotify": "Powiadamiaj mnie, gdy pierwszy oficer mnie potrzebuje",
-  "settingsGeneralNotifyDescription": "Ciche powiadomienie o decyzjach i raportach, gdy okno jest w tle.",
+  "settingsGeneralNotifyDescription": "Ciche powiadomienie na twoich komputerach o decyzjach i raportach, gdy okno jest w tle. Telefony i tablety korzystają z własnych ustawień powiadomień.",
   "settingsGeneralPurge": "Usuń trwale dane zadań",
   "settingsGeneralPurgeButton": "Usuń trwale",
   "settingsGeneralPurgeConfirm": "Potwierdź trwałe usunięcie",

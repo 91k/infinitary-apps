@@ -2250,6 +2250,7 @@
     <string name="devicesSourceWentBack">Komputer %1$s wrócił do kopii, która działała na nim wcześniej, bo jego kompilacja kodu tego komputera nie połączyła się z tym komputerem na czas.</string>
     <string name="devicesTakesNoWork">Komputer %1$s nie przyjmuje pracy. Włącz dla niego „Może przyjmować pracę” w sekcji Ustawienia → Urządzenia.</string>
     <string name="devicesTerminalControlOnly">Może sterować twoim pierwszym oficerem z Infinitary otwartego na komputerze %1$s i nie przyjmuje pracy.</string>
+    <string name="devicesTerminalJoinNotSaved">Komputer %1$s nie mógł zapisać tego, co dało mu to polecenie, a polecenie zostało już użyte. Utwórz nowe na komputerze %2$s.</string>
     <string name="devicesTerminalJoinedControlOnly">Połączono. Komputer %1$s nie przyjmuje pracy dla komputera %2$s.</string>
     <string name="devicesTerminalWorkOnly">Tylko przyjmuje pracę i nie może sterować twoim pierwszym oficerem.</string>
     <string name="devicesUpdateApp">Zaktualizuj aplikację</string>
@@ -2271,6 +2272,7 @@
     <string name="devicesWorkJoinHeldTitle">Infinitary nie mogło jeszcze otworzyć twojej zapisanej pracy</string>
     <string name="devicesWorkJoined">Praca tego komputera dołączyła do twojego pierwszego oficera: jego subskrypcje, logowania i zadania należą teraz do twojego pierwszego oficera, a sekcja Ustawienia → Urządzenia pokazuje jeden komputer</string>
     <string name="devicesWorkSavedByNewer">Tę pracę zapisało nowsze Infinitary, więc ta wersja zostawia ją bez zmian. Aby kontynuować, zainstaluj tutaj to nowsze Infinitary.</string>
+    <string name="devicesWorkWelcomeNotSaved">Komputer %1$s nie mógł zapisać tego, co odpowiedział komputer %2$s. Jego praca trwa dalej, a zapis zostanie ponowiony przy następnej odpowiedzi komputera %2$s.</string>
     <string name="dialogAdd">Dodaj</string>
     <string name="dialogAttach">Załącz</string>
     <string name="dialogCancel">Anuluj</string>
@@ -2776,7 +2778,6 @@
     <string name="integrationsSlackSetupStepCopy">Ze strony „Basic Information” aplikacji skopiuj tutaj jej Client ID i Client Secret.</string>
     <string name="integrationsSlackSetupStepPage">Naciśnij „Otwórz stronę Slacka”, wybierz swoją przestrzeń roboczą i naciśnij „Create”. To, co wypełniło Infinitary, zostaw bez zmian.</string>
     <string name="integrationsSlackSetupTitle">Połącz Slacka przez własną aplikację twojego zespołu</string>
-    <string name="keptCap">Nie można jeszcze scalić: zmiana czeka na twoją odpowiedź w sprawie prób jej naprawy. Twoje scalenie jest zachowane na później.</string>
     <string name="keptChecks">Twoje scalenie czeka: nie wszystkie kontrole są zaliczone. Twoje zatwierdzenie jest zachowane. Jeśli poprawka zmieni pracę, członek załogi zapyta cię ponownie, chyba że zadanie scala samodzielnie; w przeciwnym razie scalenie zostanie wykonane, gdy kontrole będą zaliczone.</string>
     <string name="keptChecksFailed">Twoje scalenie czeka na poprawkę: kontrole niezaliczone. Poprawka przynosi nową wersję z nowymi kontrolami: jeśli zmieniła pracę, członek załogi zapyta cię ponownie na nowej karcie, chyba że zadanie scala samodzielnie; w przeciwnym razie twoje scalenie zostanie wykonane, gdy tylko będą zaliczone.</string>
     <string name="keptConflict">Nie można jeszcze scalić: zmiana rozmija się z nowszą pracą w projekcie. Twoje scalenie jest zachowane i zostanie wykonane, gdy członek załogi zaktualizuje zmianę, a kontrole będą zaliczone.</string>
@@ -6461,7 +6462,7 @@
     <string name="settingsGeneralModelDescription">Model, którym odpowiada sam pierwszy oficer. Tryb Auto próbuje twoich modeli do zadań trudnych, potem zwykłych, premium i na końcu prostych, we wszystkich twoich subskrypcjach; zmiana zaczyna działać w najbliższej bezczynnej chwili.</string>
     <string name="settingsGeneralModelStranded">%1$s – nie może obsługiwać twojego pierwszego oficera</string>
     <string name="settingsGeneralNotify">Powiadamiaj mnie, gdy pierwszy oficer mnie potrzebuje</string>
-    <string name="settingsGeneralNotifyDescription">Ciche powiadomienie o decyzjach i raportach, gdy okno jest w tle.</string>
+    <string name="settingsGeneralNotifyDescription">Ciche powiadomienie na twoich komputerach o decyzjach i raportach, gdy okno jest w tle. Telefony i tablety korzystają z własnych ustawień powiadomień.</string>
     <string name="settingsGeneralPurge">Usuń trwale dane zadań</string>
     <string name="settingsGeneralPurgeButton">Usuń trwale</string>
     <string name="settingsGeneralPurgeConfirm">Potwierdź trwałe usunięcie</string>

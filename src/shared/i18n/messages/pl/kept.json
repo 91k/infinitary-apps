@@ -1,5 +1,4 @@
 {
-  "keptCap": "Nie można jeszcze scalić: zmiana czeka na twoją odpowiedź w sprawie prób jej naprawy. Twoje scalenie jest zachowane na później.",
   "keptChecks": "Twoje scalenie czeka: nie wszystkie kontrole są zaliczone. Twoje zatwierdzenie jest zachowane. Jeśli poprawka zmieni pracę, członek załogi zapyta cię ponownie, chyba że zadanie scala samodzielnie; w przeciwnym razie scalenie zostanie wykonane, gdy kontrole będą zaliczone.",
   "keptChecksFailed": "Twoje scalenie czeka na poprawkę: kontrole niezaliczone. Poprawka przynosi nową wersję z nowymi kontrolami: jeśli zmieniła pracę, członek załogi zapyta cię ponownie na nowej karcie, chyba że zadanie scala samodzielnie; w przeciwnym razie twoje scalenie zostanie wykonane, gdy tylko będą zaliczone.",
   "keptConflict": "Nie można jeszcze scalić: zmiana rozmija się z nowszą pracą w projekcie. Twoje scalenie jest zachowane i zostanie wykonane, gdy członek załogi zaktualizuje zmianę, a kontrole będą zaliczone.",

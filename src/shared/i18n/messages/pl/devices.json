@@ -371,6 +371,7 @@
   "devicesSourceWentBack": "Komputer {device} wrócił do kopii, która działała na nim wcześniej, bo jego kompilacja kodu tego komputera nie połączyła się z tym komputerem na czas.",
   "devicesTakesNoWork": "Komputer {device} nie przyjmuje pracy. Włącz dla niego „Może przyjmować pracę” w sekcji Ustawienia → Urządzenia.",
   "devicesTerminalControlOnly": "Może sterować twoim pierwszym oficerem z Infinitary otwartego na komputerze {here} i nie przyjmuje pracy.",
+  "devicesTerminalJoinNotSaved": "Komputer {here} nie mógł zapisać tego, co dało mu to polecenie, a polecenie zostało już użyte. Utwórz nowe na komputerze {home}.",
   "devicesTerminalJoinedControlOnly": "Połączono. Komputer {here} nie przyjmuje pracy dla komputera {home}.",
   "devicesTerminalWorkOnly": "Tylko przyjmuje pracę i nie może sterować twoim pierwszym oficerem.",
   "devicesUpdateApp": "Zaktualizuj aplikację",
@@ -391,5 +392,6 @@
   "devicesWorkJoinHeldNext": "Zamknij wszystkie inne programy, które używają plików w folderze Infinitary, a potem ponownie otwórz Infinitary.",
   "devicesWorkJoinHeldTitle": "Infinitary nie mogło jeszcze otworzyć twojej zapisanej pracy",
   "devicesWorkJoined": "Praca tego komputera dołączyła do twojego pierwszego oficera: jego subskrypcje, logowania i zadania należą teraz do twojego pierwszego oficera, a sekcja Ustawienia → Urządzenia pokazuje jeden komputer",
-  "devicesWorkSavedByNewer": "Tę pracę zapisało nowsze Infinitary, więc ta wersja zostawia ją bez zmian. Aby kontynuować, zainstaluj tutaj to nowsze Infinitary."
+  "devicesWorkSavedByNewer": "Tę pracę zapisało nowsze Infinitary, więc ta wersja zostawia ją bez zmian. Aby kontynuować, zainstaluj tutaj to nowsze Infinitary.",
+  "devicesWorkWelcomeNotSaved": "Komputer {here} nie mógł zapisać tego, co odpowiedział komputer {home}. Jego praca trwa dalej, a zapis zostanie ponowiony przy następnej odpowiedzi komputera {home}."
 }

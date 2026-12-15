@@ -69,6 +69,7 @@ import com.getinfinitary.kit.PhoneTaskGroup
 import com.getinfinitary.kit.PhoneTaskList
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -412,6 +413,26 @@ class PhoneScreensTest : PhoneScreenFixture() {
         compose.onNodeWithTag("task-record-title").assertIsDisplayed()
         compose.onNodeWithTag("task-record-title").assertTextEquals(task["title"].text!!)
         picture("task-record")
+    }
+
+    /**
+     * The iPhone's fact strip (`PhoneTaskRecord.strip`), each value typed from what the recorded row holds. The row serves
+     * no name for its model, so the record says the model's own without its provider.
+     */
+    @Test fun aRecordSaysHowItsTaskRunsAndWhereItsChangeStands() {
+        val case = StandInComputer.recorded("PhoneTaskFacts.generated.json")["cases"].list.single { it["name"].text == "waiting for your merge" }
+        // With no card waiting, pressing the row opens its record.
+        val task = JsonObject(case["row"]!!.jsonObject + ("waitingCardId" to JsonNull))
+        val board = JsonObject(reading("one project")["board"]!!.jsonObject + ("tasks" to JsonArray(listOf(task))))
+        inReach(StandInComputer(mapOf(PhoneRequest.`board`.raw to board, PhoneRequest.`detail`.raw to task)))
+        compose.onNodeWithTag("tab-tasks").performClick()
+        compose.onNodeWithTag("task-${task["id"].text}").performClick()
+        compose.onNodeWithTag("task-record").assertIsDisplayed()
+        picture("task-record-facts")
+        for ((tag, words) in listOf(
+            "model" to "gpt-6.1-terra", "reasoning" to "High", "change" to "#612", "checks" to "2 passed · 1 skipped in 14m",
+            "reasoning-note" to "Reasoning one step lower for Quick rigor.",
+        )) compose.onNodeWithTag("task-record-$tag").assertTextEquals(words)
     }
 
     // The iPhone's priority mark on Android (INF-10606's mark, ported after INF-10377 merged): an urgent, high or low open
@@ -1149,12 +1170,14 @@ class PhoneScreensTest : PhoneScreenFixture() {
     /**
      * INF-11874, as on the iPhone: a closed card the computer opens again stands alone on Home, read-only, with its Past
      * mark, how it ended and the words its choice carried, and a message sent beside it names it as `pastCardId`. Hide
-     * gives the stage back, and the next message names no card.
+     * gives the stage back, and the next message names no card. Once hidden it stays hidden (INF-13694): neither a window
+     * made again nor one opened after the last was closed shows it, as the iPhone's `languages` part goes on past it.
      */
     @Test fun aClosedCardOpenedAgainStandsAloneOnHomeAsAPastCard() {
+        var opened by mutableStateOf(0)
         val computer = StandInComputer(mapOf(PhoneCardRequest.`past`.raw to closedChart()))
         val window = StateRestorationTester(compose)
-        inReach(computer, cards = JsonArray(StandInComputer.home.list.filter { it["id"].text != "c-chart" }), restoration = window)
+        inReach(computer, cards = JsonArray(StandInComputer.home.list.filter { it["id"].text != "c-chart" }), restoration = window, windows = { opened })
         compose.onNodeWithTag("card-c-buoys").assertIsDisplayed()
         computer.frame("t" to "push", "seq" to 1, "channel" to "inf:event", "payload" to mapOf("type" to "past_card_shown", "cardId" to "c-chart"))
         until { computer.answer(); compose.onAllNodesWithTag("card-c-chart").fetchSemanticsNodes().isNotEmpty() }
@@ -1192,6 +1215,10 @@ class PhoneScreensTest : PhoneScreenFixture() {
         compose.onNodeWithTag("card-c-buoys").assertIsDisplayed()
         compose.onNodeWithTag("card-c-chart").assertDoesNotExist()
         assertEquals(null, send()["args"].list[0]["pastCardId"])
+        opened += 1
+        compose.waitForIdle()
+        compose.onNodeWithTag("card-c-buoys").assertIsDisplayed()
+        compose.onNodeWithTag("card-c-chart").assertDoesNotExist()
     }
 
     /**

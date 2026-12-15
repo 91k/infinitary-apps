@@ -49,6 +49,9 @@
     "tasks-rest": 31840,
     "talk-drafts": 117435,
     "scene-drift": 40781,
+    "languages": 118313,
+    "rest": 244704,
+    "weak-link": 438768,
     "google": 148156,
     "cards-secret": 79401,
     "cards-secret-bring": 79388,
@@ -88,6 +91,7 @@
     "talk-tasks": 142998,
     "cards-secret-bring": 61117,
     "move-reach": 69339,
-    "keyboard-scrolling": 54991
+    "keyboard-scrolling": 54991,
+    "rest": 262724
   }
 }

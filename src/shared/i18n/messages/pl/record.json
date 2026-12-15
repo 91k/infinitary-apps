@@ -212,6 +212,9 @@
     "other": "Czeka na {open} z {total} części"
   },
   "recordPartsOpenGuidance": "{counts}. To zadanie zamknie się samo, gdy zamkną się jego części.",
+  "recordPartsOpenUnderFinishedGuidance": "{counts}. Praca pod zakończonymi częściami: {under}. To zadanie zamknie się samo, gdy zamkną się jego części.",
+  "recordPartsUnderFinished": "Czeka na pracę pod zakończonymi częściami",
+  "recordPartsUnderFinishedGuidance": "Praca pod zakończonymi częściami: {under}.",
   "recordPersonalNone": "Brak, na komputerze {computer}",
   "recordPersonalVersion": "Wersja {version} z {when}, na komputerze {computer}",
   "recordPolicyParentTask": "Zadanie nadrzędne",

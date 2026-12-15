@@ -48,7 +48,9 @@
 "accountsArrivalAway" = "Komputer %1$@ jest poza zasięgiem. Logowanie zacznie się, gdy wróci.";
 "accountsArrivalReconnecting" = "Komputer %1$@ łączy się ponownie. Logowanie zacznie się, gdy wróci.";
 "accountsClaudeAlreadyConnected" = "To konto Claude jest już połączone. Aby dodać kolejne, zaloguj się na inne konto Claude.";
+"accountsClaudeChecking" = "Sprawdzanie Claude Code...";
 "accountsClaudeInstallFirst" = "najpierw zainstaluj Claude Code";
+"accountsClaudeLoginSilent" = "Claude Code nie otworzył swojej strony logowania w ciągu pół minuty, więc logowanie zostało zatrzymane. Zaktualizuj Claude Code, a potem spróbuj ponownie.";
 "accountsClaudeLoginUnfinished" = "Claude nie zdołał się zalogować. Sprawdź połączenie z internetem na %1$@, a potem spróbuj ponownie.";
 "accountsClaudeLoginUnreadable" = "Infinitary nie mogło odczytać logowania Claude na %1$@, więc nie rozpoczęło nowego logowania w jego miejsce. Spróbuj ponownie – jeśli to się powtarza, zakończ Infinitary i otwórz je z Docka.";
 "accountsClaudeLoginUnreadableReopen" = "Infinitary nie mogło odczytać logowania Claude na %1$@, więc nie rozpoczęło nowego logowania w jego miejsce. Spróbuj ponownie – jeśli to się powtarza, zakończ Infinitary i otwórz je ponownie.";
@@ -383,6 +385,7 @@
 "accountsSavedResetUnverified" = "Infinitary nie udało się potwierdzić, że Codex jest zalogowany na to samo konto ChatGPT co %1$@, więc nie wykorzystano żadnego resetu.";
 "accountsSavedResetUsedAutoChecking" = "Infinitary wykorzystało zapisany reset na koncie %1$@, aby czekająca praca mogła ruszyć dalej. Teraz ponownie sprawdza limit.";
 "accountsSavedResetUsedChecking" = "Wykorzystano zapisany reset na koncie %1$@. Infinitary ponownie sprawdza jego limit.";
+"accountsSignInNoAnswer" = "Dostawca %1$@ nie odpowiedział w ciągu minuty, więc jego logowanie w ogóle się nie rozpoczęło. Spróbuj ponownie.";
 "accountsUseSavedResetsSignInFirst" = "Codex nie jest jeszcze zalogowany na konto %1$@, więc przełącznik „Samodzielnie używaj zapisanych resetów” pozostaje wyłączony. Włącz go w wierszu konta w Ustawieniach, aby zalogować Codex.";
 "activityMadeAPicture" = "Utworzono obraz";
 "activityMadePicture" = "Utworzono obraz: %1$@";
@@ -3981,6 +3984,9 @@
 "recordPartsLastWaitingGuidance" = "Zadanie %1$@ ma dla ciebie kartę. To zadanie zamknie się samo, gdy zamkną się jego części.";
 "recordPartsLastWorking" = "Zadanie %1$@ jest w toku. To zadanie zamknie się samo, gdy zamkną się jego części.";
 "recordPartsOpenGuidance" = "%1$@. To zadanie zamknie się samo, gdy zamkną się jego części.";
+"recordPartsOpenUnderFinishedGuidance" = "%1$@. Praca pod zakończonymi częściami: %2$@. To zadanie zamknie się samo, gdy zamkną się jego części.";
+"recordPartsUnderFinished" = "Czeka na pracę pod zakończonymi częściami";
+"recordPartsUnderFinishedGuidance" = "Praca pod zakończonymi częściami: %1$@.";
 "recordPersonalNone" = "Brak, na komputerze %1$@";
 "recordPersonalVersion" = "Wersja %2$@ z %3$@, na komputerze %1$@";
 "recordPolicyParentTask" = "Zadanie nadrzędne";

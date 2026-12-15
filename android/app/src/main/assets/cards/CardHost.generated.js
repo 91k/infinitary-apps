@@ -8156,6 +8156,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Claude Code を確認しています...`;
       case "ko":
         return `Claude Code를 확인하는 중...`;
+      case "pl":
+        return `Sprawdzanie Claude Code...`;
       case "pt-BR":
         return `Verificando o Claude Code...`;
       case "ru":
@@ -8220,6 +8222,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Claude Code が 30 秒以内にサインインページを開かなかったため、サインインを中止しました。Claude Code を更新してから、もう一度お試しください。`;
       case "ko":
         return `Claude Code가 30초 안에 로그인 페이지를 열지 않아 로그인을 멈췄어요. Claude Code를 업데이트한 다음 다시 시도해 주세요.`;
+      case "pl":
+        return `Claude Code nie otworzył swojej strony logowania w ciągu pół minuty, więc logowanie zostało zatrzymane. Zaktualizuj Claude Code, a potem spróbuj ponownie.`;
       case "pt-BR":
         return `O Claude Code não abriu a página de login em meio minuto, então o login foi interrompido. Atualize o Claude Code e tente de novo.`;
       case "ru":
@@ -20373,6 +20377,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${name} が 1 分以内に応答しなかったため、サインインは始まりませんでした。もう一度お試しください。`;
       case "ko":
         return `${name}이(가) 1분 안에 응답하지 않아 로그인이 시작되지 않았어요. 다시 시도해 주세요.`;
+      case "pl":
+        return `Dostawca ${name} nie odpowiedział w ciągu minuty, więc jego logowanie w ogóle się nie rozpoczęło. Spróbuj ponownie.`;
       case "pt-BR":
         return `${name} não respondeu em um minuto, então o login nem começou. Tente de novo.`;
       case "ru":
@@ -112316,6 +112322,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${counts}。完了したパートの下：${under}。パートがすべて終了すると、このタスクは自動で終了します。`;
       case "ko":
         return `${counts}. 끝난 부분 아래: ${under}. 부분이 모두 닫히면 이 작업은 저절로 닫혀요.`;
+      case "pl":
+        return `${counts}. Praca pod zakończonymi częściami: ${under}. To zadanie zamknie się samo, gdy zamkną się jego części.`;
       case "pt-BR":
         return `${counts}. Sob as partes concluídas dela: ${under}. Esta tarefa se encerra sozinha quando as partes dela se encerrarem.`;
       case "ru":
@@ -112347,6 +112355,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `完了したパートの下の作業を待っています`;
       case "ko":
         return `끝난 부분 아래의 작업을 기다리는 중`;
+      case "pl":
+        return `Czeka na pracę pod zakończonymi częściami`;
       case "pt-BR":
         return `Aguardando o trabalho sob as partes concluídas dela`;
       case "ru":
@@ -112379,6 +112389,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `完了したパートの下：${under}。`;
       case "ko":
         return `끝난 부분 아래: ${under}.`;
+      case "pl":
+        return `Praca pod zakończonymi częściami: ${under}.`;
       case "pt-BR":
         return `Sob as partes concluídas dela: ${under}.`;
       case "ru":

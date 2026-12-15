@@ -48,7 +48,9 @@
   "accountsArrivalAway": "Komputer {computer} jest poza zasięgiem. Logowanie zacznie się, gdy wróci.",
   "accountsArrivalReconnecting": "Komputer {computer} łączy się ponownie. Logowanie zacznie się, gdy wróci.",
   "accountsClaudeAlreadyConnected": "To konto Claude jest już połączone. Aby dodać kolejne, zaloguj się na inne konto Claude.",
+  "accountsClaudeChecking": "Sprawdzanie Claude Code...",
   "accountsClaudeInstallFirst": "najpierw zainstaluj Claude Code",
+  "accountsClaudeLoginSilent": "Claude Code nie otworzył swojej strony logowania w ciągu pół minuty, więc logowanie zostało zatrzymane. Zaktualizuj Claude Code, a potem spróbuj ponownie.",
   "accountsClaudeLoginUnfinished": "Claude nie zdołał się zalogować. Sprawdź połączenie z internetem na {here}, a potem spróbuj ponownie.",
   "accountsClaudeLoginUnreadable": "Infinitary nie mogło odczytać logowania Claude na {here}, więc nie rozpoczęło nowego logowania w jego miejsce. Spróbuj ponownie – jeśli to się powtarza, zakończ Infinitary i otwórz je z Docka.",
   "accountsClaudeLoginUnreadableReopen": "Infinitary nie mogło odczytać logowania Claude na {here}, więc nie rozpoczęło nowego logowania w jego miejsce. Spróbuj ponownie – jeśli to się powtarza, zakończ Infinitary i otwórz je ponownie.",
@@ -439,5 +441,6 @@
   },
   "accountsSavedResetUsedAutoChecking": "Infinitary wykorzystało zapisany reset na koncie {account}, aby czekająca praca mogła ruszyć dalej. Teraz ponownie sprawdza limit.",
   "accountsSavedResetUsedChecking": "Wykorzystano zapisany reset na koncie {account}. Infinitary ponownie sprawdza jego limit.",
+  "accountsSignInNoAnswer": "Dostawca {name} nie odpowiedział w ciągu minuty, więc jego logowanie w ogóle się nie rozpoczęło. Spróbuj ponownie.",
   "accountsUseSavedResetsSignInFirst": "Codex nie jest jeszcze zalogowany na konto {account}, więc przełącznik „Samodzielnie używaj zapisanych resetów” pozostaje wyłączony. Włącz go w wierszu konta w Ustawieniach, aby zalogować Codex."
 }

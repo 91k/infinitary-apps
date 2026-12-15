@@ -51,7 +51,9 @@
     <string name="accountsArrivalAway">Komputer %1$s jest poza zasięgiem. Logowanie zacznie się, gdy wróci.</string>
     <string name="accountsArrivalReconnecting">Komputer %1$s łączy się ponownie. Logowanie zacznie się, gdy wróci.</string>
     <string name="accountsClaudeAlreadyConnected">To konto Claude jest już połączone. Aby dodać kolejne, zaloguj się na inne konto Claude.</string>
+    <string name="accountsClaudeChecking">Sprawdzanie Claude Code...</string>
     <string name="accountsClaudeInstallFirst">najpierw zainstaluj Claude Code</string>
+    <string name="accountsClaudeLoginSilent">Claude Code nie otworzył swojej strony logowania w ciągu pół minuty, więc logowanie zostało zatrzymane. Zaktualizuj Claude Code, a potem spróbuj ponownie.</string>
     <string name="accountsClaudeLoginUnfinished">Claude nie zdołał się zalogować. Sprawdź połączenie z internetem na %1$s, a potem spróbuj ponownie.</string>
     <string name="accountsClaudeLoginUnreadable">Infinitary nie mogło odczytać logowania Claude na %1$s, więc nie rozpoczęło nowego logowania w jego miejsce. Spróbuj ponownie – jeśli to się powtarza, zakończ Infinitary i otwórz je z Docka.</string>
     <string name="accountsClaudeLoginUnreadableReopen">Infinitary nie mogło odczytać logowania Claude na %1$s, więc nie rozpoczęło nowego logowania w jego miejsce. Spróbuj ponownie – jeśli to się powtarza, zakończ Infinitary i otwórz je ponownie.</string>
@@ -434,6 +436,7 @@
     </plurals>
     <string name="accountsSavedResetUsedAutoChecking">Infinitary wykorzystało zapisany reset na koncie %1$s, aby czekająca praca mogła ruszyć dalej. Teraz ponownie sprawdza limit.</string>
     <string name="accountsSavedResetUsedChecking">Wykorzystano zapisany reset na koncie %1$s. Infinitary ponownie sprawdza jego limit.</string>
+    <string name="accountsSignInNoAnswer">Dostawca %1$s nie odpowiedział w ciągu minuty, więc jego logowanie w ogóle się nie rozpoczęło. Spróbuj ponownie.</string>
     <string name="accountsUseSavedResetsSignInFirst">Codex nie jest jeszcze zalogowany na konto %1$s, więc przełącznik „Samodzielnie używaj zapisanych resetów” pozostaje wyłączony. Włącz go w wierszu konta w Ustawieniach, aby zalogować Codex.</string>
     <string name="activityMadeAPicture">Utworzono obraz</string>
     <string name="activityMadePicture">Utworzono obraz: %1$s</string>
@@ -5040,6 +5043,9 @@
         <item quantity="other">Czeka na %1$s z %2$s części</item>
     </plurals>
     <string name="recordPartsOpenGuidance">%1$s. To zadanie zamknie się samo, gdy zamkną się jego części.</string>
+    <string name="recordPartsOpenUnderFinishedGuidance">%1$s. Praca pod zakończonymi częściami: %2$s. To zadanie zamknie się samo, gdy zamkną się jego części.</string>
+    <string name="recordPartsUnderFinished">Czeka na pracę pod zakończonymi częściami</string>
+    <string name="recordPartsUnderFinishedGuidance">Praca pod zakończonymi częściami: %1$s.</string>
     <string name="recordPersonalNone">Brak, na komputerze %1$s</string>
     <string name="recordPersonalVersion">Wersja %2$s z %3$s, na komputerze %1$s</string>
     <string name="recordPolicyParentTask">Zadanie nadrzędne</string>

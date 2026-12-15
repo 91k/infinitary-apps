@@ -76,6 +76,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | credits (a provider's, paid past the allowance) | kredyty | ChatGPT's Codex credits; Claude's are called extra usage. |
 | crew | załoga | A ship's crew; kept apart from "zespół", a team of people. |
 | Crew actions | Działania załogi | Settings → General's setting |
+| crew labels (the words under each crewmate in the crew animation) | podpisy załogi | Kept apart from "etykieta", a tag; "Co pokazuje podpis każdego członka załogi". |
 | crewmate | członek załogi | Masculine, plural "członkowie załogi"; "załogant" is sailing slang. |
 | custom API | własne API | A connection to a model server the person adds; "Dodaj własne API". |
 | decision / note (card kinds) | decyzja / notatka | |
@@ -248,6 +249,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | task | zadanie | Neuter: "1 zadanie", "2 zadania", "5 zadań". |
 | task board | tablica zadań | "Tablica" alone for the board itself. |
 | task key (a project's task numbering, "INF") | prefiks zadań | Kept apart from "klucz", which unlocks something. |
+| task key (a task's own, such as INF-12, on a crew label) | numer zadania | The project's numbering stays "prefiks zadań". |
 | Text size; Text Size, Control Center (iOS's own names) | Rozmiar tekstu; Wielkość tekstu, Centrum sterowania | iOS's own Polish names for the control. |
 | the checks | kontrole | Plural of "kontrola", as GitHub's Polish pages name checks. |
 | the checks are running | kontrole trwają | |
@@ -271,6 +273,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | web search (Settings > Intelligence list) | wyszukiwanie w sieci | Exa Free keeps its own name. |
 | Website sign-ins | Logowania na stronach | |
 | where the project lives | gdzie znajduje się projekt | "tam, gdzie znajduje się projekt". |
+| workflow run (GitHub Actions) | przebieg workflow | Masculine; "Przebieg workflow kończy się błędem"; the workflow itself stays "workflow". |
 | working (a task's state or lane) | w toku | "Pracuje" for a crewmate at work. |
 | working copy | kopia robocza | Replaces worktree. |
 | workspace (the personal one) | przestrzeń robocza | Kept apart from "kopia robocza". |

@@ -182,6 +182,7 @@
   "devicesMountLimitNext": "Uruchom ponownie komputer {device}, aby usunąć jego stare zamontowania, a potem dodaj go jeszcze raz.",
   "devicesMoveCheckAddress": "Sprawdź",
   "devicesMoveDestinationSsh": "Komputer {computer} używa teraz SSH. Po przeniesieniu pierwszy oficer przejmie tam jego pracę i nie będzie potrzebować połączenia SSH z nim.",
+  "devicesMoveFirstMateStops": "Twój pierwszy oficer nie będzie mógł odpowiadać na komputerze {computer}, dopóki nie zalogujesz się tam do dostawcy {provider}, więc zaloguj się tam przed przeniesieniem.",
   "devicesMoveGiveAddress": "Podaj inny adres",
   "devicesMoveGivenAddressReached": "Komputer {name} odpowiedział pod adresem {address}. Po przeniesieniu twoje urządzenia będą najpierw próbować tego adresu.",
   "devicesMoveListed": "Trwa spisywanie plików dziennika twojego pierwszego oficera do skopiowania na komputer {computer}: do tej pory znaleziono {count}.",
@@ -382,6 +383,13 @@
   "devicesUpdateSaving": "Zapisywanie pracy na komputerze {device}.",
   "devicesUpdateSavingUntil": "Jeśli o {time} praca będzie jeszcze trwać, zostanie wtedy zatrzymana i będzie kontynuowana po aktualizacji.",
   "devicesUpdateWaitingFor": "Oczekiwanie, aż zakończy się to, co jest uruchomione w zadaniach: {tasks}.",
+  "devicesWindowsInstallThere": "Zaktualizuj komputer {device} ponownie później, gdy Infinitary {version} dla Windows będzie do pobrania.",
+  "devicesWindowsNoZip": "Nie opublikowano kopii Infinitary {version} dla Windows, więc nic się tam nie zmieniło.",
+  "devicesWindowsZipUnreachable": "Nie udało się dotrzeć do plików do pobrania Infinitary {version}, więc nic się tam nie zmieniło.",
   "devicesWorkCopyGone": "Na komputerze {device} nie było już kopii Infinitary, z której uruchomiono jego pracę, więc jego praca uruchamia się teraz z zainstalowanego tam Infinitary.",
+  "devicesWorkJoinHeldMessage": "Infinitary zaczęło przyłączać pracę tego komputera do twojego pierwszego oficera, ale po przerwaniu w połowie nie mogło wszystkiego przywrócić. Infinitary próbuje ponownie przy każdym otwarciu.",
+  "devicesWorkJoinHeldNext": "Zamknij wszystkie inne programy, które używają plików w folderze Infinitary, a potem ponownie otwórz Infinitary.",
+  "devicesWorkJoinHeldTitle": "Infinitary nie mogło jeszcze otworzyć twojej zapisanej pracy",
+  "devicesWorkJoined": "Praca tego komputera dołączyła do twojego pierwszego oficera: jego subskrypcje, logowania i zadania należą teraz do twojego pierwszego oficera, a sekcja Ustawienia → Urządzenia pokazuje jeden komputer",
   "devicesWorkSavedByNewer": "Tę pracę zapisało nowsze Infinitary, więc ta wersja zostawia ją bez zmian. Aby kontynuować, zainstaluj tutaj to nowsze Infinitary."
 }

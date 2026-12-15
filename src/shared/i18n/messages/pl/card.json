@@ -653,6 +653,7 @@
     "other": "Konto {account} ma {count} zapisanego resetu, którego możesz teraz użyć, aby odnowić jego limit."
   },
   "cardSavedResetsOpenPage": "Otwórz stronę użycia w serwisie {site}",
+  "cardSignInAgainNotNow": "Nie teraz",
   "cardSinceSeenApproved": "Zatwierdzono wcześniejszą wersję · {when}",
   "cardSinceSeenChose": "Wybrano „{button}” · {when}",
   "cardSinceSeenSaw": "Od ostatnio widzianej karty · {when}",

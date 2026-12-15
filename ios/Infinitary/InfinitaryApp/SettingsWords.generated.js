@@ -16262,6 +16262,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `使用されません。このランブックを追加した場所を組織が許可していません。これが置き換えていた組み込みランブックが代わりに使われます。`;
       case "ko":
         return `사용 안 함: 이 런북을 추가한 곳을 조직이 허용하지 않아요. 이 런북이 대신하던 기본 제공 런북이 대신 사용돼요.`;
+      case "pl":
+        return `Nieużywana: twoja organizacja nie pozwala na miejsce, z którego dodano tę procedurę. Zamiast niej używana jest wbudowana procedura, którą zastąpiła.`;
       case "pt-BR":
         return `Não usado: sua organização não permite o lugar de onde este manual foi adicionado. O manual incluído que ele substituía é usado no lugar dele.`;
       case "ru":

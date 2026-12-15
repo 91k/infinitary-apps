@@ -30,5 +30,11 @@
   "planStepAsksAfter": "Zapyta cię, gdy {need}",
   "planStepAsksAfterAll": "Zapyta cię, gdy spełni się wszystko z poniższych:",
   "planStepAsksAtApproval": "Zapyta cię, gdy zatwierdzisz ten plan",
+  "planStepAtApproval": "Zapyta cię, gdy zatwierdzisz",
+  "planStepAtApprovalAfterWork": "Zapyta cię, gdy zatwierdzisz, a praca, na którą czeka, zostanie ukończona",
+  "planStepCardUpAfterWork": "Ten krok dostanie własną kartę, gdy praca, na którą czeka, zostanie ukończona",
+  "planStepCardUpNow": "Ten krok ma już własną kartę",
+  "planStepClosed": "Ten krok jest już zamknięty, więc nie zapyta cię ponownie",
+  "planStepCommand": "Polecenie, które uruchamia",
   "planStepYou": "Ty"
 }

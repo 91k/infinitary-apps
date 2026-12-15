@@ -1,4 +1,7 @@
 {
+  "feedAddRefusedNowhere": "Nie udało się dodać „{title}”: zasady twojej organizacji nie pozwalają dodawać procedur ani paneli z żadnego miejsca.",
+  "feedAddRefusedSources": "Nie udało się dodać „{title}”: zasady twojej organizacji pozwalają dodawać procedury i panele tylko z tych miejsc: {entries}.",
+  "feedAddRefusedUnreadable": "Nie udało się dodać „{title}”: jedno ze źródeł zasad twojej organizacji jest nieczytelne, więc żadnej procedury ani panelu nie można dodać z żadnego miejsca.",
   "feedAmbientMusicOff": "{who}muzyka w tle wyłączona, głośność {volume}%, styl {style}",
   "feedAmbientMusicOffThere": "{who}muzyka w tle wyłączona, głośność {volume}%, styl {style} na komputerze {computer}",
   "feedAmbientMusicOn": "{who}muzyka w tle włączona, głośność {volume}%, styl {style}",
@@ -163,6 +166,7 @@
   "feedRunsOnFromHere": "Projekt {name} działa teraz {where}. Jego następne zadanie uruchomi się tam; to, które działa {here}, zakończy się {here}.",
   "feedRunsOnHere": "Projekt {name} działa teraz na komputerze {computer}. Jego następne zadanie uruchomi się {here}.",
   "feedRunsOnThere": "Projekt {name} działa teraz {where}. Jego następne zadanie uruchomi się tam; to już uruchomione zakończy się tam, gdzie się zaczęło.",
+  "feedServerReason": "{line} · Odpowiedź serwera: {reason}",
   "feedStarted": "Uruchomione",
   "feedStopped": "Zatrzymane",
   "feedTagCheckFinished": {

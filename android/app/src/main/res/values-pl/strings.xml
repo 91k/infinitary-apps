@@ -3190,6 +3190,14 @@
     <string name="mergeButtonSendForReview">Wyślij do recenzji</string>
     <string name="mergeButtonWhenChecksPass">Scal, gdy kontrole będą zaliczone</string>
     <string name="mergeContinues">Po tym scaleniu zadanie trwa dalej.</string>
+    <string name="mergeDirectionAsk">Twoja wytyczna %1$s zostawia decyzję o tym scaleniu tobie.</string>
+    <string name="mergeDirectionAtVersion">Wersja %2$s: %1$s</string>
+    <string name="mergeDirectionInvalidated">wytyczna nie zatwierdza już tej wersji</string>
+    <string name="mergeDirectionNone">Żadna stała wytyczna nie obejmuje tego scalenia.</string>
+    <string name="mergeDirectionPermit">Twoja wytyczna %1$s pozwala na to scalenie.</string>
+    <string name="mergeDirectionSource">Zgodnie z twoją wytyczną %1$s: „%2$s”</string>
+    <string name="mergeDirectionStale">To scalenie wymaga nowej propozycji, bo zmieniła się wersja albo jej zatwierdzenie.</string>
+    <string name="mergeDirectionUnsure">Modelowi decyzji nie udało się ustalić, czy jakaś wytyczna obejmuje to scalenie.</string>
     <string name="mergeHeldCommitted">Po pojawieniu się tej karty na gałęzi tego zadania powstał nowszy commit. Scalanie wróci, gdy ta karta pokaże nowszy commit.</string>
     <string name="mergeHeldEarlier">Tę kartę pokazała wcześniejsza wersja Infinitary. Scalanie wróci, gdy karta zostanie pokazana ponownie. Sama zmiana pozostała bez ruchu.</string>
     <string name="mergeHeldOther">Po pojawieniu się tej karty bieżącą zmianą tego zadania stał się inny pull request. Scalanie wróci, gdy ta karta go pokaże.</string>
@@ -5822,6 +5830,8 @@
     <string name="settingsDecisionUseInsideJobShared">Wiersze i uzasadnienie procesu, na który zezwolono zadaniu, oraz metoda, projekt i ścieżka nowej prośby tego zadania trafiają do modelu odpowiadającego na decyzje. Uzasadnienie samej nowej prośby – nie.</string>
     <string name="settingsDecisionUseKindName">Klasyfikacja zadań</string>
     <string name="settingsDecisionUseKindReads">Każde nowe zadanie działa na modelu dopasowanym do pracy, więc łatwe zadania zużywają mniej limitu twojego planu. Odczytuje tytuł i cel zadania, twoje słowa, jego projekt i powiązaną pracę.</string>
+    <string name="settingsDecisionUseMergeName">Scalanie według twoich wytycznych</string>
+    <string name="settingsDecisionUseMergeReads">Gdy pojawia się prośba o scalenie, porównuje kartę, nazwy zmienionych plików i liczby zmienionych wierszy, pochodzenie zadania, recenzję i twoje słowa z twoimi stałymi wytycznymi. Treść zmian nie jest wysyłana.</string>
     <string name="settingsDecisionUseReplyChecksName">Proponowanie stałych wytycznych</string>
     <string name="settingsDecisionUseReplyChecksReads">Gdy mówisz pierwszemu oficerowi, jak lubisz, żeby coś było robione, proponuje zachowanie tego jako stałej wytycznej dla projektu, żeby nie trzeba było tego powtarzać. Odczytuje twoje nowe odpowiedzi, rozmowę wokół nich i kartę, na którą odpowiadasz.</string>
     <string name="settingsDecisionUseReviewerName">Wybór modelu do recenzji</string>

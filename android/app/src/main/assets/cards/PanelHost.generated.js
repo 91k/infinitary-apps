@@ -90561,6 +90561,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `指示 ${id2} により、このマージはあなたが判断します。`;
       case "ko":
         return `지침 ${id2}에 따라 이번 병합은 직접 결정합니다.`;
+      case "pl":
+        return `Twoja wytyczna ${id2} zostawia decyzję o tym scaleniu tobie.`;
       case "pt-BR":
         return `Sua diretriz ${id2} deixa esta mesclagem a seu critério.`;
       case "ru":
@@ -90594,6 +90596,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `バージョン ${head2}：${answer}`;
       case "ko":
         return `버전 ${head2}: ${answer}`;
+      case "pl":
+        return `Wersja ${head2}: ${answer}`;
       case "pt-BR":
         return `Versão ${head2}: ${answer}`;
       case "ru":
@@ -90625,6 +90629,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `このバージョンのマージは指示で許可されなくなりました`;
       case "ko":
         return `이 지침은 더 이상 이 버전의 병합을 허용하지 않습니다`;
+      case "pl":
+        return `wytyczna nie zatwierdza już tej wersji`;
       case "pt-BR":
         return `a diretriz não permite mais a mesclagem desta versão`;
       case "ru":
@@ -90656,6 +90662,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `このマージに該当する常設の指示はありません。`;
       case "ko":
         return `이 병합에 해당하는 상시 지침이 없습니다.`;
+      case "pl":
+        return `Żadna stała wytyczna nie obejmuje tego scalenia.`;
       case "pt-BR":
         return `Nenhuma diretriz permanente abrange esta mesclagem.`;
       case "ru":
@@ -90688,6 +90696,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `指示 ${id2} により、このマージは許可されています。`;
       case "ko":
         return `지침 ${id2}에 따라 이 병합이 허용됩니다.`;
+      case "pl":
+        return `Twoja wytyczna ${id2} pozwala na to scalenie.`;
       case "pt-BR":
         return `Sua diretriz ${id2} permite esta mesclagem.`;
       case "ru":
@@ -90721,6 +90731,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `あなたの指示 ${id2} に基づくマージ：「${words2}」`;
       case "ko":
         return `지침 ${id2}에 따름: “${words2}”`;
+      case "pl":
+        return `Zgodnie z twoją wytyczną ${id2}: „${words2}”`;
       case "pt-BR":
         return `Conforme sua diretriz ${id2}: “${words2}”`;
       case "ru":
@@ -90752,6 +90764,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `バージョンまたは承認状況が変わったため、マージをもう一度提案する必要があります。`;
       case "ko":
         return `버전이나 승인 상태가 변경되어 새 병합 제안이 필요합니다.`;
+      case "pl":
+        return `To scalenie wymaga nowej propozycji, bo zmieniła się wersja albo jej zatwierdzenie.`;
       case "pt-BR":
         return `Esta mesclagem precisa de uma nova proposta porque a versão ou a aprovação mudou.`;
       case "ru":
@@ -90783,6 +90797,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `判断モデルは、このマージに該当する指示があるか判断できませんでした。`;
       case "ko":
         return `결정 모델이 이 병합에 적용할 지침이 있는지 판단하지 못했습니다.`;
+      case "pl":
+        return `Modelowi decyzji nie udało się ustalić, czy jakaś wytyczna obejmuje to scalenie.`;
       case "pt-BR":
         return `O modelo de decisão não conseguiu determinar se alguma diretriz abrange esta mesclagem.`;
       case "ru":
@@ -137289,6 +137305,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `指示に従ってマージ`;
       case "ko":
         return `지침에 따라 병합`;
+      case "pl":
+        return `Scalanie według twoich wytycznych`;
       case "pt-BR":
         return `Mesclar conforme suas diretrizes`;
       case "ru":
@@ -137320,6 +137338,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `マージの依頼時に、カード、変更ファイル名と行数、タスクの開始元、レビュー、あなたの言葉を常設の指示と照合します。差分の内容は送信しません。`;
       case "ko":
         return `병합을 요청하면 카드, 변경된 파일 이름과 줄 수, 작업의 시작 경위, 검토 결과 및 사용자의 말을 상시 지침과 비교합니다. 변경 내용은 보내지 않습니다.`;
+      case "pl":
+        return `Gdy pojawia się prośba o scalenie, porównuje kartę, nazwy zmienionych plików i liczby zmienionych wierszy, pochodzenie zadania, recenzję i twoje słowa z twoimi stałymi wytycznymi. Treść zmian nie jest wysyłana.`;
       case "pt-BR":
         return `Ao solicitar uma mesclagem, o modelo compara o cartão, os nomes dos arquivos alterados e as contagens de linhas, a origem da tarefa, a revisão e suas palavras com suas diretrizes permanentes. O diff não é enviado.`;
       case "ru":

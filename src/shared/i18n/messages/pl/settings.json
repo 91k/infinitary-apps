@@ -389,6 +389,8 @@
   "settingsDecisionUseInsideJobShared": "Wiersze i uzasadnienie procesu, na który zezwolono zadaniu, oraz metoda, projekt i ścieżka nowej prośby tego zadania trafiają do modelu odpowiadającego na decyzje. Uzasadnienie samej nowej prośby – nie.",
   "settingsDecisionUseKindName": "Klasyfikacja zadań",
   "settingsDecisionUseKindReads": "Każde nowe zadanie działa na modelu dopasowanym do pracy, więc łatwe zadania zużywają mniej limitu twojego planu. Odczytuje tytuł i cel zadania, twoje słowa, jego projekt i powiązaną pracę.",
+  "settingsDecisionUseMergeName": "Scalanie według twoich wytycznych",
+  "settingsDecisionUseMergeReads": "Gdy pojawia się prośba o scalenie, porównuje kartę, nazwy zmienionych plików i liczby zmienionych wierszy, pochodzenie zadania, recenzję i twoje słowa z twoimi stałymi wytycznymi. Treść zmian nie jest wysyłana.",
   "settingsDecisionUseReplyChecksName": "Proponowanie stałych wytycznych",
   "settingsDecisionUseReplyChecksReads": "Gdy mówisz pierwszemu oficerowi, jak lubisz, żeby coś było robione, proponuje zachowanie tego jako stałej wytycznej dla projektu, żeby nie trzeba było tego powtarzać. Odczytuje twoje nowe odpowiedzi, rozmowę wokół nich i kartę, na którą odpowiadasz.",
   "settingsDecisionUseReviewerName": "Wybór modelu do recenzji",

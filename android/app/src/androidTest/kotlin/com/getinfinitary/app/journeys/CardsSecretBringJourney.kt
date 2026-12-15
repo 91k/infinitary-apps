@@ -1,7 +1,9 @@
 package com.getinfinitary.app.journeys
 
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -52,7 +54,7 @@ class CardsSecretBringJourney : SecretsJourney() {
         waitUntilEnabled(By.res(go), "Bring into Secrets")
         reveal(go, "Bring into Secrets").click()
         cardGone(title)
-        val brought = home("secrets-bring-state", method = "GET")
+        val brought = bringEnded("bring")
         assertEquals("$brought", "kept", brought.getJSONObject("bring").getString("state"))
         val entries = brought.list("entries")
         assertTrue("$entries", entries.any { it.optString("label") == "Staging token" && it.optString("environment") == "Staging" && it.optInt("version") == 1 })
@@ -80,10 +82,25 @@ class CardsSecretBringJourney : SecretsJourney() {
         revealText(read.getString("dontBringLabel"), "Don't bring").click()
         cardGone(found)
 
-        val state = home("secrets-bring-state", method = "GET")
+        val state = bringEnded("read")
         assertEquals("$state", "not-brought", state.getJSONObject("read").getString("state"))
         assertFalse("$state", state.list("entries").any { it.optString("label") == "API_KEY" })
         assertEquals("$state", 0, state.getJSONArray("cards").length())
         assertEquals("A frame the phone received held an invented value", 0, state.getInt("framesWithValue"))
+    }
+
+    /**
+     * The computer's bring state once the bring named [which] has left "waiting", or as it stands after [timeout]. The
+     * card going from the screen does not show that the computer has recorded the choice: Don't bring leaves at the tap,
+     * and the wait for a bring card's title can pass while the computer is still keeping what Bring into Secrets sent.
+     * The caller's assertion on the returned state names a bring that never ended.
+     */
+    private fun bringEnded(which: String, timeout: Long = 20_000): JSONObject {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (true) {
+            val state = home("secrets-bring-state", method = "GET")
+            if (state.optJSONObject(which)?.optString("state") != "waiting" || SystemClock.uptimeMillis() >= deadline) return state
+            SystemClock.sleep(200)
+        }
     }
 }

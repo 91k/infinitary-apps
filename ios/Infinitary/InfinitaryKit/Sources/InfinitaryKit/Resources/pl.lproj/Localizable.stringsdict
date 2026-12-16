@@ -1263,6 +1263,26 @@
       <string>Konto %1$@ ma %2$ld zapisanego resetu, którego możesz teraz użyć, aby odnowić jego limit.</string>
     </dict>
   </dict>
+  <key>cardSkipStripExempt</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Serwis %3$@ podaje, że twoje logowanie jest zwolnione z zestawu reguł %2$@, więc żadna z jego reguł nie obowiązuje przy tym scaleniu.</string>
+      <key>few</key>
+      <string>Serwis %3$@ podaje, że twoje logowanie jest zwolnione z zestawów reguł %2$@, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.</string>
+      <key>many</key>
+      <string>Serwis %3$@ podaje, że twoje logowanie jest zwolnione z zestawów reguł %2$@, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.</string>
+      <key>other</key>
+      <string>Serwis %3$@ podaje, że twoje logowanie jest zwolnione z zestawów reguł %2$@, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.</string>
+    </dict>
+  </dict>
   <key>cardThreadJumpNew</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

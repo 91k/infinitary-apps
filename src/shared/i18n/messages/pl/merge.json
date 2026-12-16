@@ -2,6 +2,7 @@
   "mergeButtonAfterFixing": "Scal po naprawieniu błędów",
   "mergeButtonBatch": "Scal w następnym pakiecie",
   "mergeButtonBranch": "Scal gałąź",
+  "mergeButtonFailedChecks": "Scal mimo niezaliczonych kontroli",
   "mergeButtonOnceApproved": "Scal po zatwierdzeniu",
   "mergeButtonPullRequest": "Scal pull request",
   "mergeButtonSendForReview": "Wyślij do recenzji",

@@ -1023,6 +1023,11 @@
 "cardSinceSeenApproved" = "Zatwierdzono wcześniejszą wersję · %1$@";
 "cardSinceSeenChose" = "Wybrano „%1$@” · %2$@";
 "cardSinceSeenSaw" = "Od ostatnio widzianej karty · %1$@";
+"cardSkipStripFailedCheck" = "niezaliczona kontrola";
+"cardSkipStripHeading" = "Twoje kliknięcie scali to w serwisie %1$@, jeden raz";
+"cardSkipStripMaySkip" = "Serwis %1$@ podaje, że twoje logowanie może pominąć każdą regułę.";
+"cardSkipStripNothingBefore" = "Przed twoim kliknięciem nic nie zostanie scalone, a po zmianie pull requesta kliknięcie niczego nie scali.";
+"cardSkipStripRuleSet" = "zestaw reguł %1$@";
 "cardSoundUnplayable" = "Nie udało się odtworzyć tego dźwięku.";
 "cardSoundWord" = "Dźwięk";
 "cardSpentStartAgain" = "Części zatrzymanej pracy tu nie wymieniono: uruchom ją ponownie po dokonaniu wyboru, a będzie działać na tym modelu.";
@@ -1889,6 +1894,7 @@
 "feedBatchQueuedHost" = "%2$@: hosting projektu przyjął pakiet %1$@ do kolejki scalania gałęzi głównej. Pakiet zostanie tam scalony, gdy kontrole kolejki zostaną zaliczone.";
 "feedBatchRetried" = "%2$@: pakiet %1$@ połączono ponownie i ponownie uruchomiono jego kontrole.";
 "feedBatchSentBack" = "%1$@: zmianę „%3$@” odesłano z pakietu: %2$@";
+"feedBatchStoryTooLong" = "%2$@: pakiet %1$@ jest otwarty bez opisu zmiany %3$@: jest dłuższy, niż mieści jeden opis lub komentarz tam, gdzie znajduje się projekt, więc pakiet nie może go dołączyć.";
 "feedBatchTrial" = "%2$@: pakiet %1$@ uruchamia kontrole z zadeklarowaną poprawką, zanim poprawka zostanie zatwierdzona. Gdy poprawka zostanie zatwierdzona w tej wersji, a te kontrole zostaną zaliczone, pakiet zostanie scalony bez zmian.";
 "feedBatchTrialFailed" = "%3$@: pakiet %2$@ pozostaje wstrzymany, ponieważ z zadeklarowaną poprawką nie zaliczono: %1$@. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.";
 "feedBatchTrialFailedUnnamed" = "%2$@: pakiet %1$@ pozostaje wstrzymany, ponieważ jego kontrole z zadeklarowaną poprawką są niezaliczone. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.";
@@ -1996,6 +2002,7 @@
 "feedRunsOnHere" = "Projekt %3$@ działa teraz na komputerze %1$@. Jego następne zadanie uruchomi się %2$@.";
 "feedRunsOnThere" = "Projekt %1$@ działa teraz %2$@. Jego następne zadanie uruchomi się tam; to już uruchomione zakończy się tam, gdzie się zaczęło.";
 "feedServerReason" = "%1$@ · Odpowiedź serwera: %2$@";
+"feedSignedOff" = "Członek załogi zamknął odpowiedź po twojej odpowiedzi w jej wątku";
 "feedStarted" = "Uruchomione";
 "feedStopped" = "Zatrzymane";
 "feedUndelivered" = "Wiadomość niedostarczona: %1$@";
@@ -2585,6 +2592,7 @@
 "mergeButtonAfterFixing" = "Scal po naprawieniu błędów";
 "mergeButtonBatch" = "Scal w następnym pakiecie";
 "mergeButtonBranch" = "Scal gałąź";
+"mergeButtonFailedChecks" = "Scal mimo niezaliczonych kontroli";
 "mergeButtonOnceApproved" = "Scal po zatwierdzeniu";
 "mergeButtonPullRequest" = "Scal pull request";
 "mergeButtonSendForReview" = "Wyślij do recenzji";
@@ -2622,7 +2630,9 @@
 "mergedChangeOnHost" = "Scalono %1$@ na hostingu projektu";
 "mergedChangeSkippedReview" = "Scalono %1$@ w serwisie %2$@. Serwis %2$@ pozwolił twojemu logowaniu pominąć recenzję, o którą poproszono recenzenta %3$@";
 "mergedChangeSkippedReviewUnnamed" = "Scalono %1$@ w serwisie %2$@. Serwis %2$@ pozwolił twojemu logowaniu pominąć recenzję, której wymaga";
+"mergedChangeSkippingRules" = "Scalono %1$@ w serwisie %2$@ z pominięciem reguł gałęzi";
 "mergedChangeWhereItLives" = "Scalono %1$@ tam, gdzie znajduje się projekt";
+"mergedChangeWithFailedChecks" = "Scalono %1$@ w serwisie %2$@ mimo niezaliczonych kontroli";
 "mergedFiledNoShownStep" = "Kliknięta przez ciebie karta scalenia wymieniała kroki do wykonania po scaleniu, a scalenie nie dodało żadnego z nich do backlogu: %1$@. Twój pierwszy oficer już o tym wie.";
 "mergedInCommit" = "Scalono w commicie %1$@";
 "mergedInPull" = "Scalono w pull requeście %1$@";

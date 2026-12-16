@@ -99,6 +99,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | estimated (Usage) | szacunek | "≈ szacunek" |
 | evidence | dowody | "Sprzeczne dowody" |
 | exclusive full screen (a game's display mode) | pełny ekran na wyłączność | As games name it in their display settings. |
+| exempt (from a host's rule set) | zwolniony | "zwolnione z zestawu reguł"; the rule set applies none of its rules to that sign-in. |
 | extra usage (Claude's credits past the allowance) | dodatkowe użycie | |
 | feed / activity | Aktywność | |
 | feedback (/feedback, to Infinitary's maker) | opinia | "Wyślij opinię". |
@@ -220,6 +221,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | reviewer | recenzent | The person asked to review a pull request. |
 | revision (of a knowledge entry) | rewizja | "Rewizja 3"; kept apart from "wersja". |
 | rigor levels: Quick, Default, Careful | Szybko, Standardowo, Starannie | Adverbs, so no gender agreement; "{care} rigor" is "Staranność: {care}". |
+| rule set (the host's own) | zestaw reguł | Plural "zestawy reguł"; kept apart from "reguły gałęzi", a branch's rules. |
 | run (of an automation) | uruchomienie | "Następne uruchomienie", "Ostatnie uruchomienie", "Trwa". |
 | Runbooks | Procedury | A plain word for a settings section a non-developer reads. |
 | Runs on | Działa na | |

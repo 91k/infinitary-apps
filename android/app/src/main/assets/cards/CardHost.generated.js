@@ -41524,6 +41524,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${place}에 따르면 이 로그인은 규칙 세트 ${names}에서 면제되어 있어서, 이 병합에는 그 규칙이 하나도 적용되지 않아요.`;
         }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Serwis ${place} podaje, że twoje logowanie jest zwolnione z zestawu reguł ${names}, więc żadna z jego reguł nie obowiązuje przy tym scaleniu.`;
+          case "few":
+            return `Serwis ${place} podaje, że twoje logowanie jest zwolnione z zestawów reguł ${names}, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.`;
+          case "many":
+            return `Serwis ${place} podaje, że twoje logowanie jest zwolnione z zestawów reguł ${names}, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.`;
+          default:
+            return `Serwis ${place} podaje, że twoje logowanie jest zwolnione z zestawów reguł ${names}, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.`;
+        }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
           case "one":
@@ -41595,6 +41606,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `失敗したチェック`;
       case "ko":
         return `실패한 검사`;
+      case "pl":
+        return `niezaliczona kontrola`;
       case "pt-BR":
         return `verificação que falhou`;
       case "ru":
@@ -41627,6 +41640,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `クリックすると、これを ${place} で一度だけマージします`;
       case "ko":
         return `클릭하면 ${place}에서 이것을 한 번 병합해요`;
+      case "pl":
+        return `Twoje kliknięcie scali to w serwisie ${place}, jeden raz`;
       case "pt-BR":
         return `Seu clique mescla isto em ${place}, uma única vez`;
       case "ru":
@@ -41659,6 +41674,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${place} によると、あなたのサインインは各ルールをスキップできます。`;
       case "ko":
         return `${place}에 따르면 이 로그인으로 각 규칙을 건너뛸 수 있어요.`;
+      case "pl":
+        return `Serwis ${place} podaje, że twoje logowanie może pominąć każdą regułę.`;
       case "pt-BR":
         return `${place} informa que seu login pode ignorar cada regra.`;
       case "ru":
@@ -41690,6 +41707,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `クリックするまで何もマージされません。プルリクエストが変更された場合は何もマージされません。`;
       case "ko":
         return `클릭하기 전에는 아무것도 병합되지 않고, 끌어오기 요청이 바뀌면 아무것도 병합되지 않아요.`;
+      case "pl":
+        return `Przed twoim kliknięciem nic nie zostanie scalone, a po zmianie pull requesta kliknięcie niczego nie scali.`;
       case "pt-BR":
         return `Nada é mesclado antes do seu clique, e uma solicitação de pull alterada não mescla nada.`;
       case "ru":
@@ -41722,6 +41741,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ルールセット ${name}`;
       case "ko":
         return `규칙 세트 ${name}`;
+      case "pl":
+        return `zestaw reguł ${name}`;
       case "pt-BR":
         return `conjunto de regras ${name}`;
       case "ru":
@@ -72833,6 +72854,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${project}：${label} は ${titles} のストーリーなしで開いています。ストーリーがプロジェクトの保管先で説明やコメント1件に収まる長さを超えているため、この一括プルリクエストには含められません。`;
       case "ko":
         return `${project}: ${label}이(가) ${titles}의 스토리 없이 열려 있어요. 스토리가 프로젝트가 있는 곳에서 설명이나 댓글 하나에 담을 수 있는 길이보다 길어서 이 일괄 끌어오기 요청에 넣을 수 없어요.`;
+      case "pl":
+        return `${project}: pakiet ${label} jest otwarty bez opisu zmiany ${titles}: jest dłuższy, niż mieści jeden opis lub komentarz tam, gdzie znajduje się projekt, więc pakiet nie może go dołączyć.`;
       case "pt-BR":
         return `${project}: ${label} está aberto sem a história de ${titles}: ela é mais longa do que cabe em uma descrição ou um comentário onde o projeto fica, então o lote não pode levá-la.`;
       case "ru":
@@ -76771,6 +76794,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `あなたの返信を受けて、担当の乗組員が回答を締めくくりました`;
       case "ko":
         return `선원이 선장 답장을 받고 답변을 마무리함`;
+      case "pl":
+        return `Członek załogi zamknął odpowiedź po twojej odpowiedzi w jej wątku`;
       case "pt-BR":
         return `Seu tripulante encerrou a resposta quando você respondeu abaixo dela`;
       case "ru":
@@ -90192,6 +90217,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `失敗したチェックのままマージ`;
       case "ko":
         return `실패한 검사가 있어도 병합`;
+      case "pl":
+        return `Scal mimo niezaliczonych kontroli`;
       case "pt-BR":
         return `Mesclar com as verificações que falharam`;
       case "ru":
@@ -91473,6 +91500,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${place} でブランチルールをスキップして ${change} をマージしました`;
       case "ko":
         return `${place}에서 분기 규칙을 건너뛰고 ${change} 병합됨`;
+      case "pl":
+        return `Scalono ${change} w serwisie ${place} z pominięciem reguł gałęzi`;
       case "pt-BR":
         return `${change} mesclada no ${place}, ignorando as regras de branch`;
       case "ru":
@@ -91540,6 +91569,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${place} で失敗したチェックのまま ${change} をマージしました`;
       case "ko":
         return `${place}에서 실패한 검사가 있는 채로 ${change} 병합됨`;
+      case "pl":
+        return `Scalono ${change} w serwisie ${place} mimo niezaliczonych kontroli`;
       case "pt-BR":
         return `${change} mesclada no ${place} com verificações que falharam`;
       case "ru":

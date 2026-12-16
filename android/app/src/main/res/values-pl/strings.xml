@@ -1404,6 +1404,17 @@
     <string name="cardSinceSeenApproved">Zatwierdzono wcześniejszą wersję · %1$s</string>
     <string name="cardSinceSeenChose">Wybrano „%1$s” · %2$s</string>
     <string name="cardSinceSeenSaw">Od ostatnio widzianej karty · %1$s</string>
+    <plurals name="cardSkipStripExempt">
+        <item quantity="one">Serwis %3$s podaje, że twoje logowanie jest zwolnione z zestawu reguł %2$s, więc żadna z jego reguł nie obowiązuje przy tym scaleniu.</item>
+        <item quantity="few">Serwis %3$s podaje, że twoje logowanie jest zwolnione z zestawów reguł %2$s, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.</item>
+        <item quantity="many">Serwis %3$s podaje, że twoje logowanie jest zwolnione z zestawów reguł %2$s, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.</item>
+        <item quantity="other">Serwis %3$s podaje, że twoje logowanie jest zwolnione z zestawów reguł %2$s, więc żadna z ich reguł nie obowiązuje przy tym scaleniu.</item>
+    </plurals>
+    <string name="cardSkipStripFailedCheck">niezaliczona kontrola</string>
+    <string name="cardSkipStripHeading">Twoje kliknięcie scali to w serwisie %1$s, jeden raz</string>
+    <string name="cardSkipStripMaySkip">Serwis %1$s podaje, że twoje logowanie może pominąć każdą regułę.</string>
+    <string name="cardSkipStripNothingBefore">Przed twoim kliknięciem nic nie zostanie scalone, a po zmianie pull requesta kliknięcie niczego nie scali.</string>
+    <string name="cardSkipStripRuleSet">zestaw reguł %1$s</string>
     <string name="cardSoundUnplayable">Nie udało się odtworzyć tego dźwięku.</string>
     <string name="cardSoundWord">Dźwięk</string>
     <string name="cardSpentStartAgain">Części zatrzymanej pracy tu nie wymieniono: uruchom ją ponownie po dokonaniu wyboru, a będzie działać na tym modelu.</string>
@@ -2366,6 +2377,7 @@
     <string name="feedBatchQueuedHost">%2$s: hosting projektu przyjął pakiet %1$s do kolejki scalania gałęzi głównej. Pakiet zostanie tam scalony, gdy kontrole kolejki zostaną zaliczone.</string>
     <string name="feedBatchRetried">%2$s: pakiet %1$s połączono ponownie i ponownie uruchomiono jego kontrole.</string>
     <string name="feedBatchSentBack">%1$s: zmianę „%3$s” odesłano z pakietu: %2$s</string>
+    <string name="feedBatchStoryTooLong">%2$s: pakiet %1$s jest otwarty bez opisu zmiany %3$s: jest dłuższy, niż mieści jeden opis lub komentarz tam, gdzie znajduje się projekt, więc pakiet nie może go dołączyć.</string>
     <string name="feedBatchTrial">%2$s: pakiet %1$s uruchamia kontrole z zadeklarowaną poprawką, zanim poprawka zostanie zatwierdzona. Gdy poprawka zostanie zatwierdzona w tej wersji, a te kontrole zostaną zaliczone, pakiet zostanie scalony bez zmian.</string>
     <string name="feedBatchTrialFailed">%3$s: pakiet %2$s pozostaje wstrzymany, ponieważ z zadeklarowaną poprawką nie zaliczono: %1$s. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.</string>
     <string name="feedBatchTrialFailedUnnamed">%2$s: pakiet %1$s pozostaje wstrzymany, ponieważ jego kontrole z zadeklarowaną poprawką są niezaliczone. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.</string>
@@ -2485,6 +2497,7 @@
     <string name="feedRunsOnHere">Projekt %3$s działa teraz na komputerze %1$s. Jego następne zadanie uruchomi się %2$s.</string>
     <string name="feedRunsOnThere">Projekt %1$s działa teraz %2$s. Jego następne zadanie uruchomi się tam; to już uruchomione zakończy się tam, gdzie się zaczęło.</string>
     <string name="feedServerReason">%1$s · Odpowiedź serwera: %2$s</string>
+    <string name="feedSignedOff">Członek załogi zamknął odpowiedź po twojej odpowiedzi w jej wątku</string>
     <string name="feedStarted">Uruchomione</string>
     <string name="feedStopped">Zatrzymane</string>
     <plurals name="feedTagCheckFinished">
@@ -3218,6 +3231,7 @@
     <string name="mergeButtonAfterFixing">Scal po naprawieniu błędów</string>
     <string name="mergeButtonBatch">Scal w następnym pakiecie</string>
     <string name="mergeButtonBranch">Scal gałąź</string>
+    <string name="mergeButtonFailedChecks">Scal mimo niezaliczonych kontroli</string>
     <string name="mergeButtonOnceApproved">Scal po zatwierdzeniu</string>
     <string name="mergeButtonPullRequest">Scal pull request</string>
     <string name="mergeButtonSendForReview">Wyślij do recenzji</string>
@@ -3255,7 +3269,9 @@
     <string name="mergedChangeOnHost">Scalono %1$s na hostingu projektu</string>
     <string name="mergedChangeSkippedReview">Scalono %1$s w serwisie %2$s. Serwis %2$s pozwolił twojemu logowaniu pominąć recenzję, o którą poproszono recenzenta %3$s</string>
     <string name="mergedChangeSkippedReviewUnnamed">Scalono %1$s w serwisie %2$s. Serwis %2$s pozwolił twojemu logowaniu pominąć recenzję, której wymaga</string>
+    <string name="mergedChangeSkippingRules">Scalono %1$s w serwisie %2$s z pominięciem reguł gałęzi</string>
     <string name="mergedChangeWhereItLives">Scalono %1$s tam, gdzie znajduje się projekt</string>
+    <string name="mergedChangeWithFailedChecks">Scalono %1$s w serwisie %2$s mimo niezaliczonych kontroli</string>
     <string name="mergedFiledNoShownStep">Kliknięta przez ciebie karta scalenia wymieniała kroki do wykonania po scaleniu, a scalenie nie dodało żadnego z nich do backlogu: %1$s. Twój pierwszy oficer już o tym wie.</string>
     <string name="mergedInCommit">Scalono w commicie %1$s</string>
     <string name="mergedInPull">Scalono w pull requeście %1$s</string>

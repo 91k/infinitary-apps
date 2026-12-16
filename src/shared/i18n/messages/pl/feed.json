@@ -46,6 +46,7 @@
   "feedBatchQueuedHost": "{project}: hosting projektu przyjął pakiet {label} do kolejki scalania gałęzi głównej. Pakiet zostanie tam scalony, gdy kontrole kolejki zostaną zaliczone.",
   "feedBatchRetried": "{project}: pakiet {label} połączono ponownie i ponownie uruchomiono jego kontrole.",
   "feedBatchSentBack": "{project}: zmianę „{title}” odesłano z pakietu: {reason}",
+  "feedBatchStoryTooLong": "{project}: pakiet {label} jest otwarty bez opisu zmiany {titles}: jest dłuższy, niż mieści jeden opis lub komentarz tam, gdzie znajduje się projekt, więc pakiet nie może go dołączyć.",
   "feedBatchTrial": "{project}: pakiet {label} uruchamia kontrole z zadeklarowaną poprawką, zanim poprawka zostanie zatwierdzona. Gdy poprawka zostanie zatwierdzona w tej wersji, a te kontrole zostaną zaliczone, pakiet zostanie scalony bez zmian.",
   "feedBatchTrialFailed": "{project}: pakiet {label} pozostaje wstrzymany, ponieważ z zadeklarowaną poprawką nie zaliczono: {checks}. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.",
   "feedBatchTrialFailedUnnamed": "{project}: pakiet {label} pozostaje wstrzymany, ponieważ jego kontrole z zadeklarowaną poprawką są niezaliczone. Członek załogi odpowiedzialny za poprawkę naprawi ją w nowej wersji.",
@@ -167,6 +168,7 @@
   "feedRunsOnHere": "Projekt {name} działa teraz na komputerze {computer}. Jego następne zadanie uruchomi się {here}.",
   "feedRunsOnThere": "Projekt {name} działa teraz {where}. Jego następne zadanie uruchomi się tam; to już uruchomione zakończy się tam, gdzie się zaczęło.",
   "feedServerReason": "{line} · Odpowiedź serwera: {reason}",
+  "feedSignedOff": "Członek załogi zamknął odpowiedź po twojej odpowiedzi w jej wątku",
   "feedStarted": "Uruchomione",
   "feedStopped": "Zatrzymane",
   "feedTagCheckFinished": {

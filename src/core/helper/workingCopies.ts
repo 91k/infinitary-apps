@@ -149,6 +149,7 @@ export class WorkingCopies {
         worktreesDir: this.worktreesDir,
         worktreeTrashDir: join(dataDir, "worktree-trash"),
         worktreePoolDir: join(dataDir, "worktree-pool"),
+        worktreeSeedsDir: join(dataDir, "worktree-seeds"),
         defaultWorkspaceDir: this.defaultWorkspaceDir,
       },
       {

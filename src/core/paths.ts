@@ -125,6 +125,12 @@ export type AppPaths = {
    */
   worktreePoolDir: string;
   /**
+   * One clean checkout per project that new working copies are cloned from
+   * where the disk clones (`workspace/worktreeSeeds.ts`). Same volume as the
+   * worktrees area, since a clone cannot cross disks.
+   */
+  worktreeSeedsDir: string;
+  /**
    * The app-owned fleet root: the canonical home/index for every managed
    * repo. Clone/init create real directories here; adopt links an in-place
    * external repo from here.
@@ -215,6 +221,7 @@ export function appPathsFor(userData: string): AppPaths {
     worktreeTrashDir: join(userData, "worktree-trash"),
     keptFilesDir: join(userData, "kept-files"),
     worktreePoolDir: join(userData, "worktree-pool"),
+    worktreeSeedsDir: join(userData, "worktree-seeds"),
     fleetDir: join(userData, "fleet"),
     personalWorkspaceDir: join(userData, "fleet", PERSONAL_WORKSPACE_NAME),
     personalCacheDir: join(userData, "cache", "personal"),

@@ -4243,6 +4243,46 @@
       <string>Komputer pierwszego oficera. Twój pierwszy oficer i twoja załoga na każdym komputerze mają dostęp do %2$@ przez te logowania.</string>
     </dict>
   </dict>
+  <key>settingsPhoneAutomationActive</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld aktywna</string>
+      <key>few</key>
+      <string>%1$ld aktywne</string>
+      <key>many</key>
+      <string>%1$ld aktywnych</string>
+      <key>other</key>
+      <string>%1$ld aktywnej</string>
+    </dict>
+  </dict>
+  <key>settingsPhoneAutomationPaused</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$@ · %2$ld na pauzie</string>
+      <key>few</key>
+      <string>%1$@ · %2$ld na pauzie</string>
+      <key>many</key>
+      <string>%1$@ · %2$ld na pauzie</string>
+      <key>other</key>
+      <string>%1$@ · %2$ld na pauzie</string>
+    </dict>
+  </dict>
   <key>settingsPhonePauseAllAsk</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -4261,6 +4301,46 @@
       <string>Zapauzować wszystkie %1$ld działających automatyzacji?</string>
       <key>other</key>
       <string>Zapauzować wszystkie %1$ld działającej automatyzacji?</string>
+    </dict>
+  </dict>
+  <key>settingsPhoneRunbooksOff</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%2$@ · %1$ld wyłączona</string>
+      <key>few</key>
+      <string>%2$@ · %1$ld wyłączone</string>
+      <key>many</key>
+      <string>%2$@ · %1$ld wyłączonych</string>
+      <key>other</key>
+      <string>%2$@ · %1$ld wyłączonej</string>
+    </dict>
+  </dict>
+  <key>settingsPhoneRunbooksOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld włączona</string>
+      <key>few</key>
+      <string>%1$ld włączone</string>
+      <key>many</key>
+      <string>%1$ld włączonych</string>
+      <key>other</key>
+      <string>%1$ld włączonej</string>
     </dict>
   </dict>
   <key>settingsProjectsBatchGapHours</key>

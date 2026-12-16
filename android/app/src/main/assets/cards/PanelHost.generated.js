@@ -170863,6 +170863,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${count}개 실행 중`;
         }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} aktywna`;
+          case "few":
+            return `${count} aktywne`;
+          case "many":
+            return `${count} aktywnych`;
+          default:
+            return `${count} aktywnej`;
+        }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
           case "one":
@@ -171007,6 +171018,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${active} · ${count}개 일시 정지됨`;
         }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${active} · ${count} na pauzie`;
+          case "few":
+            return `${active} · ${count} na pauzie`;
+          case "many":
+            return `${active} · ${count} na pauzie`;
+          default:
+            return `${active} · ${count} na pauzie`;
+        }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
           case "one":
@@ -171079,6 +171101,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${summary} · 読み取れません`;
       case "ko":
         return `${summary} · 읽을 수 없음`;
+      case "pl":
+        return `${summary} · nie można odczytać`;
       case "pt-BR":
         return `${summary} · não pode ser lida`;
       case "ru":
@@ -171572,6 +171596,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${on} · ${count}개 꺼짐`;
         }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${on} · ${count} wyłączona`;
+          case "few":
+            return `${on} · ${count} wyłączone`;
+          case "many":
+            return `${on} · ${count} wyłączonych`;
+          default:
+            return `${on} · ${count} wyłączonej`;
+        }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
           case "one":
@@ -171681,6 +171716,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         switch (pluralCategory(input2.count)) {
           default:
             return `${count}개 켜짐`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `${count} włączona`;
+          case "few":
+            return `${count} włączone`;
+          case "many":
+            return `${count} włączonych`;
+          default:
+            return `${count} włączonej`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -216915,6 +216961,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `先に接続を確認`;
       case "ko":
         return `먼저 연결을 확인하세요`;
+      case "pl":
+        return `najpierw sprawdź połączenie`;
       case "pt-BR":
         return `verifique sua conexão primeiro`;
       case "ru":
@@ -216946,6 +216994,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `先にサブスクリプションを接続`;
       case "ko":
         return `먼저 구독을 연결하세요`;
+      case "pl":
+        return `najpierw połącz subskrypcję`;
       case "pt-BR":
         return `conecte uma assinatura primeiro`;
       case "ru":
@@ -216977,6 +217027,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士にタスクを依頼`;
       case "ko":
         return `일등항해사에게 작업 맡기기`;
+      case "pl":
+        return `daj zadanie swojemu pierwszemu oficerowi`;
       case "pt-BR":
         return `dê uma tarefa ao seu imediato`;
       case "ru":
@@ -217009,6 +217061,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士にタスクを依頼するか、右 ${key} を押す/長押しして話す`;
       case "ko":
         return `일등항해사에게 작업을 맡기거나, 오른쪽 ${key} 키를 누르거나 누른 채로 말하기`;
+      case "pl":
+        return `daj zadanie swojemu pierwszemu oficerowi albo naciśnij lub przytrzymaj prawy ${key}, aby mówić`;
       case "pt-BR":
         return `dê uma tarefa ao seu imediato, ou pressione/segure o ${key} direito para falar`;
       case "ru":
@@ -217041,6 +217095,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `タスクを依頼するか、右 ${key} を長押しして話す`;
       case "ko":
         return `일등항해사에게 작업을 맡기거나, 오른쪽 ${key} 키 누른 채 말하기`;
+      case "pl":
+        return `daj zadanie swojemu pierwszemu oficerowi albo przytrzymaj prawy ${key}, aby mówić`;
       case "pt-BR":
         return `dê uma tarefa, ou segure o ${key} direito para falar`;
       case "ru":
@@ -217270,6 +217326,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `入力するか、右 ${key} を押す/長押しして話す`;
       case "ko":
         return `입력하거나, 오른쪽 ${key} 키를 누르거나 누른 채로 말하기`;
+      case "pl":
+        return `pisz albo naciśnij lub przytrzymaj prawy ${key}, aby mówić`;
       case "pt-BR":
         return `digite, ou pressione/segure o ${key} direito para falar`;
       case "ru":
@@ -217302,6 +217360,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `右 ${key} を押す/長押しして話す`;
       case "ko":
         return `오른쪽 ${key} 키를 누르거나 누른 채로 말하기`;
+      case "pl":
+        return `naciśnij lub przytrzymaj prawy ${key}, aby mówić`;
       case "pt-BR":
         return `pressione/segure o ${key} direito para falar`;
       case "ru":
@@ -217334,6 +217394,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `右 ${key} を長押しして話す`;
       case "ko":
         return `오른쪽 ${key} 키 누른 채 말하기`;
+      case "pl":
+        return `przytrzymaj prawy ${key}, aby mówić`;
       case "pt-BR":
         return `${key} direito para falar`;
       case "ru":

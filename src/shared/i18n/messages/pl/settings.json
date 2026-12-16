@@ -1413,7 +1413,22 @@
   "settingsPanelsWaitsForRule": "Pojawi się, gdy zostanie zapisana reguła",
   "settingsPersonalResourcesPolicyRefused": "Zasady twojej organizacji wyłączają globalne instrukcje i umiejętności na tym komputerze, więc pozostają one wyłączone.",
   "settingsPhoneAccountsThere": "Logowania pozostają na komputerze {home}. Tam dodasz, zapauzujesz lub usuniesz konto.",
+  "settingsPhoneAutomationActive": {
+    "plural": "count",
+    "one": "{count} aktywna",
+    "few": "{count} aktywne",
+    "many": "{count} aktywnych",
+    "other": "{count} aktywnej"
+  },
   "settingsPhoneAutomationLead": "Wiadomości, które twój pierwszy oficer dostaje według harmonogramu.",
+  "settingsPhoneAutomationPaused": {
+    "plural": "count",
+    "one": "{active} · {count} na pauzie",
+    "few": "{active} · {count} na pauzie",
+    "many": "{active} · {count} na pauzie",
+    "other": "{active} · {count} na pauzie"
+  },
+  "settingsPhoneAutomationUnreadable": "{summary} · nie można odczytać",
   "settingsPhoneAutomationsThere": "Aby utworzyć, zmienić lub usunąć automatyzację, otwórz Ustawienia → Automatyzacja na komputerze {home}.",
   "settingsPhoneByFirstMate": "Skonfigurowane przez twojego pierwszego oficera",
   "settingsPhoneLastRan": "Ostatnie uruchomienie",
@@ -1430,6 +1445,20 @@
   },
   "settingsPhoneProjectsThere": "Aby dodać lub usunąć projekt albo zmienić jego folder, otwórz Ustawienia → Projekty na komputerze {home}.",
   "settingsPhoneRunbooksLead": "Wskazówki, którymi kierują się twój pierwszy oficer i załoga. Wyłącz procedurę, aby pracować bez niej.",
+  "settingsPhoneRunbooksOff": {
+    "plural": "count",
+    "one": "{on} · {count} wyłączona",
+    "few": "{on} · {count} wyłączone",
+    "many": "{on} · {count} wyłączonych",
+    "other": "{on} · {count} wyłączonej"
+  },
+  "settingsPhoneRunbooksOn": {
+    "plural": "count",
+    "one": "{count} włączona",
+    "few": "{count} włączone",
+    "many": "{count} włączonych",
+    "other": "{count} włączonej"
+  },
   "settingsPhoneSave": "Zapisz",
   "settingsPhoneSignIn": "{action} {where}.",
   "settingsPhoneSignInAction": "Zaloguj się",

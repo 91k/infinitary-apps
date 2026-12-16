@@ -6838,7 +6838,20 @@
     <string name="settingsPanelsWaitsForRule">Pojawi się, gdy zostanie zapisana reguła</string>
     <string name="settingsPersonalResourcesPolicyRefused">Zasady twojej organizacji wyłączają globalne instrukcje i umiejętności na tym komputerze, więc pozostają one wyłączone.</string>
     <string name="settingsPhoneAccountsThere">Logowania pozostają na komputerze %1$s. Tam dodasz, zapauzujesz lub usuniesz konto.</string>
+    <plurals name="settingsPhoneAutomationActive">
+        <item quantity="one">%1$s aktywna</item>
+        <item quantity="few">%1$s aktywne</item>
+        <item quantity="many">%1$s aktywnych</item>
+        <item quantity="other">%1$s aktywnej</item>
+    </plurals>
     <string name="settingsPhoneAutomationLead">Wiadomości, które twój pierwszy oficer dostaje według harmonogramu.</string>
+    <plurals name="settingsPhoneAutomationPaused">
+        <item quantity="one">%1$s · %2$s na pauzie</item>
+        <item quantity="few">%1$s · %2$s na pauzie</item>
+        <item quantity="many">%1$s · %2$s na pauzie</item>
+        <item quantity="other">%1$s · %2$s na pauzie</item>
+    </plurals>
+    <string name="settingsPhoneAutomationUnreadable">%1$s · nie można odczytać</string>
     <string name="settingsPhoneAutomationsThere">Aby utworzyć, zmienić lub usunąć automatyzację, otwórz Ustawienia → Automatyzacja na komputerze %1$s.</string>
     <string name="settingsPhoneByFirstMate">Skonfigurowane przez twojego pierwszego oficera</string>
     <string name="settingsPhoneLastRan">Ostatnie uruchomienie</string>
@@ -6854,6 +6867,18 @@
     </plurals>
     <string name="settingsPhoneProjectsThere">Aby dodać lub usunąć projekt albo zmienić jego folder, otwórz Ustawienia → Projekty na komputerze %1$s.</string>
     <string name="settingsPhoneRunbooksLead">Wskazówki, którymi kierują się twój pierwszy oficer i załoga. Wyłącz procedurę, aby pracować bez niej.</string>
+    <plurals name="settingsPhoneRunbooksOff">
+        <item quantity="one">%2$s · %1$s wyłączona</item>
+        <item quantity="few">%2$s · %1$s wyłączone</item>
+        <item quantity="many">%2$s · %1$s wyłączonych</item>
+        <item quantity="other">%2$s · %1$s wyłączonej</item>
+    </plurals>
+    <plurals name="settingsPhoneRunbooksOn">
+        <item quantity="one">%1$s włączona</item>
+        <item quantity="few">%1$s włączone</item>
+        <item quantity="many">%1$s włączonych</item>
+        <item quantity="other">%1$s włączonej</item>
+    </plurals>
     <string name="settingsPhoneSave">Zapisz</string>
     <string name="settingsPhoneSignIn">%1$s %2$s.</string>
     <string name="settingsPhoneSignInAction">Zaloguj się</string>
@@ -8278,10 +8303,18 @@
     <string name="shellProjectMoreMenu">Więcej projektów</string>
     <string name="shellProjectPillWords">%2$s · czeka na ciebie: %3$s · pracuje: %4$s · bezczynne: %1$s</string>
     <string name="shellProjectShowAll">Pokaż wszystkie projekty</string>
+    <string name="shellPromptCheckConnection">najpierw sprawdź połączenie</string>
+    <string name="shellPromptConnectFirst">najpierw połącz subskrypcję</string>
+    <string name="shellPromptFirstTask">daj zadanie swojemu pierwszemu oficerowi</string>
+    <string name="shellPromptFirstTaskVoice">daj zadanie swojemu pierwszemu oficerowi albo naciśnij lub przytrzymaj prawy %1$s, aby mówić</string>
+    <string name="shellPromptFirstTaskVoiceShort">daj zadanie swojemu pierwszemu oficerowi albo przytrzymaj prawy %1$s, aby mówić</string>
     <string name="shellPromptMessageFirstMate">napisz do swojego pierwszego oficera</string>
     <string name="shellPromptReturnToMessage">naciśnij %1$s, aby napisać wiadomość</string>
     <string name="shellPromptTranscribing">trwa transkrypcja twojej wypowiedzi</string>
     <string name="shellPromptTranscribingShort">transkrypcja</string>
+    <string name="shellPromptVoice">pisz albo naciśnij lub przytrzymaj prawy %1$s, aby mówić</string>
+    <string name="shellPromptVoiceShort">naciśnij lub przytrzymaj prawy %1$s, aby mówić</string>
+    <string name="shellPromptVoiceShortest">przytrzymaj prawy %1$s, aby mówić</string>
     <string name="shellReducedMotionChangeLinux">Aby to zmienić, włącz ponownie animacje w ustawieniach dostępności swojego pulpitu.</string>
     <string name="shellReducedMotionChangeMac">Aby to zmienić, otwórz Ustawienia systemowe › Dostępność › Ekran › Redukuj ruch.</string>
     <string name="shellReducedMotionCrewSubject">Członkowie załogi</string>

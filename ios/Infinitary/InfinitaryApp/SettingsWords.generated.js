@@ -11909,6 +11909,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${count}개 실행 중`;
         }
+      case "pl":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} aktywna`;
+          case "few":
+            return `${count} aktywne`;
+          case "many":
+            return `${count} aktywnych`;
+          default:
+            return `${count} aktywnej`;
+        }
       case "pt-BR":
         switch (pluralCategory(input.count)) {
           case "one":
@@ -12053,6 +12064,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${active} · ${count}개 일시 정지됨`;
         }
+      case "pl":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${active} · ${count} na pauzie`;
+          case "few":
+            return `${active} · ${count} na pauzie`;
+          case "many":
+            return `${active} · ${count} na pauzie`;
+          default:
+            return `${active} · ${count} na pauzie`;
+        }
       case "pt-BR":
         switch (pluralCategory(input.count)) {
           case "one":
@@ -12125,6 +12147,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${summary} · 読み取れません`;
       case "ko":
         return `${summary} · 읽을 수 없음`;
+      case "pl":
+        return `${summary} · nie można odczytać`;
       case "pt-BR":
         return `${summary} · não pode ser lida`;
       case "ru":
@@ -12618,6 +12642,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${on} · ${count}개 꺼짐`;
         }
+      case "pl":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${on} · ${count} wyłączona`;
+          case "few":
+            return `${on} · ${count} wyłączone`;
+          case "many":
+            return `${on} · ${count} wyłączonych`;
+          default:
+            return `${on} · ${count} wyłączonej`;
+        }
       case "pt-BR":
         switch (pluralCategory(input.count)) {
           case "one":
@@ -12727,6 +12762,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         switch (pluralCategory(input.count)) {
           default:
             return `${count}개 켜짐`;
+        }
+      case "pl":
+        switch (pluralCategory(input.count)) {
+          case "one":
+            return `${count} włączona`;
+          case "few":
+            return `${count} włączone`;
+          case "many":
+            return `${count} włączonych`;
+          default:
+            return `${count} włączonej`;
         }
       case "pt-BR":
         switch (pluralCategory(input.count)) {

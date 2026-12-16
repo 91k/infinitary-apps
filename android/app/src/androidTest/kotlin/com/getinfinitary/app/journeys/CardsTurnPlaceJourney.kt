@@ -1,11 +1,8 @@
 package com.getinfinitary.app.journeys
 
-import android.app.Activity
 import android.graphics.Rect
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
-import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import org.junit.After
@@ -115,10 +112,10 @@ class CardsTurnPlaceJourney : CardLayoutJourney() {
      * after the wait name where it stands.
      */
     private fun remade(card: Listed, why: String, drawn: BySelector, remakes: Boolean = true, change: () -> Unit) {
-        val before = resumed()
+        val before = resumedActivity()
         val rotation = device.displayRotation
         change()
-        if (remakes && !CardNodes.waitUntil(REACH_MS) { resumed().let { it != null && it !== before } })
+        if (remakes && !CardNodes.waitUntil(REACH_MS) { resumedActivity().let { it != null && it !== before } })
             fail("The window was never made again after $why\n${dump()}")
         if (!remakes && !CardNodes.waitUntil(REACH_MS) { device.displayRotation != rotation })
             fail("The screen never turned after $why\n${dump()}")
@@ -130,15 +127,6 @@ class CardsTurnPlaceJourney : CardLayoutJourney() {
     private fun settled(card: Listed) {
         val frame = frame(card) ?: run { fail("The card is gone\n${dump()}"); error("unreachable") }
         steady(scroller(frame).visibleBounds)
-    }
-
-    /** The app's window in front, or null while none is. */
-    private fun resumed(): Activity? {
-        var activity: Activity? = null
-        instrumentation.runOnMainSync {
-            activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()
-        }
-        return activity
     }
 
     /** The bounds `place` reads, only while they stand wholly inside the card's scroller. */

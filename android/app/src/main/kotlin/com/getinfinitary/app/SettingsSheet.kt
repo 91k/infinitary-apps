@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +37,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +70,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -81,25 +84,60 @@ import com.getinfinitary.kit.PhoneOwnTheme
 import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSecrets
 import com.getinfinitary.kit.PhoneSession
+import com.getinfinitary.kit.PhoneAutomationPage
+import com.getinfinitary.kit.PhoneIntelligencePage
+import com.getinfinitary.kit.PhoneProjectsPage
+import com.getinfinitary.kit.PhoneRulePage
+import com.getinfinitary.kit.PhoneRunbooksPage
+import com.getinfinitary.kit.PhoneSettings
+import com.getinfinitary.kit.PhoneSettingsPlace
+import com.getinfinitary.kit.PhoneUsagePage
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class SettingsPage { List, Computer, Appearance, Integrations, Devices }
+private enum class SettingsPage(val section: PhoneSettings.Section? = null) {
+    List, Computer, Appearance, Integrations, Devices,
+    Projects(PhoneSettings.Section.Projects),
+    Intelligence(PhoneSettings.Section.Intelligence),
+    Runbooks(PhoneSettings.Section.Runbooks),
+    Usage(PhoneSettings.Section.Usage),
+    Automation(PhoneSettings.Section.Automation),
+    ;
+
+    /** How often the open page reads again on its own, as often as the computer's own page does; null reads only on a change. */
+    val readsEvery: Long?
+        get() = when (this) {
+            Intelligence -> 10_000
+            Automation -> 30_000
+            else -> null
+        }
+}
+
+/** What opens over one of the computer's pages: one automation, its review before it turns on, or one project. */
+private sealed interface SettingsDetail : java.io.Serializable {
+    val id: String
+
+    data class Rule(override val id: String) : SettingsDetail
+    data class Review(override val id: String) : SettingsDetail
+    data class Project(override val id: String) : SettingsDetail
+}
 
 /**
  * Settings, the iPhone's `PhoneSettingsSheet` with what this phone does: Your computer (Leave and Forget), Appearance
  * (the computer's crew grouping, theme, text size, language), Integrations (Google's sign-in on the computer), Devices
- * (This phone, what it may do, and Secrets approvals while the computer offers them), Notifications, and General: the
- * version, the computer's own update and the privacy policy. A page opens over the list and back, Escape or its Back returns to it.
+ * (This phone, what it may do, and Secrets approvals while the computer offers them), the computer's own Projects,
+ * Intelligence, Runbooks, Usage and Automation pages in its own words (`SettingsPages.kt`), Notifications, and General:
+ * the version, the computer's own update and the privacy policy. A page opens over the list and back, Escape or its Back returns to it.
  */
 @Composable
 fun SettingsSheet(
     home: PhoneHome, session: PhoneSession, appearance: PhoneAppearance?, google: PhoneGoogle?, frosted: Boolean,
     /**
-     * The desktop's section a panel opened Settings at: "appearance", "integrations" or "devices" opens that page while
-     * its row shows; otherwise the list.
+     * Where a panel opened Settings: Appearance, Integrations or Devices opens while its row shows, one of the computer's
+     * own pages once it is read, with the rule or project its item names; otherwise the list.
      */
-    opening: String? = null,
+    opening: PhoneSettingsPlace? = null,
     onClose: () -> Unit,
 ) {
     val palette = LocalPalette.current
@@ -113,18 +151,102 @@ fun SettingsSheet(
     var page by rememberSaveable {
         mutableStateOf(
             when {
-                opening == "appearance" && appearance != null -> SettingsPage.Appearance
-                opening == "integrations" && googleState?.read == true -> SettingsPage.Integrations
-                opening == "devices" -> SettingsPage.Devices
-                else -> SettingsPage.List
+                opening?.section == PhoneSettingsPlace.Section.Appearance && appearance != null -> SettingsPage.Appearance
+                opening?.section == PhoneSettingsPlace.Section.Integrations && googleState?.read == true -> SettingsPage.Integrations
+                opening?.section == PhoneSettingsPlace.Section.Devices -> SettingsPage.Devices
+                else -> SettingsPage.entries.firstOrNull { it.section != null && it.section.name == opening?.section?.name } ?: SettingsPage.List
             },
         )
     }
-    val back = { page = SettingsPage.List }
+    val context = LocalContext.current
+    // The window's strings name the language the person picked; a window made again after they pick another words the
+    // next page in it.
+    remember(context) { SettingsScript.shared(context) }
+    val settings = remember(session) { home.settings(session) }
+    var path by rememberSaveable { mutableStateOf(listOf<SettingsDetail>()) }
+    val detail = path.lastOrNull()
+    val settingsRead = settings?.read?.collectAsState()?.value == true
+    val pages = SettingsPages(
+        settings?.projects?.collectAsState()?.value, settings?.intelligence?.collectAsState()?.value,
+        settings?.runbooks?.collectAsState()?.value, settings?.usage?.collectAsState()?.value,
+        settings?.automation?.collectAsState()?.value,
+    )
+    val rule = settings?.rule?.collectAsState()?.value
+    val changesOff by session.changesOff.collectAsState()
+    val settingsRevision by session.settingsRevision.collectAsState()
+    val board by session.taskBoard.collectAsState()
+    fun shown(of: SettingsPage) = settingsRead && pages.of(of) != null
+    val back = {
+        settings?.clearProblem()
+        if (path.isNotEmpty()) path = path.dropLast(1) else page = SettingsPage.List
+        if (path.none { it !is SettingsDetail.Project }) settings?.closeRule()
+    }
+    val scope = rememberCoroutineScope()
+    fun openPage(to: SettingsPage) { settings?.clearProblem(); path = emptyList(); settings?.closeRule(); page = to }
+    fun open(to: SettingsDetail, over: Boolean = false) {
+        settings?.clearProblem()
+        if (to is SettingsDetail.Project || over) { path = if (over) path + to else listOf(to); return }
+        // A rule's page opens once its reading is drawn: the sheet takes the height of what it shows, and an empty page
+        // for a moment would leave it sitting low once the page fills in.
+        val from = page
+        scope.launch {
+            val shown = settings ?: return@launch
+            shown.openRule(to.id)
+            if (page == from && path.isEmpty() && shown.rule.value?.id == to.id) path = listOf(to)
+        }
+    }
+    // Turning a draft on drops its review from the reading, which leaves the review page's own scope, so the sheet's scope waits for the answer.
+    fun turnOn(id: String) {
+        scope.launch { if (settings?.turnOn() == true && path.lastOrNull() == SettingsDetail.Review(id)) back() }
+    }
+    // A panel's item opens its rule's or project's page over the section it opened, once, not again in a window made anew,
+    // and only after reading that section afresh: a rule's page builds from the rules Automation's reading saved, and a
+    // reading kept from an earlier open may predate the rule the panel shows.
+    var itemOpened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val section = page.section
+        if (itemOpened || section == null || opening?.detail == null) return@LaunchedEffect
+        settings?.refresh(section)
+        itemOpened = true
+        // A person who left the section while it read has gone elsewhere on purpose.
+        if (page.section != section || path.isNotEmpty()) return@LaunchedEffect
+        when (val item = opening.detail) {
+            is PhoneSettingsPlace.Detail.Rule -> open(SettingsDetail.Rule(item.id))
+            is PhoneSettingsPlace.Detail.Project -> open(SettingsDetail.Project(item.id))
+            null -> {}
+        }
+    }
     // Integrations shows once the computer answered its connections; one that cannot hides it.
     LaunchedEffect(google, reach) { if (reach == PhoneReach.InReach) google?.refresh() }
     // A page the computer stopped answering leaves for the list.
     LaunchedEffect(googleState?.read) { if (page == SettingsPage.Integrations && googleState?.read != true) page = SettingsPage.List }
+    LaunchedEffect(page, settingsRead, pages) {
+        if (page.section != null && settingsRead && pages.of(page) == null) { path = emptyList(); settings?.closeRule(); page = SettingsPage.List }
+    }
+    // A project the Projects reading does not hold, one removed on the computer or a panel's item naming another, shows
+    // Projects' list, as the iPhone's does.
+    val projectGone = (detail as? SettingsDetail.Project)?.let { open -> pages.projects?.projects?.none { it.id == open.id } } == true
+    LaunchedEffect(projectGone) { if (projectGone) path = emptyList() }
+    // Reads what the open page shows: at once as it opens, once after a burst of changes settles, and again as often
+    // as the computer's own page does; the list reads every page for its one-line summaries. It reads again as the
+    // computer comes into reach and on what the computer says changed, and Usage on new work too; out of reach each
+    // page keeps its last reading.
+    val followed = remember { mutableStateOf<Pair<SettingsPage, SettingsDetail?>?>(null) }
+    LaunchedEffect(settings, page, detail, reach, settingsRevision, if (page == SettingsPage.Usage) board?.seq else null) {
+        if (settings == null || reach != PhoneReach.InReach) return@LaunchedEffect
+        val place = page to detail
+        if (followed.value == place) delay(400)
+        followed.value = place
+        val section = page.section
+        if (page == SettingsPage.List) { settings.refresh(); return@LaunchedEffect }
+        if (section == null) return@LaunchedEffect
+        settings.refresh(section)
+        val wait = page.readsEvery ?: return@LaunchedEffect
+        while (true) {
+            delay(wait)
+            settings.refresh(section)
+        }
+    }
 
     val firstRow = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -134,7 +256,7 @@ fun SettingsSheet(
     val keys = { event: KeyEvent, itself: Boolean ->
         when {
             PhoneKeyCommand.Back.matches(event) -> (page != SettingsPage.List).also { if (it) back() }
-            PhoneKeyCommand.Settings.matches(event) -> { page = SettingsPage.List; true }
+            PhoneKeyCommand.Settings.matches(event) -> { openPage(SettingsPage.List); true }
             page == SettingsPage.List && (event.key == Key.DirectionDown || event.key == Key.DirectionUp) && !event.isCtrlPressed &&
                 !event.isMetaPressed && !event.isAltPressed && !event.isShiftPressed -> when {
                 itself -> runCatching { firstRow.requestFocus() }.isSuccess
@@ -145,8 +267,16 @@ fun SettingsSheet(
     }
     PhoneSheet(frosted, onClose = { if (page == SettingsPage.List) onClose() else back() }, tall = true, onKey = keys) {
         BackHandler(enabled = page != SettingsPage.List, onBack = back)
+        // Each page opens at its top, whatever the page it came from was scrolled to.
+        val scroll = key(page, path.size) { rememberScrollState() }
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = PhoneTheme.space4)
+            // A scroll by TalkBack or another accessibility service moves only the page: through the sheet's nested
+            // scrolling, what a scroll up past the top could not use would drag the sheet down and leave it there, even
+            // off the screen.
+            Modifier.fillMaxWidth()
+                .semantics { scrollBy { _, y -> scope.launch { scroll.scrollBy(y) }; true } }
+                .verticalScroll(scroll)
+                .padding(horizontal = PhoneTheme.space4)
                 .padding(bottom = PhoneTheme.space5).testTag("settings-sheet"),
             verticalArrangement = Arrangement.spacedBy(PhoneTheme.space3),
         ) {
@@ -178,6 +308,11 @@ fun SettingsSheet(
                                 PhoneMessages.`phoneSettingsThemeSummary`(`theme` = lookWords(look, ownThemes)),
                                 PhoneIcons.palette, "settings-appearance",
                             ) { page = SettingsPage.Appearance }
+                        }
+                        for (section in SettingsPage.entries.filter { it.section != null && shown(it) }) {
+                            SettingsRow(section.title, pages.of(section)?.summary.orEmpty(), null, "settings-${section.name.lowercase()}") {
+                                openPage(section)
+                            }
                         }
                         if (googleState?.read == true) {
                             SettingsRow(
@@ -235,6 +370,9 @@ fun SettingsSheet(
                 SettingsPage.Appearance -> if (appearance != null) {
                     Heading(PhoneMessages.`phoneSettingsAppearance`())
                     AppearancePage(session, appearance, mac.name)
+                }
+                else -> if (settings != null) {
+                    ComputerSettingsPage(page, detail, pages, rule, settings, changes = changesOff == null, open = { to, over -> open(to, over) }, turnOn = { turnOn(it) }, back = back)
                 }
             }
         }
@@ -594,3 +732,69 @@ internal fun reachWords(reach: PhoneReach, overTailscale: Boolean): String = whe
 
 private fun appVersion(context: Context): String =
     runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "0.0.0"
+
+/** The computer's five pages as last read, null for one it has not answered. */
+private data class SettingsPages(
+    val projects: PhoneProjectsPage?, val intelligence: PhoneIntelligencePage?, val runbooks: PhoneRunbooksPage?,
+    val usage: PhoneUsagePage?, val automation: PhoneAutomationPage?,
+) {
+    fun of(page: SettingsPage): Summarized? = when (page) {
+        SettingsPage.Projects -> projects?.let { Summarized(it.summary) }
+        SettingsPage.Intelligence -> intelligence?.let { Summarized(it.summary) }
+        SettingsPage.Runbooks -> runbooks?.let { Summarized(it.summary) }
+        SettingsPage.Usage -> usage?.let { Summarized(it.summary) }
+        SettingsPage.Automation -> automation?.let { Summarized(it.summary) }
+        else -> null
+    }
+
+    data class Summarized(val summary: String)
+}
+
+private val SettingsPage.title: String
+    get() = when (this) {
+        SettingsPage.Projects -> PhoneMessages.`panelSettingsProjects`()
+        SettingsPage.Intelligence -> PhoneMessages.`panelSettingsIntelligence`()
+        SettingsPage.Runbooks -> PhoneMessages.`panelSettingsRunbooks`()
+        SettingsPage.Usage -> PhoneMessages.`panelSettingsUsage`()
+        SettingsPage.Automation -> PhoneMessages.`panelSettingsAutomation`()
+        else -> ""
+    }
+
+/** One of the computer's own pages, or what opens over it, as the computer last answered it. */
+@Composable
+private fun ComputerSettingsPage(
+    page: SettingsPage, detail: SettingsDetail?, pages: SettingsPages, rule: PhoneRulePage?, settings: PhoneSettings, changes: Boolean,
+    open: (SettingsDetail, Boolean) -> Unit, turnOn: (String) -> Unit, back: () -> Unit,
+) {
+    when (detail) {
+        is SettingsDetail.Rule -> rule?.takeIf { it.id == detail.id }?.let { shown ->
+            RulePage(shown, settings, changes) { open(SettingsDetail.Review(shown.id), true) }
+        }
+        is SettingsDetail.Review -> rule?.takeIf { it.id == detail.id }?.let { shown ->
+            // The reading that answers Turn on has no review left, and the page leaves only once Turn on returns; until
+            // then it keeps the review it showed, so the sheet never shrinks to an empty page.
+            val kept = remember(detail.id) { arrayOfNulls<PhoneRulePage.Review>(1) }
+            (shown.review?.also { kept[0] = it } ?: kept[0])?.let { review ->
+                RuleReviewPage(shown, review, settings, changes, turnOn = { turnOn(shown.id) }, back = back)
+            }
+        }
+        is SettingsDetail.Project -> pages.projects?.projects?.firstOrNull { it.id == detail.id }?.let { ProjectPage(it, settings, changes) }
+        null -> {
+            Heading(page.title)
+            when (page) {
+                SettingsPage.Projects -> pages.projects?.let { ProjectsPage(it) { id -> open(SettingsDetail.Project(id), false) } }
+                SettingsPage.Intelligence -> pages.intelligence?.let { IntelligencePage(it) }
+                SettingsPage.Runbooks -> pages.runbooks?.let { RunbooksPage(it, settings, changes) }
+                SettingsPage.Usage -> pages.usage?.let { UsagePage(it, settings) }
+                SettingsPage.Automation -> pages.automation?.let { automation ->
+                    AutomationPage(
+                        automation, settings, changes,
+                        open = { id -> open(SettingsDetail.Rule(id), false) },
+                        review = { id -> open(SettingsDetail.Review(id), false) },
+                    )
+                }
+                else -> Unit
+            }
+        }
+    }
+}

@@ -1,8 +1,11 @@
 package com.getinfinitary.app.journeys
 
+import android.app.Activity
 import android.content.Intent
+import android.graphics.Rect
 import android.net.Uri
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -310,6 +313,114 @@ abstract class Journey {
     }
 
     /**
+     * Finds `selector` in the open Settings sheet, wholly in view: from the sheet's top, it pages the sheet down by its
+     * accessibility action, as a screen reader does, since a swipe at the sheet's top would drag the sheet closed. A small
+     * phone shows only the first rows. A row cut by the sheet's foot lists only the lines above the cut, and a page down
+     * would carry it past the top, so a cut row is brought up by short swipes until it clears the foot.
+     */
+    protected fun settingsReveal(selector: BySelector, why: String, timeout: Long = WAIT_MS): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        fun foot(): Int? = runCatching { device.findObject(By.res("settings-sheet"))?.visibleBounds?.bottom }.getOrNull()
+        fun found(): UiObject2? = runCatching { device.findObject(selector) }.getOrNull()
+        // Null when the row was redrawn as it was read; a stale reading says nothing about where it stands.
+        fun whole(node: UiObject2): Boolean? = try {
+            node.visibleBounds.bottom < (foot() ?: Int.MAX_VALUE)
+        } catch (_: StaleObjectException) {
+            null
+        }
+        fun cleared(node: UiObject2): UiObject2 {
+            for (attempt in 0 until SETTINGS_NUDGES * 2) {
+                val now = found() ?: return node
+                when (whole(now)) {
+                    true -> return now
+                    null -> device.waitForIdle()
+                    false -> {
+                        val sheet = device.findObject(By.res("settings-sheet")) ?: return now
+                        sheet.setGestureMarginPercentage(0.25f)
+                        sheet.scroll(Direction.DOWN, 0.3f)
+                        device.waitForIdle()
+                    }
+                }
+            }
+            return found() ?: node
+        }
+        while (true) {
+            waitFor(selector, 500)?.let { if (whole(it) == true) return it }
+            settingsToTop()
+            for (step in 0 until SETTINGS_SCROLLS) {
+                found()?.let { return cleared(it) }
+                if (!settingsScroll(forward = true)) break
+            }
+            found()?.let { return cleared(it) }
+            if (SystemClock.uptimeMillis() > deadline) return requireVisible(selector, why, 1_000)
+        }
+    }
+
+    protected fun settingsToTop() {
+        repeat(SETTINGS_SCROLLS) { if (!settingsScroll(forward = false)) return }
+    }
+
+    protected fun settingsToBottom() {
+        repeat(SETTINGS_SCROLLS) { if (!settingsScroll(forward = true)) return }
+    }
+
+    /**
+     * Pages the open Settings sheet a step, false once it is at that end. The sheet animates a step, so the step waits
+     * until the sheet's parts stand still on two readings in a row, at most a second: a reading taken mid-step sees rows
+     * the next step carries past unread. The end is read from the sheet's offered actions, since a step's answer can say
+     * no while the sheet still moves on.
+     */
+    private fun settingsScroll(forward: Boolean): Boolean {
+        val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        val page = settingsSheet() ?: return false
+        if (page.actionList.none { it.id == action }) return false
+        val before = settingsPlaces()
+        page.performAction(action)
+        val deadline = SystemClock.uptimeMillis() + SCROLL_SETTLE_MS
+        var last = before
+        var moved = false
+        while (SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(SCROLL_READ_MS)
+            val now = settingsPlaces()
+            if (now != before) moved = true
+            if (moved && now == last) break
+            last = now
+        }
+        return true
+    }
+
+    /** Where the open Settings sheet's parts stand on screen, which changes while the sheet scrolls. */
+    private fun settingsPlaces(): List<Int> {
+        val page = settingsSheet() ?: return emptyList()
+        val bounds = Rect()
+        return (0 until page.childCount).mapNotNull { index -> page.getChild(index)?.let { it.getBoundsInScreen(bounds); bounds.top } }
+    }
+
+    protected fun settingsSheet(): AccessibilityNodeInfo? {
+        val automation = instrumentation.uiAutomation
+        return findSettings(automation.rootInActiveWindow) ?: automation.windows.firstNotNullOfOrNull { findSettings(it.root) }
+    }
+
+    /** How many windows show Settings: two while an activity made again for a new configuration replaces the old one. */
+    /** The app's resumed activity, or null while none is; read on the main thread, which owns the lifecycle monitor. */
+    protected fun resumedActivity(): Activity? {
+        var activity: Activity? = null
+        instrumentation.runOnMainSync {
+            activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()
+        }
+        return activity
+    }
+
+    protected fun settingsWindows(): Int = instrumentation.uiAutomation.windows.count { findSettings(it.root) != null }
+
+    private fun findSettings(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+        node ?: return null
+        if (node.viewIdResourceName == "settings-sheet") return node
+        for (index in 0 until node.childCount) findSettings(node.getChild(index))?.let { return it }
+        return null
+    }
+
+    /**
      * A row of the open Filter sheet, scrolled to as a person scrolls down it. Only downward: a swipe down at the
      * sheet's top would drag the sheet closed.
      */
@@ -343,6 +454,12 @@ abstract class Journey {
         /** Narrower than any card page the stage shows, on the smallest emulator turned upright, and wider than a neighbour's sliver. */
         private const val MIN_PAGE_PX = 200
         const val SHEET_SCROLLS = 6
+        const val SETTINGS_SCROLLS = 20
+        const val SETTINGS_NUDGES = 4
+        /** The longest a step of the Settings sheet is waited for; a refused step moves nothing and waits it all. */
+        private const val SCROLL_SETTLE_MS = 1_000L
+        /** How far apart the sheet's places are read while a step settles: under a frame would read one frame twice. */
+        private const val SCROLL_READ_MS = 50L
         /** The longest a turn of the row is waited for; on a busy emulator a turn takes about a second. */
         private const val TURN_MS = 5_000L
         private const val CONTROL_BUDGET_MS = 60_000

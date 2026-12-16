@@ -1,40 +1,20 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { mkdir, utimes } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import koffi from "koffi";
+import koffi, { type KoffiFunc } from "koffi";
 import { clonesFrom } from "../folderMove/copy";
 import { hostPlatform } from "../platform";
 import { git } from "./git";
 import { commonDir, ownCheckout, repoKey, repoOf } from "./worktreePool";
 
-/**
- * Cloned working copies (infinitary-apps issue #276). `git worktree add`
- * writes every tracked file of a new working copy again, so each copy of a
- * large project costs the whole checkout in disk. Where the disk clones
- * (APFS), a new copy is instead cloned from one clean checkout of its
- * project kept here, its seed: the copy's files share the seed's blocks
- * until either side changes one, so only edited files take new space.
- *
- * Safety rules:
- * - the seed is a detached checkout of the same repository, moved to each
- *   new copy's commit before it is cloned, and is never worked in;
- * - a cloned copy is handed out only when git reads it clean at its commit,
- *   so it holds what a plain checkout would; anything else is removed and
- *   the caller writes the copy as before;
- * - a seed git cannot prove clean, or of its own repository, is retired and
- *   made again;
- * - a seed unused for a week, or whose repository is gone, is retired at
- *   boot.
- *
- * The filesystem is the state: one seed per repository at
- * `<seeds>/<repo key>`. The core is one process, so an in-process queue per
- * repository keeps a seed still while it moves or is cloned.
- */
+// Issue #276: `git worktree add` writes every tracked file again, so where the
+// disk clones a new copy is cloned from one clean detached checkout of its
+// repository kept at `<seeds>/<repo key>`, its seed. The core is one process,
+// so an in-process queue per repository keeps a seed still while it moves or
+// is cloned.
 
 export type WorktreeSeedsOptions = {
-  /** The system the copies are made on; only a Mac's disk is asked whether it clones. */
   platform?: NodeJS.Platform;
-  /** A seed unused this long is retired at boot. */
   maxIdleAgeMs?: number;
 };
 
@@ -43,41 +23,48 @@ const MAX_IDLE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 /** clonefile(2)'s flag: a symbolic link is cloned as the link, never followed. */
 const CLONE_NOFOLLOW = 0x0001;
 
-let clonefile: ((from: string, to: string, flags: number) => number) | undefined;
+let clonefile: KoffiFunc<(src: string, dst: string, flags: number) => number> | undefined;
 
 /**
- * Clones every top-level entry of `from` but its `.git` link into `to`. One
- * clonefile(2) of a folder clones everything under it with the folder, so a
- * checkout of tens of thousands of files clones in well under a second,
- * where `cp -c -R` clones file by file. Node cannot clone on a Mac.
+ * One clonefile(2) of a folder clones everything under it, so a checkout of
+ * tens of thousands of files clones in well under a second where `cp -c -R`
+ * clones file by file; Node cannot clone on a Mac. It runs on koffi's worker
+ * thread: about half a second on this repository would freeze the main process.
  */
-function cloneEntries(from: string, to: string): void {
+async function cloneEntries(from: string, to: string): Promise<void> {
   clonefile ??= koffi
     .load("/usr/lib/libSystem.B.dylib")
     // i18n-exempt: a C declaration koffi binds, never shown to a person
-    .func("int clonefile(const char *src, const char *dst, uint32_t flags)");
+    .func("int clonefile(const char *src, const char *dst, uint32_t flags)") as KoffiFunc<
+    (src: string, dst: string, flags: number) => number
+  >;
+  const call = clonefile;
   for (const entry of readdirSync(from)) {
     if (entry === ".git") continue;
-    if (clonefile(join(from, entry), join(to, entry), CLONE_NOFOLLOW) !== 0)
-      throw new Error(`clonefile of ${entry} failed (errno ${koffi.errno()})`);
+    const result = await new Promise<number>((resolve, reject) =>
+      call.async(join(from, entry), join(to, entry), CLONE_NOFOLLOW, (err, res) =>
+        err ? reject(err) : resolve(res),
+      ),
+    );
+    if (result !== 0) throw new Error(`clonefile of ${entry} failed`);
   }
 }
 
 export class WorktreeSeeds {
   private readonly queues = new Map<string, Promise<unknown>>();
+  /** Repositories whose fresh checkout or its clone git did not read clean; they stay on `git worktree add` until the app restarts. */
+  private readonly unclonable = new Set<string>();
 
   constructor(
     private readonly seedsDir: string,
-    /** Removes a directory the seeds give up on (rename into the trash, delete in the background). */
     private readonly discard: (dir: string) => Promise<void>,
     private readonly options: WorktreeSeedsOptions = {},
   ) {}
 
   /**
-   * Adds a working copy of `repoDir`'s repository at `target`, detached at
-   * `commit`, by cloning its seed, and answers true; or answers false with
-   * nothing left at `target` when cloning cannot make it, so the caller adds
-   * the copy as git writes it. Never throws.
+   * Answers true with a copy of `repoDir`'s repository at `target`, detached
+   * at `commit`, that git reads clean; or false with nothing left at
+   * `target`, so the caller adds the copy as git writes it. Never throws.
    */
   async addDetached(repoDir: string, target: string, commit: string): Promise<boolean> {
     const platform = this.options.platform ?? hostPlatform();
@@ -85,42 +72,46 @@ export class WorktreeSeeds {
     const common = await commonDir(repoDir).catch(() => null);
     if (!common) return false;
     const key = repoKey(common);
-    return this.serial(key, async () => {
+    if (this.unclonable.has(key)) return false;
+    const seed = join(this.seedsDir, key);
+    // Only the seed's move and the clone need the seed still; the copy's
+    // refresh hashes every file and runs outside the queue.
+    const cloned = await this.serial(key, async () => {
+      await mkdir(this.seedsDir, { recursive: true });
+      await mkdir(dirname(target), { recursive: true });
+      if (!clonesFrom(this.seedsDir, dirname(target), platform)) return false;
+      if (!(await this.moveSeed(seed, key, common, commit))) return false;
+      await git(repoDir, ["worktree", "add", "--no-checkout", "--detach", target, commit]);
       try {
-        await mkdir(this.seedsDir, { recursive: true });
-        await mkdir(dirname(target), { recursive: true });
-        if (!clonesFrom(this.seedsDir, dirname(target), platform)) return false;
-        const seed = join(this.seedsDir, key);
-        await this.moveSeed(seed, common, commit);
-        await git(repoDir, ["worktree", "add", "--no-checkout", "--detach", target, commit]);
-        try {
-          cloneEntries(seed, target);
-          // --no-checkout leaves no index: read it from the commit, then let
-          // git compare every cloned file with it.
-          await git(target, ["reset", "--quiet"]);
-          await git(target, ["update-index", "-q", "--refresh"]);
-          if (!(await isCleanCheckout(target)))
-            throw new Error(`the copy cloned from ${seed} does not match ${commit}`);
-        } catch (caught) {
-          await this.discard(target);
-          await git(repoDir, ["worktree", "prune"]).catch(() => {});
-          throw caught;
-        }
-        const now = new Date();
-        await utimes(seed, now, now);
-        return true;
+        await cloneEntries(seed, target);
       } catch (caught) {
-        console.warn(`[worktree-seeds] could not clone a copy at ${target}:`, caught);
-        return false;
+        await this.drop(repoDir, target);
+        throw caught;
       }
+      const now = new Date();
+      await utimes(seed, now, now).catch(() => {});
+      return true;
+    }).catch((caught) => {
+      console.warn(`[worktree-seeds] could not clone a copy at ${target}:`, caught);
+      return false;
     });
+    if (!cloned) return false;
+    try {
+      // --no-checkout leaves no index: read it from the commit, then let git
+      // compare every cloned file with it.
+      await git(target, ["reset", "--quiet"]);
+      await git(target, ["update-index", "-q", "--refresh"]);
+      if (await isCleanCheckout(target)) return true;
+      this.unclonable.add(key);
+      console.warn(`[worktree-seeds] the copy cloned from ${seed} does not match ${commit}`);
+    } catch (caught) {
+      console.warn(`[worktree-seeds] could not check the copy at ${target}:`, caught);
+    }
+    await this.drop(repoDir, target);
+    return false;
   }
 
-  /**
-   * Boot: retires each seed whose repository is gone, that is not a
-   * checkout of its own, or that no copy was cloned from within the age
-   * limit. Never throws.
-   */
+  /** Boot: retires each seed whose repository is gone, that is not a checkout of its own, or that sat unused past the age limit. Never throws. */
   async sweep(): Promise<void> {
     let keys: string[];
     try {
@@ -143,12 +134,13 @@ export class WorktreeSeeds {
     }
   }
 
-  /**
-   * Makes `seed` a clean detached checkout of `commit`: an existing one
-   * moves there, git writing only the files that differ; one that is
-   * missing, of another repository or not clean is made again.
-   */
-  private async moveSeed(seed: string, common: string, commit: string): Promise<void> {
+  /** Answers whether `seed` is now a clean detached checkout of `commit`. */
+  private async moveSeed(
+    seed: string,
+    key: string,
+    common: string,
+    commit: string,
+  ): Promise<boolean> {
     if (existsSync(seed)) {
       const own = await ownCheckout(seed).catch(() => null);
       const moved =
@@ -157,13 +149,23 @@ export class WorktreeSeeds {
           () => true,
           () => false,
         ));
-      if (moved && (await isCleanCheckout(seed))) return;
+      if (moved && (await isCleanCheckout(seed))) return true;
       await this.retire(seed);
     }
     await git(repoOf(common), ["worktree", "add", "--detach", seed, commit]);
+    if (await isCleanCheckout(seed)) return true;
+    // A checkout git itself just wrote that does not read clean (paths that
+    // differ only in case, line-ending rules) never will.
+    this.unclonable.add(key);
+    await this.retire(seed);
+    return false;
   }
 
-  /** A seed leaves for good: out of its path (the caller's discard), then git forgets it. Never throws. */
+  private async drop(repoDir: string, target: string): Promise<void> {
+    await this.discard(target).catch(() => {});
+    await git(repoDir, ["worktree", "prune"]).catch(() => {});
+  }
+
   private async retire(seed: string): Promise<void> {
     const common = await commonDir(seed).catch(() => null);
     await this.discard(seed).catch((caught) => {
@@ -187,9 +189,8 @@ export class WorktreeSeeds {
 }
 
 /**
- * Detached with nothing changed, untracked or ignored: untracked and ignored
- * files are asked for explicitly, so a repository that hides them in its
- * config cannot make a stray file read as clean.
+ * Untracked and ignored files are asked for explicitly, so a repository that
+ * hides them in its config cannot make a stray file read as clean.
  */
 async function isCleanCheckout(dir: string): Promise<boolean> {
   const status = await git(dir, [

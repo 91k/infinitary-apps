@@ -124,11 +124,7 @@ export type AppPaths = {
    * the worktrees area, so parking and taking one are renames.
    */
   worktreePoolDir: string;
-  /**
-   * One clean checkout per project that new working copies are cloned from
-   * where the disk clones (`workspace/worktreeSeeds.ts`). Same volume as the
-   * worktrees area, since a clone cannot cross disks.
-   */
+  /** Same volume as the worktrees area, since a clone cannot cross disks (`workspace/worktreeSeeds.ts`). */
   worktreeSeedsDir: string;
   /**
    * The app-owned fleet root: the canonical home/index for every managed

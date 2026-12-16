@@ -56,7 +56,7 @@ Until it is made, Infinitary's work is read where it is, in Firstmate 3000's fol
 | `kept-files/<task key>/` | A closed task's working files kept apart while its home keeps them longer than a week, with `index.json` and each task's `.kept.json`, written by `KeptFilesStore` (`src/core/tasks/keptFilesStore.ts`), its one writer (below, "Kept working files") |
 | `repos/` | One bare clone per project the home gave it work in, from where the project lives (below, "Its working copies") |
 | `worktrees/<task>/` | One task's working copy, on the task's branch (below, "Its working copies") |
-| `worktree-pool/`, `worktree-trash/` | Warm working copies between tasks, and retired ones being deleted, as the home keeps its own |
+| `worktree-pool/`, `worktree-seeds/`, `worktree-trash/` | Warm working copies between tasks, the one clean checkout per project new copies are cloned from on a Mac, and retired ones being deleted, as the home keeps its own |
 | `default-workspace/` | This computer's own local workspace, for a task with no project |
 | `home-arriving/<move>/` | A first mate moving here: its files, which can hold a copy of its home's key, until it starts here, then only the answer to that move (`docs/devices.md`, "Moving the first mate"); a move that never reached the stop leaves its files for the next move, which takes what matches, and they go once a move arrives or is cancelled; a removal takes it |
 | `standby/` | The copy of its home's record the captain asked it to keep, in `copy/`, with where the copy is in the home's stream, a change half applied and the pieces of a full copy, written only by the home's orders and never opened here, and `peers.json`, which other copies it last reached; a removal takes it (`StandbyKeeper`, `StandbyPeers`, `docs/devices.md`, "Keeping a copy on another computer"); the lock it keeps the first mate's secrets sealed with is not here but in this computer's own store under a name of its own, made only once the person confirmed here (`StandbyLockKeeper`, `inf:standby:lock`, "Secrets on a computer that keeps a copy") |
@@ -1098,7 +1098,7 @@ The home's own working copies and each computer's that runs work go by the same 
   The home's clone is git's own `git clone`, holding every branch and tag with its default branch checked out and tracking `origin`, bound by an hour; a computer that runs work's is bare and holds the default branch alone, bound by two minutes.
   An `origin` with no branch at all answers empty: the home seeds its first commit, as for a new project, on the branch `origin` names and already tracking it, and a computer that runs work refuses in words, "The project's origin holds no commits yet."
 
-**On the computer** (`WorkingCopies`, `src/core/helper/workingCopies.ts`, the one writer of `repos/`, `worktrees/`, `worktree-pool/`, `worktree-trash/`, `default-workspace/`, `bundles/` and `artifacts/`):
+**On the computer** (`WorkingCopies`, `src/core/helper/workingCopies.ts`, the one writer of `repos/`, `worktrees/`, `worktree-pool/`, `worktree-seeds/`, `worktree-trash/`, `default-workspace/`, `bundles/` and `artifacts/`):
 
 - **The clone.**
   A project is cloned here once, the first time the home gives this computer a task in it: a bare repository in `repos/`, named for its origin, that fetches only the default branch `origin` declares (above, "The clone").

@@ -202,6 +202,56 @@ describe.runIf(process.platform === "darwin")("cloned working copies", () => {
     expect(existsSync(paths.worktreeSeedsDir)).toBe(false);
   });
 
+  it("writes the copy as git does, and stops trying, where git's own checkout never reads clean", async () => {
+    const deleted: string[] = [];
+    const { root, paths, workspace } = setup({
+      deleteTree: async (dir) => {
+        deleted.push(dir);
+        rmSync(dir, { recursive: true, force: true });
+      },
+    });
+    const repo = await project(root);
+    // Two paths that differ only in case land on one file on a Mac's
+    // case-insensitive disk, so a fresh checkout reads one of them modified.
+    const upper = await git(repo, ["hash-object", "-w", "--stdin"], { input: "upper\n" });
+    const lower = await git(repo, ["hash-object", "-w", "--stdin"], { input: "lower case\n" });
+    await git(repo, ["update-index", "--add", "--cacheinfo", `100644,${upper},Notes.txt`]);
+    await git(repo, ["update-index", "--add", "--cacheinfo", `100644,${lower},notes.txt`]);
+    await git(repo, ["commit", "--quiet", "-m", "case"]);
+    const main = await git(repo, ["rev-parse", "main"]);
+
+    const one = await workspace.createTaskWorktree(
+      "seedcas1",
+      repo,
+      undefined,
+      undefined,
+      "inf/c1",
+    );
+    const two = await workspace.createTaskWorktree(
+      "seedcas2",
+      repo,
+      undefined,
+      undefined,
+      "inf/c2",
+    );
+    await workspace.deletionsSettled();
+
+    for (const [copy, branch] of [
+      [one.cwd, "inf/c1"],
+      [two.cwd, "inf/c2"],
+    ] as const) {
+      expect(await git(copy, ["branch", "--show-current"])).toBe(branch);
+      expect(await git(copy, ["rev-parse", "HEAD"])).toBe(main);
+    }
+    expect(readdirSync(paths.worktreeSeedsDir)).toEqual([]);
+    const trees = (await git(repo, ["worktree", "list", "--porcelain"]))
+      .split("\n")
+      .filter((line) => line.startsWith("worktree "));
+    expect(trees).toHaveLength(3);
+    // Only the first start made and retired a kept checkout.
+    expect(deleted).toHaveLength(1);
+  });
+
   it("retires at boot a kept checkout unused past the age limit, or whose project is gone", async () => {
     const { root, paths, workspace } = setup({ seeds: { maxIdleAgeMs: 60_000 } });
     const kept = await project(join(root, "kept"));

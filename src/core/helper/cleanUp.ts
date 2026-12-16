@@ -92,6 +92,7 @@ const ALWAYS = [
   "bundles",
   "artifacts",
   "worktree-pool",
+  "worktree-seeds",
   "worktree-trash",
   "task-channel",
   HOME_ARRIVING_DIR,

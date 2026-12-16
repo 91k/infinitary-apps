@@ -142,7 +142,6 @@ export type WorkspacePaths = Pick<
   AppPaths,
   "worktreesDir" | "worktreeTrashDir" | "worktreePoolDir" | "defaultWorkspaceDir"
 > &
-  /** Without it, every new copy is written by git rather than cloned (`./worktreeSeeds.ts`). */
   Partial<Pick<AppPaths, "worktreeSeedsDir">>;
 
 export type WorkspaceServiceOptions = {
@@ -156,7 +155,6 @@ export type WorkspaceServiceOptions = {
   deleteTree?: (dir: string) => Promise<void>;
   /** The warm worktree pool's limits; false turns pooling off (every tree is new and deleted). */
   pool?: WorktreePoolOptions | false;
-  /** How new copies are cloned from a kept checkout (`./worktreeSeeds.ts`). */
   seeds?: WorktreeSeedsOptions;
   /** Bound on the dispatch-time fetch of the branch work starts from. */
   fetchTimeoutMs?: number;
@@ -305,7 +303,6 @@ export class WorkspaceService {
   private readonly deletions = new Set<Promise<void>>();
   /** Warm trees between tasks; null when pooling is off. */
   private readonly pool: WorktreePool | null;
-  /** The kept checkouts new copies are cloned from; null when the paths name no folder for them. */
   private readonly seeds: WorktreeSeeds | null;
   /** Serialize refreshes targeting the same main checkout. */
   private readonly refreshQueues = new Map<string, Promise<unknown>>();
@@ -1570,10 +1567,9 @@ export class WorkspaceService {
   }
 
   /**
-   * Boot: finish the pool returns a quit interrupted, retire idle trees
-   * past the pool's budget or age, and retire the checkouts copies are
-   * cloned from that sat unused past their age or whose project is gone.
-   * Runs in the background; never throws.
+   * Boot: finish the pool returns a quit interrupted, and retire idle trees
+   * and kept checkouts past their budget or age. Runs in the background;
+   * never throws.
    */
   sweepPool(): void {
     if (this.pool) void this.pool.sweep().catch(() => {});

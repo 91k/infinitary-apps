@@ -1370,6 +1370,7 @@
 "composerPicturesBudget" = "Wiadomość mieści łącznie do %1$@ MB obrazów.";
 "composerPicturesNotSent" = "Obrazy jeszcze niewysłane";
 "composerReplacesLast" = "Zastępuje twoją ostatnią wiadomość";
+"composerTextNotSent" = "Tekst jeszcze niewysłany";
 "composerTextTooBig" = "Ten tekst jest za duży, więc nie został dodany. Wklejony tekst może mieć do %1$@ MB.";
 "composerTooLargeForHome" = "Ta wiadomość jest za długa, aby wysłać ją na drugi komputer w całości. Wyślij z nią mniej obrazów lub krótsze pliki albo zaktualizuj tam Infinitary.";
 "composerTooLongShorten" = "Za długa, aby ją wysłać. Najpierw ją skróć.";
@@ -1727,6 +1728,8 @@
 "devicesMoveTask" = "Najpierw trwa przenoszenie jednego rozpoczętego zadania na komputer %1$@.";
 "devicesMoveTasks" = "Najpierw trwa przenoszenie rozpoczętych zadań na komputer %1$@: do tej pory przeniesiono %2$@ z %3$@.";
 "devicesMoveWaitingInCopy" = "Komputer %1$@ jest poza zasięgiem, więc kopiowanie na niego czeka. Ruszy dalej od miejsca, w którym stanęło, gdy komputer %1$@ wróci.";
+"devicesMovedAtLogin" = "Twój pierwszy oficer przeniósł się z komputera %2$@ na komputer %1$@ i uruchamia się przy logowaniu na komputerze %1$@";
+"devicesMovedNotAtLogin" = "Twój pierwszy oficer przeniósł się z komputera %2$@ na komputer %1$@ i nie uruchamia się przy logowaniu na komputerze %1$@. Aby to zmienić, włącz „Uruchamiaj przy logowaniu” w sekcji Ustawienia → Ogólne na komputerze %1$@";
 "devicesNearbyPort" = "Port";
 "devicesNearbyPortPlaceholder" = "Port 22";
 "devicesNearbyRemoteLoginOn" = "„Zdalne logowanie” musi być tam włączone.";
@@ -4965,6 +4968,7 @@
 "settingsDevicesMoveSecretsStayNoConfirm" = "Twoje Sekrety zostają na tym komputerze, bo nie ma on jak potwierdzić, że to ty. Po przeniesieniu dodaj je ponownie na komputerze %1$@.";
 "settingsDevicesMoveSecretsStayNoLock" = "Twoje Sekrety zostają na tym komputerze: komputer %1$@ nie ma pęku kluczy, który mógłby je przechować. Po przeniesieniu dodaj je ponownie na komputerze %1$@.";
 "settingsDevicesMoveSecretsStayOlder" = "Twoje Sekrety zostają na tym komputerze: na komputerze %1$@ działa starsza wersja Infinitary, która nie może ich przyjąć. Zaktualizuj ją tam przed przeniesieniem albo dodaj Sekrety ponownie na komputerze %1$@ po przeniesieniu.";
+"settingsDevicesMoveStartAtLogin" = "Uruchamiaj pierwszego oficera przy logowaniu na komputerze %1$@";
 "settingsDevicesMoveStartHere" = "Uruchom mojego pierwszego oficera znów tutaj";
 "settingsDevicesMoveStartHereConfirm" = "Uruchom tutaj";
 "settingsDevicesMoveStartHereSure" = "Jeśli komputer %1$@ wróci, on też może uruchomić twojego pierwszego oficera. Twoje urządzenia zostaną przy tym komputerze i odmówią komputerowi %1$@.";

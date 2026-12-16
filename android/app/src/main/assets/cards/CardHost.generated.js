@@ -53594,6 +53594,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `まだ送信していないテキスト`;
       case "ko":
         return `아직 보내지 않은 텍스트`;
+      case "pl":
+        return `Tekst jeszcze niewysłany`;
       case "pt-BR":
         return `Texto ainda não enviado`;
       case "ru":
@@ -66849,6 +66851,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士が ${from} から ${computer} へ移りました。${computer} へのサインイン時に起動します`;
       case "ko":
         return `일등항해사가 ${from}에서 ${computer}(으)로 옮겨졌으며, ${computer}에 로그인할 때 시작됩니다`;
+      case "pl":
+        return `Twój pierwszy oficer przeniósł się z komputera ${from} na komputer ${computer} i uruchamia się przy logowaniu na komputerze ${computer}`;
       case "pt-BR":
         return `Seu imediato se mudou de ${from} para ${computer} e inicia quando você faz login em ${computer}`;
       case "ru":
@@ -66882,6 +66886,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一等航海士が ${from} から ${computer} へ移りました。${computer} へのサインイン時には起動しません。変更するには、${computer} の 設定 → 一般 で「サインイン時に起動」をオンにしてください`;
       case "ko":
         return `일등항해사가 ${from}에서 ${computer}(으)로 옮겨졌으며, ${computer}에 로그인할 때 시작되지 않습니다. 바꾸려면 ${computer}의 설정 → 일반에서 ‘로그인 시 시작’을 켜세요`;
+      case "pl":
+        return `Twój pierwszy oficer przeniósł się z komputera ${from} na komputer ${computer} i nie uruchamia się przy logowaniu na komputerze ${computer}. Aby to zmienić, włącz „Uruchamiaj przy logowaniu” w sekcji Ustawienia → Ogólne na komputerze ${computer}`;
       case "pt-BR":
         return `Seu imediato se mudou de ${from} para ${computer} e não inicia quando você faz login em ${computer}. Para mudar isso, ative “Abrir ao fazer login” em Ajustes → Geral em ${computer}`;
       case "ru":
@@ -146342,6 +146348,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${device} へのサインイン時に一等航海士を起動する`;
       case "ko":
         return `${device}에 로그인할 때 일등항해사 시작`;
+      case "pl":
+        return `Uruchamiaj pierwszego oficera przy logowaniu na komputerze ${device}`;
       case "pt-BR":
         return `Iniciar o imediato ao fazer login em ${device}`;
       case "ru":

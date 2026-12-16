@@ -20,6 +20,7 @@
   "composerPicturesBudget": "Wiadomość mieści łącznie do {max} MB obrazów.",
   "composerPicturesNotSent": "Obrazy jeszcze niewysłane",
   "composerReplacesLast": "Zastępuje twoją ostatnią wiadomość",
+  "composerTextNotSent": "Tekst jeszcze niewysłany",
   "composerTextTooBig": "Ten tekst jest za duży, więc nie został dodany. Wklejony tekst może mieć do {max} MB.",
   "composerTooLargeForHome": "Ta wiadomość jest za długa, aby wysłać ją na drugi komputer w całości. Wyślij z nią mniej obrazów lub krótsze pliki albo zaktualizuj tam Infinitary.",
   "composerTooLongShorten": "Za długa, aby ją wysłać. Najpierw ją skróć.",

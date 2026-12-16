@@ -678,6 +678,7 @@
   "settingsDevicesMoveSecretsStayNoConfirm": "Twoje Sekrety zostają na tym komputerze, bo nie ma on jak potwierdzić, że to ty. Po przeniesieniu dodaj je ponownie na komputerze {device}.",
   "settingsDevicesMoveSecretsStayNoLock": "Twoje Sekrety zostają na tym komputerze: komputer {device} nie ma pęku kluczy, który mógłby je przechować. Po przeniesieniu dodaj je ponownie na komputerze {device}.",
   "settingsDevicesMoveSecretsStayOlder": "Twoje Sekrety zostają na tym komputerze: na komputerze {device} działa starsza wersja Infinitary, która nie może ich przyjąć. Zaktualizuj ją tam przed przeniesieniem albo dodaj Sekrety ponownie na komputerze {device} po przeniesieniu.",
+  "settingsDevicesMoveStartAtLogin": "Uruchamiaj pierwszego oficera przy logowaniu na komputerze {device}",
   "settingsDevicesMoveStartHere": "Uruchom mojego pierwszego oficera znów tutaj",
   "settingsDevicesMoveStartHereConfirm": "Uruchom tutaj",
   "settingsDevicesMoveStartHereSure": "Jeśli komputer {device} wróci, on też może uruchomić twojego pierwszego oficera. Twoje urządzenia zostaną przy tym komputerze i odmówią komputerowi {device}.",

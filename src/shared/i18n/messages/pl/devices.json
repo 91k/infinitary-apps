@@ -275,6 +275,8 @@
   "devicesMoveTask": "Najpierw trwa przenoszenie jednego rozpoczętego zadania na komputer {computer}.",
   "devicesMoveTasks": "Najpierw trwa przenoszenie rozpoczętych zadań na komputer {computer}: do tej pory przeniesiono {done} z {total}.",
   "devicesMoveWaitingInCopy": "Komputer {computer} jest poza zasięgiem, więc kopiowanie na niego czeka. Ruszy dalej od miejsca, w którym stanęło, gdy komputer {computer} wróci.",
+  "devicesMovedAtLogin": "Twój pierwszy oficer przeniósł się z komputera {from} na komputer {computer} i uruchamia się przy logowaniu na komputerze {computer}",
+  "devicesMovedNotAtLogin": "Twój pierwszy oficer przeniósł się z komputera {from} na komputer {computer} i nie uruchamia się przy logowaniu na komputerze {computer}. Aby to zmienić, włącz „Uruchamiaj przy logowaniu” w sekcji Ustawienia → Ogólne na komputerze {computer}",
   "devicesNearbyPort": "Port",
   "devicesNearbyPortPlaceholder": "Port 22",
   "devicesNearbyRemoteLoginOn": "„Zdalne logowanie” musi być tam włączone.",

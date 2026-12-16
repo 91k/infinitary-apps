@@ -711,6 +711,8 @@
   "phoneSettingsPrivacy": "Polityka prywatności",
   "phoneSettingsSecretsApprovals": "Zatwierdzanie sekretów",
   "phoneSettingsSetUpAgain": "Skonfiguruj zatwierdzanie ponownie",
+  "phoneSettingsStylusTop": "Przenoś pole wiadomości dla rysika",
+  "phoneSettingsStylusTopScope": "Przy użyciu rysika to urządzenie przenosi pole wiadomości na górę, zostawiając miejsce do pisania. Palec lub klawiatura przywracają je na miejsce. Ustawiane tylko na tym urządzeniu.",
   "phoneSettingsSwipeToDecide": "Przesuń, aby zdecydować",
   "phoneSettingsSwipeToDecideScope": "Przesuń kartę w stronę jej głównej opcji, aby ją wybrać, a w drugą stronę – po pozostałe opcje. Ustawiane tylko na urządzeniu {device}.",
   "phoneSettingsTextSize": "Rozmiar tekstu",

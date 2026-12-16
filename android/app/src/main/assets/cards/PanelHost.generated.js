@@ -53630,6 +53630,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${name} を開く`;
       case "ko":
         return `${name} 열기`;
+      case "pl":
+        return `Otwórz ${name}`;
       case "pt-BR":
         return `Abrir ${name}`;
       case "ru":
@@ -53661,6 +53663,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `クリックまたは Enter で開く`;
       case "ko":
         return `클릭하거나 Enter를 눌러 열기`;
+      case "pl":
+        return `Kliknij lub naciśnij Enter, aby otworzyć`;
       case "pt-BR":
         return `Clique ou pressione Enter para abrir`;
       case "ru":
@@ -53760,6 +53764,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `まだ送信していない画像`;
       case "ko":
         return `아직 보내지 않은 사진`;
+      case "pl":
+        return `Obrazy jeszcze niewysłane`;
       case "pt-BR":
         return `Imagens ainda não enviadas`;
       case "ru":
@@ -114252,6 +114258,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `別のウインドウですでに通話中です`;
       case "ko":
         return `다른 창에서 이미 통화 중이에요`;
+      case "pl":
+        return `W innym oknie trwa już połączenie`;
       case "pt-BR":
         return `Já há uma ligação em andamento em outra janela`;
       case "ru":
@@ -114415,6 +114423,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `通話を開始できませんでした · もう一度お試しください`;
       case "ko":
         return `통화를 시작할 수 없었어요 · 다시 시도하세요`;
+      case "pl":
+        return `Nie udało się rozpocząć połączenia · spróbuj ponownie`;
       case "pt-BR":
         return `A ligação não pôde começar · tente de novo`;
       case "ru":
@@ -114744,6 +114754,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ライブ音声モデルのサインインまたはキーがなくなりました`;
       case "ko":
         return `실시간 음성 모델의 로그인 또는 키가 없어졌어요`;
+      case "pl":
+        return `Logowanie lub klucz modelu głosu na żywo nie są już dostępne`;
       case "pt-BR":
         return `O login ou a chave do modelo de voz ao vivo não existe mais`;
       case "ru":
@@ -114907,6 +114919,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `先に 設定 → インテリジェンス でライブ音声モデルを選んでください`;
       case "ko":
         return `먼저 설정 → 지능에서 실시간 음성 모델을 고르세요`;
+      case "pl":
+        return `Najpierw wybierz model głosu na żywo w sekcji Ustawienia → Inteligencja`;
       case "pt-BR":
         return `Escolha primeiro um modelo de voz ao vivo em Ajustes → Inteligência`;
       case "ru":
@@ -167506,6 +167520,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ライブ音声の操作`;
       case "ko":
         return `실시간 음성 동작`;
+      case "pl":
+        return `Działania głosu na żywo`;
       case "pt-BR":
         return `Ações da voz ao vivo`;
       case "ru":
@@ -167537,6 +167553,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Gemini キーを追加`;
       case "ko":
         return `Gemini 키 추가`;
+      case "pl":
+        return `Dodaj klucz Gemini`;
       case "pt-BR":
         return `Adicionar uma chave do Gemini`;
       case "ru":
@@ -167568,6 +167586,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `通話できません`;
       case "ko":
         return `통화할 수 없어요`;
+      case "pl":
+        return `nie obsługuje połączeń`;
       case "pt-BR":
         return `não consegue manter uma ligação`;
       case "ru":
@@ -167600,6 +167620,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} は現在制限されています · 変更なし`;
       case "ko":
         return `${model}은(는) 지금 제한되어 있어요 · 바뀐 것 없음`;
+      case "pl":
+        return `Model ${model} jest teraz ograniczony · nic się nie zmieniło`;
       case "pt-BR":
         return `${model} está limitado agora · nada mudou`;
       case "ru":
@@ -167632,6 +167654,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} に接続できませんでした · 変更なし`;
       case "ko":
         return `${model}에 연결할 수 없었어요 · 바뀐 것 없음`;
+      case "pl":
+        return `Nie udało się połączyć z modelem ${model} · nic się nie zmieniło`;
       case "pt-BR":
         return `Não foi possível acessar ${model} · nada mudou`;
       case "ru":
@@ -167664,6 +167688,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `現在 ${model} に届くサインインがありません · 変更なし`;
       case "ko":
         return `지금 ${model}에 닿는 로그인이 없어요 · 바뀐 것 없음`;
+      case "pl":
+        return `Żadne logowanie nie daje teraz dostępu do modelu ${model} · nic się nie zmieniło`;
       case "pt-BR":
         return `Nenhum login alcança ${model} agora · nada mudou`;
       case "ru":
@@ -167696,6 +167722,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} はテスト通話に応答しましたが、話すことも操作することもありませんでした · 通話できません`;
       case "ko":
         return `${model}이(가) 테스트 통화에 응답했지만 말하거나 동작하지 않았어요 · 통화할 수 없어요`;
+      case "pl":
+        return `Model ${model} odpowiedział na połączenie testowe, nic nie mówiąc ani nie robiąc · nie obsługuje połączeń`;
       case "pt-BR":
         return `${model} atendeu a ligação de teste sem falar nem agir · não consegue manter uma ligação`;
       case "ru":
@@ -167728,6 +167756,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} がサインインを拒否しました · 変更なし`;
       case "ko":
         return `${model}이(가) 로그인을 거부했어요 · 바뀐 것 없음`;
+      case "pl":
+        return `Model ${model} odrzucił logowanie · nic się nie zmieniło`;
       case "pt-BR":
         return `${model} recusou o login · nada mudou`;
       case "ru":
@@ -167760,6 +167790,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} がテスト通話に時間内に応答しませんでした · 変更なし`;
       case "ko":
         return `${model}이(가) 테스트 통화에 제시간에 응답하지 않았어요 · 바뀐 것 없음`;
+      case "pl":
+        return `Model ${model} nie odpowiedział na połączenie testowe na czas · nic się nie zmieniło`;
       case "pt-BR":
         return `${model} não atendeu a ligação de teste a tempo · nada mudou`;
       case "ru":
@@ -167792,6 +167824,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} と短いテスト通話中`;
       case "ko":
         return `${model}에 짧은 테스트 통화를 거는 중`;
+      case "pl":
+        return `Trwa krótkie połączenie testowe z modelem ${model}`;
       case "pt-BR":
         return `Fazendo uma breve ligação de teste com ${model}`;
       case "ru":
@@ -167823,6 +167857,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `いつでも別のモデルを選ぶか、通話をオフにできます。今の短いテスト通話1回を除き、通話を始めるまで何も送信されません。`;
       case "ko":
         return `언제든지 다른 모델을 고르거나 통화를 끌 수 있어요. 지금 하는 짧은 테스트 통화 한 번 외에는 통화를 시작할 때까지 아무것도 보내지 않아요.`;
+      case "pl":
+        return `W każdej chwili możesz wybrać inny model albo wyłączyć połączenia. Nic nie jest wysyłane, dopóki nie rozpoczniesz połączenia, poza jednym krótkim połączeniem testowym teraz.`;
       case "pt-BR":
         return `Escolha outro modelo ou desative as ligações quando quiser. Nada é enviado até você iniciar uma ligação, além de uma breve ligação de teste agora.`;
       case "ru":
@@ -167854,6 +167890,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `通話中はずっと、Google が Gemini キーのアカウントに各通話の料金を請求します。`;
       case "ko":
         return `통화가 이어지는 동안 Google이 각 통화 요금을 Gemini 키의 계정에 청구해요.`;
+      case "pl":
+        return `Google obciąża każdym połączeniem konto twojego klucza Gemini przez cały czas jego trwania.`;
       case "pt-BR":
         return `O Google cobra cada ligação na conta da sua chave do Gemini enquanto ela durar.`;
       case "ru":
@@ -167885,6 +167923,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `通話中はずっと、各通話が Grok サブスクリプションの利用枠を使います。`;
       case "ko":
         return `통화가 이어지는 동안 각 통화가 Grok 구독의 사용 한도를 써요.`;
+      case "pl":
+        return `Każde połączenie zużywa limit twojej subskrypcji Grok przez cały czas jego trwania.`;
       case "pt-BR":
         return `Cada ligação usa a franquia da sua assinatura do Grok enquanto durar.`;
       case "ru":
@@ -167916,6 +167956,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ライブ音声`;
       case "ko":
         return `실시간 음성`;
+      case "pl":
+        return `Głos na żywo`;
       case "pt-BR":
         return `Voz ao vivo`;
       case "ru":
@@ -167947,6 +167989,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ライブ音声用の Gemini キー`;
       case "ko":
         return `실시간 음성용 Gemini 키`;
+      case "pl":
+        return `Klucz Gemini do głosu na żywo`;
       case "pt-BR":
         return `Chave do Gemini para voz ao vivo`;
       case "ru":
@@ -167978,6 +168022,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `シークレットが今キーを保管できませんでした。設定 → シークレットを開いてから、もう一度キーを追加してください。`;
       case "ko":
         return `비밀 정보가 지금 키를 보관하지 못했어요. 설정 → 비밀 정보를 연 다음 키를 다시 추가하세요.`;
+      case "pl":
+        return `Sekrety nie mogły teraz zachować klucza. Otwórz Ustawienia → Sekrety, a potem dodaj klucz ponownie.`;
       case "pt-BR":
         return `Segredos não conseguiu guardar a chave agora. Abra Ajustes → Segredos e adicione a chave de novo.`;
       case "ru":
@@ -168009,6 +168055,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Infinitary はキーをシークレットに保管し、Google にだけ送信します。ライブモデルの一覧を取得し、各通話を開くためです。`;
       case "ko":
         return `Infinitary는 키를 비밀 정보에 보관하고 Google에만 보내요. 실시간 모델 목록을 가져오고 각 통화를 열 때만요.`;
+      case "pl":
+        return `Infinitary przechowuje klucz w Sekretach i wysyła go tylko do Google, aby wyświetlić listę jego modeli na żywo i otworzyć każde połączenie.`;
       case "pt-BR":
         return `O Infinitary guarda a chave em Segredos e só a envia ao Google, para listar os modelos ao vivo dele e abrir cada ligação.`;
       case "ru":
@@ -168040,6 +168088,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Gemini API キー`;
       case "ko":
         return `Gemini API 키`;
+      case "pl":
+        return `Twój klucz API Gemini`;
       case "pt-BR":
         return `Sua chave de API do Gemini`;
       case "ru":
@@ -168071,6 +168121,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Google が Gemini キーを拒否しました · Gemini モデルを一覧するにはキーを置き換えてください`;
       case "ko":
         return `Google이 Gemini 키를 거부했어요 · Gemini 모델 목록을 보려면 키를 바꾸세요`;
+      case "pl":
+        return `Google odrzucił klucz Gemini · zastąp go, aby wyświetlić modele Gemini`;
       case "pt-BR":
         return `O Google recusou a chave do Gemini · substitua-a para listar os modelos do Gemini`;
       case "ru":
@@ -168102,6 +168154,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `キーを保管`;
       case "ko":
         return `키 보관`;
+      case "pl":
+        return `Zachowaj klucz`;
       case "pt-BR":
         return `Guardar chave`;
       case "ru":
@@ -168133,6 +168187,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ライブ音声用の Gemini キーを追加`;
       case "ko":
         return `실시간 음성용 Gemini 키 추가`;
+      case "pl":
+        return `Dodaj klucz Gemini do głosu na żywo`;
       case "pt-BR":
         return `Adicionar uma chave do Gemini para voz ao vivo`;
       case "ru":
@@ -168165,6 +168221,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `キーは ${url} で取得できます`;
       case "ko":
         return `키는 ${url}에서 받아요`;
+      case "pl":
+        return `Klucze pochodzą z ${url}`;
       case "pt-BR":
         return `As chaves vêm de ${url}`;
       case "ru":
@@ -168198,6 +168256,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} · ${provider}`;
       case "ko":
         return `${model} · ${provider}`;
+      case "pl":
+        return `${model} · ${provider}`;
       case "pt-BR":
         return `${model} · ${provider}`;
       case "ru":
@@ -168229,6 +168289,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ライブ音声モデル`;
       case "ko":
         return `실시간 음성 모델`;
+      case "pl":
+        return `Modele głosu na żywo`;
       case "pt-BR":
         return `Modelos de voz ao vivo`;
       case "ru":
@@ -168260,6 +168322,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `ライブ音声モデルはまだありません · Grok サブスクリプションにサインインするか、Gemini キーを追加してください`;
       case "ko":
         return `아직 실시간 음성 모델이 없어요 · Grok 구독에 로그인하거나 Gemini 키를 추가하세요`;
+      case "pl":
+        return `Nie ma jeszcze modelu głosu na żywo · zaloguj się do subskrypcji Grok albo dodaj klucz Gemini`;
       case "pt-BR":
         return `Nenhum modelo de voz ao vivo ainda · faça login em uma assinatura do Grok ou adicione uma chave do Gemini`;
       case "ru":
@@ -168291,6 +168355,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `通話オフ · ライブ音声モデルを選んでください`;
       case "ko":
         return `통화 꺼짐 · 실시간 음성 모델을 고르세요`;
+      case "pl":
+        return `Połączenia wyłączone · wybierz model głosu na żywo`;
       case "pt-BR":
         return `Ligações desativadas · escolha um modelo de voz ao vivo`;
       case "ru":
@@ -168322,6 +168388,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Gemini キーを削除`;
       case "ko":
         return `Gemini 키 제거`;
+      case "pl":
+        return `Usuń klucz Gemini`;
       case "pt-BR":
         return `Remover a chave do Gemini`;
       case "ru":
@@ -168353,6 +168421,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Gemini キーを置き換える`;
       case "ko":
         return `Gemini 키 바꾸기`;
+      case "pl":
+        return `Zastąp klucz Gemini`;
       case "pt-BR":
         return `Substituir a chave do Gemini`;
       case "ru":
@@ -168386,6 +168456,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `通話中は、あなたが話す内容、目の前のカードのタイトル・文面・選択肢、一等航海士の音声での返答が ${provider} の ${model} に送られます。音声がこのコンピューターに保存されることはありません。`;
       case "ko":
         return `통화 중에는 선장님이 하는 말, 앞에 있는 카드의 제목·내용·선택지, 일등항해사가 말로 한 답이 ${provider}의 ${model}에 전달돼요. 음성은 이 컴퓨터에 절대 보관하지 않아요.`;
+      case "pl":
+        return `Podczas połączenia to, co mówisz, tytuł, treść i opcje karty, którą masz przed sobą, oraz mówione odpowiedzi twojego pierwszego oficera trafiają do modelu ${model} od ${provider}. Dźwięk nigdy nie jest przechowywany na tym komputerze.`;
       case "pt-BR":
         return `Durante uma ligação, o que você diz, o título, o texto e as opções do cartão à sua frente e as respostas faladas do seu imediato vão para o ${model} do ${provider}. O áudio nunca fica guardado neste computador.`;
       case "ru":
@@ -168417,6 +168489,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `通話で一等航海士が話す声`;
       case "ko":
         return `통화에서 일등항해사가 말하는 목소리`;
+      case "pl":
+        return `Głos, którym twój pierwszy oficer mówi podczas połączenia`;
       case "pt-BR":
         return `A voz com que seu imediato fala em uma ligação`;
       case "ru":
@@ -168449,6 +168523,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} で話す`;
       case "ko":
         return `${model}(으)로 대화하기`;
+      case "pl":
+        return `Mów przez model ${model}`;
       case "pt-BR":
         return `Falar pelo ${model}`;
       case "ru":
@@ -168480,6 +168556,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `通話をオフにする`;
       case "ko":
         return `통화 끄기`;
+      case "pl":
+        return `Wyłącz połączenia`;
       case "pt-BR":
         return `Desativar as ligações`;
       case "ru":
@@ -168511,6 +168589,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `オンにする`;
       case "ko":
         return `켜기`;
+      case "pl":
+        return `Włącz`;
       case "pt-BR":
         return `Ativar`;
       case "ru":
@@ -168543,6 +168623,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} で話す`;
       case "ko":
         return `${model}(으)로 대화하기`;
+      case "pl":
+        return `Mów przez model ${model}`;
       case "pt-BR":
         return `Falar pelo ${model}`;
       case "ru":
@@ -168575,6 +168657,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${model} · サインインまたはキーがなくなりました`;
       case "ko":
         return `${model} · 로그인 또는 키가 없어졌어요`;
+      case "pl":
+        return `${model} · logowanie lub klucz nie są już dostępne`;
       case "pt-BR":
         return `${model} · o login ou a chave dele não existe mais`;
       case "ru":
@@ -168606,6 +168690,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Gemini キーで使えるライブ音声モデルを一覧する`;
       case "ko":
         return `Gemini 키로 쓸 수 있는 실시간 음성 모델 목록 가져오기`;
+      case "pl":
+        return `Wyświetlanie listy modeli głosu na żywo dostępnych dla twojego klucza Gemini`;
       case "pt-BR":
         return `Listar os modelos de voz ao vivo que sua chave do Gemini alcança`;
       case "ru":
@@ -168637,6 +168723,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Google のモデル一覧、または1回だけ使える通話トークン`;
       case "ko":
         return `Google의 모델 목록 또는 한 번만 쓸 수 있는 통화 토큰`;
+      case "pl":
+        return `Lista modeli Google albo jednorazowy token połączenia`;
       case "pt-BR":
         return `A lista de modelos do Google ou um token de ligação que vale uma vez`;
       case "ru":
@@ -168668,6 +168756,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Gemini のライブ音声モデルで通話を開く`;
       case "ko":
         return `Gemini 실시간 음성 모델로 통화 열기`;
+      case "pl":
+        return `Otwieranie połączenia z modelem głosu na żywo Gemini`;
       case "pt-BR":
         return `Abrir uma ligação com um modelo de voz ao vivo do Gemini`;
       case "ru":
@@ -190006,6 +190096,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Infinitary は Gemini のライブ音声モデルのためにこのキーを保管し、確認せずに送信します。設定 → インテリジェンス でキーを追加したことが同意です。置き換えや削除はそこで行ってください。`;
       case "ko":
         return `Infinitary는 Gemini 실시간 음성 모델을 위해 이 키를 보관하고 묻지 않고 보냅니다. 설정 → 지능에서 키를 추가한 것이 동의입니다. 그곳에서 바꾸거나 지우세요.`;
+      case "pl":
+        return `Infinitary przechowuje ten klucz dla modeli głosu na żywo Gemini i wysyła go bez pytania: dodanie go w sekcji Ustawienia → Inteligencja było twoją zgodą. Zastąp go lub usuń tam.`;
       case "pt-BR":
         return `O Infinitary guarda esta chave para os modelos de voz ao vivo do Gemini e a envia sem perguntar: adicioná-la em Ajustes → Inteligência foi o seu consentimento. Substitua ou remova lá.`;
       case "ru":
@@ -227331,6 +227423,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `メッセージから削除`;
       case "ko":
         return `메시지에서 제거`;
+      case "pl":
+        return `Usuń z wiadomości`;
       case "pt-BR":
         return `Remover da mensagem`;
       case "ru":

@@ -51,6 +51,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | bring up to date | zaktualizować | Replaces rebase and conflict; "rozmija się z nowszą pracą" says what happened. |
 | built in place | zbudowane bezpośrednio w folderze | Says where the work happened without "in place" jargon. |
 | Calendar, Drive, Docs, Sheets (Google's products) | Kalendarz, Dysk, Dokumenty, Arkusze | Google's own Polish names; Gmail stays Gmail. |
+| call (a voice call with the first mate) | połączenie | Neuter; kept apart from "wywołanie", one request an integration sends, and from "rozmowa", a conversation. |
 | call (one request an integration action sends) | wywołanie | Neuter; "{place} zatrzymało wywołanie" is avoided by putting the noun first: "wywołanie zatrzymane przez {place}". |
 | Can control your first mate (a computer's switch in Settings → Devices) | Może sterować twoim pierwszym oficerem | Quoted „Może sterować twoim pierwszym oficerem” mid-sentence; a computer it is off for "nie może sterować". |
 | Can run your first mate, Runs your first mate (a computer's switches) | Może uruchamiać twojego pierwszego oficera; Uruchamia twojego pierwszego oficera | "Uruchamiać" for the capability and the switch; "działa na nim twój pierwszy oficer" in a sentence. |
@@ -144,6 +145,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | let go (an update given up) | przerwano | "Aktualizację przerwano", "aktualizacja zostanie przerwana". |
 | level (premium / high / medium / low) | poziom | Settings → Models places; "model slots" is "poziomy modeli", never "sloty". |
 | live validation | sprawdzenie na żywo | Trying the change for real; kept apart from "kontrole". |
+| live voice / live voice model | głos na żywo / model głosu na żywo | Settings → Intelligence's section for speech-to-speech models such as Grok Voice and Gemini Live. |
 | log (a check's kept output) | log | "Dziennik" already names the task's record. |
 | loopback (a computer's own network address) | interfejs pętli zwrotnej (loopback) | The computer's own network address. |
 | main message | główna wiadomość | |

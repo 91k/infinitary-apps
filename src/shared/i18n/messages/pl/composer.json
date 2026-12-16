@@ -14,8 +14,11 @@
     "many": "{count} wierszy",
     "other": "{count} wiersza"
   },
+  "composerPictureOpen": "Otwórz {name}",
+  "composerPicturePeekHint": "Kliknij lub naciśnij Enter, aby otworzyć",
   "composerPictureTooBig": "Ten obraz jest za duży, więc nie został dodany. Każdy obraz może mieć do {max} MB.",
   "composerPicturesBudget": "Wiadomość mieści łącznie do {max} MB obrazów.",
+  "composerPicturesNotSent": "Obrazy jeszcze niewysłane",
   "composerReplacesLast": "Zastępuje twoją ostatnią wiadomość",
   "composerTextTooBig": "Ten tekst jest za duży, więc nie został dodany. Wklejony tekst może mieć do {max} MB.",
   "composerTooLargeForHome": "Ta wiadomość jest za długa, aby wysłać ją na drugi komputer w całości. Wyślij z nią mniej obrazów lub krótsze pliki albo zaktualizuj tam Infinitary.",

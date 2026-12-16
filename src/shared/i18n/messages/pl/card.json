@@ -730,8 +730,6 @@
   "cardThreadNewCount": "nowe: {count}",
   "cardThreadNoAnswer": "brak odpowiedzi",
   "cardThreadNoComment": "Bez komentarza",
-  "cardThreadRemoveNamed": "Usuń plik {name}",
-  "cardThreadRemovePicture": "Usuń obraz",
   "cardThreadReplyField": "Odpowiedz na tę kartę",
   "cardThreadRevisedBy": "Autor zmian: {label}",
   "cardThreadRevisedByAfterClose": "Autor zmian: {label}, po zamknięciu karty",

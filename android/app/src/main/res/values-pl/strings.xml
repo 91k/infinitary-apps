@@ -4398,6 +4398,7 @@
     <string name="phoneSettingsDevices">Urządzenia</string>
     <string name="phoneSettingsFoldSplit">Dziel na zgięciu</string>
     <string name="phoneSettingsFoldSplitScope">Otwarty jak książka, ten telefon pokazuje Zadania i Aktywność po jednej stronie zgięcia, a Główną po drugiej. Wyłącz, aby układ był taki jak na iPadzie.</string>
+    <string name="phoneSettingsFoldSplitScopeAndroid">Otwarty jak książka, ten telefon pokazuje Zadania i Aktywność po jednej stronie zgięcia, a Główną po drugiej. Wyłącz, aby układ był taki jak na tablecie.</string>
     <string name="phoneSettingsGeneral">Ogólne</string>
     <string name="phoneSettingsGoogleSignedIn">Zalogowano</string>
     <string name="phoneSettingsGoogleSignedOut">Nie zalogowano</string>

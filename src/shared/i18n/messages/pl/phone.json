@@ -690,6 +690,7 @@
   "phoneSettingsDevices": "Urządzenia",
   "phoneSettingsFoldSplit": "Dziel na zgięciu",
   "phoneSettingsFoldSplitScope": "Otwarty jak książka, ten telefon pokazuje Zadania i Aktywność po jednej stronie zgięcia, a Główną po drugiej. Wyłącz, aby układ był taki jak na iPadzie.",
+  "phoneSettingsFoldSplitScopeAndroid": "Otwarty jak książka, ten telefon pokazuje Zadania i Aktywność po jednej stronie zgięcia, a Główną po drugiej. Wyłącz, aby układ był taki jak na tablecie.",
   "phoneSettingsGeneral": "Ogólne",
   "phoneSettingsGoogleSignedIn": "Zalogowano",
   "phoneSettingsGoogleSignedOut": "Nie zalogowano",

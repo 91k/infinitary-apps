@@ -160,6 +160,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Premium / Hard / Normal / Simple (a task's level), Difficulty | Premium / Difficile / Normale / Simple, Difficulté | How hard the task is, never a reasoning word. |
 | priority: urgent / high / normal / low (a task's) | Urgente / Haute / Normale / Basse | The record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | project | projet | |
+| project files (a repository's `.infinitary` folder) | fichiers du projet | The docs page and glossary entry for the folder. |
 | prompt (an automation's) | consigne | What the second is told on a schedule, as in "Consigne de la tâche". |
 | provider | fournisseur | |
 | pull request | demande de tirage | GitHub's own French docs say "demande de tirage"; feminine, so a merged one is "fusionnée". |
@@ -223,7 +224,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | the project's host | l’hébergeur du projet | |
 | the record (a task's record) | la fiche (de la tâche) | "Fiche de la tâche" as a label; "dossier" would collide with a folder. |
 | Theme: Device / Dark / Light | Thème : Appareil / Sombre / Clair |  |
-| this computer | cet ordinateur | |
+| this computer | cet ordinateur | Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
 | thread (a card's) | fil | |
 | token (a custom API's sign-in token) | jeton | "Commande de jeton"; the same word as billable model tokens. |
 | token, OAuth, credential (never said) | connexion, clé | "jetons" appears only for billable model tokens, as English "tokens" does. |

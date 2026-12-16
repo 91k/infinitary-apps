@@ -162,6 +162,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | press (a button or key) | presionar | Chosen over "pulsar" as the more widely shared word; "pulsa Z" kept in one tight hint. |
 | priority: urgent / high / normal / low (a task's) | Urgente / Alta / Normal / Baja | The record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | project | proyecto | |
+| project files (a repository's `.infinitary` folder) | archivos del proyecto | The docs page and glossary entry for the folder. |
 | prompt (an automation's) | indicación | What the first mate is told on a schedule, as in "Indicación de la tarea"; never "prompt". |
 | provider | proveedor | |
 | pull request | solicitud de incorporación de cambios | GitHub's own Spanish docs say "solicitud de incorporación de cambios"; feminine; kept whole even in labels so one thing keeps one name. |
@@ -221,7 +222,7 @@ A count in a message without a plural form sits after a colon ("nuevos: 3", "eli
 | the project's host | el sitio que aloja el proyecto | Never "servidor" or "host". |
 | the record (a task's record) | el registro, registro de la tarea | |
 | Theme: Device / Dark / Light | Dispositivo / Oscuro / Claro |  |
-| this computer | esta computadora | |
+| this computer | esta computadora | Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
 | thread (a card's) | hilo | |
 | token, credential (never said) | inicio de sesión, clave | "tokens facturables" stays only where English names billable tokens. |
 | turn (one answer a model serves) | turno | «atender este turno». |

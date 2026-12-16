@@ -193,6 +193,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | preset (keyboard) | zestaw | "Zestaw skrótów klawiszowych" where the sentence needs it. |
 | priority: urgent / high / normal / low (a task's) | Pilny / Wysoki / Zwykły / Niski | Agrees with "priorytet"; the record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | project | projekt | |
+| project files (a repository's `.infinitary` folder) | pliki projektu | The docs page and glossary entry for the folder. |
 | Projects (Settings section) | Projekty | |
 | prompt (an automation's words) | wiadomość | What the first mate gets; the plain word over "prompt". |
 | provider | dostawca | |
@@ -263,7 +264,7 @@ The plural forms are "one", "few", "many" and "other": "one" for 1 alone ("1 zad
 | the project's host | hosting projektu | |
 | the record (a task's record) | dziennik, dziennik zadania | A record of every task. |
 | Theme: Device / Dark / Light | Motyw: Jak na urządzeniu / Ciemny / Jasny | Kept apart from "Wygląd" (Appearance). |
-| this computer | ten komputer | |
+| this computer | ten komputer | Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
 | thread (a card's replies) | wątek | Kept apart from "gałąź", a branch. |
 | token (a sign-in token a command prints) | token | Only in the custom API form; "tokeny" also for counted model tokens. |
 | turn (a first mate's or crewmate's) | tura | "Krok" stays for a step. |

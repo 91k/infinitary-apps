@@ -172,6 +172,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | private network | 私有网络 | A network that joins computers wherever they are. |
 | program (a script filing parts) | 程序 | |
 | project | 项目 | Mainland term. |
+| project files (the .infinitary folder) | 项目文件 | A docs page title and glossary entry; the folder name stays `.infinitary`. |
 | prompt (the words the first mate gets) | 提示 | As in 任务提示. |
 | provider | 服务商 | |
 | pull request | 拉取请求 | GitHub's own Simplified Chinese docs say 拉取请求. |
@@ -233,7 +234,7 @@ Counts take a measure word after the number (3 个部分, 2 条消息, 1 张卡�
 | the project's host | 项目的托管平台 | |
 | the record (a task's record) | 记录 / 任务记录 | |
 | Theme: Device / Dark / Light | 主题：跟随设备 / 深色 / 浅色 |  |
-| this computer | 这台电脑 | |
+| this computer | 这台电脑 | Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
 | thread (on a card) | 讨论 | Short and plain, used for a card's replies. |
 | token (a collector's) | 令牌 | What a headers command prints for the collector. |
 | token (a custom API's token command) | 令牌 | Only on that form, where the person chose a command that prints one; model sizes stay "token" as on the usage line. |

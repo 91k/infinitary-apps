@@ -160,9 +160,9 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/quota/allowanceReader.property.test.ts` | a real shell runs each seeded case's custom connection token command, saved against a stand-in gateway on a local port | 15 s for the custom connection's seeded sequences (Mac fastest 2.3 s for 150); 5 s default elsewhere |
 | `src/core/pi/customApiKeptChecks.test.ts` | a real shell runs the token command of the seeded Saves, against a stand-in gateway on a local port | 5 s default (Mac slowest case 0.19 s) |
 | `src/core/policy/readPolicy.plist.integration.test.ts` | the Mac's own `plutil` converts throwaway configuration profile files, binary and XML | 5 s default |
-| `src/core/policy/readPolicy.registry.integration.test.ts` | Windows' own `reg.exe` adds, reads and deletes a throwaway policy key under the account's own hive, one of whose rights PowerShell denies, and with a `reg.exe` that refuses every query Windows PowerShell reads it in Full and Constrained Language Mode; it runs only on Windows, in the Windows check's build job (`.github/workflows/windows.yml`), which a batch runs whenever it touches the reader | 5 s default |
-| `src/core/hooks/hookRunner.integration.test.ts` | the real system shell runs hooks whose program is missing, cannot run, or exits on its own, before and after a call: `sh` on a Mac or Linux, and `cmd.exe` on Windows, in the Windows check's build job (`.github/workflows/windows.yml`), which a batch runs whenever it touches the runner | 5 s default |
-| `src/core/helper/updateTrial.windows.integration.test.ts` | Windows PowerShell running the update's watcher in every order of the trial's actors, Windows' own `tar.exe` and access lists, and `Win32_Process.Create`; it runs only on Windows, in the Windows check's build job (`.github/workflows/windows.yml`) | 60 s |
+| `src/core/policy/readPolicy.registry.integration.test.ts` | Windows' own `reg.exe` adds, reads and deletes a throwaway policy key under the account's own hive, one of whose rights PowerShell denies, and with a `reg.exe` that refuses every query Windows PowerShell reads it in Full and Constrained Language Mode; it runs only on Windows, in the Windows check's tests job (`.github/workflows/windows.yml`), which a batch runs whenever it touches the reader | 5 s default |
+| `src/core/hooks/hookRunner.integration.test.ts` | the real system shell runs hooks whose program is missing, cannot run, or exits on its own, before and after a call: `sh` on a Mac or Linux, and `cmd.exe` on Windows, in the Windows check's tests job (`.github/workflows/windows.yml`), which a batch runs whenever it touches the runner | 5 s default |
+| `src/core/helper/updateTrial.windows.integration.test.ts` | Windows PowerShell running the update's watcher in every order of the trial's actors, Windows' own `tar.exe` and access lists, and `Win32_Process.Create`; it runs only on Windows, in the Windows check's tests job (`.github/workflows/windows.yml`) | 60 s |
 | `src/core/placed/fseventsdRestart.integration.test.ts` | a real shell executes the Mac restart command with a sampled process row and disposable tools; no actual stop | 5 s default |
 | `src/core/placed/loadLine.integration.test.ts` | real native wrappers, command processes, process groups and two-second admission/lifetime cadence | 35 s |
 | `src/core/placed/placementSlowHost.integration.test.ts` | real git at the run's own priority against throwaway project hosts: a local repository, a closed port and a local port that never answers, which waits out the project read's fixed 5 s limit | 15 s, sized to that limit |
@@ -367,6 +367,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/batch-confirm-action.test.ts` | the merge batch confirm's browser step in bash, as a check inside GitHub Actions runs it | 5 s default |
 | `tests/android-gradle-retries.test.ts` | each Android workflow's Gradle retries step in bash, as a check inside GitHub Actions runs it | 5 s default |
 | `tests/android-emulator-stop.test.ts` | node stand-ins for the emulator's programs, a stand-in adb and `ps`, as the Android journeys job's emulator stop reads and kills them | 5 s default (Mac fastest 0.46 s) |
+| `tests/android-sdk-install.test.ts` | a stand-in sdkmanager in sh that prints a corrupt download's warning and exits 1, as the Android journeys job's SDK install runs it | 5 s default |
 | `tests/journey-groups.test.ts` | node running the journey groups command with a stand-in pnpm, and playwright --list over one spec | 5 s default; 60 s on the listing |
 | `tests/checks-mode.test.ts` | git with a scratch home's settings, the `test:phone` and `replay:gate` package scripts, the real Playwright runner over one spec, each refusing before setup | 5 s default, 30 s on the runner |
 | `tests/rebase-recheck.test.ts` | real git in scratch repositories: a pass kept, main moved on, and the branch rebased onto it | 5 s default (Mac slowest case 0.7 s) |
@@ -420,6 +421,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/core.projectAccountChoices.integration.test.ts` | real project setup and account storage, with disposable local Git repositories | 60 s, including boot |
 | `src/core/core.capture.test.ts` | the whole core, real git, the e2e mock provider's Firstmate and crewmate sessions | 120 s on its boot and on each captain turn |
 | `src/core/core.boot.test.ts` | the whole core, booted once per case, real git | 60 s default per boot |
+| `src/core/core.boot.projectFiles.test.ts` | the whole core booted twice on one home, real git in a scratch project, at the run's own priority | 60 s for both boots (Mac 3.6 s) |
 | `src/core/core.connection.test.ts` | the whole core and its connection on loopback, the e2e mock provider | 60 to 120 s on its boots |
 | `src/core/core.connection.phonePush.test.ts` | the whole core and its connection on loopback, a stand-in relay and a stand-in usage endpoint | 60 to 120 s on its boots |
 | `src/main/homeConnection.remoteAccess.test.ts` | the whole core and home connection on loopback, with disposable Tailscale, DNS-SD, SSH route and relay boundaries | 60 s including boot |
@@ -428,7 +430,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/dispatcher.placement.test.ts` | the whole core, real git and a project placement change | 30 s (Mac slowest 3.683 s) |
 | `src/core/core.contract.test.ts` | the whole core, its connection on loopback, the scripted client as its own process | 60 s on its boot |
 | `src/core/core.wiring.test.ts` | the whole core, a loopback GitHub and GitLab stand-in, the e2e mock provider | 120 s on its boot and its one first mate turn |
-| `tests/e2e-grok-turns.bounded.test.ts` | the whole core, booted once per launch case on what the journey launcher prepares, with every request held in the test | 120 s on each boot |
+| `tests/e2e-provider-addresses.bounded.test.ts` | the whole core, booted once per launch case on what the journey launcher prepares, with every request held in the test | 120 s on each boot |
 | `src/core/core.feedback.test.ts` | the whole core and its connection on loopback, the e2e mock provider, a paired phone | 120 s on its boot and on each first mate turn |
 | `tests/replay-gate-catches-lint.test.ts` | the replay CLI, git | 60 s |
 | `src/core/batches/combine.test.ts` | real git against a bare host, at the run's own priority | 10 s (Mac slowest 1.1 s) |
@@ -463,6 +465,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/orchestrator/firstmateAgent.capture.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/orchestrator/firstmateAgent.context.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/orchestrator/firstmateAgent.delivery.test.ts` | real git, at the run's own priority | 5 s default |
+| `src/core/orchestrator/firstmateAgent.deliveryCards.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/orchestrator/firstmateAgent.flagship.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/orchestrator/firstmateAgent.handoffs.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/orchestrator/firstmateAgent.inbox.test.ts` | real git, at the run's own priority | 5 s default |
@@ -492,7 +495,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/e2e/scenarios/followBase.test.ts` | disposable git commits of a chain's first two parts, and the second part's scripted replay onto the first part's newer version | 5 s default |
 | `src/core/integrations/providers/mcp/mcpIntegration.test.ts` | a stand-in MCP server in both protocol eras, as a Node child over stdio at the run's own priority and on a local HTTP server, through the integrations service | 10 s (Mac slowest per-case minimum 1.39 s, four child starts) |
 | `src/core/integrations/providers/mcp/mcpIntegration.keys.test.ts` | a stand-in MCP server that needs its key, as a Node child over stdio at the run's own priority and on a local HTTP server, with real Secrets on disposable custody, through the integrations service | 10 s, the budget these cases carried in `mcpIntegration.test.ts` |
-| `src/core/integrations/providers/mcp/windowsRuns.integration.test.ts` | a stand-in MCP server as a Node child over stdio, started from Runs lines written with Windows paths, by name, as a script and as a batch file through `cmd.exe`, through the integrations service; it runs only on Windows, in the Windows check's build job (`.github/workflows/windows.yml`), which a batch runs whenever it touches the file | 15 s (Windows runner per-case start about 0.6 s, one child start each) |
+| `src/core/integrations/providers/mcp/windowsRuns.integration.test.ts` | a stand-in MCP server as a Node child over stdio, started from Runs lines written with Windows paths, by name, as a script and as a batch file through `cmd.exe`, through the integrations service; it runs only on Windows, in the Windows check's tests job (`.github/workflows/windows.yml`), which a batch runs whenever it touches the file | 15 s (Windows runner per-case start about 0.6 s, one child start each) |
 | `src/core/integrations/providers/mcp/mcpIntegration.signIn.test.ts` | a stand-in MCP server and its sign-in on local HTTP servers, with real Secrets on disposable custody, through the integrations service | 10 s, the budget these cases carried in `mcpIntegration.test.ts` |
 | `src/core/claude/claudeCli.test.ts` | stub client executables | 5 s default |
 | `src/core/hostEnv.gitSignIn.test.ts` | real git, openssl, a local HTTPS host | 5 s default |

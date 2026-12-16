@@ -168,6 +168,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | preset | 프리셋 | |
 | priority: urgent / high / normal / low (a task's) | 긴급 / 높음 / 보통 / 낮음 | The record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | project | 프로젝트 | |
+| project files (a repository's .infinitary folder) | 프로젝트 파일 | The docs site page and glossary entry; the folder name stays `.infinitary`. |
 | prompt (a task's) | 요청 | "Task prompt" is 작업 요청 |
 | prompt (an automation's words) | 메시지 | What the first mate gets; "Prompt as sent" is 보낸 그대로의 메시지 |
 | provider | 제공자 | |
@@ -232,7 +233,7 @@ Particles after a filled value are avoided by word order, or written in the pair
 | the checks (passed / failed / running) | 검사 (통과 / 실패 / 실행 중) | GitHub's Korean docs call checks 검사; "batch check" is 일괄 검사 |
 | the record (a task's record) | 기록, 작업 기록 | |
 | Theme: Device / Dark / Light | 테마: 기기 설정 / 다크 / 라이트 |  |
-| this computer | 이 컴퓨터 | Also replaces "this machine" |
+| this computer | 이 컴퓨터 | Also replaces "this machine". Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
 | thread | 스레드 | |
 | token (a sign-in token a command prints) | 토큰 | Only in the custom API form, where the person enters a "token command"; elsewhere 로그인 or 키 |
 | token, OAuth, credential | (not used) | 로그인 or 키 instead; "billable tokens" stays 토큰 where English names them |

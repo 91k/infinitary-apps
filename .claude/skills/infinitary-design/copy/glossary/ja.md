@@ -174,6 +174,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | priority: urgent / high / normal / low (a task's) | 緊急 / 高 / 通常 / 低 | The record's Priority cell, the priority mark's label and Tasks' By priority headers; normal shows only as a header. |
 | private network | プライベートネットワーク | A network that joins computers wherever they are. |
 | project | プロジェクト | Standard. |
+| project files (a repository's .infinitary folder) | プロジェクトのファイル | The docs site page and glossary entry; the folder name stays `.infinitary`. |
 | provider | プロバイダー | Long-vowel mark per current Microsoft and Apple style. |
 | pull request | プルリクエスト | GitHub's own Japanese interface says プルリクエスト. |
 | purge (task data) | 消去 | Settings → General's button and its confirm; distinct from 削除 for a device. |
@@ -236,7 +237,7 @@ A number placeholder sits directly against its counter with no space (「{count}
 | the project's host | プロジェクトのホスト | Used where English says host. |
 | the record (a task's record) | 記録 | 「タスクの記録」 for the pane's title. |
 | Theme: Device / Dark / Light | テーマ: デバイスに合わせる / ダーク / ライト |  |
-| this computer | このコンピューター | Never 本機 or ホスト. |
+| this computer | このコンピューター | Never 本機 or ホスト. Use only on that computer’s own screen in copy specific to that screen. Use its name on other screens, in shared copy and on the docs site. If the name is unknown, use a fallback from the [Vocabulary](../Vocabulary.prompt.md). |
 | time zone | タイムゾーン | The common software word; Apple's 時間帯 also means a time of day and would blur beside a schedule. |
 | token (a custom API's token command and model sizes) | トークン | Only where the person chose a command that prints one, and for context and output sizes. |
 | token (what Usage counts) | トークン | The same unit as the model sizes in the custom API row above; a sign-in or a key is never a トークン. |

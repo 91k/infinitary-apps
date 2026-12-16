@@ -20,6 +20,7 @@
   "projectFilesFaultsTitle": "Błędy w plikach projektu w wersji {commit}",
   "projectFilesHeldRule": "Reguła {rule} zachowuje ostatnią zastosowaną wersję.",
   "projectFilesHeldSettings": "Ustawienia zachowują ostatnią zastosowaną wersję.",
+  "projectFilesLearnMore": "Dowiedz się więcej",
   "projectFilesMergeAdd": "Scalenie dodaje regułę {rule}, wyłączoną.",
   "projectFilesMergeBoth": "Scalenie zmienia wiadomość reguły {rule} oraz jej nazwę lub godziny.",
   "projectFilesMergeChecksOff": "Po scaleniu kontrole pull requesta nie będą już wymagane w tym repozytorium.",

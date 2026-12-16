@@ -17,9 +17,9 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "62de0ab6e1da3899"
+    "0c6be2c8b5eaf323"
   "#settings-from-a-projects-files":
-    "0a8db2ad1713381e"
+    "4ec23274f83c72d3"
   "#the-accounts-a-project-uses":
     "a5e960276b4c3c6e"
   "#remove-a-project":
@@ -235,6 +235,7 @@ Infinitary 重新啟動後會記得你的聚焦設定。
 如果某項指示允許這次變更，應用程式會合併提議的版本，並說明遵循了哪項指示。
 如果你要求自行決定，卡片會等待你點擊。
 如果沒有指示足以決定，就依專案設定處理。
+如果在某項指示核准的合併仍在等待時，你新增或修改了指示，決策模型會重新讀取同一版本：仍有指示允許時合併繼續，否則等待你決定，任務會說明是哪項指示有了變更。
 關閉它之後，通過檢查的工作可以不問你就合併。
 
 當專案的規則或它的第一個 pull request 表明合併要等一個人審查時，**合併需要審查** 會自動開啟，你也可以自己開啟或關閉它。
@@ -258,28 +259,10 @@ pull request 的描述包含變更說明，沒有隱藏的行。
 
 ## 來自專案檔案的設定 {#settings-from-a-projects-files}
 
-存放庫可以在預設分支的 `.infinitary/settings.json` 中設定自己的**範圍**、**謹慎度**、**要求 pull request 檢查**和**工作分支**。
-
-```json
-{
-  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
-  "scope": "The website and its blog.",
-  "rigor": "reviewed",
-  "requireChecks": true,
-  "workingBranch": "staging"
-}
-```
-
-`rigor` 取 `quick`、`standard` 或 `reviewed`，分別對應**快速**、**預設**或**謹慎**。
-`workingBranch` 指定新工作進入的分支，與**工作分支**的作用相同；檔案本身仍從預設分支讀取。
-
-- 檔案指定的設定會顯示在**設定 → 專案**的專案頁面上，附帶它來自的檔案和版本，並且只能在檔案中變更。
-- 檔案未指定的設定仍可在設定中變更；從檔案中移除某項設定，會恢復設定中儲存的值。
-- 在包含多個存放庫的專案中，每個檔案只設定它自己的存放庫。
-- 你親自合併的變更在進入預設分支後生效。
-  如果它從工作分支以一個壓縮提交進入預設分支，則改為等待**套用**。
-  其他變更會在存放庫頁面上等待，並顯示**之前**、**之後**和**套用**。
-- 標籤、**變更去向**、**合併前先問過你**、**決定卡片**和費用上限仍留在設定中。
+存放庫可以在預設分支的 `.infinitary/settings.json` 中設定自己的**範圍**、**謹慎度**、**要求 pull request 檢查**和**工作分支**，讓參與它的每個人共用這些設定。
+檔案指定的設定會顯示在專案頁面上，附帶它來自的檔案和版本，並且只能在檔案中變更。
+不是你親自合併的變更會在專案頁面上等待**套用**。
+每項設定、範例，以及哪些內容留在設定中，請看 [專案檔案](/zh-hant/project-files/)。
 
 ## 專案使用的帳號 {#the-accounts-a-project-uses}
 

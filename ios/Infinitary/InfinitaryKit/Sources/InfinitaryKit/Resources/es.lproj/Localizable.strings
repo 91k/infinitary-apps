@@ -1075,8 +1075,6 @@
 "cardThreadNewCount" = "nuevos: %1$@";
 "cardThreadNoAnswer" = "sin respuesta";
 "cardThreadNoComment" = "Sin comentarios";
-"cardThreadRemoveNamed" = "Quitar %1$@";
-"cardThreadRemovePicture" = "Quitar imagen";
 "cardThreadReplyField" = "Responder a esta tarjeta";
 "cardThreadRevisedBy" = "Revisada por %1$@";
 "cardThreadRevisedByAfterClose" = "Revisada por %1$@ después de cerrarse la tarjeta";
@@ -1366,8 +1364,11 @@
 "composerHintFeedback" = "%1$@: cuéntale al creador de Infinitary un problema o una idea";
 "composerHintReplaces" = "reemplaza ·";
 "composerHintSendsAsNew" = "envía como nuevo";
+"composerPictureOpen" = "Abrir %1$@";
+"composerPicturePeekHint" = "Haz clic o pulsa Enter para abrir";
 "composerPictureTooBig" = "Esa imagen es demasiado grande, así que no se añadió. Cada imagen puede tener hasta %1$@ MB.";
 "composerPicturesBudget" = "Un mensaje lleva hasta %1$@ MB de imágenes en total.";
+"composerPicturesNotSent" = "Imágenes aún sin enviar";
 "composerReplacesLast" = "Reemplaza tu último mensaje";
 "composerTextTooBig" = "Ese texto es demasiado grande, así que no se añadió. El texto pegado puede tener hasta %1$@ MB.";
 "composerTooLargeForHome" = "Este mensaje es demasiado largo para enviarlo de una vez a la otra computadora. Envía menos imágenes o archivos más cortos con él, o actualiza Infinitary allí.";
@@ -7193,6 +7194,7 @@
 "uiPictureViewerPicturesFrom" = "Imágenes de %1$@";
 "uiPictureViewerPlay" = "Reproducir";
 "uiPictureViewerPrevious" = "Imagen anterior";
+"uiPictureViewerRemove" = "Quitar del mensaje";
 "uiPictureViewerReplay" = "Volver a reproducir";
 "uiPictureViewerSaveFailed" = "No se pudo guardar la imagen";
 "uiPictureViewerSaveToDownloads" = "Guardar en Descargas";

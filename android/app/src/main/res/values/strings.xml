@@ -1342,8 +1342,6 @@
     <string name="cardThreadNewCount">%1$s new</string>
     <string name="cardThreadNoAnswer">no answer</string>
     <string name="cardThreadNoComment">No comment</string>
-    <string name="cardThreadRemoveNamed">Remove %1$s</string>
-    <string name="cardThreadRemovePicture">Remove picture</string>
     <string name="cardThreadReplyField">Reply to this card</string>
     <string name="cardThreadRevisedBy">Revised by %1$s</string>
     <string name="cardThreadRevisedByAfterClose">Revised by %1$s, after the card closed</string>
@@ -1641,8 +1639,11 @@
         <item quantity="one">%1$s line</item>
         <item quantity="other">%1$s lines</item>
     </plurals>
+    <string name="composerPictureOpen">Open %1$s</string>
+    <string name="composerPicturePeekHint">Click or Enter to open</string>
     <string name="composerPictureTooBig">That picture is too large, so it was not added. Each picture can be up to %1$s MB.</string>
     <string name="composerPicturesBudget">A message takes up to %1$s MB of pictures together.</string>
+    <string name="composerPicturesNotSent">Pictures not sent yet</string>
     <string name="composerReplacesLast">Replaces your last message</string>
     <string name="composerTextTooBig">That text is too large, so it was not added. Pasted text can be up to %1$s MB.</string>
     <string name="composerTooLargeForHome">This message is too long to send to the other computer at once. Send fewer pictures or shorter files with it, or update Infinitary there.</string>
@@ -8212,6 +8213,7 @@
     <string name="uiPictureViewerPicturesFrom">Pictures from %1$s</string>
     <string name="uiPictureViewerPlay">Play</string>
     <string name="uiPictureViewerPrevious">Previous picture</string>
+    <string name="uiPictureViewerRemove">Remove from message</string>
     <string name="uiPictureViewerReplay">Replay</string>
     <string name="uiPictureViewerSaveFailed">The picture could not be saved</string>
     <string name="uiPictureViewerSaveToDownloads">Save to Downloads</string>

@@ -1075,8 +1075,6 @@
 "cardThreadNewCount" = "%1$@ جديدة";
 "cardThreadNoAnswer" = "بلا إجابة";
 "cardThreadNoComment" = "بلا تعليق";
-"cardThreadRemoveNamed" = "إزالة %1$@";
-"cardThreadRemovePicture" = "إزالة الصورة";
 "cardThreadReplyField" = "الرد على هذه البطاقة";
 "cardThreadRevisedBy" = "عدّلها %1$@";
 "cardThreadRevisedByAfterClose" = "عدّلها %1$@ بعد إغلاق البطاقة";
@@ -1366,8 +1364,11 @@
 "composerHintFeedback" = "%1$@: أخبر صانع Infinitary بمشكلة أو فكرة";
 "composerHintReplaces" = "يستبدل ·";
 "composerHintSendsAsNew" = "يرسل كرسالة جديدة";
+"composerPictureOpen" = "فتح %1$@";
+"composerPicturePeekHint" = "انقر أو اضغط Enter للفتح";
 "composerPictureTooBig" = "هذه الصورة كبيرة جدًا، لذا لم تُضف. يمكن أن يصل حجم كل صورة إلى %1$@ ميغابايت.";
 "composerPicturesBudget" = "تحمل الرسالة حتى %1$@ ميغابايت من الصور معًا.";
+"composerPicturesNotSent" = "صور لم تُرسل بعد";
 "composerReplacesLast" = "تحل محل آخر رسالة لك";
 "composerTextTooBig" = "هذا النص كبير جدًا، لذا لم يُضف. يمكن أن يصل حجم النص الملصق إلى %1$@ ميغابايت.";
 "composerTooLargeForHome" = "هذه الرسالة أطول من أن تُرسل إلى الحاسوب الآخر دفعة واحدة. أرسل معها صورًا أقل أو ملفات أقصر، أو حدّث Infinitary هناك.";
@@ -7193,6 +7194,7 @@
 "uiPictureViewerPicturesFrom" = "صور من %1$@";
 "uiPictureViewerPlay" = "تشغيل";
 "uiPictureViewerPrevious" = "الصورة السابقة";
+"uiPictureViewerRemove" = "إزالة من الرسالة";
 "uiPictureViewerReplay" = "إعادة التشغيل";
 "uiPictureViewerSaveFailed" = "تعذّر حفظ الصورة";
 "uiPictureViewerSaveToDownloads" = "حفظ في التنزيلات";

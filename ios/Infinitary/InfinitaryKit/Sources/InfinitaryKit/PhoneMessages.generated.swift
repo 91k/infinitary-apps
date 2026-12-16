@@ -1146,8 +1146,6 @@ public enum PhoneMessages {
     public static func `cardThreadNewCount`(`count`: String) -> String { PhoneWords.format("cardThreadNewCount", [`count`]) }
     public static func `cardThreadNoAnswer`() -> String { PhoneWords.format("cardThreadNoAnswer", []) }
     public static func `cardThreadNoComment`() -> String { PhoneWords.format("cardThreadNoComment", []) }
-    public static func `cardThreadRemoveNamed`(`name`: String) -> String { PhoneWords.format("cardThreadRemoveNamed", [`name`]) }
-    public static func `cardThreadRemovePicture`() -> String { PhoneWords.format("cardThreadRemovePicture", []) }
     public static func `cardThreadReplyField`() -> String { PhoneWords.format("cardThreadReplyField", []) }
     public static func `cardThreadRevisedBy`(`label`: String) -> String { PhoneWords.format("cardThreadRevisedBy", [`label`]) }
     public static func `cardThreadRevisedByAfterClose`(`label`: String) -> String { PhoneWords.format("cardThreadRevisedByAfterClose", [`label`]) }
@@ -1439,8 +1437,11 @@ public enum PhoneMessages {
     public static func `composerHintReplaces`() -> String { PhoneWords.format("composerHintReplaces", []) }
     public static func `composerHintSendsAsNew`() -> String { PhoneWords.format("composerHintSendsAsNew", []) }
     public static func `composerLines`(`count`: Int) -> String { PhoneWords.format("composerLines", [`count`]) }
+    public static func `composerPictureOpen`(`name`: String) -> String { PhoneWords.format("composerPictureOpen", [`name`]) }
+    public static func `composerPicturePeekHint`() -> String { PhoneWords.format("composerPicturePeekHint", []) }
     public static func `composerPictureTooBig`(`max`: String) -> String { PhoneWords.format("composerPictureTooBig", [`max`]) }
     public static func `composerPicturesBudget`(`max`: String) -> String { PhoneWords.format("composerPicturesBudget", [`max`]) }
+    public static func `composerPicturesNotSent`() -> String { PhoneWords.format("composerPicturesNotSent", []) }
     public static func `composerReplacesLast`() -> String { PhoneWords.format("composerReplacesLast", []) }
     public static func `composerTextTooBig`(`max`: String) -> String { PhoneWords.format("composerTextTooBig", [`max`]) }
     public static func `composerTooLargeForHome`() -> String { PhoneWords.format("composerTooLargeForHome", []) }
@@ -7452,6 +7453,7 @@ public enum PhoneMessages {
     public static func `uiPictureViewerPicturesFrom`(`title`: String) -> String { PhoneWords.format("uiPictureViewerPicturesFrom", [`title`]) }
     public static func `uiPictureViewerPlay`() -> String { PhoneWords.format("uiPictureViewerPlay", []) }
     public static func `uiPictureViewerPrevious`() -> String { PhoneWords.format("uiPictureViewerPrevious", []) }
+    public static func `uiPictureViewerRemove`() -> String { PhoneWords.format("uiPictureViewerRemove", []) }
     public static func `uiPictureViewerReplay`() -> String { PhoneWords.format("uiPictureViewerReplay", []) }
     public static func `uiPictureViewerSaveFailed`() -> String { PhoneWords.format("uiPictureViewerSaveFailed", []) }
     public static func `uiPictureViewerSaveToDownloads`() -> String { PhoneWords.format("uiPictureViewerSaveToDownloads", []) }
@@ -8856,8 +8858,6 @@ extension PhoneWords {
         "cardThreadNewCount": ["count"],
         "cardThreadNoAnswer": [],
         "cardThreadNoComment": [],
-        "cardThreadRemoveNamed": ["name"],
-        "cardThreadRemovePicture": [],
         "cardThreadReplyField": [],
         "cardThreadRevisedBy": ["label"],
         "cardThreadRevisedByAfterClose": ["label"],
@@ -9149,8 +9149,11 @@ extension PhoneWords {
         "composerHintReplaces": [],
         "composerHintSendsAsNew": [],
         "composerLines": ["count"],
+        "composerPictureOpen": ["name"],
+        "composerPicturePeekHint": [],
         "composerPictureTooBig": ["max"],
         "composerPicturesBudget": ["max"],
+        "composerPicturesNotSent": [],
         "composerReplacesLast": [],
         "composerTextTooBig": ["max"],
         "composerTooLargeForHome": [],
@@ -15162,6 +15165,7 @@ extension PhoneWords {
         "uiPictureViewerPicturesFrom": ["title"],
         "uiPictureViewerPlay": [],
         "uiPictureViewerPrevious": [],
+        "uiPictureViewerRemove": [],
         "uiPictureViewerReplay": [],
         "uiPictureViewerSaveFailed": [],
         "uiPictureViewerSaveToDownloads": [],

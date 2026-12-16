@@ -216860,7 +216860,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일등항해사에게 작업을 맡기거나, 오른쪽 ${key} 키 누른 채 말하기`;
       case "pl":
-        return `daj zadanie swojemu pierwszemu oficerowi albo przytrzymaj prawy ${key}, aby mówić`;
+        return `daj zadanie albo przytrzymaj prawy ${key}, aby mówić`;
       case "pt-BR":
         return `dê uma tarefa, ou segure o ${key} direito para falar`;
       case "ru":
@@ -216893,7 +216893,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `일등항해사에게 메시지 보내기`;
       case "pl":
-        return `napisz do swojego pierwszego oficera`;
+        return `do pierwszego oficera`;
       case "pt-BR":
         return `escreva ao seu imediato`;
       case "ru":
@@ -217159,7 +217159,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       case "ko":
         return `오른쪽 ${key} 키 누른 채 말하기`;
       case "pl":
-        return `przytrzymaj prawy ${key}, aby mówić`;
+        return `prawy ${key} – mów`;
       case "pt-BR":
         return `${key} direito para falar`;
       case "ru":

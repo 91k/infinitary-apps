@@ -6828,14 +6828,14 @@
 "shellPromptConnectFirst" = "najpierw połącz subskrypcję";
 "shellPromptFirstTask" = "daj zadanie swojemu pierwszemu oficerowi";
 "shellPromptFirstTaskVoice" = "daj zadanie swojemu pierwszemu oficerowi albo naciśnij lub przytrzymaj prawy %1$@, aby mówić";
-"shellPromptFirstTaskVoiceShort" = "daj zadanie swojemu pierwszemu oficerowi albo przytrzymaj prawy %1$@, aby mówić";
-"shellPromptMessageFirstMate" = "napisz do swojego pierwszego oficera";
+"shellPromptFirstTaskVoiceShort" = "daj zadanie albo przytrzymaj prawy %1$@, aby mówić";
+"shellPromptMessageFirstMate" = "do pierwszego oficera";
 "shellPromptReturnToMessage" = "naciśnij %1$@, aby napisać wiadomość";
 "shellPromptTranscribing" = "trwa transkrypcja twojej wypowiedzi";
 "shellPromptTranscribingShort" = "transkrypcja";
 "shellPromptVoice" = "pisz albo naciśnij lub przytrzymaj prawy %1$@, aby mówić";
 "shellPromptVoiceShort" = "naciśnij lub przytrzymaj prawy %1$@, aby mówić";
-"shellPromptVoiceShortest" = "przytrzymaj prawy %1$@, aby mówić";
+"shellPromptVoiceShortest" = "prawy %1$@ – mów";
 "shellReducedMotionChangeLinux" = "Aby to zmienić, włącz ponownie animacje w ustawieniach dostępności swojego pulpitu.";
 "shellReducedMotionChangeMac" = "Aby to zmienić, otwórz Ustawienia systemowe › Dostępność › Ekran › Redukuj ruch.";
 "shellReducedMotionCrewSubject" = "Członkowie załogi";

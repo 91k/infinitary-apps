@@ -8307,14 +8307,14 @@
     <string name="shellPromptConnectFirst">najpierw połącz subskrypcję</string>
     <string name="shellPromptFirstTask">daj zadanie swojemu pierwszemu oficerowi</string>
     <string name="shellPromptFirstTaskVoice">daj zadanie swojemu pierwszemu oficerowi albo naciśnij lub przytrzymaj prawy %1$s, aby mówić</string>
-    <string name="shellPromptFirstTaskVoiceShort">daj zadanie swojemu pierwszemu oficerowi albo przytrzymaj prawy %1$s, aby mówić</string>
-    <string name="shellPromptMessageFirstMate">napisz do swojego pierwszego oficera</string>
+    <string name="shellPromptFirstTaskVoiceShort">daj zadanie albo przytrzymaj prawy %1$s, aby mówić</string>
+    <string name="shellPromptMessageFirstMate">do pierwszego oficera</string>
     <string name="shellPromptReturnToMessage">naciśnij %1$s, aby napisać wiadomość</string>
     <string name="shellPromptTranscribing">trwa transkrypcja twojej wypowiedzi</string>
     <string name="shellPromptTranscribingShort">transkrypcja</string>
     <string name="shellPromptVoice">pisz albo naciśnij lub przytrzymaj prawy %1$s, aby mówić</string>
     <string name="shellPromptVoiceShort">naciśnij lub przytrzymaj prawy %1$s, aby mówić</string>
-    <string name="shellPromptVoiceShortest">przytrzymaj prawy %1$s, aby mówić</string>
+    <string name="shellPromptVoiceShortest">prawy %1$s – mów</string>
     <string name="shellReducedMotionChangeLinux">Aby to zmienić, włącz ponownie animacje w ustawieniach dostępności swojego pulpitu.</string>
     <string name="shellReducedMotionChangeMac">Aby to zmienić, otwórz Ustawienia systemowe › Dostępność › Ekran › Redukuj ruch.</string>
     <string name="shellReducedMotionCrewSubject">Członkowie załogi</string>

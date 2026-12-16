@@ -243,6 +243,46 @@
       <string>%1$ld zdarzenia, %2$@</string>
     </dict>
   </dict>
+  <key>automationWhenEveryHours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Co %1$ld godzinę</string>
+      <key>few</key>
+      <string>Co %1$ld godziny</string>
+      <key>many</key>
+      <string>Co %1$ld godzin</string>
+      <key>other</key>
+      <string>Co %1$ld godziny</string>
+    </dict>
+  </dict>
+  <key>automationWhenEveryMinutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Co minutę</string>
+      <key>few</key>
+      <string>Co %1$ld minuty</string>
+      <key>many</key>
+      <string>Co %1$ld minut</string>
+      <key>other</key>
+      <string>Co %1$ld minuty</string>
+    </dict>
+  </dict>
   <key>batchesPanelBatchTitle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

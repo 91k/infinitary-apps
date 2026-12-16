@@ -121,6 +121,8 @@
   "shellPromptFirstTaskVoiceShort": "daj zadanie albo przytrzymaj prawy {key}, aby mówić",
   "shellPromptMessageFirstMate": "do pierwszego oficera",
   "shellPromptReturnToMessage": "naciśnij {key}, aby napisać wiadomość",
+  "shellPromptReturnToMessageShort": "naciśnij {key}, aby pisać",
+  "shellPromptReturnToMessageShortest": "{key} – pisz",
   "shellPromptTranscribing": "trwa transkrypcja twojej wypowiedzi",
   "shellPromptTranscribingShort": "transkrypcja",
   "shellPromptVoice": "pisz albo naciśnij lub przytrzymaj prawy {key}, aby mówić",

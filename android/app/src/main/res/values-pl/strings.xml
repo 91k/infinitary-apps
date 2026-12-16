@@ -443,6 +443,16 @@
     <string name="activityPanelLinesLabel">Wiersze aktywności</string>
     <string name="activitySearchedWebWith">Wyszukano w sieci przez %2$s: „%1$s”</string>
     <string name="attachCancelled">Anulowano: %1$s</string>
+    <string name="automationDaysEveryDay">Codziennie</string>
+    <string name="automationDaysFridays">W piątki</string>
+    <string name="automationDaysMondays">W poniedziałki</string>
+    <string name="automationDaysSaturdays">W soboty</string>
+    <string name="automationDaysSundays">W niedziele</string>
+    <string name="automationDaysThursdays">W czwartki</string>
+    <string name="automationDaysTuesdays">We wtorki</string>
+    <string name="automationDaysWednesdays">W środy</string>
+    <string name="automationDaysWeekdays">W dni robocze</string>
+    <string name="automationDaysWeekends">W weekendy</string>
     <string name="automationEventsSkipped">Pominięte zdarzenia</string>
     <string name="automationKeptOffer">Automatyzacja odpowiada teraz na „%2$s” wyborem „%1$s”, bez karty – %3$s</string>
     <string name="automationLooksFailing">Od %1$s nie udało się żadne sprawdzenie nowych zdarzeń, więc nic nowego nie dociera do twojego pierwszego oficera. Automatyzacja ruszy sama, gdy tylko sprawdzenie się powiedzie.</string>
@@ -470,6 +480,7 @@
         <item quantity="many">%1$s na pauzie</item>
         <item quantity="other">%1$s na pauzie</item>
     </plurals>
+    <string name="automationPanelUnreadable">Nie można teraz odczytać twoich automatyzacji.</string>
     <string name="automationPanelUnreadableSummary">nie można odczytać</string>
     <string name="automationRunAlsoSkipped">pominięto: %1$s</string>
     <string name="automationRunFound">Znaleziono: %1$s</string>
@@ -481,10 +492,31 @@
     </plurals>
     <string name="automationRunSkippedState">Pominięto</string>
     <string name="automationScreenedNote">Nie wysłano do twojego pierwszego oficera: model decyzji uznał, że te zdarzenia wyraźnie nie spełniają warunku „Tylko jeśli” tej automatyzacji.</string>
+    <string name="automationStateCompleted">Zakończona</string>
+    <string name="automationStateDraft">Wersja robocza</string>
+    <string name="automationStateEnabled">Działa</string>
     <string name="automationStateFailing">Nie działa</string>
+    <string name="automationStatePaused">Na pauzie</string>
     <string name="automationWaitsFor">Tylko jeśli</string>
     <string name="automationWaitsForNote">Twój pierwszy oficer reaguje tylko na zdarzenia, które spełniają ten warunek. Gdy w Ustawieniach włączony jest filtr zdarzeń, zdarzenie, które wyraźnie go nie spełnia, omija twojego pierwszego oficera, ale nadal trafia do historii tej automatyzacji.</string>
     <string name="automationWaitsForPlaceholder">Każde zdarzenie</string>
+    <string name="automationWhenDaily">Codziennie o %1$s</string>
+    <string name="automationWhenEventUnknown">Gdy coś się wydarzy w integracji, która nie jest teraz połączona</string>
+    <string name="automationWhenEveryHour">Co godzinę</string>
+    <plurals name="automationWhenEveryHours">
+        <item quantity="one">Co %1$s godzinę</item>
+        <item quantity="few">Co %1$s godziny</item>
+        <item quantity="many">Co %1$s godzin</item>
+        <item quantity="other">Co %1$s godziny</item>
+    </plurals>
+    <plurals name="automationWhenEveryMinutes">
+        <item quantity="one">Co minutę</item>
+        <item quantity="few">Co %1$s minuty</item>
+        <item quantity="many">Co %1$s minut</item>
+        <item quantity="other">Co %1$s minuty</item>
+    </plurals>
+    <string name="automationWhenOnce">Jednorazowo, %1$s</string>
+    <string name="automationWhenWeekly">%1$s o %2$s</string>
     <string name="batchesControlNotBatched">Projekt %1$s nie wysyła swoich zmian w pakietach, więc nic nie zrobiono.</string>
     <string name="batchesControlStartEmpty">W projekcie %1$s nie ma w kolejce zmiany, która mogłaby teraz wejść do pakietu, więc nie uruchomiono żadnego pakietu.</string>
     <string name="batchesControlStartOpen">W projekcie %2$s jest już otwarty pakiet %1$s, więc nie uruchomiono nowego. Następny ruszy, gdy ten się zakończy.</string>
@@ -3775,6 +3807,7 @@
     <string name="phoneCardsApprovalOnDevices">Komputer %1$s nie może potwierdzić, że to ty, więc zezwól na to raz tutaj: %2$s.</string>
     <string name="phoneCardsApprovalStillWaiting">Twój komputer nie przyjął tej decyzji. Użycie nadal czeka.</string>
     <string name="phoneCardsApprovalTurnOn">Aby zezwalać tutaj, włącz „Zatwierdza użycia sekretów” w Ustawieniach. Możesz też zezwolić na komputerze %1$s.</string>
+    <string name="phoneCardsCameraNotAllowed">Aby zrobić zdjęcie, zezwól Infinitary na dostęp do aparatu w Ustawieniach.</string>
     <string name="phoneCardsChooseFallback">Wybierz</string>
     <string name="phoneCardsChoosePhotos">Wybierz zdjęcia</string>
     <string name="phoneCardsChosen">Wybrano</string>
@@ -5590,6 +5623,10 @@
     <string name="settingsAutomationHistory">Historia</string>
     <string name="settingsAutomationInsert">Wstaw</string>
     <string name="settingsAutomationInsertDetail">Wstaw szczegół harmonogramu</string>
+    <string name="settingsAutomationInsertEvents">Zdarzenia</string>
+    <string name="settingsAutomationInsertMissedRuns">Pominięte uruchomienia</string>
+    <string name="settingsAutomationInsertScheduledTime">Zaplanowana godzina</string>
+    <string name="settingsAutomationInsertTimeZone">Strefa czasowa</string>
     <string name="settingsAutomationKeptCheck">Sprawdź</string>
     <string name="settingsAutomationKeptCheckUnfinished">Sprawdzanie nie zostało ukończone · %1$s</string>
     <string name="settingsAutomationKeptDescription">Procesy, które członek załogi skonfigurował na twoją prośbę i które działają dalej po zamknięciu jego zadania. Działają na swoim komputerze, nawet gdy aplikacja Infinitary jest zamknięta.</string>
@@ -5716,6 +5753,7 @@
     <string name="settingsAutomationTurnOn">Włącz</string>
     <string name="settingsAutomationTurnOnLabel">Włącz tę automatyzację</string>
     <string name="settingsAutomationTurnOnQuestion">Włączyć tę automatyzację?</string>
+    <string name="settingsAutomationUnreadable">Nie można teraz odczytać twoich automatyzacji.</string>
     <string name="settingsAutomationUpdateForTimes">Ta automatyzacja uruchamia się o kilku godzinach w ciągu dnia, czego ta wersja aplikacji nie potrafi pokazać. Zaktualizuj aplikację, aby ją zmienić.</string>
     <string name="settingsAutomationUpdateHomeForTimes">Zanim ustawisz automatyzacji kilka godzin w ciągu dnia, zaktualizuj Infinitary na komputerze, na którym działa twój pierwszy oficer.</string>
     <string name="settingsAutomationVersion">wersja %1$s</string>
@@ -8310,6 +8348,8 @@
     <string name="shellPromptFirstTaskVoiceShort">daj zadanie albo przytrzymaj prawy %1$s, aby mówić</string>
     <string name="shellPromptMessageFirstMate">do pierwszego oficera</string>
     <string name="shellPromptReturnToMessage">naciśnij %1$s, aby napisać wiadomość</string>
+    <string name="shellPromptReturnToMessageShort">naciśnij %1$s, aby pisać</string>
+    <string name="shellPromptReturnToMessageShortest">%1$s – pisz</string>
     <string name="shellPromptTranscribing">trwa transkrypcja twojej wypowiedzi</string>
     <string name="shellPromptTranscribingShort">transkrypcja</string>
     <string name="shellPromptVoice">pisz albo naciśnij lub przytrzymaj prawy %1$s, aby mówić</string>
@@ -8732,6 +8772,7 @@
     <string name="updateDownloadUnreachable">Infinitary nie udało się połączyć z serwerem pobierania. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="updateInstallerNoStart">Nie udało się uruchomić instalatora, więc niczego nie zainstalowano.</string>
     <string name="updateLinuxInstallerNeeds">Instalator systemowy się zatrzymał, więc nic się nie zmieniło. Nie udało mu się zainstalować tego, czego ta wersja potrzebuje: %1$s.</string>
+    <string name="updateMacNotStaged">Aktualizacja została pobrana, ale nie udało się jej przygotować do zastąpienia tej kopii, więc nic się nie zmieniło. Spróbuj ponownie albo pobierz obraz dysku ze strony wydań.</string>
     <string name="updateNotFollowed">Ta aplikacja nie śledzi już tej wersji, więc niczego nie zainstalowano.</string>
     <string name="updateNotInstalled">Nie udało się zainstalować aktualizacji, więc nic się nie zmieniło.</string>
     <string name="updatePasswordFreeAsk">Od teraz instaluj aktualizacje bez hasła</string>

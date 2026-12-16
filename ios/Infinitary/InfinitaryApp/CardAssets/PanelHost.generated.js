@@ -20816,6 +20816,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎日`;
       case "ko":
         return `매일`;
+      case "pl":
+        return `Codziennie`;
       case "pt-BR":
         return `Todo dia`;
       case "ru":
@@ -20847,6 +20849,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎週金曜日`;
       case "ko":
         return `매주 금요일`;
+      case "pl":
+        return `W piątki`;
       case "pt-BR":
         return `Às sextas`;
       case "ru":
@@ -20878,6 +20882,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎週月曜日`;
       case "ko":
         return `매주 월요일`;
+      case "pl":
+        return `W poniedziałki`;
       case "pt-BR":
         return `Às segundas`;
       case "ru":
@@ -20909,6 +20915,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎週土曜日`;
       case "ko":
         return `매주 토요일`;
+      case "pl":
+        return `W soboty`;
       case "pt-BR":
         return `Aos sábados`;
       case "ru":
@@ -20940,6 +20948,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎週日曜日`;
       case "ko":
         return `매주 일요일`;
+      case "pl":
+        return `W niedziele`;
       case "pt-BR":
         return `Aos domingos`;
       case "ru":
@@ -20971,6 +20981,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎週木曜日`;
       case "ko":
         return `매주 목요일`;
+      case "pl":
+        return `W czwartki`;
       case "pt-BR":
         return `Às quintas`;
       case "ru":
@@ -21002,6 +21014,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎週火曜日`;
       case "ko":
         return `매주 화요일`;
+      case "pl":
+        return `We wtorki`;
       case "pt-BR":
         return `Às terças`;
       case "ru":
@@ -21033,6 +21047,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎週水曜日`;
       case "ko":
         return `매주 수요일`;
+      case "pl":
+        return `W środy`;
       case "pt-BR":
         return `Às quartas`;
       case "ru":
@@ -21064,6 +21080,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `平日`;
       case "ko":
         return `평일`;
+      case "pl":
+        return `W dni robocze`;
       case "pt-BR":
         return `Em dias úteis`;
       case "ru":
@@ -21095,6 +21113,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `週末`;
       case "ko":
         return `주말`;
+      case "pl":
+        return `W weekendy`;
       case "pt-BR":
         return `Nos fins de semana`;
       case "ru":
@@ -21553,6 +21573,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `完了`;
       case "ko":
         return `완료`;
+      case "pl":
+        return `Zakończona`;
       case "pt-BR":
         return `Concluída`;
       case "ru":
@@ -21584,6 +21606,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `下書き`;
       case "ko":
         return `초안`;
+      case "pl":
+        return `Wersja robocza`;
       case "pt-BR":
         return `Rascunho`;
       case "ru":
@@ -21615,6 +21639,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `実行中`;
       case "ko":
         return `실행 중`;
+      case "pl":
+        return `Działa`;
       case "pt-BR":
         return `Em execução`;
       case "ru":
@@ -21679,6 +21705,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `一時停止中`;
       case "ko":
         return `일시 정지됨`;
+      case "pl":
+        return `Na pauzie`;
       case "pt-BR":
         return `Pausada`;
       case "ru":
@@ -21810,6 +21838,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `毎日 ${times}`;
       case "ko":
         return `매일 ${times}`;
+      case "pl":
+        return `Codziennie o ${times}`;
       case "pt-BR":
         return `Todo dia às ${times}`;
       case "ru":
@@ -21841,6 +21871,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `現在接続されていない連携で何かが起きたとき`;
       case "ko":
         return `지금 연결되지 않은 연동에서 어떤 일이 일어날 때`;
+      case "pl":
+        return `Gdy coś się wydarzy w integracji, która nie jest teraz połączona`;
       case "pt-BR":
         return `Quando algo acontece em uma integração não conectada agora`;
       case "ru":
@@ -21872,6 +21904,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `1時間ごと`;
       case "ko":
         return `1시간마다`;
+      case "pl":
+        return `Co godzinę`;
       case "pt-BR":
         return `A cada hora`;
       case "ru":
@@ -21941,6 +21975,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         switch (pluralCategory(input2.count)) {
           default:
             return `${count}시간마다`;
+        }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Co ${count} godzinę`;
+          case "few":
+            return `Co ${count} godziny`;
+          case "many":
+            return `Co ${count} godzin`;
+          default:
+            return `Co ${count} godziny`;
         }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
@@ -22052,6 +22097,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
           default:
             return `${count}분마다`;
         }
+      case "pl":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Co minutę`;
+          case "few":
+            return `Co ${count} minuty`;
+          case "many":
+            return `Co ${count} minut`;
+          default:
+            return `Co ${count} minuty`;
+        }
       case "pt-BR":
         switch (pluralCategory(input2.count)) {
           case "one":
@@ -22124,6 +22180,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `1回、${date2}`;
       case "ko":
         return `한 번, ${date2}`;
+      case "pl":
+        return `Jednorazowo, ${date2}`;
       case "pt-BR":
         return `Uma vez, ${date2}`;
       case "ru":
@@ -22157,6 +22215,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${days} ${times}`;
       case "ko":
         return `${days} ${times}`;
+      case "pl":
+        return `${days} o ${times}`;
       case "pt-BR":
         return `${days} às ${times}`;
       case "ru":
@@ -129355,6 +129415,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `イベント`;
       case "ko":
         return `이벤트`;
+      case "pl":
+        return `Zdarzenia`;
       case "pt-BR":
         return `Eventos`;
       case "ru":
@@ -129386,6 +129448,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `逃した実行`;
       case "ko":
         return `놓친 실행`;
+      case "pl":
+        return `Pominięte uruchomienia`;
       case "pt-BR":
         return `Execuções perdidas`;
       case "ru":
@@ -129417,6 +129481,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `予定時刻`;
       case "ko":
         return `예정 시간`;
+      case "pl":
+        return `Zaplanowana godzina`;
       case "pt-BR":
         return `Horário agendado`;
       case "ru":
@@ -129448,6 +129514,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `タイムゾーン`;
       case "ko":
         return `시간대`;
+      case "pl":
+        return `Strefa czasowa`;
       case "pt-BR":
         return `Fuso horário`;
       case "ru":
@@ -133441,6 +133509,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `自動化を今は読み込めません。`;
       case "ko":
         return `지금은 자동화를 읽을 수 없어요.`;
+      case "pl":
+        return `Nie można teraz odczytać twoich automatyzacji.`;
       case "pt-BR":
         return `Não é possível ler suas automações agora.`;
       case "ru":
@@ -217196,6 +217266,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${key} を押して書く`;
       case "ko":
         return `${key} 키를 눌러 쓰기`;
+      case "pl":
+        return `naciśnij ${key}, aby pisać`;
       case "pt-BR":
         return `pressione ${key} para escrever`;
       case "ru":
@@ -217228,6 +217300,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `${key} で書く`;
       case "ko":
         return `${key} 키로 쓰기`;
+      case "pl":
+        return `${key} – pisz`;
       case "pt-BR":
         return `${key} para escrever`;
       case "ru":
@@ -230519,6 +230593,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `アップデートはダウンロードされましたが、このコピーを置き換える準備ができなかったため、何も変わっていません。もう一度お試しいただくか、リリースページからディスクイメージをダウンロードしてください。`;
       case "ko":
         return `업데이트를 다운로드했지만 이 사본을 대체할 준비를 하지 못해 아무것도 바뀌지 않았어요. 다시 시도하거나 릴리스 페이지에서 디스크 이미지를 다운로드하세요.`;
+      case "pl":
+        return `Aktualizacja została pobrana, ale nie udało się jej przygotować do zastąpienia tej kopii, więc nic się nie zmieniło. Spróbuj ponownie albo pobierz obraz dysku ze strony wydań.`;
       case "pt-BR":
         return `A atualização foi baixada, mas não foi possível prepará-la para substituir esta cópia, então nada mudou. Tente de novo ou baixe a imagem de disco na página de versões.`;
       case "ru":

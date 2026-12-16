@@ -95,6 +95,7 @@
   "phoneCardsApprovalOnDevices": "Komputer {computer} nie może potwierdzić, że to ty, więc zezwól na to raz tutaj: {devices}.",
   "phoneCardsApprovalStillWaiting": "Twój komputer nie przyjął tej decyzji. Użycie nadal czeka.",
   "phoneCardsApprovalTurnOn": "Aby zezwalać tutaj, włącz „Zatwierdza użycia sekretów” w Ustawieniach. Możesz też zezwolić na komputerze {computer}.",
+  "phoneCardsCameraNotAllowed": "Aby zrobić zdjęcie, zezwól Infinitary na dostęp do aparatu w Ustawieniach.",
   "phoneCardsChooseFallback": "Wybierz",
   "phoneCardsChoosePhotos": "Wybierz zdjęcia",
   "phoneCardsChosen": "Wybrano",

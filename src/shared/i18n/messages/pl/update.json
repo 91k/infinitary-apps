@@ -9,6 +9,7 @@
   "updateDownloadUnreachable": "Infinitary nie udało się połączyć z serwerem pobierania. Sprawdź połączenie i spróbuj ponownie.",
   "updateInstallerNoStart": "Nie udało się uruchomić instalatora, więc niczego nie zainstalowano.",
   "updateLinuxInstallerNeeds": "Instalator systemowy się zatrzymał, więc nic się nie zmieniło. Nie udało mu się zainstalować tego, czego ta wersja potrzebuje: {needs}.",
+  "updateMacNotStaged": "Aktualizacja została pobrana, ale nie udało się jej przygotować do zastąpienia tej kopii, więc nic się nie zmieniło. Spróbuj ponownie albo pobierz obraz dysku ze strony wydań.",
   "updateNotFollowed": "Ta aplikacja nie śledzi już tej wersji, więc niczego nie zainstalowano.",
   "updateNotInstalled": "Nie udało się zainstalować aktualizacji, więc nic się nie zmieniło.",
   "updatePasswordFreeAsk": "Od teraz instaluj aktualizacje bez hasła",

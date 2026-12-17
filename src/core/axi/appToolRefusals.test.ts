@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { decode } from "@toon-format/toon";
 import { describe, expect, it } from "vitest";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
@@ -269,5 +272,111 @@ describe("the prompt block for commands", () => {
     expect(note.split("\n").at(-1)).toBe(
       "Several of these commands may share one shell line joined by `;`, and each answers in turn.",
     );
+  });
+});
+
+/**
+ * Intent: INF-9709's approved plan, part `command-templates`: on the alpha day five calls were
+ * refused for an unknown flag such as `--check-back-minutes`, and seven for JSON that did not
+ * parse, most often report's check_back. A small object's fields now take a flag each.
+ */
+describe("a small object's fields given a flag each", () => {
+  it("builds report's check_back from --check-back-minutes and --check-back-waiting-for", async () => {
+    const res = await run("infinitary-task-axi", [
+      "report",
+      "Waiting on CI",
+      "--summary",
+      "CI runs",
+      "--check-back-minutes",
+      "30",
+      "--check-back-waiting-for",
+      "The verify run on my branch",
+    ]);
+    expect(res.exitCode).toBe(0);
+    expect(res.calls.map((call) => call.params)).toEqual([
+      {
+        text: "Waiting on CI",
+        summary: "CI runs",
+        check_back: { minutes: 30, waiting_for: "The verify run on my branch" },
+      },
+    ]);
+  });
+
+  it("refuses the fields beside the object's JSON, and a minutes value that is no number", async () => {
+    const both = await run("infinitary-task-axi", [
+      "report",
+      "Waiting",
+      "--check-back",
+      '{"minutes":30,"waiting_for":"CI"}',
+      "--check-back-minutes",
+      "30",
+    ]);
+    expect(both.exitCode).toBe(2);
+    expect(both.out.error).toBe(
+      "Pass only one of --check-back, --check-back-file, --check-back-minutes with --check-back-waiting-for",
+    );
+    expect(both.calls).toEqual([]);
+
+    const words = await run("infinitary-task-axi", [
+      "report",
+      "Waiting",
+      "--check-back-minutes",
+      "half an hour",
+      "--check-back-waiting-for",
+      "CI",
+    ]);
+    expect(words.exitCode).toBe(2);
+    expect(words.out.error).toBe('Invalid number for --check-back-minutes: "half an hour"');
+    expect(words.calls).toEqual([]);
+  });
+
+  it("names the fields' flags in the refusal's flag list and in help, and gives a big object none", async () => {
+    const refused = await run("infinitary-task-axi", ["report", "--nope", "x"]);
+    expect(refused.out.help as string[]).toContain(
+      "--check-back JSON object (or --check-back-minutes, --check-back-waiting-for)",
+    );
+
+    const help = await run("infinitary-task-axi", ["report", "--help"]);
+    expect((help.out.forms as Record<string, string>).flat).toBe(
+      "a small object's fields also take a flag each, --waiting-on-captain-<field>, such as --waiting-on-captain-reason, in place of its JSON",
+    );
+
+    // A merge-card story has many fields, so it is written as JSON alone.
+    const story = await run("infinitary-change-axi", [
+      "merge-card",
+      "--id",
+      "merge-1",
+      "--story-title",
+      "Fix",
+    ]);
+    expect(story.exitCode).toBe(2);
+    expect(story.out.error).toBe("Unknown flag: --story-title");
+  });
+});
+
+describe("a JSON flag given @file", () => {
+  // Intent: INF-9709 part command-templates. Help's forms say a JSON flag also takes @file, and
+  // screening sessions sent emit's `--parts-json @parts.json`, which was refused as invalid JSON.
+  it("reads progress's --plan-json from the file it names", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "plan-json-"));
+    try {
+      const plan = [
+        { label: "Templates, flat flags, emit rule", short: "Build", state: "done" },
+        { label: "Command evaluation and replay gate", short: "Evaluate", state: "current" },
+      ];
+      writeFileSync(join(dir, "plan.json"), JSON.stringify(plan));
+      const res = await run("infinitary-task-axi", [
+        "progress",
+        "Screening round two scored",
+        "--plan-json",
+        `@${join(dir, "plan.json")}`,
+      ]);
+      expect(res.exitCode).toBe(0);
+      expect(res.calls.map((call) => call.params)).toEqual([
+        { text: "Screening round two scored", plan },
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

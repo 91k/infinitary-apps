@@ -2,7 +2,9 @@ import { readFileSync, realpathSync, statSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { belowTaskScore } from "../../../tests/helpers/belowTaskScore";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { TASK_OOM_SCORE_ADJ } from "../taskPrograms";
 import { answerTarget, probeLoopback } from "./pageAnswers";
 import { PAGE_START_FILE_NAME, PAGE_START_LOG, type PageStart, PageStarts } from "./pageStarts";
 
@@ -65,6 +67,27 @@ describe("a page's saved start", () => {
     after.forget("t1");
     expect(after.kept("t1", "http://127.0.0.1:5173")).toBeUndefined();
   });
+
+  // #480: on Linux a page's start is a task's program, which the kernel's out-of-memory killer stops before the app.
+  it.runIf(process.platform === "linux")(
+    "starts at a task program's out-of-memory score",
+    async () => {
+      belowTaskScore();
+      const folders = scratchDir("infinitary-page-starts-");
+      const starts = startsIn(folders);
+      const port = await freePort();
+      const target = answerTarget(`http://127.0.0.1:${port}/`);
+      if (!target) throw new Error("no target");
+      const outcome = await starts.run(
+        "t1",
+        startFor(port, "cat /proc/self/oom_score_adj; exit 3", 5_000, folders),
+        target,
+      );
+      expect(outcome).toMatchObject({ kind: "failed", exit: 3 });
+      const log = readFileSync(join(folders, "t1", PAGE_START_LOG), "utf8");
+      expect(log.trim()).toBe(String(TASK_OOM_SCORE_ADJ));
+    },
+  );
 
   it("starts the server in the saved folder, answers once it listens, and stops it on request", async () => {
     const folders = scratchDir("infinitary-page-starts-");

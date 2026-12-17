@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { belowTaskScore } from "../../../tests/helpers/belowTaskScore";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { captureLoginPath, resetLoginPathForTests } from "../hostEnv";
 import { plantProgram, writeLoginShellStub } from "../loginShellStub";
@@ -12,6 +13,7 @@ import { JobEnds } from "../session/conversationRules";
 import { openInMemoryDatabase } from "../storage/db";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { JobStore } from "../storage/jobStore";
+import { TASK_OOM_SCORE_ADJ } from "../taskPrograms";
 import {
   type JobExit,
   JobManager,
@@ -272,6 +274,29 @@ describe("JobManager (R2: the exit is the wake)", () => {
       expect(own.risesTo > UTILITY, `the run itself rises to ${runRisesTo}`).toBe(
         runRisesTo > UTILITY,
       );
+    },
+  );
+
+  // #480: one crewmate's runaway command used up memory and swap until the kernel's
+  // out-of-memory killer stopped the app; on Linux every command starts as a task's program,
+  // which the killer stops first, below the UI or at the run's own priority alike.
+  it.runIf(process.platform === "linux")(
+    "runs a command at a task program's out-of-memory score",
+    async () => {
+      belowTaskScore();
+      for (const belowUi of [true, false]) {
+        const jobs = new JobManager({ onExit: () => {}, belowUi });
+        const outcome = await jobs.run({
+          ownerId: "t1",
+          command: "cat /proc/self/oom_score_adj",
+          cwd: "/tmp",
+        });
+        expect(outcome).toEqual({
+          kind: "done",
+          exitCode: 0,
+          output: String(TASK_OOM_SCORE_ADJ),
+        });
+      }
     },
   );
 

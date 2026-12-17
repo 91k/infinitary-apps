@@ -3,9 +3,10 @@ import { cardChangedNote, cardInstructions } from "../prompts/liveVoiceCall";
 
 /**
  * One live voice model's realtime session (docs/live-voice.md): it hears the
- * captain's speech, speaks, and calls one tool, `work`, for anything the app
- * or the crew must do. Each provider speaks its own protocol, so each has
- * its adapter here; the call service sees only this shape.
+ * captain's speech, speaks, and asks for `work` for anything the app or the
+ * crew must do, whether the model called a tool or its adapter built the
+ * request from a mark. The realtime and Gemini adapters are here and GPT-Live's
+ * and Nova Sonic's are beside it; the call service sees only this shape.
  */
 
 /** What the session tells its call. */
@@ -37,27 +38,35 @@ export type VoiceSession = {
   /** A work request's result; `speak` false adds it without a reply of its own. */
   sendResult(id: string, result: string, speak: boolean): void;
   /** Typed words in place of speech, which the test call sends. */
-  sendText(text: string): void;
+  /** Typed words, which the voice answers. GPT-Live takes none once it runs (`VoiceSetup.typed`). */
+  sendText?(text: string): void;
   close(): void;
 };
 
-/** What every session opens with: the call's instructions and its one tool. */
+/** What a session opens with: the instructions and tool, or `marking` alone. */
 export type VoiceSetup = {
   instructions: string;
   tool: { name: string; description: string; parameter: string };
+  /** The instructions for a voice that calls no tool and marks when it needs work instead, as GPT-Live does. */
+  marking: string;
+  /**
+   * Words typed before the session opened, which GPT-Live answers first.
+   * Told of them while it runs, it speaks of doing the work and marks nothing.
+   */
+  typed?: string;
 };
 
 /** How long a provider may take to accept the session's setup. */
 export const VOICE_SETUP_MS = 20_000;
 
-type Socket = Pick<WebSocket, "send" | "close" | "readyState" | "on" | "once" | "off">;
+export type Socket = Pick<WebSocket, "send" | "close" | "readyState" | "on" | "once" | "off">;
 
 /** Opens a socket; tests stand in their own server's address, never a provider's. */
 export type OpenSocket = (url: string, headers: Record<string, string>) => Socket;
 
 export const openSocket: OpenSocket = (url, headers) => new WebSocket(url, { headers });
 
-function parse(data: unknown): Record<string, unknown> | undefined {
+export function parse(data: unknown): Record<string, unknown> | undefined {
   try {
     const text = typeof data === "string" ? data : Buffer.from(data as Buffer).toString("utf8");
     const value = JSON.parse(text) as unknown;
@@ -67,7 +76,7 @@ function parse(data: unknown): Record<string, unknown> | undefined {
   }
 }
 
-function count(value: unknown): number | undefined {
+export function count(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
@@ -76,7 +85,7 @@ function count(value: unknown): number | undefined {
  * means accepted. A close, an error or the time running out rejects with
  * words that carry no credential.
  */
-function untilReady(
+export function untilReady(
   socket: Socket,
   ready: (message: Record<string, unknown>) => boolean | Error,
   onOpen: () => void,
@@ -133,45 +142,113 @@ export const REFUSED_SETUP = "refused-setup";
 export class VoiceUnreachable extends Error {}
 
 /**
- * Grok Voice, over xAI's realtime protocol, with the Grok account's own
- * sign-in in the Authorization header as Grok pictures send it.
+ * What differs between the providers that speak the realtime protocol: the
+ * speech rate they take and the session fields they accept. `later` is the
+ * update a changed card sends, as fields beside the new instructions.
  */
-export async function openGrokVoice(input: {
-  url: string;
-  model: string;
-  headers: Record<string, string>;
+export type RealtimeDialect = {
+  inputRate: typeof VOICE_INPUT_RATE | 24_000;
+  first(tool: Record<string, unknown>): Record<string, unknown>;
+  later(tool: Record<string, unknown>): Record<string, unknown>;
+};
+
+/** The rate the window captures speech at, 16-bit mono. */
+export const VOICE_INPUT_RATE = 16_000;
+
+const grokSession = (tool: Record<string, unknown>) => ({
+  voice: "eve",
+  turn_detection: { type: "server_vad" },
+  audio: {
+    input: { format: { type: "audio/pcm", rate: VOICE_INPUT_RATE } },
+    output: { format: { type: "audio/pcm", rate: 24_000 } },
+  },
+  tools: [tool],
+});
+
+/** Grok Voice, at xAI and through OpenRouter. */
+export const GROK_REALTIME: RealtimeDialect = {
+  inputRate: VOICE_INPUT_RATE,
+  first: grokSession,
+  later: grokSession,
+};
+
+/**
+ * GPT-Realtime. OpenAI takes speech at 24 kHz alone, refuses the field names
+ * Grok takes, and keeps every field an update leaves out.
+ */
+export const OPENAI_REALTIME: RealtimeDialect = {
+  inputRate: 24_000,
+  first: (tool) => ({
+    type: "realtime",
+    output_modalities: ["audio"],
+    audio: {
+      input: {
+        format: { type: "audio/pcm", rate: 24_000 },
+        turn_detection: { type: "server_vad" },
+        transcription: { model: "gpt-realtime-whisper" },
+      },
+      output: { format: { type: "audio/pcm", rate: 24_000 }, voice: "marin" },
+    },
+    tools: [tool],
+  }),
+  later: () => ({ type: "realtime" }),
+};
+
+/**
+ * Speech from 16 to 24 kHz, piece by piece: two new samples for each three
+ * places, read on a straight line between the old ones, so the pieces join
+ * as one unbroken stream whatever their sizes.
+ */
+export function upsampler(): (pcm: Buffer) => Buffer {
+  let held: number[] = [];
+  /** The next new sample's place after the first held one, in thirds of an old sample. */
+  let at = 0;
+  return (pcm) => {
+    const samples = held;
+    for (let i = 0; i + 1 < pcm.length; i += 2) samples.push(pcm.readInt16LE(i));
+    const made: number[] = [];
+    while (Math.floor(at / 3) + 1 < samples.length) {
+      const i = Math.floor(at / 3);
+      const part = at % 3;
+      made.push(Math.round(((samples[i] ?? 0) * (3 - part) + (samples[i + 1] ?? 0) * part) / 3));
+      at += 2;
+    }
+    const done = Math.min(Math.floor(at / 3), Math.max(0, samples.length - 1));
+    held = samples.slice(done);
+    at -= done * 3;
+    const out = Buffer.alloc(made.length * 2);
+    for (const [i, value] of made.entries()) out.writeInt16LE(value, i * 2);
+    return out;
+  };
+}
+
+/**
+ * A voice that speaks the realtime protocol: Grok Voice at xAI or through
+ * OpenRouter, and GPT-Realtime. `socket` is its connection, just opened with
+ * the sign-in or key that its owner put in the Authorization header.
+ */
+export async function openRealtimeVoice(input: {
+  socket: Socket;
+  dialect: RealtimeDialect;
   setup: VoiceSetup;
   events: VoiceEvents;
-  open?: OpenSocket;
 }): Promise<VoiceSession> {
-  const socket = (input.open ?? openSocket)(
-    `${input.url}?model=${encodeURIComponent(input.model)}`,
-    input.headers,
-  );
-  const session = (instructions: string) => ({
-    type: "session.update",
-    session: {
-      voice: "eve",
-      instructions,
-      turn_detection: { type: "server_vad" },
-      audio: {
-        input: { format: { type: "audio/pcm", rate: 16_000 } },
-        output: { format: { type: "audio/pcm", rate: 24_000 } },
-      },
-      tools: [
-        {
-          type: "function",
-          name: input.setup.tool.name,
-          description: input.setup.tool.description,
-          parameters: {
-            type: "object",
-            properties: { request: { type: "string", description: input.setup.tool.parameter } },
-            required: ["request"],
-          },
-        },
-      ],
+  const { socket, dialect } = input;
+  const tool = {
+    type: "function",
+    name: input.setup.tool.name,
+    description: input.setup.tool.description,
+    parameters: {
+      type: "object",
+      properties: { request: { type: "string", description: input.setup.tool.parameter } },
+      required: ["request"],
     },
+  };
+  const update = (fields: Record<string, unknown>, instructions: string) => ({
+    type: "session.update",
+    session: { ...fields, instructions },
   });
+  const faster = dialect.inputRate === VOICE_INPUT_RATE ? undefined : upsampler();
   await untilReady(
     socket,
     (message) =>
@@ -180,7 +257,7 @@ export async function openGrokVoice(input: {
         : message.type === "error"
           ? new VoiceUnreachable(REFUSED_SETUP)
           : false,
-    () => socket.send(JSON.stringify(session(input.setup.instructions))),
+    () => socket.send(JSON.stringify(update(dialect.first(tool), input.setup.instructions))),
   );
   let responding = false;
   let lastAudio = 0;
@@ -212,7 +289,7 @@ export async function openGrokVoice(input: {
           input.events.heard(message.transcript);
         break;
       case "input_audio_buffer.speech_started":
-        // xAI cuts its own response; what the window still plays is cut here.
+        // The provider cuts its own response; what the window still plays is cut here.
         if (responding || Date.now() - lastAudio < 15_000) input.events.cut();
         break;
       case "response.function_call_arguments.done": {
@@ -222,18 +299,23 @@ export async function openGrokVoice(input: {
           input.events.work({ id: message.call_id, request });
         break;
       }
+      case "error": {
+        // A reply the provider began on its own crossed the one asked for here:
+        // what the ask was for is said once that reply ends.
+        const error = message.error as { code?: unknown } | undefined;
+        if (error?.code === "conversation_already_has_active_response") wantResponse = true;
+        break;
+      }
       case "response.done": {
         responding = false;
         const response = message.response as Record<string, unknown> | undefined;
         const usage = response?.usage as Record<string, unknown> | undefined;
-        if (usage)
+        const tokens = { input: count(usage?.input_tokens), output: count(usage?.output_tokens) };
+        // Grok bills a call by its audio and reports every reply as zero tokens.
+        if (tokens.input || tokens.output)
           input.events.usage({
-            ...(count(usage.input_tokens) !== undefined
-              ? { input: count(usage.input_tokens) }
-              : {}),
-            ...(count(usage.output_tokens) !== undefined
-              ? { output: count(usage.output_tokens) }
-              : {}),
+            ...(tokens.input !== undefined ? { input: tokens.input } : {}),
+            ...(tokens.output !== undefined ? { output: tokens.output } : {}),
           });
         // Results that came while the voice spoke go in now, then one reply for them.
         for (const item of queued.splice(0)) send(JSON.parse(item));
@@ -257,11 +339,13 @@ export async function openGrokVoice(input: {
   });
   return {
     sendAudio(pcm) {
-      send({ type: "input_audio_buffer.append", audio: pcm.toString("base64") });
+      const heard = faster ? faster(pcm) : pcm;
+      if (heard.length > 0)
+        send({ type: "input_audio_buffer.append", audio: heard.toString("base64") });
     },
     setCard(note) {
       // Grok reads no conversation item as context, so the card rides the instructions.
-      send(session(cardInstructions(input.setup.instructions, note)));
+      send(update(dialect.later(tool), cardInstructions(input.setup.instructions, note)));
     },
     sendResult(id, result, speak) {
       const item = {

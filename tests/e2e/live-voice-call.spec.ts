@@ -1,15 +1,19 @@
+import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { GrokVoiceStandIn } from "../../src/core/call/grokVoiceStandIn";
+import { VoiceStandIn } from "../../src/core/call/voiceStandIn";
+import type { AccountRecord } from "../../src/core/pi/accountVault";
 import { CardStore } from "../../src/core/storage/cardStore";
 import { openDatabase } from "../../src/core/storage/db";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import type { Card } from "../../src/shared/cards";
 import * as m from "../../src/shared/i18n/messages.generated";
 import {
+  GPT_LIVE_MODEL,
   GROK_VOICE_MODEL,
   GROK_VOICE_NAME,
   LIVE_VOICE_APPROVAL_VERSION,
 } from "../../src/shared/liveVoice";
+import { seedOpenAiConnection } from "../helpers/openAiConnection";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedAccountAuth, seedAccountRegistry, seedAccountStore } from "./accountFixtures";
 import { DICTATION_KEY, holdPastTheHold, voiceSettled } from "./dictation";
@@ -49,7 +53,7 @@ import {
  */
 
 let launched: LaunchedApp | undefined;
-let standIn: GrokVoiceStandIn | undefined;
+let standIn: VoiceStandIn | undefined;
 
 test.afterEach(async () => {
   await launched?.close();
@@ -58,8 +62,44 @@ test.afterEach(async () => {
   standIn = undefined;
 });
 
+const choiceOf = (group: Locator, model: string, provider: string) =>
+  group.getByRole("button", {
+    name: m.settingsLiveVoiceTalkThrough({
+      model: m.settingsLiveVoiceLine({ model, provider }),
+    }),
+  });
+
+/** Opens the list of models with the keyboard. */
+async function openModels({ page }: LaunchedApp, group: Locator) {
+  const actions = group
+    .locator("[data-live-voice-row]")
+    .getByRole("button", { name: m.settingsLiveVoiceActions() });
+  await focusOn(actions);
+  await pressKey(actions, "Enter");
+  const models = page.getByRole("menuitem", { name: m.settingsLiveVoiceModels() });
+  await focusOn(models);
+  await pressKey(models, "Enter");
+}
+
+/** Picks a listed model with the keyboard, through its approval screen and test call. */
+async function pick({ page }: LaunchedApp, group: Locator, name: string, provider: string) {
+  const choice = choiceOf(group, name, provider);
+  await focusOn(choice);
+  await pressKey(choice, "Enter");
+  const approval = page.getByRole("dialog", {
+    name: m.settingsLiveVoiceTurnOnTitle({ model: name }),
+  });
+  await expect(approval).toBeVisible();
+  const turnOn = approval.getByRole("button", { name: m.settingsLiveVoiceTurnOn() });
+  await focusOn(turnOn);
+  await pressKey(turnOn, "Enter");
+  await expect(group.locator("[data-live-voice-row]")).toContainText(
+    m.settingsLiveVoiceLine({ model: name, provider }),
+  );
+}
+
 /** A Grok subscription sign-in, on, whose session token is a made-up one. */
-function seedGrokSubscription(userDataDir: string): void {
+function seedGrokSubscription(userDataDir: string): AccountRecord {
   seedAccountStore(userDataDir, "xai", "acct-grok");
   seedAccountAuth(userDataDir, "xai", "acct-grok", {
     xai: {
@@ -69,16 +109,14 @@ function seedGrokSubscription(userDataDir: string): void {
       expires: Date.now() + 30 * 24 * 60 * 60 * 1000,
     },
   });
-  seedAccountRegistry(userDataDir, [
-    {
-      id: "acct-grok",
-      providerId: "xai",
-      kind: "subscription_oauth",
-      label: "Personal",
-      enabled: true,
-      createdAt: Date.parse("2026-08-01T00:00:00Z"),
-    },
-  ]);
+  return {
+    id: "acct-grok",
+    providerId: "xai",
+    kind: "subscription_oauth",
+    label: "Personal",
+    enabled: true,
+    createdAt: Date.parse("2026-08-01T00:00:00Z"),
+  };
 }
 
 /**
@@ -115,10 +153,10 @@ const spokenMessages = (userDataDir: string) =>
   );
 
 test("a Grok subscription's Grok Voice is picked by keyboard after its test call, and ⌥⌘C holds a call with it", async () => {
-  standIn = new GrokVoiceStandIn();
+  standIn = new VoiceStandIn();
   const url = await standIn.start();
   const userDataDir = scratchDir("infinitary-live-voice-call-");
-  seedGrokSubscription(userDataDir);
+  seedAccountRegistry(userDataDir, [seedGrokSubscription(userDataDir)]);
   launched = await launchApp({
     userDataDir,
     withMockProvider: true,
@@ -144,28 +182,8 @@ test("a Grok subscription's Grok Voice is picked by keyboard after its test call
   await expect(row).toContainText(m.settingsLiveVoiceOff());
 
   await test.step("pick Grok Voice through its approval screen and test call", async () => {
-    const actions = row.getByRole("button", { name: m.settingsLiveVoiceActions() });
-    await focusOn(actions);
-    await pressKey(actions, "Enter");
-    const models = page.getByRole("menuitem", { name: m.settingsLiveVoiceModels() });
-    await focusOn(models);
-    await pressKey(models, "Enter");
-    const grok = group.getByRole("button", {
-      name: m.settingsLiveVoiceTalkThrough({ model: GROK_VOICE_NAME }),
-    });
-    await focusOn(grok);
-    await pressKey(grok, "Enter");
-    const approval = page.getByRole("dialog", {
-      name: m.settingsLiveVoiceTurnOnTitle({ model: GROK_VOICE_NAME }),
-    });
-    await expect(approval).toBeVisible();
-    const turnOn = approval.getByRole("button", { name: m.settingsLiveVoiceTurnOn() });
-    await focusOn(turnOn);
-    await pressKey(turnOn, "Enter");
-
-    await expect(row).toContainText(
-      m.settingsLiveVoiceLine({ model: GROK_VOICE_NAME, provider: "Grok" }),
-    );
+    await openModels(app, group);
+    await pick(app, group, GROK_VOICE_NAME, "Grok");
     await expect
       .poll(() => savedPick(userDataDir))
       .toEqual({ source: "xai", model: GROK_VOICE_MODEL });
@@ -210,6 +228,44 @@ test("a Grok subscription's Grok Voice is picked by keyboard after its test call
     await pressWindowKey(app.app, "C", ["meta", "alt"]);
     await expect.poll(() => standIn?.closes).toBe(2);
   });
+});
+
+// INF-13679: "we simply list all the models that are capable of this
+// scenario that are made available through their sign-ins".
+test("an OpenAI connection's voices are listed, and GPT-Live is picked by keyboard after its test call", async () => {
+  standIn = new VoiceStandIn();
+  await standIn.start();
+  const userDataDir = scratchDir("infinitary-live-voice-openai-");
+  // Its one text model is unchecked, and the Models part shows only with a
+  // model to use, which the Grok sign-in brings.
+  const grok = seedGrokSubscription(userDataDir);
+  const { providerId } = seedOpenAiConnection(join(userDataDir, "accounts"), "acct-openai");
+  seedAccountRegistry(userDataDir, [
+    grok,
+    {
+      id: "acct-openai",
+      providerId,
+      kind: "api_key",
+      label: "OpenAI",
+      enabled: true,
+      createdAt: Date.parse("2026-08-01T00:00:00Z"),
+    },
+  ]);
+  launched = await launchApp({
+    userDataDir,
+    withMockProvider: true,
+    env: { INFINITARY_LIVE_VOICE_OPENAI_URL: standIn.openAi },
+  });
+  const group = await openIntelligence(launched);
+  await openModels(launched, group);
+  await expect(choiceOf(group, "GPT-Live 1.1", "OpenAI")).toBeVisible();
+  await expect(choiceOf(group, "GPT-Realtime-2.1", "OpenAI")).toBeVisible();
+  await pick(launched, group, "GPT-Live 1.1", "OpenAI");
+  await expect
+    .poll(() => savedPick(userDataDir))
+    .toEqual({ source: "openai", model: GPT_LIVE_MODEL });
+  expect(standIn.urls).toEqual(["/v1/live/sessions"]);
+  await expect.poll(() => standIn?.closes).toBe(1);
 });
 
 const HEARD = "What is left for today?";
@@ -261,11 +317,11 @@ const microphones = (page: Page) =>
  */
 test("a whole call by keys: its words, mute, the card in front, the top bar and a dropped call", async () => {
   test.setTimeout(180_000);
-  standIn = new GrokVoiceStandIn();
+  standIn = new VoiceStandIn();
   const voice = standIn;
   const url = await voice.start();
   const userDataDir = scratchDir("infinitary-call-look-");
-  seedGrokSubscription(userDataDir);
+  seedAccountRegistry(userDataDir, [seedGrokSubscription(userDataDir)]);
   const db = openDatabase(userDataDir);
   try {
     new SettingsStore(db).setLiveVoice({

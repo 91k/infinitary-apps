@@ -75,6 +75,7 @@ Record the version, selection reasons, files or parts, required platforms or dev
   The revision reads in `src/core/workspace/reviewRevision.ts` select the branch-head and review handoff tests that reach them through the workspace service on the home and helper.
   So are the answers the connection keeps behind its listener, `src/core/connection/pairRequest.ts` and `src/core/connection/homeApp.ts`, to the tests that post a device's link to `/pair` and ask for the app at `/firstmate` through `startConnection`, a hub over `TWO_HOP_IMPORTER_CAP`.
   The MCP binding, `src/core/integrations/providers/mcp/mcpIntegration.ts`, and each module it imports select `mcpIntegration.keys.test.ts` and `mcpIntegration.signIn.test.ts` beside it, which build the binding through `tests/helpers/mcpIntegrationHome.ts`.
+  Each action module the app action catalog `src/shared/actions.ts` imports selects `src/core/core.projects.test.ts`, whose project, panel and theme cases change settings through the started core's dispatcher.
   The outside-data inventory in `src/core/integrations/outsideDataInventory.ts` selects the saved-data and hold-rule inbox tests that exercise retention through the integration service.
   The update over the connection, `src/core/devices/computerConnectionUpdates.ts`, is linked to the four tests that drive it through `tests/helpers/computerUpdateWorld.ts`, three hops away.
   The event outbox and crew hand-over owners, `src/core/helper/sessionHostOutbox.ts` and `src/core/orchestrator/crewHandover.ts`, select their event-ordering, restart, update and file-delivery tests through the session entry points and harnesses.
@@ -1854,6 +1855,10 @@ Build again once it has finished or been stopped; `pnpm exec playwright test <sp
 `tests/run-evidence-playwright.test.ts` drives two real overlapping runs, and a build refused under a real run.
 
 ## Copying a real record for a lab run
+
+Before a proof or probe runs product code on a copy of the real data folder, make every link resolve inside the copy or remove it.
+Before each step, resolve its paths with `realpath` (resolve the parent for a path not yet created) and stop if any fall outside the copy.
+Compare `git status` in the real working copies before and after the run, not just in the copy.
 
 A lab copy of a real data folder leaves out `devices/push*.json` (`devices/pushes.json`, `devices/push-fcm.json`, `devices/push-withdrawals.json` and `devices/push-letters.json`), which hold a paired phone's push address, relay grant and sealing key (`docs/phone-push.md`).
 Without them, a lab start that raises a card cannot push it to the person's real phone as if it came from their live computer.

@@ -104,6 +104,7 @@ class StylusJourney {
     }
 
     private fun openAppearance() {
+        windowHoldsFocus()
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
         waitFor("Settings' Appearance row") { exists(hasTestTag("settings-appearance")) }
         compose.onNodeWithTag("settings-appearance").performClick()
@@ -124,7 +125,22 @@ class StylusJourney {
         waitFor("Settings to close") { !exists(hasTestTag("settings-sheet")) }
         // The sheet's window leaves a moment after its content does; a key sent before the workspace's window takes focus
         // back goes to the leaving sheet and is lost.
-        waitFor("the workspace's window to hold focus again") { compose.runOnUiThread { compose.activity.hasWindowFocus() } }
+        windowHoldsFocus()
+    }
+
+    /**
+     * Waits for the workspace's window to hold the system's input focus, which a key from a hardware keyboard goes to. The
+     * window can be shown and resumed without it, and Compose's own clicks never give it: a key sent then reaches no window
+     * of the app and is lost. A wait that ends without it names the window the system has focused instead.
+     */
+    private fun windowHoldsFocus() {
+        try {
+            compose.waitUntil(WAIT_MS) { compose.runOnUiThread { compose.activity.hasWindowFocus() } }
+        } catch (_: ComposeTimeoutException) {
+            val focus = UiDevice.getInstance(instrumentation).executeShellCommand("dumpsys window").lineSequence()
+                .map { it.trim() }.filter { it.startsWith("mCurrentFocus=") || it.startsWith("mFocusedApp=") }.distinct().joinToString("; ")
+            throw AssertionError("Timed out waiting for the app's window to hold the input focus; the system's focus: $focus")
+        }
     }
 
     private fun toggled(): Boolean? = runCatching<Boolean?> {
@@ -134,15 +150,34 @@ class StylusJourney {
     }.getOrNull()
 
     /**
-     * While the keyboard's handwriting session lasts, its ink window over the screen takes every stylus stroke, so a stroke
-     * on another field reaches the app only once the session ends. Ctrl+Shift+K puts the keyboard down and ends it, as a
-     * pause in writing does.
+     * While the keyboard's handwriting session lasts, the system's handwriting window over the screen takes every stylus
+     * stroke for the keyboard's ink, so a stroke on another field reaches the app only once the session ends. Ctrl+Shift+K
+     * puts the keyboard down, and the keyboard ends its session on its own up to seconds later: a stroke sent once the
+     * keyboard's insets had gone but before that end was written into the old session, and its field never took focus.
      */
     private fun endWriting() {
         waitFor("the keyboard comes up for the handwriting") { keyboardShown() }
         key(KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
-        waitFor("Ctrl+Shift+K puts the keyboard and its handwriting down") { !keyboardShown() }
+        waitFor("Ctrl+Shift+K puts the keyboard down") { !keyboardShown() }
+        waitFor("the keyboard's handwriting session to end, its window back to watching strokes") {
+            handwritingWindowFlags()?.contains("SPY") == true
+        }
     }
+
+    /**
+     * The input flags of the system's handwriting window, read from the input dispatcher's window list, or null while the
+     * list holds no such window. Between sessions the window only watches stylus strokes, flagged SPY; once the keyboard
+     * takes a stroke the window loses that flag and passes to the keyboard's process, and the session's end makes a new
+     * watching window (Android's HandwritingEventReceiverSurface and HandwritingModeController). The keyboard's own
+     * onStartStylusHandwriting is no sign of a session: it runs before the system checks the stroke is still under way.
+     * No public call tells an app whether a session is on.
+     */
+    private fun handwritingWindowFlags(): Set<String>? =
+        UiDevice.getInstance(instrumentation).executeShellCommand("dumpsys input").lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.contains("name=$HANDWRITING_WINDOW") && it.contains("inputConfig=") }
+            ?.substringAfter("inputConfig=")?.substringBefore(",")
+            ?.split("|")?.map { it.trim() }?.toSet()
 
     private fun keyboardShown(): Boolean = compose.runOnUiThread {
         compose.activity.window.decorView.rootWindowInsets?.let {
@@ -237,5 +272,7 @@ class StylusJourney {
         /** Longer than the box's move takes to show, so a box that would move has moved. */
         const val STILL_MS = 2_000L
         const val STROKE_STEPS = 8
+        /** The name Android gives the handwriting window on the default display. */
+        const val HANDWRITING_WINDOW = "stylus-handwriting-event-receiver-0"
     }
 }

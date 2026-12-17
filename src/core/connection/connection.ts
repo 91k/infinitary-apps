@@ -162,7 +162,7 @@ const SECRETS_PAGE: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>(
 const LOCAL_DOOR_NAME = "Infinitary local door";
 
 import { resultText } from "./heldAnswers";
-import { type FrameAbout, Outbox } from "./outbox";
+import { type FrameAbout, Outbox, PHONE_PART_BYTES } from "./outbox";
 import { holdStaged, readRequest } from "./stagedText";
 import { actionReadsFor, withoutUnreadActions } from "./taskAllow";
 import {
@@ -331,6 +331,13 @@ const WHOLE_LIST_READS: Partial<Record<string, (typeof RELOAD_READS)[number]>> =
 const asksLightBoard = (args: unknown): boolean =>
   Array.isArray(args) && (args[0] as { closed?: unknown } | null)?.closed === false;
 
+/** The heartbeat's own timer: an interval that never keeps the process running. */
+function beatOnWallClock(beat: () => void, ms: number): () => void {
+  const timer = setInterval(beat, ms);
+  timer.unref();
+  return () => clearInterval(timer);
+}
+
 /**
  * The home's side of the connection (docs/connection.md): the core's
  * requests and pushes served to paired devices over WebSocket. Like the
@@ -360,6 +367,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
   const remoteServers = new Set<NetServer>();
   let remoteEpoch = 0;
   const heartbeatMs = options.heartbeatMs ?? 30_000;
+  const beatEvery = options.beatEvery ?? beatOnWallClock;
   const removalGraceMs = options.removalGraceMs ?? 1_000;
   const maxBufferedBytes = options.maxBufferedBytes ?? 32 * 1024 * 1024;
   // Half the limit goes ahead of an answer at most, leaving the other half
@@ -845,6 +853,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       client.drafts = listsChange(hello.changes, CARD_DRAFTS_CHANGE) ? "live" : "none";
       // From the welcome on, a long frame goes as parts to a device that reads them.
       client.out.parts = readsFrameParts(hello.protocolVersion, hello.changes);
+      if (phone) client.out.longestPart = PHONE_PART_BYTES;
       // A view changes things across majors its floor allows; work only on this home's own.
       // A computer viewing from before the floor (its hello says none) reads closed lists
       // strictly, so like work it changes things only on this home's major (INF-1649 review
@@ -1426,17 +1435,28 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       }
     }
 
-    const heartbeat = setInterval(() => {
-      for (const client of clients) {
-        const heard = beat(client.heart, client.wire.bytesRead, client.welcomed);
-        if (heard === "silent") {
-          client.closing = true;
-          client.ws.terminate();
-        } else if (heard === "no-hello") cut(client, CONNECTION_CLOSE.protocol, "hello first");
-        else client.out.mark();
-      }
+    // A beat that fell due while this process was held runs as it wakes, before the event loop has read what the
+    // devices sent meanwhile, so a device whose answer waits in its socket would read as silent. The beat judges in
+    // `setImmediate`, which runs after the event loop's next read of every socket.
+    let judging: ReturnType<typeof setImmediate> | undefined;
+    const stopBeat = beatEvery(() => {
+      judging ??= setImmediate(() => {
+        judging = undefined;
+        for (const client of clients) {
+          const heard = beat(client.heart, client.wire.bytesRead, client.welcomed);
+          if (heard === "silent") {
+            client.closing = true;
+            client.ws.terminate();
+          } else if (heard === "no-hello") cut(client, CONNECTION_CLOSE.protocol, "hello first");
+          else client.out.mark();
+        }
+      });
     }, heartbeatMs);
-    heartbeat.unref();
+    const stopHeartbeat = () => {
+      stopBeat();
+      if (judging) clearImmediate(judging);
+      judging = undefined;
+    };
 
     const started: Run = {
       servers: [],
@@ -1445,7 +1465,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
       local: localPart,
       clients,
       detach,
-      heartbeat,
+      stopHeartbeat,
       listen: async (want) => {
         const was = started.servers;
         started.servers = [];
@@ -1489,7 +1509,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     await started.listen(listed);
     // Without the local door, a run that could not listen for devices is none.
     if (!localPart && started.servers.length === 0) {
-      clearInterval(heartbeat);
+      stopHeartbeat();
       detach();
       sockets.close();
       return null;
@@ -1534,7 +1554,7 @@ export function startConnection(options: ConnectionOptions): HomeConnection {
     run = null;
     if (!ending) return;
     ending.detach();
-    clearInterval(ending.heartbeat);
+    ending.stopHeartbeat();
     // Stop accepting at once. HTTP requests do not hold quit open; upgraded
     // device sockets get their own bounded close handshake below.
     for (const server of ending.servers) server.close();

@@ -2284,6 +2284,8 @@
 "integrationsConnectOfferOpen" = "연동을 열어 %1$@에 로그인하세요.";
 "integrationsConnectOfferTitle" = "%1$@ 연결";
 "integrationsForgeSignedIn" = "%1$@에 로그인했어요.";
+"integrationsGoogleAccountGone" = "해당 Google 계정은 더 이상 연결되어 있지 않습니다.";
+"integrationsGoogleAccountTaken" = "%1$@은(는) 이미 연결되어 있습니다. Google 페이지에서 추가할 계정을 선택하세요.";
 "integrationsGoogleAgentOn" = "이제 Google이 클라이언트를 받아들여요.";
 "integrationsGoogleAgentRefused" = "클라이언트를 에이전트용으로 표시하세요";
 "integrationsGoogleAgentRefusedDetail" = "Google의 Gmail, 캘린더, 드라이브 서버는 AI 에이전트용으로 표시된 클라이언트만 받아요. Google Cloud에서 클라이언트를 열고 “Use this client for an AI-powered agent”를 체크한 뒤 저장하세요. 돌아오면 Infinitary가 다시 확인해요.";
@@ -2297,6 +2299,12 @@
 "integrationsGoogleExchangeReason" = "Infinitary가 내 Google 클라이언트로 Google 로그인을 마쳐요.";
 "integrationsGoogleExchangeResult" = "새 Google 로그인, 비밀 정보와 앱 메모리에 보관";
 "integrationsGoogleOpenCloud" = "Google Cloud 열기";
+"integrationsGoogleOtherAccountAdd" = "%1$@ 추가";
+"integrationsGoogleOtherAccountGone" = "해당 로그인이 만료되었습니다. 계정을 추가하려면 다시 로그인하세요.";
+"integrationsGoogleOtherAccountLead" = "Google 페이지에서 %1$@(으)로 로그인했으므로 %2$@은(는) 그대로 유지됩니다. %1$@을(를) 다른 Google 계정으로 추가할까요?";
+"integrationsGoogleOtherAccountNotNow" = "나중에";
+"integrationsGoogleRemoveCancel" = "취소";
+"integrationsGoogleRemoveOthers" = "%1$@을(를) 제거하면 일등항해사와 선원들이 다른 Google 계정을 통해 읽은 Google 콘텐츠도 삭제됩니다.";
 "integrationsGoogleServiceCalendar" = "캘린더";
 "integrationsGoogleServiceDocs" = "문서";
 "integrationsGoogleServiceDrive" = "드라이브";
@@ -3365,6 +3373,7 @@
 "phoneFormatMinutes" = "%1$@분";
 "phoneFormatNow" = "지금";
 "phoneFormatUnderMinute" = "1분 미만";
+"phoneGoogleAddAccount" = "다른 Google 계정 추가";
 "phoneGoogleInvite" = "%1$@의 일등항해사가 Gmail, Calendar, Drive를 읽을 수 있게 하세요. 로그인 정보는 %1$@에 머물러요.";
 "phoneGoogleSetupStays" = "Infinitary는 클라이언트의 보안 비밀을 %1$@의 비밀 정보에 보관합니다. 일등항해사와 선원들은 그것을 볼 수 없습니다.";
 "phoneGoogleSetupStepFile" = "Google이 내려받은 파일을 선택하거나 내용을 붙여넣으세요.";

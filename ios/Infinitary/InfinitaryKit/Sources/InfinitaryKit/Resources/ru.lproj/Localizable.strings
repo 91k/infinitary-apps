@@ -2284,6 +2284,8 @@
 "integrationsConnectOfferOpen" = "Откройте Интеграции, чтобы войти в %1$@.";
 "integrationsConnectOfferTitle" = "Подключить %1$@";
 "integrationsForgeSignedIn" = "Вход в %1$@ выполнен.";
+"integrationsGoogleAccountGone" = "Этот аккаунт Google больше не подключён.";
+"integrationsGoogleAccountTaken" = "%1$@ уже подключён. На странице Google выберите аккаунт, который хотите добавить.";
 "integrationsGoogleAgentOn" = "Теперь Google принимает ваш клиент.";
 "integrationsGoogleAgentRefused" = "Отметьте клиент для агентов";
 "integrationsGoogleAgentRefusedDetail" = "Серверы Gmail, Календаря и Диска от Google принимают только клиент, отмеченный для агента на базе ИИ. Откройте свой клиент в Google Cloud, поставьте флажок «Use this client for an AI-powered agent» и сохраните. Infinitary проверит снова, когда вы вернётесь.";
@@ -2297,6 +2299,12 @@
 "integrationsGoogleExchangeReason" = "Infinitary завершает ваш вход в Google через ваш собственный клиент Google.";
 "integrationsGoogleExchangeResult" = "Новый вход в Google, сохранённый в Секретах и в памяти приложения";
 "integrationsGoogleOpenCloud" = "Открыть Google Cloud";
+"integrationsGoogleOtherAccountAdd" = "Добавить %1$@";
+"integrationsGoogleOtherAccountGone" = "Этот вход истёк. Войдите снова, чтобы добавить аккаунт.";
+"integrationsGoogleOtherAccountLead" = "Вы вошли на странице Google как %1$@, поэтому %2$@ остаётся без изменений. Добавить %1$@ как ещё один аккаунт Google?";
+"integrationsGoogleOtherAccountNotNow" = "Не сейчас";
+"integrationsGoogleRemoveCancel" = "Отмена";
+"integrationsGoogleRemoveOthers" = "При удалении %1$@ также удаляется содержимое Google, которое ваш старпом и команда прочитали через другие ваши аккаунты Google.";
 "integrationsGoogleServiceCalendar" = "Календарь";
 "integrationsGoogleServiceDocs" = "Документы";
 "integrationsGoogleServiceDrive" = "Диск";
@@ -3365,6 +3373,7 @@
 "phoneFormatMinutes" = "%1$@ мин";
 "phoneFormatNow" = "сейчас";
 "phoneFormatUnderMinute" = "меньше 1 мин";
+"phoneGoogleAddAccount" = "Добавить ещё один аккаунт Google";
 "phoneGoogleInvite" = "Разрешите старпому на компьютере %1$@ читать Gmail, Календарь и Диск. Вход останется на компьютере %1$@.";
 "phoneGoogleSetupStays" = "Infinitary хранит секрет клиента в Секретах на компьютере %1$@. Ваш старпом и экипаж никогда его не видят.";
 "phoneGoogleSetupStepFile" = "Выберите файл, скачанный из Google, или вставьте его содержимое.";

@@ -48,10 +48,15 @@ export class IntegrationConnectionNames {
    * and references keep asks, events, keys and settings attached.
    */
   repairNames(rows: IntegrationRow[], settings: Record<string, IntegrationSettings>): void {
-    const held = new Map<string, { id: string; owner: string }>();
+    // `several` marks an identity whose kind may keep its name on another row.
+    const held = new Map<string, { id: string; owner: string; several?: IntegrationKind }>();
     for (const entry of this.reservedNames(settings))
       if (!held.has(this.nameKey(entry.name)))
-        held.set(this.nameKey(entry.name), { id: entry.id, owner: entry.owner });
+        held.set(this.nameKey(entry.name), {
+          id: entry.id,
+          owner: entry.owner,
+          ...(entry.several ? { several: entry.kind } : {}),
+        });
     for (const row of rows)
       if (!held.has(this.nameKey(row.connection.id)))
         held.set(this.nameKey(row.connection.id), {
@@ -70,6 +75,13 @@ export class IntegrationConnectionNames {
         continue;
       }
       if (holder.id === row.connection.id) continue;
+      // A kind that takes several keeps its own name on the rows left once
+      // its first is removed, as `holder` lets that kind's rows through.
+      if (
+        holder.several === row.binding.kind &&
+        !rows.some((entry) => entry.connection.id === holder.id)
+      )
+        continue;
       const holderKind = rows.find((entry) => entry.connection.id === holder.id)?.binding.kind;
       // The kind tells two kinds apart; the id tells two of one kind apart.
       const base =
@@ -97,7 +109,13 @@ export class IntegrationConnectionNames {
     return this.bindings.flatMap(({ identity, kind }) => {
       if (!identity) return [];
       return [identity.id, identity.name, settings[identity.id]?.name ?? identity.name].map(
-        (name) => ({ id: identity.id, kind, name, owner: identity.name }),
+        (name) => ({
+          id: identity.id,
+          kind,
+          name,
+          owner: identity.name,
+          several: identity.several,
+        }),
       );
     });
   }
@@ -140,10 +158,18 @@ export class IntegrationConnectionNames {
     // The app's own event sources are named like integrations (`APP_EVENTS`).
     const app = appEventSource(name);
     if (app) return { app: app.name };
+    // A kind that takes several lets its own rows keep its name while its first is gone.
+    const all = this.rows();
+    const asking = all.find((entry) => entry.connection.id === except?.id)?.binding.kind;
     const reserved = this.reservedNames().find(
       (entry) =>
         entry.id !== except?.id &&
         entry.kind !== except?.kind &&
+        !(
+          entry.several &&
+          entry.kind === asking &&
+          !all.some((row) => row.connection.id === entry.id)
+        ) &&
         this.nameKey(entry.name) === wanted,
     );
     if (reserved)

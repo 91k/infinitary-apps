@@ -2373,6 +2373,8 @@ integrationsConnectOfferNotNow
 integrationsConnectOfferOpen	name	
 integrationsConnectOfferTitle	name	
 integrationsForgeSignedIn	name	
+integrationsGoogleAccountGone		
+integrationsGoogleAccountTaken	account	
 integrationsGoogleAgentOn		
 integrationsGoogleAgentRefused		
 integrationsGoogleAgentRefusedDetail		
@@ -2387,6 +2389,12 @@ integrationsGoogleExchangeReason
 integrationsGoogleExchangeResult		
 integrationsGoogleNotOnYet	count	count
 integrationsGoogleOpenCloud		
+integrationsGoogleOtherAccountAdd	account	
+integrationsGoogleOtherAccountGone		
+integrationsGoogleOtherAccountLead	account,row	
+integrationsGoogleOtherAccountNotNow		
+integrationsGoogleRemoveCancel		
+integrationsGoogleRemoveOthers	account	
 integrationsGoogleServiceCalendar		
 integrationsGoogleServiceDocs		
 integrationsGoogleServiceDrive		
@@ -3494,6 +3502,7 @@ phoneFormatHoursMinutes	hours,minutes
 phoneFormatMinutes	minutes	
 phoneFormatNow		
 phoneFormatUnderMinute		
+phoneGoogleAddAccount		
 phoneGoogleInvite	computer	
 phoneGoogleSetupStays	computer	
 phoneGoogleSetupStepFile		

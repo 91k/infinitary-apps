@@ -2284,6 +2284,8 @@
 "integrationsConnectOfferOpen" = "افتح التكاملات لتسجيل الدخول إلى %1$@.";
 "integrationsConnectOfferTitle" = "ربط %1$@";
 "integrationsForgeSignedIn" = "تم تسجيل الدخول إلى %1$@.";
+"integrationsGoogleAccountGone" = "لم يعد حساب Google هذا متصلًا.";
+"integrationsGoogleAccountTaken" = "%1$@ متصل بالفعل. في صفحة Google، اختر الحساب الذي تريد إضافته.";
 "integrationsGoogleAgentOn" = "صارت Google تقبل عميلك.";
 "integrationsGoogleAgentRefused" = "ميّز عميلك للوكلاء";
 "integrationsGoogleAgentRefusedDetail" = "لا تقبل خوادم Gmail والتقويم وDrive من Google إلا عميلًا محددًا لوكيل مدعوم بالذكاء الاصطناعي. افتح عميلك في Google Cloud، وحدّد «Use this client for an AI-powered agent» واحفظ. يتحقق Infinitary مجددًا عند عودتك.";
@@ -2297,6 +2299,12 @@
 "integrationsGoogleExchangeReason" = "يكمل Infinitary تسجيل دخولك إلى Google باستخدام عميل Google الخاص بك.";
 "integrationsGoogleExchangeResult" = "تسجيل دخول جديد إلى Google، محفوظ في الأسرار وذاكرة التطبيق";
 "integrationsGoogleOpenCloud" = "فتح Google Cloud";
+"integrationsGoogleOtherAccountAdd" = "إضافة %1$@";
+"integrationsGoogleOtherAccountGone" = "انتهى تسجيل الدخول هذا. سجّل الدخول مرة أخرى لإضافة الحساب.";
+"integrationsGoogleOtherAccountLead" = "سجّلت الدخول باسم %1$@ في صفحة Google، لذا يبقى %2$@ كما هو. هل تريد إضافة %1$@ كحساب Google آخر؟";
+"integrationsGoogleOtherAccountNotNow" = "ليس الآن";
+"integrationsGoogleRemoveCancel" = "إلغاء";
+"integrationsGoogleRemoveOthers" = "إزالة %1$@ تحذف أيضًا محتوى Google الذي قرأه نائب القبطان والطاقم عبر حسابات Google الأخرى لديك.";
 "integrationsGoogleServiceCalendar" = "التقويم";
 "integrationsGoogleServiceDocs" = "المستندات";
 "integrationsGoogleServiceDrive" = "Drive";
@@ -3365,6 +3373,7 @@
 "phoneFormatMinutes" = "%1$@ د";
 "phoneFormatNow" = "الآن";
 "phoneFormatUnderMinute" = "أقل من 1 د";
+"phoneGoogleAddAccount" = "إضافة حساب Google آخر";
 "phoneGoogleInvite" = "اسمح لنائب القبطان على %1$@ بقراءة Gmail وCalendar وDrive. يبقى تسجيل الدخول على %1$@.";
 "phoneGoogleSetupStays" = "يحفظ Infinitary سرّ العميل في الأسرار على %1$@. لا يراه نائب القبطان ولا الطاقم أبدًا.";
 "phoneGoogleSetupStepFile" = "اختر الملف الذي نزّلته Google، أو الصق محتواه.";

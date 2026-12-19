@@ -2284,6 +2284,8 @@
 "integrationsConnectOfferOpen" = "Abra Integrações para fazer login em %1$@.";
 "integrationsConnectOfferTitle" = "Conectar %1$@";
 "integrationsForgeSignedIn" = "Login feito no %1$@.";
+"integrationsGoogleAccountGone" = "Essa conta do Google não está mais conectada.";
+"integrationsGoogleAccountTaken" = "%1$@ já está conectada. Na página do Google, escolha a conta que você quer adicionar.";
 "integrationsGoogleAgentOn" = "O Google agora aceita seu cliente.";
 "integrationsGoogleAgentRefused" = "Marque seu cliente para agentes";
 "integrationsGoogleAgentRefusedDetail" = "Os servidores do Gmail, da Agenda e do Drive do Google só aceitam um cliente marcado para um agente com IA. Abra seu cliente no Google Cloud, marque “Use this client for an AI-powered agent” e salve. O Infinitary verifica de novo quando você voltar.";
@@ -2297,6 +2299,12 @@
 "integrationsGoogleExchangeReason" = "O Infinitary conclui seu login no Google com seu próprio cliente do Google.";
 "integrationsGoogleExchangeResult" = "Um novo login no Google, guardado em Segredos e na memória do app";
 "integrationsGoogleOpenCloud" = "Abrir o Google Cloud";
+"integrationsGoogleOtherAccountAdd" = "Adicionar %1$@";
+"integrationsGoogleOtherAccountGone" = "Esse login expirou. Entre novamente para adicionar a conta.";
+"integrationsGoogleOtherAccountLead" = "Você entrou como %1$@ na página do Google, então %2$@ continua como estava. Adicionar %1$@ como outra conta do Google?";
+"integrationsGoogleOtherAccountNotNow" = "Agora não";
+"integrationsGoogleRemoveCancel" = "Cancelar";
+"integrationsGoogleRemoveOthers" = "Remover %1$@ também exclui o conteúdo do Google que seu imediato e sua tripulação leram pelas suas outras contas do Google.";
 "integrationsGoogleServiceCalendar" = "Agenda";
 "integrationsGoogleServiceDocs" = "Documentos";
 "integrationsGoogleServiceDrive" = "Drive";
@@ -3365,6 +3373,7 @@
 "phoneFormatMinutes" = "%1$@ min";
 "phoneFormatNow" = "agora";
 "phoneFormatUnderMinute" = "menos de 1 min";
+"phoneGoogleAddAccount" = "Adicionar outra conta do Google";
 "phoneGoogleInvite" = "Deixe seu imediato em %1$@ ler o Gmail, o Calendário e o Drive. O login fica em %1$@.";
 "phoneGoogleSetupStays" = "O Infinitary guarda a chave secreta do cliente em Segredos no %1$@. Seu imediato e sua tripulação nunca a veem.";
 "phoneGoogleSetupStepFile" = "Escolha o arquivo que o Google baixou ou cole o conteúdo dele.";

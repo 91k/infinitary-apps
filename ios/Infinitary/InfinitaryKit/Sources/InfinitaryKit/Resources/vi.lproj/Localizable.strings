@@ -2284,6 +2284,8 @@
 "integrationsConnectOfferOpen" = "Mở Tích hợp để đăng nhập vào %1$@.";
 "integrationsConnectOfferTitle" = "Kết nối %1$@";
 "integrationsForgeSignedIn" = "Đã đăng nhập vào %1$@.";
+"integrationsGoogleAccountGone" = "Tài khoản Google đó không còn được kết nối.";
+"integrationsGoogleAccountTaken" = "%1$@ đã được kết nối. Trên trang của Google, hãy chọn tài khoản bạn muốn thêm.";
 "integrationsGoogleAgentOn" = "Google hiện đã chấp nhận ứng dụng khách của bạn.";
 "integrationsGoogleAgentRefused" = "Đánh dấu ứng dụng khách cho tác nhân";
 "integrationsGoogleAgentRefusedDetail" = "Các máy chủ Gmail, Lịch và Drive của Google chỉ chấp nhận ứng dụng khách được đánh dấu cho tác nhân dùng AI. Hãy mở ứng dụng khách của bạn trong Google Cloud, đánh dấu “Use this client for an AI-powered agent” rồi lưu. Infinitary sẽ kiểm tra lại khi bạn quay về.";
@@ -2297,6 +2299,12 @@
 "integrationsGoogleExchangeReason" = "Infinitary hoàn tất đăng nhập Google của bạn bằng ứng dụng khách Google của riêng bạn.";
 "integrationsGoogleExchangeResult" = "Một đăng nhập Google mới, được giữ trong Bí mật và bộ nhớ của ứng dụng";
 "integrationsGoogleOpenCloud" = "Mở Google Cloud";
+"integrationsGoogleOtherAccountAdd" = "Thêm %1$@";
+"integrationsGoogleOtherAccountGone" = "Lần đăng nhập đó đã hết hạn. Hãy đăng nhập lại để thêm tài khoản.";
+"integrationsGoogleOtherAccountLead" = "Bạn đã đăng nhập bằng %1$@ trên trang của Google, nên %2$@ vẫn giữ nguyên. Thêm %1$@ làm một tài khoản Google khác?";
+"integrationsGoogleOtherAccountNotNow" = "Để sau";
+"integrationsGoogleRemoveCancel" = "Hủy";
+"integrationsGoogleRemoveOthers" = "Gỡ %1$@ cũng xóa nội dung Google mà thuyền phó và thủy thủ đoàn của bạn đã đọc qua các tài khoản Google khác của bạn.";
 "integrationsGoogleServiceCalendar" = "Lịch";
 "integrationsGoogleServiceDocs" = "Tài liệu";
 "integrationsGoogleServiceDrive" = "Drive";
@@ -3365,6 +3373,7 @@
 "phoneFormatMinutes" = "%1$@ ph";
 "phoneFormatNow" = "bây giờ";
 "phoneFormatUnderMinute" = "dưới 1 ph";
+"phoneGoogleAddAccount" = "Thêm tài khoản Google khác";
 "phoneGoogleInvite" = "Cho phép thuyền phó của bạn trên %1$@ đọc Gmail, Lịch và Drive. Tài khoản đăng nhập vẫn ở trên %1$@.";
 "phoneGoogleSetupStays" = "Infinitary lưu bí mật của ứng dụng khách trong Bí mật trên %1$@. Thuyền phó và thủy thủ đoàn của bạn không bao giờ thấy bí mật này.";
 "phoneGoogleSetupStepFile" = "Chọn tệp mà Google đã tải xuống, hoặc dán nội dung bên trong tệp.";

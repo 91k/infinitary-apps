@@ -1021,14 +1021,18 @@ export class TaskPlacement {
           : "sign-in"
         : waitFor.kind;
     const wait = this.placedWaits.get(key);
+    // A project's task waiting for that computer's own GitHub sign-in raises
+    // the GitHub card every time it is held, not only the first: the card
+    // comes down once no task waits (`ForgeSignInWaits`), so a task held
+    // again after a Start that failed needs it back. Its feed line keeps its
+    // own once-per-subject rule in `deviceForgeSignInNeeded`.
+    if (waitFor?.kind === "forge") {
+      if (wait?.on !== on) this.placedWaits.set(key, { since: now, dayTold: false, on });
+      this.deviceForgeSignInNeeded(device, waitFor.host, subject);
+      return;
+    }
     if (wait?.on !== on) {
       this.placedWaits.set(key, { since: now, dayTold: false, on });
-      // A project's task waiting for that computer's own GitHub sign-in
-      // raises the GitHub card too, unless its setup card already asks.
-      if (waitFor?.kind === "forge") {
-        this.deviceForgeSignInNeeded(device, waitFor.host, subject);
-        return;
-      }
       // The wait begins: the Update card returns, even after Not now.
       if (older) this.options.recallUpdateCard?.(device);
       this.options.broadcastEvent({
@@ -1070,8 +1074,8 @@ export class TaskPlacement {
     const device = record.deviceId;
     const subject = this.waitSubject(record);
     // An Automatic task held on another computer's own sign-in is not bound
-    // to it: starting elsewhere ends that wait unsaid, so the next wait for
-    // that sign-in raises its card again.
+    // to it: starting elsewhere ends that wait unsaid, so a later start
+    // there is not said as the end of that wait.
     for (const [key, wait] of [...this.placedWaits])
       if (
         wait.on === "forge" &&

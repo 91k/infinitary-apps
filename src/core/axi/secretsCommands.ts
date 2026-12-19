@@ -1,12 +1,14 @@
 import { AxiError } from "axi-sdk-js";
-import type { SecretAskAnswer } from "../secrets/asks";
+import type { SecretAskAnswer, SecretAskStatus } from "../secrets/asks";
 import { type SecretAskInput, secretAskHowProblem, validSecretAsk } from "../secrets/asks";
 import {
   type SecretBringRequest,
   type SecretBringStatus,
   validSecretBring,
 } from "../secrets/bring";
+import { SECRET_BRING_FLAGS } from "../secrets/commandWords";
 import {
+  type InjectAnswer,
   type Injection,
   SECRETS_COMMAND,
   type SecretReference,
@@ -30,17 +32,20 @@ export type SecretsAnswer = {
   secrets?: SecretReference[];
   secret?: SecretReference;
   requests?: UseReceipt[];
-  receipt?: UseReceipt;
+  receipt?: InjectAnswer;
   /** The crew's pre-check: the failed check, or the checked run and its saved decision. */
   check?: UseCheck;
-  /** An ask to keep secrets: waiting, already kept with references, unavailable (its help beside it), or withdrawn. */
+  /** An ask to keep secrets: waiting, kept with references, not kept, unavailable (its help beside it), or withdrawn. */
   ask?:
     | Exclude<SecretAskAnswer, { state: "unavailable" }>
+    | SecretAskStatus
     | { ask: string; state: "unavailable" | "withdrawn" };
   /** A bring from another tool: waiting, unavailable (its help beside it), or how it ended, by name, reference and outcome. */
   bring?: SecretBringStatus | { bring: string; state: "unavailable" | "withdrawn" };
   unavailable?: true;
-  /** Why a use is unavailable, or what a check means; host words, never a backend's. */
+  /** The id a status read found no use, ask or bring by; its help says so. */
+  unknown?: string;
+  /** Why a use is unavailable, what a check means, or where a run's files go; host words, never a backend's. */
   help?: string;
 };
 export type SecretsReply = ChannelReply<SecretsAnswer>;
@@ -117,6 +122,7 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
     description:
       "Check one exact program operation before asking: the same checks inject makes. Asks no one, records nothing and runs nothing.",
     flags: { "--env": "value" },
+    parse: { programAfterDash: true },
     run: async (args, connection) => {
       let env: unknown;
       try {
@@ -132,8 +138,9 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
   inject: {
     usage: "inject --env '<JSON references>' --reason '<why>' --id <intent> -- <program> [args...]",
     description:
-      "Request one exact program operation. Values go only to the approved recipient, not this shell. Approval is separate.",
+      "Request one exact program operation. Values go only to the approved recipient, not this shell. Approval is separate. --reason is what the captain reads on the card: for a check, name it, what it may cost and that its yes lasts for the rest of the task.",
     flags: { "--env": "value", "--reason": "value", "--id": "value" },
+    parse: { programAfterDash: true },
     run: async (args, connection) => {
       let env: unknown;
       try {
@@ -155,7 +162,7 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
     usage:
       "ask --name '<name>' [--place '<place>'] [--how '<HTML>'] --reason '<why>' --id <ask> | ask --replace <reference> [--how '<HTML>'] --reason '<why>' --id <ask> | ask --secrets '<JSON list>' [--how '<HTML>'] --reason '<why>' --id <ask>",
     description:
-      'Ask the captain to keep a secret, by name and reason, never a value: Infinitary draws its own field for them. Keep the name short ("Bitbucket API token"). --place is only a short label that tells two secrets of one name apart, such as staging or production, never where to get it. --how is how the captain gets it when they must make or find it themselves: an HTML fragment you design, drawn on the card under "How to get it", such as an <ol> of steps, a <ul class="inf-grid"> of exact scope names in <code>, a <table>, or <details> for what most need not read. Make it the clearest layout for this case. It may use only text, headings, paragraphs, lists, tables, details, code, kbd, mark and links (classes inf-mono, inf-muted, inf-row, inf-grid, inf-panel): no script, style, form field or picture. Each link is a full https:// address with that address as its text. --replace names one already kept that stopped working. --secrets asks for several on one card, as [{"name":"...","place":"...","replace":"..."}], with one --how for all of them. Answers at once; whether it was kept, and each reference, reach your inbox once. Cancel a waiting ask with cancel <ask>.',
+      'Ask the captain to keep a secret, by name and reason, never a value: Infinitary draws its own field for them. When the work needs a secret the captain has not kept, run `ask` with a short name and your reason, or `--replace` with the reference of one that stopped working: Infinitary draws its own field for the captain, and you hear once which reference was kept, never the value. Keep the name short ("Bitbucket API token"). A place is only a short label such as staging that tells two secrets of one name apart. --place is only a short label that tells two secrets of one name apart, such as staging or production, never where to get it. When the captain must make or find the secret themselves, give `--how`: the clearest layout of how to get it, which its help describes. --how is how the captain gets it when they must make or find it themselves: an HTML fragment you design, drawn on the card under "How to get it", such as an <ol> of steps, a <ul class="inf-grid"> of exact scope names in <code>, a <table>, or <details> for what most need not read. Make it the clearest layout for this case. It may use only text, headings, paragraphs, lists, tables, details, code, kbd, mark and links (classes inf-mono, inf-muted, inf-row, inf-grid, inf-panel): no script, style, form field or picture. Each link is a full https:// address with that address as its text. --replace names one already kept that stopped working. --secrets asks for several on one card, as [{"name":"...","place":"...","replace":"..."}], with one --how for all of them. Answers at once; whether it was kept, and each reference, reach your inbox once. Cancel a waiting ask with cancel <ask>.',
     flags: {
       "--name": "value",
       "--place": "value",
@@ -202,7 +209,7 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
     usage: "bring --from '<JSON>' --reason '<why>' --id <bring>",
     description:
       'Bring secrets the captain keeps in another tool into Secrets, never seeing a value: Infinitary shows its own card, and on the captain\'s press runs the tool\'s command or reads the file itself and keeps the output. --from is {"tool":"<the tool\'s name>","source":{"run":["<program>","<args>..."],"folder":"<absolute folder>"} or {"file":"<absolute path>"},"reads":"value"|"lines"|"env0"|"json","secrets":[{"name":"<name in the source>","as":"<name to keep>","place":"<place>","replace":"<reference>"}],"trim":"newline","uses":{"<variable>":"<kept reference>"}}. value: the whole output is one secret (one entry in secrets). lines: NAME=value lines as in a .env file; leave out secrets to list every name after a first read. env0: NAME=value entries ended by a zero byte, as /usr/bin/env -0 prints. json: exact named text fields of a top-level JSON object. uses: optional, for a trusted run with explicit names and no file arguments; your captain confirms delivery to the program for this run only. Never run a command that prints a value yourself. Answers at once; each name, reference and outcome reach your inbox once. status <bring> reads it; cancel <bring> withdraws it.',
-    flags: { "--from": "value", "--reason": "value", "--id": "value" },
+    flags: SECRET_BRING_FLAGS,
     run: async (args, connection) => {
       if (args.positional.length) invalid();
       let from: unknown;
@@ -226,7 +233,7 @@ for (const name of ["status", "cancel"] as const) {
     usage: `${name} <request>`,
     description:
       name === "status"
-        ? "Read state and exit status without launching again."
+        ? "Read a use's state and exit status without launching again, or an ask's or bring's state, by the id it was made with."
         : "Withdraw unused permission, or a waiting ask or bring by its id; an operation already sent may still finish.",
     run: async (args, connection) => {
       if (args.positional.length !== 1 || !args.positional[0]) invalid();
@@ -246,6 +253,8 @@ export function secretsAxi(
     description:
       "Request approved program operations using secret references, ask the captain to keep a secret, or bring secrets from another tool. Task names are context, not secret authority. No value-returning command.",
     commands: COMMANDS,
+    // i18n-exempt: served to the crew in English
+    bare: "the secrets the captain added, as the list command does",
     home: (connection) => call(connection, "list", "secrets.list", {}),
   };
 }

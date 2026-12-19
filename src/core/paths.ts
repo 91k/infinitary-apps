@@ -76,12 +76,23 @@ export type AppPaths = {
   panelLogPath: string;
   /** Each Claude sign-in renewal on this computer, newest last (`claudeRenewalRecord.ts`); never sent. */
   claudeRenewalRecordPath: string;
+  /** Each failed try at a direct Mac copy's update on this computer, newest last (`macUpdateFailures.ts`); never sent. */
+  updateFailureRecordPath: string;
+  /** The call-start traces on the first mate's computer (`callTrace.ts`), kept a week; never sent. */
+  callTracesDir: string;
   /**
    * The task channel's keys (docs/axi-commands.md, "The channel"): 0700,
    * one 0600 file per task granted a command, emptied each time the app
    * opens and closes the channel, written only by `AxiChannel`.
    */
   taskChannelDir: string;
+  /**
+   * The app's git endpoint (docs/forge.md, "Crew git through the app"):
+   * 0700, its keys in `keys/` (one 0600 file per task, emptied at each
+   * open) and `created.json`, the branches each open task created through
+   * it, written only by `GitEndpoint`.
+   */
+  gitEndpointDir: string;
   /**
    * The phone's door (docs/devices.md, "A phone that joins by its address"):
    * 0700, its loopback address and key in two 0600 files, emptied each time
@@ -137,6 +148,11 @@ export type AppPaths = {
   personalWorkspaceDir: string;
   /** Compiled personal-extension modules, content-addressed, served to panel frames. */
   personalCacheDir: string;
+  /**
+   * The files the captain's own panels keep for their pages to show
+   * (docs/personal-panels.md, "Files a panel shows"): a folder per panel.
+   */
+  panelFilesDir: string;
   /**
    * The installed plugins (one plugin vehicle, Phase A): one directory per
    * plugin the captain consented to, pinned at install. The app writes it
@@ -198,7 +214,10 @@ export function appPathsFor(userData: string): AppPaths {
     memoryRecordPath: join(userData, "memory.jsonl"),
     panelLogPath: join(userData, "logs", "panels.log"),
     claudeRenewalRecordPath: join(userData, "logs", "claude-renewals.jsonl"),
+    updateFailureRecordPath: join(userData, "logs", "update-failures.jsonl"),
+    callTracesDir: join(userData, "logs", "call-traces"),
     taskChannelDir: join(userData, "task-channel"),
+    gitEndpointDir: join(userData, "git-endpoint"),
     phoneDoorDir: join(userData, PHONE_DOOR_FOLDER),
     localDoorDir: join(userData, LOCAL_DOOR_FOLDER),
     piAgentDir: join(userData, "pi-agent"),
@@ -210,6 +229,7 @@ export function appPathsFor(userData: string): AppPaths {
     fleetDir: join(userData, "fleet"),
     personalWorkspaceDir: join(userData, "fleet", PERSONAL_WORKSPACE_NAME),
     personalCacheDir: join(userData, "cache", "personal"),
+    panelFilesDir: join(userData, "panel-files"),
     pluginsDir: join(userData, "plugins"),
     pluginsStagingDir: join(userData, "plugins-staging"),
     installedCacheDir: join(userData, "cache", "installed"),
@@ -226,7 +246,7 @@ export function appPathsFor(userData: string): AppPaths {
   };
 }
 
-export function crewmateSessionsDir(paths: AppPaths, taskId: string): string {
+export function crewmateSessionsDir(paths: Pick<AppPaths, "crewmatesDir">, taskId: string): string {
   return join(paths.crewmatesDir, taskId, "sessions");
 }
 

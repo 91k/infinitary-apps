@@ -27,6 +27,7 @@ import {
 } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { combined, hold, repaired, sendBack } from "../batches/line";
+import { type HomeCopiesWorkspace, homeCopies, recordedCopy } from "../computers/homeCopies";
 import type { ForgePull } from "../forge";
 import { seedTask } from "../tasks/seedTask";
 
@@ -404,6 +405,32 @@ describe("why the work is done", () => {
     expect(recorded(world).facts).toContainEqual(
       expect.objectContaining({ kind: "commit", basis: "checked" }),
     );
+  });
+
+  // Review finding (INF-11366's plan, part copy-shape): a task whose working
+  // copy is already gone holds nothing to save, and no reading calls it clean.
+  it("names no work and no change for a task whose working copy is already gone, read through the computer port", async () => {
+    let tasks: SettleWorld["tasks"] | undefined;
+    const world = settleWorld({
+      copiesOf: () =>
+        homeCopies(
+          { listWorktreeDirs: () => [] } as unknown as HomeCopiesWorkspace,
+          recordedCopy({ get: (taskId) => tasks?.get(taskId) }, { workspaceAt: async () => null }),
+        ),
+    });
+    tasks = world.tasks;
+
+    const closed = await world.done.close(TASK, {
+      why: "finished",
+      evidence: EVIDENCE,
+      captainWords: WORDS,
+    });
+
+    expect(closed).toMatchObject({ ok: true });
+    expect(world.tasks.get(TASK)?.status).toBe("done");
+    const { data, facts } = recorded(world);
+    expect(facts.filter((fact) => fact.kind === "work")).toEqual([]);
+    expect(data?.noChange).toBeUndefined();
   });
 
   it("refuses what no words change: missing evidence, a missing carrier and an unreadable name", async () => {
@@ -855,6 +882,78 @@ describe("an answer carried on by the task the captain's reply under its card st
     expect(held).toMatchObject({ ok: false });
     expect(held.text).toContain("Soft hold decisions");
     expect(world.tasks.get(ANSWER)?.status).toBe("active");
+  });
+
+  // INF-10365, the captain's pick "Stay soft; its refusal names the
+  // carried-on close" on the weekly reach audit's card (INF-10346): twice in
+  // one week the first mate started the work the captain's reply under an
+  // answer card asked for, then recorded that reply as an override, because
+  // the refusal it met named only the override.
+  describe("its refusal while the answer is unread", () => {
+    const OVERRIDE = "Soft hold decisions";
+
+    it("names the carried-on close from the card still up, and the card it names is the one that passes", async () => {
+      const world = settleWorld();
+      answered(world);
+      // SSHH-145's close: answered, after starting the follow-up.
+      const held = await world.done.close(ANSWER, { why: "answered" });
+      expect(held).toMatchObject({ ok: false });
+      const named = /spawn_crewmate from_card (card-[\w-]+),/.exec(held.text)?.[1];
+      expect(named).toBe(ANSWER_CARD);
+      expect(held.text).toContain("closing this task with why carried_on");
+      expect(held.text.indexOf("carried_on")).toBeLessThan(held.text.indexOf(OVERRIDE));
+      expect(held.text).not.toContain("finished true");
+
+      const reply = world.cards.thread(named ?? "").messages.find((m) => m.who === "captain");
+      world.tasks.capture.recordStartedFromCard(CARRIER, {
+        cardId: named ?? "",
+        reply: reply?.id ?? 0,
+      });
+      const closed = await world.done.close(ANSWER, { why: "carried_on", carriedBy: CARRIER });
+      expect(closed).toMatchObject({ ok: true });
+    });
+
+    it("names the carried-on close and the finished report once its card is gone, and the report passes it", async () => {
+      const world = settleWorld();
+      answered(world);
+      world.cards.close(ANSWER_CARD, { kind: "crewmate", taskId: ANSWER }, "Passed on.");
+      const held = await world.done.close(ANSWER, { why: "answered" });
+      expect(held).toMatchObject({ ok: false });
+      expect(held.text).toContain(
+        "started with spawn_crewmate from_card naming that card, carries it on",
+      );
+      expect(held.text).toContain("Its crewmate's report with finished true passes it too.");
+      expect(held.text.indexOf("finished true")).toBeLessThan(held.text.indexOf(OVERRIDE));
+
+      world.tasks.turns.recordReport(ANSWER, {
+        text: "The captain read the answer and asked for the deeper explanation.",
+        declared: { finished: true },
+      });
+      const closed = await world.done.close(ANSWER, { why: "answered" });
+      expect(closed).toMatchObject({ ok: true });
+    });
+
+    it("says when the carrier it names was not started from that card", async () => {
+      const world = settleWorld();
+      answered(world);
+      seedTask(world.tasks, { id: "split-other", title: "Tidy the split docs", status: "queued" });
+      const other = world.tasks.get("split-other")?.key;
+      const held = await world.done.close(ANSWER, {
+        why: "carried_on",
+        carriedBy: "split-other",
+      });
+      expect(held).toMatchObject({ ok: false });
+      expect(held.text).toContain(`${other} was not started that way.`);
+    });
+
+    it("names no carried-on close while its card still asks", async () => {
+      const world = settleWorld();
+      answered(world, { actions: [{ id: "deeper", label: "Look deeper", default: true }] });
+      const held = await world.done.close(ANSWER, { why: "answered" });
+      expect(held).toMatchObject({ ok: false });
+      expect(held.text).toContain("still asks the captain");
+      expect(held.text).not.toContain("from_card");
+    });
   });
 });
 

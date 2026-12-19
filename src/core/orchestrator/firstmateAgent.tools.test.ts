@@ -14,19 +14,12 @@ import { firstmateSeat, firstmateTools } from "../../../tests/helpers/firstmateT
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { readTaskQueryText } from "../../../tests/helpers/taskQueryText";
-import {
-  ANTIGRAVITY_CONTROL_PROFILE,
-  ANTIGRAVITY_TOOL_ANSWER_WHOLE,
-} from "../antigravity/antigravitySession";
 import { crewmateHandoverDir } from "../paths";
 import { toolsFingerprint } from "../pi/piResources";
 import { piToolsOf } from "../pi/toolSpec";
-import { parseAnswerPage } from "../session/answerPages";
 import { FIRSTMATE_TOOLS } from "../session/tools";
 import { CardStore } from "../storage/cardStore";
 import { keepHandoverFiles } from "../tasks/handoverFiles";
-import { queueWaitOf } from "../tasks/queueWait";
-import { seedTask } from "../tasks/seedTask";
 import { queryTasks, taskResolutionBody } from "../tasks/taskQuery";
 import { formatFlagshipError } from "./firstmateSeat";
 
@@ -55,12 +48,7 @@ async function startedBehind(
 describe("the Firstmate's served tool surface", () => {
   it("serves the Pi seat the whole tool set", async () => {
     const served = piToolsOf(await firstmateTools());
-    expect(served.map((tool) => tool.name)).toEqual([
-      "emit_card",
-      "close_card",
-      "emote",
-      ...FIRSTMATE_TOOLS.slice(2).map((tool) => tool.name),
-    ]);
+    expect(served.map((tool) => tool.name)).toEqual(FIRSTMATE_TOOLS.map((tool) => tool.name));
   });
 
   it("stamps a fingerprint that moves with any tool's name, description or schema", async () => {
@@ -76,12 +64,12 @@ describe("the Firstmate's served tool surface", () => {
     expect(toolsFingerprint(structuredClone(served))).toBe(fingerprint);
     const edited = (edit: (tool: Surface[number]) => void) => {
       const copy = structuredClone(served);
-      const tool = copy.find((candidate) => candidate.name === "emote");
-      if (!tool) throw new Error("emote is not served");
+      const tool = copy.find((candidate) => candidate.name === "close_card");
+      if (!tool) throw new Error("close_card is not served");
       edit(tool);
       return toolsFingerprint(copy);
     };
-    expect(edited((tool) => (tool.name = "emote_again"))).not.toBe(fingerprint);
+    expect(edited((tool) => (tool.name = "close_card_again"))).not.toBe(fingerprint);
     expect(edited((tool) => (tool.description = `${tool.description} Always.`))).not.toBe(
       fingerprint,
     );
@@ -92,42 +80,6 @@ describe("the Firstmate's served tool surface", () => {
       }),
     ).not.toBe(fingerprint);
     expect(toolsFingerprint([...served].reverse())).not.toBe(fingerprint);
-  });
-
-  // INF-8950 finding 1: on Antigravity the first mate read a cut middle of
-  // long answers. A seat pages inside what its client says it takes whole.
-  it("pages a long task list inside the Antigravity client's whole answer, read in one round of calls", async () => {
-    const { tools, tasks } = await firstmateSeat({ controlProfile: ANTIGRAVITY_CONTROL_PROFILE });
-    for (let index = 0; index < 60; index += 1) {
-      seedTask(tasks, {
-        id: `harbour-${index}`,
-        title: `Chart the harbour soundings for berth ${index}`,
-        status: "queued",
-      });
-    }
-    const run = (name: string, params: unknown) => {
-      const tool = tools.find((each) => each.name === name);
-      if (!tool) throw new Error(`${name} is not served`);
-      return tool.run(params);
-    };
-    const firstText = (await run("tasks", { limit: 60 })).text;
-    expect(Buffer.byteLength(firstText)).toBeLessThanOrEqual(ANTIGRAVITY_TOOL_ANSWER_WHOLE);
-    const first = parseAnswerPage(firstText);
-    if (!first) throw new Error("the first page has no page line");
-    // One round of calls, as the first page's list allows.
-    const rest = await Promise.all(
-      first.pageOffsets.map((offset) => run("read_more", { answer: first.answer, offset })),
-    );
-    for (const each of rest) {
-      expect(Buffer.byteLength(each.text)).toBeLessThanOrEqual(ANTIGRAVITY_TOOL_ANSWER_WHOLE);
-    }
-    const pages = [first, ...rest.map((each) => parseAnswerPage(each.text))];
-    expect(pages.length).toBeGreaterThan(1);
-    const whole = pages.map((each) => each?.text).join("");
-    expect(whole).toMatch(/^60 of 60 matching tasks:/);
-    for (let index = 0; index < 60; index += 1) {
-      expect(whole).toContain(`Chart the harbour soundings for berth ${index}"`);
-    }
   });
 });
 
@@ -374,6 +326,33 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
       "Automatic model choice is off, so the app cannot pick another model.",
     );
     expect(tasks.get(filed.id)?.shape?.override_model_id).toBe("claude-fable-5-1");
+  });
+
+  // The task's goal (INF-11647, part waiting-model-move): "The first mate can
+  // end it too", keeping "the choice on the task's shape".
+  it("ends a waiting switch with an empty model on started work and keeps the model the task names", async () => {
+    const { agent, specs, tasks } = setup();
+    await agent.converse("start the color work with a fable crewmate");
+    const tools = piToolsOf(specs[0]?.tools ?? []) as unknown as GraphTool[];
+    const text = async (name: string, params: Record<string, unknown>) => {
+      const tool = tools.find((entry) => entry.name === name);
+      if (!tool) throw new Error(`missing ${name}`);
+      return (await tool.execute("c", params, undefined, undefined, {})).content[0]?.text ?? "";
+    };
+    await text("create_task", { title: "Colors", goal: "Colors", user_words: "colors" });
+    await text("update_task", {
+      task: "SCR-1",
+      override_model_id: "claude-fable-5-1",
+      start_now: true,
+    });
+    const id = tasks.byKey("SCR-1")?.id ?? "";
+    await startedBehind(tasks, id);
+    tasks.placement.setModelSwitch(id, { at: 1, by: "captain", model: "gpt-6-astra" });
+
+    const answer = await text("update_task", { task: "SCR-1", override_model_id: "" });
+    expect(answer).toContain("its switch to another model ended");
+    expect(tasks.get(id)?.shape?.model_switch).toBeUndefined();
+    expect(tasks.get(id)?.shape?.override_model_id).toBe("claude-fable-5-1");
   });
 
   it("answers a spawn on a named model through native tools without confirming a model nothing recorded (FI3-444)", async () => {
@@ -801,7 +780,7 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
   // INF-416 piece I, captain's retype-test yes: a queued update adds a declared
   // prerequisite that is not linked yet. INF-143's omitted list stays refused.
   it("adds a declared prerequisite that is not linked yet and never removes one", async () => {
-    const { agent, specs, tasks } = setup();
+    const { agent, specs, tasks, supervisor } = setup();
     await agent.converse(
       "file the ADR and its implementation; enable automatic work after linking",
     );
@@ -883,7 +862,10 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
         blocked_by: [],
       }),
     ).toMatch(/^Updated SCR-1:/);
-    expect(tasks.get(prerequisite.id)?.status).toBe("active");
+    // Its first start waits for the first mate's go (INF-9500's plan, part
+    // queued-start-go): it shows Starting, and the piece still waits on it.
+    expect(tasks.get(prerequisite.id)?.status).toBe("open");
+    expect(supervisor.hostOps.pendingStarts.get(prerequisite.id)?.ready).toBeDefined();
     expect(tasks.get(piece.id)?.status).toBe("open");
   });
 
@@ -1038,6 +1020,7 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
       user_words: "close the work item once the fix merges",
       blocked_by: [fix.key],
       side_effect: true,
+      moment: "merge",
     });
     const close = tasks.byKey("SCR-2")!;
     const read = async () => readTaskQueryText(await text("tasks", { key: close.key }))[0];
@@ -1049,8 +1032,12 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
       `Updated ${close.key}: side_effect cleared.`,
     );
     expect((await read())?.side_effect).toBeUndefined();
-    expect(await text("update_task", { task: close.key, side_effect: true })).toBe(
-      `Updated ${close.key}: side-effect task.`,
+    // INF-14081's plan, part step-moment: a side-effect task blocked by work names its moment.
+    expect(await text("update_task", { task: close.key, side_effect: true })).toContain(
+      "leaving it out no longer means the merge",
+    );
+    expect(await text("update_task", { task: close.key, side_effect: true, moment: "merge" })).toBe(
+      `Updated ${close.key}: side-effect task, starts at the merge.`,
     );
     expect(await read()).toMatchObject({ side_effect: true });
   });
@@ -1166,6 +1153,7 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
       user_words: "fix the issue a stranger opened and tell it once the fix ships",
       blocked_by: [fix.key],
       side_effect: true,
+      moment: "merge",
       unsafe_data_reader: true,
     };
     const refusal =
@@ -1422,17 +1410,14 @@ describe("the graph tools at the Firstmate boundary (task-system P2)", () => {
     );
     const record = tasks.byKey("SCR-1");
     if (!record) throw new Error("The independent task was not filed");
-    // The receipt describes filing, before the plan's immediate sweep starts work.
-    const filed = filing.mock.results[0]?.value;
-    if (!filed) throw new Error("The filing snapshot was not recorded");
-    const wait = queueWaitOf(
-      filed,
-      tasks.graph.blockers(filed.id),
-      tasks.graph.linksTo(filed.id),
-    )?.line;
+    // The receipt says its first start waits for the first mate's go, which
+    // the plan's immediate sweep asks for (INF-9500's plan, part queued-start-go).
+    expect(filing).toHaveBeenCalledOnce();
     expect(planned.content[0]?.text).toBe(
-      `Planned ${record.key} "Fix the meter" (task_id ${record.id}) - ${wait}.`,
+      `Planned ${record.key} "Fix the meter" (task_id ${record.id}) - it shows Starting until you give it the go on the ready-start wake that follows.`,
     );
-    expect(record.status).toBe("active");
+    await tick();
+    expect(tasks.get(record.id)?.status).toBe("open");
+    expect(supervisor.hostOps.pendingStarts.get(record.id)?.ready).toBeDefined();
   });
 });

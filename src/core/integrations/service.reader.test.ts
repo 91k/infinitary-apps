@@ -21,7 +21,6 @@ describe("an unsafe data reader's integrations", () => {
     const notes = ["Call the dentist to move Thursday's cleaning"];
     const mcp: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => [
         {
           id: "mcp-notes",
@@ -213,7 +212,7 @@ describe("an unsafe data reader's integrations", () => {
         "Notes",
         [
           { name: "list_notes", rule: "ask" },
-          { name: "add_note", rule: "ask" },
+          { name: "add_note", rule: "ask", required: ["text"] },
         ],
       ],
       [

@@ -2,7 +2,6 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { WELCOME_TITLE } from "@shared/welcome";
 import { FIRSTMATE_PERSONA } from "../../src/core/pi/piResources";
 import {
   CUSTOM_EXCEPTION_WORDS,
@@ -21,7 +20,7 @@ import {
   saveCustomApi,
 } from "./customApi";
 import { startCustomApiFixture } from "./customApiFixture";
-import { chooseWhereFirstMateLives, committedWelcome } from "./firstLaunch";
+import { chooseWhereFirstMateLives, committedStageGreeting } from "./firstLaunch";
 import { cardBody } from "./frames";
 import { type LaunchedApp, launchApp } from "./launch";
 import {
@@ -55,6 +54,10 @@ async function placeOnBoard(page: Page, model: string, level: "medium") {
     levelLane(models, level).getByRole("button", { name: model, exact: true }),
   ).toBeVisible();
 }
+
+/** The subjects customApiCaFixture gives its synthetic CA and the gateway's own certificate. */
+const SYNTHETIC_CA_SUBJECT = "CN=Firstmate synthetic CA";
+const SYNTHETIC_GATEWAY_SUBJECT = "CN=gateway.example.test";
 
 let launched: LaunchedApp | undefined;
 let api: Awaited<ReturnType<typeof startCustomApiFixture>> | undefined;
@@ -353,10 +356,9 @@ for (const protocol of ["openai-completions", "openai-responses"] as const) {
     await page.keyboard.press("Escape");
     const input = promptInput(page);
     await expect(input).toBeEnabled();
-    // A profile set up here is still new: its once-only welcome is on the
-    // stage once the Firstmate can answer (docs/first-launch.md).
-    await showCard(page, WELCOME_TITLE);
-    await committedWelcome(page);
+    // A profile set up here is still new: its once-only stage greeting is on
+    // the stage once the Firstmate can answer (docs/first-launch.md).
+    await committedStageGreeting(page);
     await page.screenshot({
       path: test.info().outputPath(`custom-${protocol}-welcome.png`),
       animations: "disabled",
@@ -1086,11 +1088,24 @@ for (const mode of [
       // The organization's own certificate is asked for once Save finds the server untrusted.
       expect(await saveCustomApi(page)).toBe("failed");
       await expect(f.error("address")).toBeVisible();
-      await f.form.getByLabel("Choose a local PEM CA file").setInputFiles({
-        name: "synthetic-ca.pem",
+      // A bundle as an export tool writes it (outside issue #352): attribute
+      // and comment lines, the gateway's own certificate and the CA twice.
+      // Only the CA is offered and saved; the rest is named as left out.
+      await f.form.getByLabel(m.accountsCustomApiChooseCertificate()).setInputFiles({
+        name: "synthetic-bundle.pem",
         mimeType: "application/x-pem-file",
-        buffer: Buffer.from(ca.ca),
+        buffer: Buffer.from(
+          `Bag Attributes\n    friendlyName: gateway\n${ca.leaf}# Firstmate synthetic CA\n${ca.ca}${ca.ca}`,
+        ),
       });
+      const field = f.form.locator("[data-custom-certificates]");
+      await expect(field.locator("[data-custom-certificate-reviewed]")).toHaveText([
+        new RegExp(`^${SYNTHETIC_CA_SUBJECT}`),
+      ]);
+      await expect(field.locator("[data-custom-certificate-skipped]")).toHaveText([
+        `${SYNTHETIC_GATEWAY_SUBJECT}${m.accountsCustomApiCertificateSkippedServer()}`,
+        `${SYNTHETIC_CA_SUBJECT}${m.accountsCustomApiCertificateSkippedDuplicate()}`,
+      ]);
       await f.form.getByLabel(/I approve these certificates/).check();
     }
     expect(await saveCustomApi(page)).toBe("saved");
@@ -1108,10 +1123,9 @@ for (const mode of [
       .toBe(false);
     await page.keyboard.press("Escape");
     const prompt = promptInput(page);
-    // A profile set up here is still new: its once-only welcome is on the
-    // stage once the Firstmate can answer (docs/first-launch.md).
-    await showCard(page, WELCOME_TITLE);
-    await committedWelcome(page);
+    // A profile set up here is still new: its once-only stage greeting is on
+    // the stage once the Firstmate can answer (docs/first-launch.md).
+    await committedStageGreeting(page);
     await page.screenshot({
       path: test.info().outputPath(`custom-${mode}-welcome.png`),
       animations: "disabled",

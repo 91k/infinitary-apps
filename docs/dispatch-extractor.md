@@ -102,7 +102,10 @@ So the record reads the card's own `actions_json`, and a reserved-id table would
 - an unmatched `close` is the current card's captain dismissal (the X control); pre-P1 `keep` / `later` / `dismiss` controls are interpreted as dismissals before historical declared-action matching;
 - only an unmatched value is eligible for the withdrawal fallback; an emitter's `close_card`, `duplicate`, `recovered`, or a settled task retiring its cards is **retired**, while a current declared action with one of those free-form ids is still **acted** by its own effect.
 
-The record's own `card_resolved` event is the authority on *who* closed a card and how: `dismissed` is chrome dismissal, `closed` an emitter withdrawal, and a declared action id a choice.
+The record's own `card_resolved` event is the authority on *who* closed a card and how.
+Its `how` names the ending (`chose`, `answer-done`, `signed-off`, `settled`, `author-withdrawal` or `duplicate`), because a declared id may be spelled like one of the app's own endings; `action` keeps the chosen id or the app's spelling, `closed` for a withdrawal or a duplicate flag.
+An event saved before `how` existed carries none: there `dismissed` is chrome dismissal, `closed` an emitter withdrawal or a duplicate flag, and a declared action id a choice.
+The extractor matches the declared action before either name, so a captain's choice whose id is `closed` still reads as **acted**.
 This matters when a current action legally uses the id `close`.
 A taskless card has no such event, so the host-filed linked decision record supplies the same evidence through `closed_reason` (`cancelled`, `superseded`, or `answered`) and its close actor.
 The host writes an emitter's free-text `close_card` reason straight into `chosen_action`, making the actor and event evidence decisive.
@@ -113,7 +116,7 @@ History is still read as history: an id from before P1 is interpreted through th
 A card with actions *reads* as a decision - that is how the host dresses it, not what the first mate set out to do.
 A turn whose class rests on nothing but an emitted card's shape therefore exports with `gold_class: null`, `unknown: true` and `basis: "card-shape"`, with the reason in `evidence`.
 Only a turn that exercised a class-bearing tool carries a (still weak) gold class.
-`emote` is auxiliary throughout: it changes no card, task or consult state, so it never carries a class and never makes a turn unclassifiable.
+A recorded `emote` call, from before the first mate's emote became a mark in its words, is auxiliary throughout: it changes no card, task or consult state, so it never carries a class and never makes a turn unclassifiable.
 
 ## One reader, either seat (W1 S11)
 

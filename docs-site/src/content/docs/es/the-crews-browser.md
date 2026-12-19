@@ -1,13 +1,15 @@
 ---
 source:
   start:
-    "0c94c7b0c508c877"
+    "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "4ae29374ba9b3d6c"
+    "3ee678d55900e96f"
+  "#how-it-finds-pages":
+    "07592330cd06580f"
   "#watch-it-work":
     "5c437ad4a0b07294"
   "#take-control":
-    "a748e98542207ac8"
+    "80e0d46038b47f19"
   "#point-at-a-place-on-the-page":
     "510b7d8da72dba9b"
   "#when-a-page-needs-you":
@@ -21,7 +23,7 @@ source:
   "#files-and-downloads":
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
-    "74cb53fc5e7c75ef"
+    "3c5b77fe6edff70f"
 title: El navegador de la tripulación
 description: Un tripulante puede abrir sitios web en un navegador propio para su tarea. Míralo trabajar, toma el control cuando una página te necesite y decide cuáles de tus inicios de sesión pueden usar las tareas posteriores.
 ---
@@ -31,6 +33,10 @@ Abre sitios web y páginas que sirve tu proyecto, los lee, hace clic y escribe e
 Puedes mirarlo trabajar, tomar el control cuando una página necesita a una persona y devolvérselo.
 Una compra, una reserva o cualquier otra cosa que te comprometa siempre la haces tú.
 
+Si tu organización desactiva los navegadores de tareas en el equipo principal o en el que ejecuta la tarea, esta no tendrá pestaña de navegador. Si hay un navegador de tarea abierto, se cierra. Los enlaces y los inicios de sesión que abras siguen usando tu navegador predeterminado. En Ajustes aún puedes eliminar inicios de sesión en sitios web y sitios privados guardados.
+
+Si el ordenador de trabajo está desconectado cuando el ordenador de casa desactiva los navegadores de tareas, seguirá aplicando la última política recibida hasta que vuelva a conectarse.
+
 <img class="picture-dark" src="/pictures/browser-dark.webp" alt="La tarjeta de una tarea en su pestaña Navegador mientras tienes el control: Devolver el control está al inicio de la barra de direcciones sobre la página inventada de un club, la línea de abajo dice que el tripulante no puede ver la página, y la tarjeta de decisión del tripulante, al lado, te pide iniciar sesión en la página del club." width="1272" height="636" />
 <img class="picture-light" src="/pictures/browser-light.webp" alt="La tarjeta de una tarea en su pestaña Navegador mientras tienes el control: Devolver el control está al inicio de la barra de direcciones sobre la página inventada de un club, la línea de abajo dice que el tripulante no puede ver la página, y la tarjeta de decisión del tripulante, al lado, te pide iniciar sesión en la página del club." width="1272" height="636" />
 
@@ -39,7 +45,13 @@ Una compra, una reserva o cualquier otra cosa que te comprometa siempre la haces
 El navegador se ejecuta en la computadora donde se ejecuta la tarea, y pertenece solo a esa tarea.
 Empieza vacío y sin sesión iniciada en nada, separado de tu propio navegador, así que nunca usa los inicios de sesión, el historial ni las contraseñas guardadas de tu propio navegador.
 Cuando Google Chrome o Microsoft Edge está instalado en esa computadora, el navegador de la tarea se ejecuta en él, separado de la misma forma; si no, usa el de Infinitary.
+Google rechaza el inicio de sesión en un navegador integrado en una app, así que iniciar sesión en Google en el navegador de una tarea necesita Google Chrome en esa computadora; sin él, la línea bajo el campo de dirección lo dice.
+En una computadora que administra tu organización, su administrador puede exigir Chrome o Edge: entonces cada navegador empieza con un perfil nuevo bajo la política de navegador de la organización y, si ninguno se puede usar, el navegador no se abre, y el tripulante y la pestaña Navegador dicen por qué.
+Su ventana sigue minimizada, y las fotos que el tripulante toma de la página nunca la traen a tu pantalla.
+Puede aparecer un instante cuando un sitio abre una segunda página, y en Linux también cuando se abre el navegador.
 Nada de lo que pide una página se abre en tu propio navegador ni en otra app.
+También se rechaza un inicio de sesión que intenta abrir una app de tu computadora, como un autenticador.
+Mientras tienes el control, la línea bajo la barra de direcciones lo dice: inicia sesión de otra forma, como con un código.
 
 El navegador de un tripulante puede abrir:
 
@@ -52,7 +64,19 @@ A un sitio que pide una llave de acceso se le dice que no hay ninguna, así que 
 Cuando una página necesita un inicio de sesión, un código o un pago, el tripulante te pregunta ([más abajo](#when-a-page-needs-you)).
 
 El navegador se detiene cuando el tripulante lo cierra, cuando presionas **Detener el navegador**, cuando se cierra su tarea, tras 30 minutos sin uso mientras nadie lo mira, o cuando se cierra Infinitary.
-Una computadora ejecuta como máximo cuatro navegadores de tareas a la vez.
+Cada computadora ejecuta a la vez tantos navegadores de tareas como permite su memoria: uno por cada 4 GB, como máximo uno por procesador y nunca más de 16.
+Una computadora de 16 GB ejecuta cuatro y una de 8 GB, dos.
+
+## Cómo encuentra páginas {#how-it-finds-pages}
+
+Un tripulante encuentra páginas en la web con una herramienta de búsqueda, no con su navegador, así que sus búsquedas nunca abren una ventana del navegador y ninguna comprobación de un buscador para saber si es una persona lo detiene.
+Busca con las fuentes que permites en **Búsqueda web** en Configuración → **Inteligencia**: con la búsqueda de su propio plan cuando esa fuente está permitida y, si no, con la primera fuente permitida de la lista ([Búsqueda web](/es/subscriptions-and-quota/#web-search)).
+Los tripulantes de Antigravity buscan con su propia herramienta de búsqueda.
+Abren el navegador solo para usar una página, por ejemplo para iniciar sesión, hacer clic o rellenar un formulario.
+Con todas las fuentes desactivadas, un tripulante no tiene herramienta de búsqueda: sigue buscando en el navegador, y prueba otro buscador cuando uno le pregunta si es una persona.
+Cuando ningún buscador responde, abre direcciones que ya conoce y dice en su informe lo que no pudo encontrar.
+Un tripulante lee una página que encontró sin su navegador cuando puede.
+Cuando una página que la tarea necesita pregunta si es una persona, el tripulante te pregunta a ti ([más abajo](#when-a-page-needs-you)).
 
 ## Míralo trabajar {#watch-it-work}
 
@@ -86,7 +110,7 @@ Nada más mueve el control: ni un clic en la página, ni un inicio de sesión, n
 
 Mientras tienes el control:
 
-- nada de lo que haces en la página se registra, y el tripulante nunca se entera de lo que dijo la página durante tu tiempo;
+- nada de lo que haces en la página se registra, y el tripulante nunca se entera de lo que dijo la página durante tu tiempo, salvo el nombre de un sitio que intentó abrir otra app;
 - puedes escribir o pegar una dirección web en el campo de dirección, al que llegas con un clic o con ⌥⌘L (Ctrl+Alt+L en Linux y Windows), y presionar Enter para abrirla; nada registra lo que escribes ahí, así que un enlace de inicio de sesión de tu correo nunca tiene que pasar por una tarjeta;
 - un sitio web que no responde por https, o un enlace que lleva a http sin cifrar, ofrece **Abrir por http** en la línea bajo el campo de dirección; tu clic abre ese sitio por http hasta que devuelvas el control, el campo dice **No seguro** mientras estás ahí, y el tripulante sigue abriendo sitios web solo por https;
 - una página que pide tu cámara, tu micrófono, tu portapapeles o tus notificaciones te pregunta en una línea sobre la página, con **Permitir una vez** y **Ahora no**, y Devolver el control retira lo que permitiste;
@@ -199,7 +223,7 @@ Un archivo que no tiene te toca darlo a ti: te pregunta en una tarjeta que te en
 ## En tus otras computadoras {#on-your-other-computers}
 
 Una tarea que se ejecuta en otra de tus computadoras tiene su navegador ahí.
-Lo miras y tomas el control desde cualquier ventana, como harías con un navegador en esta computadora.
+Lo miras y tomas el control desde cualquier ventana, como harías con un navegador en la computadora que estás usando.
 Esa computadora conserva sus propios sitios con sesión iniciada, y la lista de [sitios privados](#private-sites) también se aplica ahí.
 Una página ahí que pide un archivo mientras tienes el control espera al tripulante, ya que el selector de archivos de Infinitary no puede alcanzar esa computadora.
 Consulta [Tus otras computadoras](/es/your-other-computers/).

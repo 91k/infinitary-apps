@@ -3,9 +3,9 @@ source:
   start:
     "989446edf4bba757"
   "#what-you-need":
-    "2e2285e2ad1b8840"
+    "d78ccea7d31cbdb1"
   "#1-install-infinitary":
-    "de7d5e706eee195a"
+    "a8986359157edc55"
   "#2-start-it":
     "06c78753821318b5"
   "#3-let-your-other-computer-in":
@@ -17,9 +17,9 @@ source:
   "#6-connect-a-subscription":
     "303332e2e33e7a8c"
   "#if-your-other-computer-already-has-a-first-mate":
-    "aea009c1af082418"
+    "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -43,7 +43,7 @@ description: 誰も前に座らない Linux サーバーなどのコンピュー
 
 ## 必要なもの {#what-you-need}
 
-- **x64 プロセッサーと systemd を備えた Linux コンピューター**（Ubuntu や Fedora など）。
+- **x64 または ARM64 プロセッサーと systemd を備えた Linux コンピューター**（Ubuntu や Fedora など）。
   Ubuntu 24.04 または 26.04 と Fedora では、Infinitary がそこで必要とするほかのものはすべてパッケージに含まれています。
 - **そのコンピューターの、root ではない通常のアカウント。**
   以下の各手順では、SSH でそのアカウントにログインします。
@@ -70,7 +70,7 @@ sudo apt install ./infinitary-*.deb
 Fedora では、同じように `sudo dnf install ./infinitary-*.rpm` で .rpm をインストールします。
 パッケージは、Infinitary がそこで動くのに必要な git と Xvfb もインストールします。
 
-そのほかの x64 Linux システムでは、AppImage をダウンロードし、`chmod +x` で実行を許可します。
+そのほかの x64 または ARM64 の Linux システムでは、AppImage をダウンロードし、`chmod +x` で実行を許可します。
 git、Xvfb、FUSE 2 がインストールされている必要があり、GTK 3 など、デスクトップにはあってもサーバーには入っていないことが多いライブラリも必要です。
 このページで `infinitary` と書かれているところでは、代わりに AppImage ファイルのパスを入力します。
 
@@ -150,7 +150,7 @@ Windows PC はパスワードを尋ねないため、Windows PC から参加す�
 代わりに、その一等航海士をそのまま使い、画面のないコンピューターへ移します。
 
 1. [コンピューターを追加する](/ja/your-other-computers/#add-a-computer)のとおりに、画面のないコンピューターをその一等航海士に追加します。
-2. そのコンピューターのメニュー（行の右にある 3 つの点）で、[一等航海士をここへ移す](/ja/your-other-computers/#move-your-first-mate)を選びます。
+2. そのコンピューターの行で、[一等航海士を実行している](/ja/your-other-computers/#move-your-first-mate)をオンにします。
 
 タスク、カード、会話も一緒に移ります。
 移動先ではサブスクリプションにもう一度サインインします。[シークレット](/ja/secrets/)は移動元のコンピューターに残ります。
@@ -159,6 +159,15 @@ Windows PC はパスワードを尋ねないため、Windows PC から参加す�
 
 手順 1 と同じ方法で新しいパッケージをインストールします。
 そこで動いている Infinitary が新しいバージョンに気づき、停止してから、新しいバージョンで自動的に起動し直します。
+
+別のコンピューターから Ubuntu または Fedora のパッケージをパスワードなしでアップデートするには、そのコンピューターで次を一度実行します：
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` にも同じ行が表示されます。
+そのあとは、そのコンピューターの **更新** を押すと、そこでは何も求められずに新しいバージョンがインストールされ、追加したコンピューターは自動でアップデートされます。
 
 ## 停止する {#stop-it}
 

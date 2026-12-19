@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { Type } from "typebox";
 import { afterEach, describe, expect, it } from "vitest";
+import { keepCrewGroupsOff } from "../../../tests/helpers/crewGroupsOff";
 import {
   placedContractCleanup,
   placedContractWorld,
@@ -20,6 +21,8 @@ import { crewmateSessionSpec } from "../orchestrator/crewSession";
 import { appPathsFor } from "../paths";
 import { LOCAL_MACHINE_ID, type ModelSession } from "../session/session";
 import { boundTool } from "../session/tools";
+
+keepCrewGroupsOff();
 
 /**
  * INF-293's "Unknown model" card: the card's model chip is `crewSupervisor.ts`'s
@@ -67,7 +70,7 @@ async function midTurnChip(
   session = await world.factory.open({ ...spec, tools: [tool] });
   const atTurnEnd: string[] = [];
   session.subscribe((event) => {
-    // What the crew's recordUsage reads on turn_end (crewTurns.ts recordUsage).
+    // What the crew's recordUsage reads on turn_end (crewServing.ts recordUsage).
     if (event.type === "turn_end") atTurnEnd.push(session.modelRef()?.id ?? "no model");
   });
   await session.prompt("Which way?");

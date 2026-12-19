@@ -51,12 +51,16 @@ import SwiftUI
                     if let themes, let pin = model.connection?.mac.pin { appearance.heard(themes, from: pin) }
                 }
                 .onChange(of: model.keptPins) { _, pins in if let pins { appearance.kept(pins) } }
+                // INF-14053: a device that has not chosen its own crew grouping starts from the computer's, once.
+                .onChange(of: model.connection?.crewGrouping, initial: true) { _, grouping in appearance.heardCrewGrouping(grouping) }
         }
         .commands {
             CommandGroup(after: .textEditing) {
                 Button(PhoneMessages.phoneAppHideKeyboard(), action: dismissPhoneKeyboard).keyboardShortcut("k", modifiers: [.command, .shift])
             }
             PhoneFilterCommands()
+            PhoneReportCommands()
+            PhoneShareCommands()
         }
     }
 }
@@ -73,8 +77,8 @@ struct PhoneView: View {
     @State private var linkText = ""
     /// INF-5265: the way in Your computer's Add another computer picked, opened once Settings has closed.
     @State private var addWay: PhoneAddWay?
-    /// Settings while it shows, and where it opened: a panel's `point.openSettings` names a place, Settings' own button
-    /// none, and Command-I and the reach line Your computer, so each showing carries its own place.
+    /// Settings while it shows, and where it was last asked to show: a panel's `point.openSettings` names a place,
+    /// Settings' own button none, and Command-I and the reach line Your computer (`openSettings`).
     @State private var settings: PhoneSettingsOpening?
     @State private var filtering = false
     @State private var keyboardVisible = false
@@ -118,7 +122,7 @@ struct PhoneView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         // INF-2820 piece 2: with the computer button gone, Settings' value gives the computer shown and
                         // the reach line's words, which keep the time it went out of reach that the button gave VoiceOver.
-                        Button { settings = PhoneSettingsOpening(place: nil) } label: { PhoneSymbol.settings.image }
+                        Button { openSettings() } label: { PhoneSymbol.settings.image }
                             .accessibilityLabel(PhoneMessages.phoneCommonSettings())
                             .accessibilityValue(model.shown.map { PhoneMessages.phoneSettingsComputerSummary(computer: $0.mac.name, reach: $0.reachLine) } ?? "")
                             .accessibilityIdentifier("phone-settings")
@@ -139,7 +143,7 @@ struct PhoneView: View {
             .background {
                 // Command-I still opens Settings at Your computer, with no button of its own in the bar.
                 if model.shown != nil, !model.removed {
-                    Button(PhoneMessages.phoneAppYourComputer()) { settings = PhoneSettingsOpening(place: nil, computer: true) }
+                    Button(PhoneMessages.phoneAppYourComputer()) { openSettings(.computer) }
                         .keyboardShortcut("i", modifiers: .command).hidden()
                 }
             }
@@ -152,27 +156,40 @@ struct PhoneView: View {
             }
             .sheet(item: $settings, onDismiss: openAddWay) { opening in
                 if let session = model.shown {
-                    PhoneSettingsSheet(session: session, opening: opening.place, openingComputer: opening.computer, model: model,
+                    PhoneSettingsSheet(session: session, request: opening.request, model: model,
                                        leave: { named in Task { await model.leave(named) } },
                                        forget: { pin in model.forgetMac(pin) }, add: { way in addWay = way })
                         .environment(model.secrets).environment(model.google).environment(model.settings).environment(model.pushes)
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { note in
-                if phoneKeyboardArrives(note) { keyboardVisible = true }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                keyboardVisible = false
-            }
+            .onPhoneKeyboard { up in keyboardVisible = up }
             .onChange(of: model.shown == nil || model.removed) { _, unavailable in
                 if unavailable { settings = nil }
             }
             .safeAreaInset(edge: .bottom) {
                 if let problem = model.problem {
-                    Text(problem).font(PhoneFont.callout).foregroundStyle(PhoneTheme.warning)
-                        .padding().frame(maxWidth: .infinity).background(PhoneTheme.surface)
-                        .accessibilityIdentifier("problem")
+                    VStack(spacing: PhoneTheme.space2) {
+                        Text(problem).font(PhoneFont.callout).foregroundStyle(PhoneTheme.warning)
+                            .accessibilityIdentifier("problem")
+                        if model.canOfferTailscaleForJoin {
+                            Button(PhoneMessages.phoneTailscaleTurnOnForJoin()) {
+                                model.turnOnTailscaleForFailedJoin()
+                            }
+                            .buttonStyle(PhoneChoiceStyle(.primary))
+                            .accessibilityIdentifier("join-turn-on-tailscale")
+                            .phoneStop(Self.turnOnTailscaleStop, PhoneStopRing(at: firstScreenRing), outset: 4)
+                        }
+                    }
+                    .padding().frame(maxWidth: .infinity).background(PhoneTheme.surface)
                 }
+            }
+            .sheet(item: Binding(
+                get: { model.tailscaleJoinSignInURL.map(TailscaleSignInURL.init(url:)) },
+                set: { if $0 == nil { model.tailscaleJoinSignInURL = nil } }
+            ), onDismiss: {
+                Task { await model.dismissTailscaleJoinSignIn() }
+            }) { item in
+                TailscaleSafariSheet(url: item.url)
             }
             .sheet(isPresented: $scanning) {
                 NavigationStack {
@@ -225,6 +242,14 @@ struct PhoneView: View {
             }
 
         }
+    }
+
+    /// Shows Settings where it is asked to, or moves the open sheet there in place. A new item would have a new id, and
+    /// SwiftUI dismisses the open sheet and presents another for it: a tap during that slide is lost, as in a join
+    /// part's timeout where one Command-Comma reached this twice while the app was busy.
+    private func openSettings(_ place: PhoneSettingsRequest.Where = .list) {
+        if settings == nil { settings = PhoneSettingsOpening(request: PhoneSettingsRequest(place: place)) }
+        else { settings?.ask(place) }
     }
 
     /// Opens the way in picked under Add another computer, once Settings has gone.
@@ -316,6 +341,7 @@ struct PhoneView: View {
             PhoneBrowsingKeys(active: !model.busy, returnOpens: true, keys: [.up, .down, .next, .open, .stop],
                               yieldsToPresentations: true) { key in
                 let stops = [Self.getInfinitaryStop, Self.openSampleStop]
+                    + (model.canOfferTailscaleForJoin ? [Self.turnOnTailscaleStop] : [])
                 let at = firstScreenRing.flatMap { stops.firstIndex(of: $0) }
                 switch key {
                 case .up: firstScreenRing = stops[max((at ?? 1) - 1, 0)]
@@ -331,11 +357,13 @@ struct PhoneView: View {
 
     private static let getInfinitaryStop = "get-infinitary" // i18n-exempt: a keyboard stop's name, not shown
     private static let openSampleStop = "open-sample" // i18n-exempt: a keyboard stop's name, not shown
+    private static let turnOnTailscaleStop = "turn-on-tailscale" // i18n-exempt: a keyboard stop's name, not shown
 
     private func pressFirstScreen(_ stop: String?) {
         switch stop {
         case Self.getInfinitaryStop: if let downloads = URL(string: PhoneContract.downloadsPage) { openURL(downloads) }
         case Self.openSampleStop: model.openSample()
+        case Self.turnOnTailscaleStop: model.turnOnTailscaleForFailedJoin()
         default: break
         }
     }
@@ -344,11 +372,22 @@ struct PhoneView: View {
     private func connected(_ session: ReadOnlySession) -> some View {
         // The sample hands no computer this phone's notifications, so every push site reads none for it.
         let pushes = session.isSample ? nil : model.pushes
-        return PhoneWorkspace(session: session,
+        let tailscaleOffer: (@MainActor () -> Void)? = model.canOfferTailscaleForJoin ? { @MainActor in model.turnOnTailscaleForFailedJoin() } : nil
+        let tailscaleRing = Binding<Bool>(
+            get: { firstScreenRing == Self.turnOnTailscaleStop },
+            set: { on in
+                if on { firstScreenRing = Self.turnOnTailscaleStop }
+                else if firstScreenRing == Self.turnOnTailscaleStop { firstScreenRing = nil }
+            }
+        )
+        let workspace = PhoneWorkspace(session: session,
             tasks: PhoneTasks(session: session), composer: MessageComposer(session: session))
+            .environment(\.phoneTailscaleJoinOffer, tailscaleOffer)
+            .environment(\.phoneTailscaleJoinRing, tailscaleRing)
+        return workspace
             .environment(model.secrets)
-            .environment(\.phoneOpenSettings) { place in settings = PhoneSettingsOpening(place: place) }
-            .environment(\.phoneOpenComputer) { settings = PhoneSettingsOpening(place: nil, computer: true) }
+            .environment(\.phoneOpenSettings) { place in openSettings(.place(place)) }
+            .environment(\.phoneOpenComputer) { openSettings(.computer) }
             .environment(\.phoneOpenFilter) { filtering = true }
             .environment(\.phoneSentSession, session)
             .environment(\.phoneGlanceOpening, model.glanceOpening)
@@ -369,9 +408,21 @@ struct PhoneView: View {
 
 }
 
-/// One showing of Settings, and the place a panel opened it at (nil for its list), or Your computer.
+/// One showing of Settings, and where it was last asked to show; asking again keeps the showing and its id.
 struct PhoneSettingsOpening: Identifiable {
     let id = UUID()
-    let place: PhoneSettingsPlace?
-    var computer = false
+    private(set) var request: PhoneSettingsRequest
+
+    mutating func ask(_ place: PhoneSettingsRequest.Where) {
+        request = PhoneSettingsRequest(place: place, number: request.number + 1)
+    }
+}
+
+/// Where Settings is asked to show: its list, a panel's place, or Your computer.
+struct PhoneSettingsRequest: Equatable {
+    enum Where: Equatable { case list, place(PhoneSettingsPlace), computer }
+    let place: Where
+    /// Counts the asks of one showing, so asking again for the place last asked still moves the sheet back there, as
+    /// Command-Comma from a page under the list does after an earlier Command-Comma.
+    var number = 0
 }

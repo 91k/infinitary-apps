@@ -141,6 +141,7 @@
   "nowPanelBoardTileActions": "إجراءات {key}",
   "nowPanelBoardTileFoundOn": "وُجدت في {key}",
   "nowPanelBoardTilePartOf": "جزء من {key}",
+  "nowPanelBoardTileVerdict": "نائب القبطان: {verdict}",
   "nowPanelBoardUnpinDetail": "يعيد إدراجها تحت حالتها في المهام · فورًا",
   "nowPanelBoardUnqueueLabel": "إعادة إلى المهام المؤجلة",
   "nowPanelBoardViewBacklog": "المهام المؤجلة",
@@ -153,6 +154,7 @@
   "nowPanelCloseSearch": "إغلاق البحث",
   "nowPanelFilterLabel": "تصفية المهام",
   "nowPanelFilterPlaceholder": "المعرّف أو العنوان",
+  "nowPanelGroupByPriority": "حسب الأولوية",
   "nowPanelGroupByStatus": "حسب الحالة",
   "nowPanelGroupByTag": "حسب الوسم",
   "nowPanelGroupEarlier": "أقدم",
@@ -205,6 +207,15 @@
     "few": "تعذّر بدؤها: {count}",
     "many": "تعذّر بدؤها: {count}",
     "other": "تعذّر بدؤها: {count}"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "zero": "خامل: {count}",
+    "one": "خامل: {count}",
+    "two": "خامل: {count}",
+    "few": "خامل: {count}",
+    "many": "خامل: {count}",
+    "other": "خامل: {count}"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

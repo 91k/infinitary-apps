@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "rebase-recheck-git-editor",
+      "reason": "Test-only fix: the rebase re-check test gives its resolved rebase an editor that accepts the message, so it passes in a shell that sets GIT_EDITOR=false; no app behavior changes."
+    }
+  ]
+}

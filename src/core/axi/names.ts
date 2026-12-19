@@ -8,12 +8,32 @@
 export const TASK_COMMAND_NAME = /^(infinitary|fm)-[a-z][a-z0-9-]*-axi$/;
 
 /**
- * The program a Claude crewmate's client runs each shell command through
- * (`resources/axi-bin/infinitary-crew-shell`, docs/axi-commands.md, "Never
- * the crew's"), and the name its message on the task channel carries. It is
- * no command of a crewmate's: it only names its shell's process group.
+ * The program Claude's client and the Windows `.cmd` task command launchers
+ * run through (`resources/axi-bin/infinitary-crew-shell`, docs/axi-commands.md,
+ * "Never the crew's"), and the name its message on the task channel carries.
+ * It is no command of a crewmate's: it only names its shell's process group.
  */
 export const CREW_SHELL_PROGRAM = "infinitary-crew-shell";
+
+/**
+ * The one tool that carries a line of the app's commands where no shell can
+ * reach the app: the first mate's (`seatCommands.ts`), and a Claude
+ * crewmate's under a Claude Code policy that requires its sandbox for every
+ * command (`crewCommandTool.ts`).
+ */
+export const APP_COMMAND_TOOL_NAME = "app_command";
+
+/**
+ * The variables a task's shell carries (`resources/axi-bin/infinitary-axi`
+ * and its Windows `.cmd` launchers read them). They live here, not in
+ * `channel.ts`, because a Claude crewmate's command tool reads them and the
+ * Claude session imports that tool: `channel.ts` loads the Pi SDK, which a
+ * Claude-only process such as the kind scorer must never load.
+ */
+export const AXI_ADDRESS_ENV = "INFINITARY_AXI_ADDRESS";
+export const AXI_KEY_ENV = "INFINITARY_AXI_KEY";
+export const AXI_VERSION_ENV = "INFINITARY_AXI_VERSION";
+export const AXI_BASH_ENV = "INFINITARY_AXI_BASH";
 
 export function ownTaskCommand(name: string): string {
   return name.startsWith("fm-") ? `infinitary-${name.slice("fm-".length)}` : name;

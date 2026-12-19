@@ -36,7 +36,15 @@ Noch kein Computer? Tippe auf Ein Beispiel ansehen, um die App mit erfundener Ar
 
 ## What's New
 
-Die erste Version von Infinitary für iPhone und iPad.
+- Die App und ihr Widget auf dem Home-Bildschirm öffnen sich wieder auf iPhone und iPad mit iOS 18 bis 25.
+- Eine Aufgabe hat jetzt den Tab „Zeitleiste“, der zeigt, wohin ihre Zeit ging: Arbeit, Prüfungen, Review, Warten auf dich und mehr.
+- Eine Plankarte, die bereit zur Freigabe ist, hat jetzt den Button „Kritik“: Ein unabhängiger Prüfer liest den Plan, und er wird überarbeitet, bevor du entscheidest.
+- Ist dein Computer nicht erreichbar, kannst du in den Einstellungen unter „Dein Computer“ eine andere Adresse für ihn ausprobieren.
+- Wenn du dich auf ein Projekt konzentrierst, lässt der Tab „Panels“ die Panels weg, die du auf andere Projekte festgelegt hast.
+- Deine Crew kann jetzt mit deinem kostenpflichtigen Codex-Abo oder deinem Grok-Abo Bilder erstellen, etwa Symbole und Illustrationen.
+- Ein Wisch über deine Karten dreht die Karte jetzt auch dann, wenn dein Telefon gerade beschäftigt ist.
+
+Manches davon braucht die neueste Version von Infinitary auf deinem Computer.
 
 ## URLs
 

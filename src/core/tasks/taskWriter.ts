@@ -1,12 +1,14 @@
 import { isForkReview } from "@shared/mergeReview";
 import { deliveryForRecord } from "@shared/repos";
 import type { WorkShape } from "@shared/routingPolicy";
+import type { TaskTime } from "@shared/taskTime";
 import { askedFromTheCommand, THROUGH_THE_COMMAND } from "../askedFromTheCommand";
 import { AskStore } from "../storage/askStore";
 import { currentChange, placeStories, storyLedgers } from "../storage/changeProjection";
 import type { AppDatabase } from "../storage/db";
 import { ProjectStore } from "../storage/projectStore";
 import {
+  type AskAttribution,
   type InsertTaskEvent,
   type TaskConcern,
   type TaskConcernRelation,
@@ -18,9 +20,18 @@ import { type TaskLink, TaskLinkStore, type TaskLinkType } from "../storage/task
 import { type TaskDelivery, type TaskRecord, TaskStore } from "../storage/taskRecords";
 import type { TaskReferenceStore } from "../storage/taskReferenceStore";
 import { TaskSessionStore } from "../storage/taskSessionStore";
+import { closedIn } from "./taskCloses";
 import type { BlockingEdge } from "./taskGraph";
 import type { TaskServiceOptions } from "./taskService";
 import { compactTimeline } from "./timelineCompaction";
+
+/**
+ * Who invalidated the presentation (`TaskService.invalidatePresentation`):
+ * a computer's declared runs as the home reads them, this computer's own
+ * heavy-run line, the card stack, or the projects the board names. The
+ * freeze recorder's pass record names the board push it sets off by it.
+ */
+export type PresentationSource = "computer-loads" | "load-line" | "cards" | "projects";
 
 /**
  * One committed mutation, as the protocol sees it: the board sequence it
@@ -46,12 +57,15 @@ export type TaskChange = {
    * reads every row's live facts again.
    */
   presentation?: true;
+  /** Who invalidated it, when they named themselves. */
+  presentationBy?: PresentationSource[];
 };
 
 export type TaskChangeListener = (change: TaskChange) => void;
 
 type PendingChange = {
   presentation: boolean;
+  presentationBy: Set<PresentationSource>;
   republish: boolean;
   taskIds: Set<string>;
   events: TaskEvent[];
@@ -62,6 +76,7 @@ type PendingChange = {
 function freshPending(): PendingChange {
   return {
     presentation: false,
+    presentationBy: new Set(),
     republish: false,
     taskIds: new Set(),
     events: [],
@@ -156,6 +171,10 @@ export class TaskWriter {
         blocksIn: Map<string, BlockingEdge[]>;
         activeWaiters: Map<string, TaskRecord[]>;
         facts: Map<object, Map<symbol, unknown>>;
+        /** Each message's attached tasks, read ahead for the thread walk (`AskThreads.readAhead`). */
+        attributions: Map<string, AskAttribution[]>;
+        /** Each task's origin events, read ahead for the thread walk. */
+        originEvents: Map<string, TaskEvent[]>;
       }
     | undefined;
   readonly events: TaskEventStore;
@@ -166,6 +185,12 @@ export class TaskWriter {
   readonly projects: ProjectStore;
   readonly now: () => number;
   readonly listeners = new Set<TaskChangeListener>();
+  /**
+   * A closed task's time as its record's Timeline tab reads it, from owners
+   * the writer does not hold (the crewmate's sessions, its cards); set once
+   * they exist. While unset a close keeps no totals.
+   */
+  timeAtClose: ((record: TaskRecord) => TaskTime) | undefined;
   /** Nesting depth of `write()`; only the outermost commit notifies. */
   depth = 0;
   pending: PendingChange = freshPending();
@@ -252,6 +277,7 @@ export class TaskWriter {
       try {
         result = this.db.transaction(() => {
           const value = inner();
+          this.keepClosedTimes();
           if (this.hasPendingChange()) seq = this.store.bumpBoardSeq();
           return value;
         })();
@@ -277,6 +303,7 @@ export class TaskWriter {
           reset: pending.reset,
           ...(pending.republish ? { republish: true as const } : {}),
           ...(pending.presentation ? { presentation: true as const } : {}),
+          ...(pending.presentationBy.size ? { presentationBy: [...pending.presentationBy] } : {}),
         };
         for (const listener of this.listeners) {
           try {
@@ -288,6 +315,29 @@ export class TaskWriter {
       }
       return result;
     };
+  }
+
+  /**
+   * Each task this write closed keeps its time totals in the same commit
+   * (docs/task-record.md, "A finished task's time, kept"), after every other
+   * write of it, so the read sees the close as listeners will. A read that
+   * fails keeps nothing for that task and never stops the close.
+   */
+  private keepClosedTimes(): void {
+    const read = this.timeAtClose;
+    if (!read) return;
+    for (const id of new Set(closedIn(this.pending))) {
+      const record = this.store.get(id);
+      if (!record || record.closedAt === null) continue;
+      try {
+        this.write(() => {
+          this.store.times.keep(id, read(record));
+          this.touch(id);
+        })();
+      } catch (caught) {
+        console.warn("[tasks] keeping a closed task's time failed:", caught);
+      }
+    }
   }
 
   private hasPendingChange(): boolean {
@@ -467,22 +517,26 @@ export class TaskWriter {
       deliveryForRecord(
         record,
         record.repoId ? this.options.repos?.get(record.repoId)?.delivery : undefined,
+        record.repoId ? this.options.repos?.get(record.repoId) : undefined,
       );
     const delivery = { ...(record.delivery ?? {}), ...patch, mode };
     // The current change's story ledger is the one in `presentation`, so a
     // write that selects another change moves its ledger there (INF-2490).
-    if (delivery.presentation || delivery.presentations)
+    if (delivery.presentation || delivery.presentations) {
+      const current = currentChange(delivery, record.branch);
       Object.assign(
         delivery,
         placeStories(
           storyLedgers(delivery),
           record.branch,
-          currentChange(delivery, record.branch).branch,
+          current.branch,
           delivery.checkTarget && isForkReview(delivery.checkTarget)
             ? delivery.checkTarget.number
             : undefined,
+          current.number,
         ),
       );
+    }
     // Kept files own the bytes. CI polls and event rows never copy transcripts.
     if (delivery.liveValidation)
       delivery.liveValidation = {

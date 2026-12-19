@@ -15,14 +15,15 @@ While a file, picture or queued note waits, the choices and a note's own Done, G
 The empty field shows Go to the card's reply (⇧⌘L) at its far end on the placeholder's line, as quiet mono text in the placeholder's color, not a keycap; it goes once the field has focus or words, it is hidden from assistive technology, and the field names that key in `aria-keyshortcuts`.
 A picture pasted into the field rides with the send the same way the main input does; a chip above the pill previews it.
 A refused picture shows the composer's shared notice under the reply field.
-The row takes files like the main input (`components/voice/VoiceInput.prompt.md`, "Files"): an "Add files to this reply" icon button inside the field at its left end, as the main input holds it, the row's only control (Point at sits in the card's head, `ResponseCard.prompt.md`, "Point at"), the whole row (chips included, in the foot-of-card and thread-column layouts) as the drop target with an `--accent` inset border, named chips for supported files and an unsupported format as its path typed into the reply field.
+The row takes files like the main input (`components/voice/VoiceInput.prompt.md`, "Files"): an "Add files to this reply" icon button inside the field at its left end, as the main input holds it, the row's only control (Point at sits in the card's head, `ResponseCard.prompt.md`, "Point at"), the whole row (chips included, in the foot-of-card and thread-column layouts) as the drop target with an `--accent` inset border, named chips for pictures, text, and other files up to 25 MB, and reference chips ("Stays on this computer") for non-picture files over 25 MB up to 1 GB.
 Every card has the field and Chat except the welcome (FI3-1164), whose words send a new person to the message box under it, where a second box on the card was too much.
 A card shown while the first mate is down has both too: a reply there waits until the first mate is back, and the card stays until it answers in the thread.
 
 The reply field is the composer's own field (`components/voice/VoiceInput.prompt.md`) at `--text-sm`: one line is a pill `--reply-height` tall, and it grows upward one line at a time to 5 lines inside the card, then scrolls; its radius stays `--reply-radius` (half the pill) at every height.
+A sent reply leaves the field at once, but the row keeps the height it was drawn at until the sent line paints in the thread, so a reply that wrapped onto several lines never drops the card for a frame and grows it back (outside issue #1055).
 The clip sits inside it at its left end, centred in the pill as the main input's is.
 The keys are the composer's: Enter sends, Shift+Enter or Option+Enter adds a line, Cmd+Enter always sends, Enter inside an open ``` code block adds a line, an Enter that confirms an input-method candidate neither sends nor adds a line, and the shell keys (Ctrl+U, Ctrl+K, Ctrl+W, Ctrl+Y) edit as they do in the task prompt.
-Every paste over 20 lines or 2,000 characters becomes the same remove-only file chip as the task prompt, up to four files of 5 MB each.
+Every paste over 20 lines or 2,000 characters becomes the same file chip as the task prompt, which opens its whole text to read, up to four files of 5 MB each.
 Files are written only on send; previews and pointers appear as plain words in the thread.
 The limit is a reply's 4,000 typed characters (file previews do not count), with the composer's count and refusal: from 80% the mono count ("3,200 / 4,000") sits under the field on the right; over it the count turns `--warn`, Chat is off, Enter does nothing, and "Too long to send.
 Trim it, or paste the long part so it goes as a file." sits on the left in `--fg-2`.
@@ -51,9 +52,11 @@ The pair is centred on the window as one object, and it carries the card stack's
 For card and thread sizing, stage width is the window minus twice the larger expanded rail, so one-sided panels never shift the pair.
 Widths: thread `clamp(0.4 × stage, 288px, 360px)`, card `min(requested card width, stage − 32px − thread)` (normally 800px, or 560px for short plain notes).
 When that card would fall under 400px the docked panels **fold** - the rails give their width back, the stage becomes the whole window, and the pair is placed again; a 4px `--accent` edge tab at each folded side says the panels are one click away, and clicking one collapses the thread so they return.
-Collapsed panel headers stay visible but reserve no card clearance, except one the input would stand on, which steps aside while a card is up (`../voice/VoiceInput.prompt.md`, "Short windows").
+Headers of panels the person collapsed stay visible but reserve no card clearance; one the input would stand on steps aside while a card is up (`../voice/VoiceInput.prompt.md`, "Short windows").
+A panel folded only because its rail ends above the input reserves clearance as an expanded one does.
+So does one held on a header-only rail (`docs/renderer.md`, "The header-only fallback").
 The create-your-own-panel slot reserves it as an expanded panel does, so a wide card never covers it.
-A maximized card (`ResponseCard.prompt.md`, "Maximize") keeps its open thread as the right column at the same width rule, on a stage that is the whole window, and the card takes the rest; there are no edge tabs while it is maximized.
+A maximized card (`ResponseCard.prompt.md`, "Maximize") keeps its open thread as the right column at the same width rule, on a stage that is the room between the open side panels, or the whole window where they fold or none is open, and the card takes the rest; there are no edge tabs while it is maximized.
 Only if the pair still does not fit does the thread go **in place** - a segmented control in the card's head (`card` · `thread · N`) swaps the body for the message list - which needs a stage under 720px: out of reach at the window's 960px minimum, and the case in the card overlay's panel on a narrow display or at a large Size.
 A line that arrives after the thread's first read, the captain's own reply or its author's answer, turns the control to `thread`.
 
@@ -72,9 +75,10 @@ The status line never gives back height it reached while the same card version s
 A past card's thread keeps no status line.
 
 A message is a two-column grid: a mono `--fg-3` who in a column as wide as the longest of the language's four whos and never under `34px`, then the text at `--text-sm` / `--leading-body` in `--fg-1`, its line breaks kept (`pre-wrap`), with the time trailing in mono `--fg-3` on one line.
+The time takes no selection (`user-select: none`), so words copied from a line, by a drag or a triple-click, never end glued to its time.
 The who column is the same width on every row, so the words start at one edge, and a long who such as Spanish `tripulante` never runs into them; the width comes from the words themselves, never a count of characters, so it holds in any font and script.
 The captain's who takes `--captain`, the author's `--accent`.
-A host line - "revised: …", what the author changed instead of answering - is the whole row in `--fg-3` at one step down, with no accent: it is the app speaking, not a party to the conversation.
+A host line - "Changed “Checked”; the question and its choices are unchanged", what the author changed instead of answering - is the whole row in `--fg-3` at one step down, with no accent: it is the app speaking, not a party to the conversation.
 The settings a card sent with a captain's reply are never shown as the captain's words (the captain: "captain's message should not visibly show the appended settings value").
 Under the captain's words sits one quiet line, collapsed by default: a mono `--fg-3` button at `--text-xs` with a right-pointing caret and "settings · N values", `--fg-2` on hover, the caret turning down when open.
 It is a real button with `aria-expanded` and `aria-controls`.

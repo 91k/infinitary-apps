@@ -1,4 +1,5 @@
 import type { AccountView } from "@shared/accounts";
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import {
   CLAUDE_ACCESS_ALLOWANCE_TEXT,
   CLAUDE_ACCESS_LABEL,
@@ -12,8 +13,9 @@ import * as m from "@shared/i18n/messages.generated";
 import type { QuotaProviderView } from "@shared/quota";
 import { KEYCHAIN_VALUE_FAILURE_DETAIL } from "@shared/quota";
 import { describe, expect, it } from "vitest";
+import { accountSettingItems, keepGoingItem } from "./AccountRow";
 import { offersKeepGoing } from "./accountRows";
-import { firstmateAccountChoices, keepGoingItem, rowView } from "./SubscriptionsTab";
+import { firstmateAccountChoices, rowView } from "./SubscriptionsTab";
 import { SUBSCRIPTIONS_WORDS } from "./subscriptionsWords";
 
 const account: AccountView = {
@@ -406,6 +408,36 @@ describe("Firstmate account choices", () => {
       Date.now(),
     );
     expect(read).toEqual([]);
+  });
+
+  // INF-9071 part 1: one-active providers (Antigravity) list only the active account
+  // in the First mate account picker, and offer Make active in non-active rows' menus.
+  it("lists only the active account for a one-active provider and offers Make active on non-active rows", () => {
+    const ag = (id: string, label: string, extra: Partial<AccountView> = {}): AccountView => ({
+      ...account,
+      id,
+      providerId: ANTIGRAVITY_PROVIDER_ID,
+      label,
+      ...extra,
+    });
+    const active = ag("acct_ag1", "Personal", { pinned: true });
+    const other = ag("acct_ag2", "Work", { pinned: false });
+    const paused = ag("acct_ag3", "Spare", { pinned: false, enabled: false });
+    // Even with multiple enabled Antigravity accounts, only the active one is eligible,
+    // so the multi-account picker returns [].
+    expect(
+      firstmateAccountChoices([active, other], ANTIGRAVITY_PROVIDER_ID, noRow, Date.now()),
+    ).toEqual([]);
+
+    const noop = { onTogglePin: () => {}, onStartRename: () => {}, onSetEnabled: () => {} };
+    expect(accountSettingItems(active, noop).prefer).toBeNull();
+    const makeActive = accountSettingItems(other, noop).prefer;
+    expect(makeActive).toMatchObject({ id: "make-active", label: "Make active" });
+    expect(makeActive && "checked" in makeActive ? makeActive.checked : undefined).toBeUndefined();
+    expect(accountSettingItems(paused, noop).prefer).toMatchObject({
+      id: "make-active",
+      disabled: true,
+    });
   });
 });
 
@@ -804,5 +836,40 @@ describe("Subscriptions rowView: saved resets", () => {
     expect(rowView(codex, reading("codex", { available: 0 }), now).savedResets).toBeUndefined();
     expect(rowView(codex, reading("codex", undefined), now).savedResets).toBeUndefined();
     expect(rowView(account, reading("claude", { available: 1 }), now).savedResets).toBeUndefined();
+  });
+});
+
+// INF-8749: a Claude row on the Terminal's login keeps its own Sign in by the
+// same condition that raises the once-more card, so it is still there once the
+// card is gone.
+describe("a Claude row still on the Terminal's login", () => {
+  const terminal: AccountView = {
+    ...account,
+    identity: "alex@example.com",
+    claudeLogin: "terminal",
+  };
+  it("offers its own Sign in beside its allowance, and its line names the Terminal's login", () => {
+    const view = rowView(
+      terminal,
+      {
+        provider: "claude",
+        label: "Claude",
+        accountId: terminal.id,
+        status: "ok",
+        stale: false,
+        windows: [{ id: "session", label: "5h", percentRemaining: 80 }],
+      },
+      Date.now(),
+    );
+    expect(view.signIn).toBe(true);
+    expect(view.meters).toHaveLength(1);
+    expect(view.sub).toContain("the Claude sign-in your terminal uses");
+  });
+
+  it("offers none once it has a folder of its own, while paused, or for access a company set up", () => {
+    const now = Date.now();
+    expect(rowView({ ...terminal, claudeLogin: "own-folder" }, undefined, now).signIn).toBeFalsy();
+    expect(rowView({ ...terminal, enabled: false }, undefined, now).signIn).toBeFalsy();
+    expect(rowView({ ...terminal, access: "organization" }, undefined, now).signIn).toBeFalsy();
   });
 });

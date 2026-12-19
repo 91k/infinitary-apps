@@ -52,17 +52,10 @@ const grokLine: AccountModels = {
 };
 
 /**
- * The Gemini models a Google AI plan's Antigravity offered on a live sign-in
- * check (INF-8670), in the order the program named them.
+ * The Gemini models Infinitary serves from a Google AI plan's Antigravity
+ * offer (INF-8670, with Orchestrators hidden per INF-9508).
  */
-const ANTIGRAVITY_OFFERED = [
-  "gemini-4-neon",
-  "gemini-4-carbon",
-  "gemini-4-hydrogen",
-  "gemini-pro-orchestrator-neon",
-  "gemini-pro-orchestrator",
-  "gemini-pro-orchestrator-argon",
-];
+const ANTIGRAVITY_OFFERED = ["gemini-4-neon", "gemini-4-carbon", "gemini-4-hydrogen"];
 
 function antigravity(ids: readonly string[]): AccountModels {
   return {
@@ -166,9 +159,54 @@ describe("ModelSlots.reconcile - first activation only", () => {
     expect(at("gemini-4-hydrogen")).toEqual(["low"]);
     expect(at("gemini-4-neon")).toEqual(["medium"]);
     expect(at("gemini-4-carbon")).toEqual(["high"]);
-    expect(at("gemini-pro-orchestrator-neon")).toEqual([]);
-    expect(at("gemini-pro-orchestrator")).toEqual([]);
-    expect(at("gemini-pro-orchestrator-argon")).toEqual([]);
+  });
+
+  // The captain on #982: "don't put non-gemini models from antigravity into
+  // the difficulty buckets by default. they should remain unused."
+  it("seeds a Claude-offering Antigravity account with its Gemini rows only", () => {
+    const offered = [...ANTIGRAVITY_OFFERED, "claude-opus-5-5", "claude-sonnet-5-5"];
+    const { slots } = build([antigravity(offered)]);
+    slots.reconcile();
+    const at = (id: string) => slots.slotsOf({ provider: "google-antigravity", id });
+    expect(at("gemini-4-carbon")).toEqual(["high"]);
+    expect(at("claude-opus-5-5")).toEqual([]);
+    expect(at("claude-sonnet-5-5")).toEqual([]);
+    expect(slots.view().models.some((row) => row.id === "claude-opus-5-5")).toBe(true);
+  });
+
+  it("leaves Claude rows unplaced when an install that saw only Gemini is offered them", () => {
+    const { slots, setAccounts } = build([antigravity(ANTIGRAVITY_OFFERED)]);
+    slots.reconcile();
+    setAccounts([antigravity([...ANTIGRAVITY_OFFERED, "claude-opus-5-5", "claude-sonnet-5-5"])]);
+    slots.reconcile();
+    const at = (id: string) => slots.slotsOf({ provider: "google-antigravity", id });
+    expect(at("gemini-4-neon")).toEqual(["medium"]);
+    expect(at("claude-opus-5-5")).toEqual([]);
+    expect(at("claude-sonnet-5-5")).toEqual([]);
+  });
+
+  // INF-9508: saved Orchestrator placements stay untouched on disk but unused.
+  it("leaves a saved Orchestrator placement on disk untouched and unused", () => {
+    const { slots, settings } = build([antigravity(ANTIGRAVITY_OFFERED)]);
+    settings.setModelSlots({
+      version: 1,
+      assignments: {
+        "google-antigravity/gemini-pro-orchestrator-neon": ["high"],
+      },
+      seen: ["google-antigravity/gemini-pro-orchestrator-neon"],
+    });
+    slots.reconcile();
+    expect(
+      settings.getModelSlots().assignments["google-antigravity/gemini-pro-orchestrator-neon"],
+    ).toEqual(["high"]);
+    expect(slots.view().models.some((row) => row.id === "gemini-pro-orchestrator-neon")).toBe(
+      false,
+    );
+    expect(
+      slots
+        .routable(antigravity(ANTIGRAVITY_OFFERED).models)
+        .models.some((row) => row.id === "gemini-pro-orchestrator-neon"),
+    ).toBe(false);
   });
 
   it("places Neon and Carbon when the offer check names them after the shipped Hydrogen", () => {
@@ -564,6 +602,29 @@ describe("ModelSlots.routable - the fallback ladder", () => {
     );
   });
 
+  // INF-11256's plan: Antigravity runs crewmates only, and the first mate takes the Auto
+  // pick among the other connected subscriptions; an OpenRouter key has no starter rows.
+  it("walks the first mate's ladder past Antigravity's starter rows to an OpenRouter key", () => {
+    const openrouter: AccountModels = {
+      accountId: "acct-or",
+      accountLabel: "Key",
+      providerId: "openrouter",
+      models: [
+        { provider: "openrouter", id: "anthropic/claude-3-haiku" },
+        { provider: "openrouter", id: "~anthropic/claude-sonnet-latest" },
+      ],
+    };
+    const agy = antigravity(["gemini-4-hydrogen"]);
+    const { slots } = build([agy, openrouter]);
+    const available = [...agy.models, ...openrouter.models];
+    expect(slots.routable(available).models).toEqual([
+      { provider: "google-antigravity", id: "gemini-4-hydrogen", slot: "low" },
+    ]);
+    expect(slots.firstmateRoutable(available).models).toEqual([
+      { provider: "openrouter", id: "~anthropic/claude-sonnet-latest", slot: "medium" },
+    ]);
+  });
+
   it("falls back to the whole signed-in pool rather than routing nothing", () => {
     const { slots } = build([codex]);
     const orphan = [{ provider: "openrouter", id: "some/experimental-model" }];
@@ -852,6 +913,52 @@ describe("ModelSlots.departures - only successful reads say a model left", () =>
     expect(slots.departures([snapshot(["grok-build-0.1"])])).toEqual([]);
   });
 
+  // INF-9508: installs whose baseline previously held Orchestrators get no departure feed line.
+  it("stays silent when Antigravity Orchestrator models leave a saved baseline", () => {
+    const { slots, settings } = build([antigravity(ANTIGRAVITY_OFFERED)]);
+    settings.setModelSlots({
+      version: 1,
+      assignments: {
+        "google-antigravity/gemini-pro-orchestrator-neon": ["high"],
+      },
+      seen: ["google-antigravity/gemini-pro-orchestrator-neon"],
+    });
+    settings.setServedBaselines({
+      "acct-agy": [
+        "gemini-4-carbon",
+        "gemini-4-hydrogen",
+        "gemini-4-neon",
+        "gemini-pro-orchestrator",
+        "gemini-pro-orchestrator-argon",
+        "gemini-pro-orchestrator-neon",
+      ],
+    });
+    expect(
+      slots.departures([
+        {
+          accountId: "acct-agy",
+          providerId: "google-antigravity",
+          ids: ANTIGRAVITY_OFFERED,
+        },
+      ]),
+    ).toEqual([]);
+    expect(settings.getServedBaselines()["acct-agy"]).toEqual([
+      "gemini-4-carbon",
+      "gemini-4-hydrogen",
+      "gemini-4-neon",
+    ]);
+    // A real Gemini model leaving still announces a departure.
+    expect(
+      slots.departures([
+        {
+          accountId: "acct-agy",
+          providerId: "google-antigravity",
+          ids: ["gemini-4-hydrogen", "gemini-4-neon"],
+        },
+      ]),
+    ).toEqual([{ providerId: "google-antigravity", id: "gemini-4-carbon", slots: [] }]);
+  });
+
   it("tags a computer's model with that computer and starts it not in use", () => {
     const { slots } = build([
       {
@@ -946,5 +1053,77 @@ describe("per-offering, served-level reasoning choices", () => {
       effective: { level: "high", lower: "capped" },
     });
     db.close();
+  });
+});
+
+/**
+ * Crew speed reads each provider's speed offer (INF-13274's approved plan,
+ * "support fast mode for grok models from grok subscription"): Codex keeps
+ * its list-advertised speeds, Grok offers Standard and Fast on every model,
+ * and a provider with no offer has no speed to save.
+ */
+describe("ModelSlots - crew speed by provider", () => {
+  const kimi: AccountModels = {
+    accountId: "acct-kimi",
+    accountLabel: "kimi",
+    providerId: "kimi-coding",
+    models: [{ provider: "kimi-coding", id: "k3" }],
+  };
+
+  it("offers Fast on every Grok model and saves it, never Ultrafast", () => {
+    const { slots } = build([grok]);
+    const row = slots.view().models.find((model) => model.id === "grok-4.7");
+    expect(row).toMatchObject({ speed: "standard", speeds: ["fast"] });
+    slots.setSpeed("xai/grok-4.7", "fast");
+    expect(slots.speed({ provider: "xai", id: "grok-4.7" })).toBe("fast");
+    expect(() => slots.setSpeed("xai/grok-4.7", "ultrafast")).toThrow(
+      "No account currently offers that speed. Your saved choice has not changed.",
+    );
+    expect(slots.speed({ provider: "xai", id: "grok-4.7" })).toBe("fast");
+  });
+
+  it("keeps Codex speeds to what an account's list advertises", () => {
+    const { slots } = build([
+      {
+        ...codex,
+        models: [
+          { provider: "openai-codex", id: "gpt-6-sol", speeds: ["fast", "ultrafast"] },
+          { provider: "openai-codex", id: "gpt-6-luna" },
+        ],
+      },
+    ]);
+    const rows = [...slots.view().models, ...slots.view().byName];
+    expect(rows.find((model) => model.id === "gpt-6-sol")?.speeds).toEqual(["fast", "ultrafast"]);
+    expect(rows.find((model) => model.id === "gpt-6-luna")?.speeds).toBeUndefined();
+    slots.setSpeed("openai-codex/gpt-6-sol", "ultrafast");
+    expect(slots.speed({ provider: "openai-codex", id: "gpt-6-sol" })).toBe("ultrafast");
+    expect(() => slots.setSpeed("openai-codex/gpt-6-luna", "fast")).toThrow(
+      "No account currently offers that speed. Your saved choice has not changed.",
+    );
+  });
+
+  it("has no speed for a provider without an offer", () => {
+    const { slots } = build([kimi]);
+    const row = [...slots.view().models, ...slots.view().byName].find((model) => model.id === "k3");
+    expect(row?.speed).toBeUndefined();
+    expect(() => slots.setSpeed("kimi-coding/k3", "fast")).toThrow(
+      "This model's provider offers no faster crew speed.",
+    );
+  });
+
+  it("names the newest speed a Grok reply served across accounts", () => {
+    const { slots } = build([
+      {
+        ...grok,
+        models: [
+          { provider: "xai", id: "grok-4.7", servedSpeed: { speed: "standard", at: 1_000 } },
+        ],
+      },
+      {
+        ...grokLine,
+        models: [{ provider: "xai", id: "grok-4.7", servedSpeed: { speed: "fast", at: 2_000 } }],
+      },
+    ]);
+    expect(slots.view().models.find((model) => model.id === "grok-4.7")?.servedSpeed).toBe("fast");
   });
 });

@@ -7,7 +7,7 @@ source:
   "#a-question-answered":
     "874d102d02fd1a48"
   "#a-plan-before-building":
-    "cf8a5a58fd5cc4fc"
+    "5e49c9f051684600"
   "#research":
     "906ba319089d713f"
   "#a-schedule":
@@ -17,7 +17,7 @@ source:
   "#a-subject-learned-across-days":
     "7c1f1eb180129934"
   "#a-small-project-for-fun":
-    "cc3828ce37f8d3cb"
+    "4ce25f7942517b2e"
   "#a-look-at-a-computer-under-strain":
     "902958c7348accca"
   "#a-job-kept-running":
@@ -61,6 +61,8 @@ Voir [Cartes et décisions](/fr/cards-and-decisions/).
 Un équipier lit votre projet et apporte le plan sur une carte.
 Il ne pose que les questions qu’il vous revient de trancher, et dit ce qu’il a décidé lui-même.
 Avant que la carte n’apparaisse, il confronte le plan à ce que fait déjà votre projet, au travail terminé ou en cours et à vos choix précédents, et replie ce qu’il a trouvé dans une partie nommée « Comment cela s’intègre ».
+Toute carte qui recommande de lancer, de classer ou d’écarter un changement fait de même, et dit en clair quand le changement ne défait aucun de vos choix précédents.
+Une carte qui recommande un changement ou le déconseille dit à côté de sa recommandation la gravité du problème, et ce que vous et les autres remarqueriez, perdriez ou risqueriez en la suivant.
 **Approuver et construire** lance le travail, et **Garder pour plus tard** conserve le plan pour la suite.
 
 Demandez un prototype ou une maquette, et la carte contient un aperçu que vous pouvez essayer et ajuster avant que rien ne soit construit.
@@ -105,8 +107,8 @@ Après votre première série terminée, le sujet reçoit un panneau avec votre 
 
 « Fais-moi un petit jeu où un chat attrape des poissons qui tombent. »
 
-Votre second le configure comme un projet à part, sur une carte où vous appuyez sur **Ajouter un projet**.
-Il propose de garder le projet sur cet ordinateur et de laisser le travail terminé fusionner sans demander.
+Votre second le configure comme un projet à part, sur une carte qui met votre demande en tête et replie les réglages suggérés sur une ligne jusqu’à ce que vous appuyiez sur **Démarrer**.
+Il propose de garder le projet sur l’ordinateur où vit votre second et de laisser le travail terminé fusionner sans demander.
 L’équipier le construit comme une simple page web qui s’ouvre sans installation.
 Il joue d’abord au jeu, puis apporte une note avec une image et un bouton **Ouvrir**.
 

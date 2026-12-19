@@ -16,7 +16,8 @@ import type { ActionName } from "./actions";
  * consent card, deletes, or moves the first mate's record. Some of what it
  * may change does widen how far the app goes on its own, each by the
  * captain's choice of the setting on that card: a project's merging without
- * asking (`autonomy`) or with no checks required (`requireChecks`), a lifted
+ * asking (`autonomy`), choosing on its crew's decision cards
+ * (`decisionCards`) or with no checks required (`requireChecks`), a lifted
  * cost limit, and an automation's prompt, which runs as the captain's
  * scheduled words. Where a project's code lives or is pushed never changes
  * from a panel (`personal/panelChange.ts`).
@@ -47,9 +48,19 @@ export const PANEL_CHANGES = {
   "private-site-allow": ["consent", "Widens what every task browser may reach"],
   "device-remove": ["destructive", "Removes a computer and the work it holds"],
   "device-rename": true,
+  "device-ability": [
+    "consent",
+    "Decides whether another computer may control your first mate or take work",
+  ],
   "device-update": ["other-computer", "Installs a new version on another computer"],
   "device-sign-in": ["credential", "Signs another computer in to a subscription"],
   "device-address": ["not-a-setting", "A link carries every address; nothing is chosen"],
+  "device-added-address": ["other-computer", "Changes where other computers look for this one"],
+  "device-tailscale": [
+    "consent",
+    // i18n-exempt: inventory reason read by panel-changes check, never shown
+    "Joins or leaves the person's Tailscale network; requires the captain's click in Settings -> Devices",
+  ],
   theme: true,
   font: true,
   panel: true,
@@ -76,11 +87,17 @@ export const PANEL_CHANGES = {
   "integration-add": ["credential", "Connecting an integration signs in to it"],
   "integration-add-mcp": ["consent", "Runs a program the captain names on this computer"],
   "integration-remove": ["destructive", "Forgets an integration and its sign-in"],
-  "delete-outside": ["destructive", "Deletes saved Google content"],
+  "delete-outside": ["destructive", "Deletes saved Google or X content"],
   "integration-settings": true,
   "integration-action-rule": ["consent", "An action's allowance is the captain's consent"],
+  "integration-group-rule": ["consent", "A group's allowance is the captain's consent"],
+  hooks: ["consent", "Only the captain's click in Settings turns a hook on"],
   "integration-key": ["credential", "An integration's key"],
   "integration-check": true,
+  "forge-commit-identity": [
+    "consent",
+    "Commit attribution requires an explicit identity from the person",
+  ],
   "forge-sign-out": ["credential", "Ends a project host's sign-in"],
   diagnostics: ["consent", "Diagnostics is the captain's consent to share"],
   contribution: ["consent", "Contribution is the captain's consent to share"],
@@ -103,18 +120,31 @@ export const PANEL_CHANGES = {
   "account-prefer": true,
   "account-use-on": true,
   "account-keep-going": ["consent", "Keep going on credits spends money past the plan"],
+  "account-budget": ["consent", "Sets how much routed work may spend on a pay-per-use account"],
   "account-use-reset": ["consent", "Spends one of an account's saved resets"],
   "account-use-saved-resets": [
     "consent",
     "Lets work spend an account's saved resets with no click",
   ],
   "account-disconnect": ["credential", "Forgets an account's sign-in"],
+  "allowance-reader-offer": [
+    "not-a-setting",
+    "The first mate's own record of its offer to have a crewmate write a reader, not a setting",
+  ],
+  "spent-start": [
+    "consent",
+    "Answering the app's spent-start card stays the captain's, by its buttons or their words",
+  ],
   "projects-folder": true,
   "custom-connection-file": true,
   "project-batch-answer": true,
   "project-batch-control": true,
   "cost-limit": true,
   "summary-point": true,
+  "crew-actions": [
+    "consent",
+    "Crew actions is the captain's choice of how much the crew does without a yes",
+  ],
   notifications: true,
   runbook: true,
   "runbook-copy": true,
@@ -122,7 +152,9 @@ export const PANEL_CHANGES = {
   "window-wash": true,
   "window-size": true,
   "crew-model-names": true,
+  "crew-labels": true,
   "crew-grouping": true,
+  "side-by-side-views": true,
   "ambient-music": true,
   // Saves only: panelChange.ts refuses a panel's `remove`, since a panel never deletes.
   "ambient-own-style": true,

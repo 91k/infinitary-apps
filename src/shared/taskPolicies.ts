@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { decisionCardsSchema } from "./decisionCards";
 import * as m from "./i18n/messages.generated.ts";
 import { autonomyForRecord, deliveryForRecord, type RepoView, repoDeliverySchema } from "./repos";
 import { rigorFor, rigorSchema } from "./rigor";
@@ -11,6 +12,12 @@ export const taskPolicyEditsSchema = z.object({
   delivery: repoDeliverySchema.nullable().optional(),
   autonomy: z.boolean().nullable().optional(),
   rigor: rigorSchema.nullable().optional(),
+  /**
+   * The task's own Decision cards (docs/fleet.md, "Decision cards"), on the
+   * captain's words; null follows the repository again. It is no merge
+   * policy: it moves no revision and holds on an answer task too.
+   */
+  decisionCards: decisionCardsSchema.nullable().optional(),
 });
 export type TaskPolicyEdits = z.infer<typeof taskPolicyEditsSchema>;
 export const taskPolicyStateSchema = taskPolicyEditsSchema.extend({
@@ -18,7 +25,7 @@ export const taskPolicyStateSchema = taskPolicyEditsSchema.extend({
 });
 export type TaskPolicyState = z.infer<typeof taskPolicyStateSchema>;
 export type PolicyRepo = Pick<RepoView, "delivery"> &
-  Partial<Pick<RepoView, "autonomy" | "rigor" | "kind">>;
+  Partial<Pick<RepoView, "autonomy" | "rigor" | "kind" | "decisionCards" | "workingBranch">>;
 export type PolicyRecord = {
   kind?: string;
   status?: string;
@@ -31,6 +38,7 @@ export type PolicyRecord = {
     autonomy_ask?: boolean;
     rigor_ask?: NonNullable<RepoView["rigor"]>;
     policies?: TaskPolicyState;
+    into?: string;
     /** Present on a task that works in place in its project's folder: it ships nothing. */
     in_place?: object;
   } | null;
@@ -73,12 +81,19 @@ export function effectiveTaskPolicies(
     edits?.rigor,
     shape?.rigor_ask ?? (shape?.kind_source === "legacy-judgment" ? "quick" : undefined),
   );
-  const delivery = deliveryForRecord(record, repo?.delivery);
+  const delivery = deliveryForRecord(record, repo?.delivery, repo);
   const rigor =
     rigorFor({ gated: true, ask: rigorAsk, repoRigor: repo?.rigor ?? undefined }).rigor ??
     "standard";
   return {
-    delivery: { value: delivery, source: deliveryAsk === undefined ? "project" : "task" },
+    // A task's own branch makes a batched project's change its own pull request.
+    delivery: {
+      value: delivery,
+      source:
+        deliveryAsk === undefined && (repo === undefined || delivery === repo.delivery)
+          ? "project"
+          : "task",
+    },
     autonomy: {
       value: autonomyForRecord(record, repo?.autonomy),
       source: autonomyAsk === undefined ? "project" : "task",

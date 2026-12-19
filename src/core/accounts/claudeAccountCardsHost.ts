@@ -1,12 +1,17 @@
+import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { Said } from "@shared/i18n/said";
-import { CLAUDE_PROVIDER_ID } from "@shared/providers";
+import { CLAUDE_PROVIDER_ID, isOneActiveProvider } from "@shared/providers";
 import { wordedPlace } from "@shared/signIns";
 import type { AccountSelectors } from "../computers/accountChoice";
-import type { Computer } from "../computers/computers";
+import type { Computer, SignInsNow } from "../computers/computers";
 import { TICK_PERIOD_MS, type Ticker } from "../orchestrator/ticker";
 import { accountKeyOn, accountOnKey } from "../placed/placedAccounts";
 import type { TaskRecord } from "../storage/taskRecords";
-import { ClaudeAccountCards, type ClaudeAccountCardsOptions } from "./claudeAccountCards";
+import {
+  ClaudeAccountCards,
+  type ClaudeAccountCardsOptions,
+  type WaitingTask,
+} from "./claudeAccountCards";
 import { ClaudeRunoutMoves } from "./claudeRunoutMoves";
 
 /** What the Claude account rules read of one computer through the port (`ComputerPort.at`). */
@@ -17,13 +22,26 @@ export type ClaudeComputer = Pick<Computer, "id" | "place"> & {
 /** The computer port as these rules read it: null is the home. */
 export type ClaudeComputers = { at: (deviceId: string | null) => ClaudeComputer };
 
-/** A computer's Claude accounts now, each by `accountKeyOn`; null while it has said nothing. */
-function claudeAccountsAt(computers: ClaudeComputers, computer: string | null) {
+/** A computer's Claude, Antigravity, and one-active provider accounts now, each by `accountKeyOn`; null while it has said nothing. */
+function cardAccountsAt(computers: ClaudeComputers, computer: string | null) {
   const now = computers.at(computer).signIns.now();
   if (!now) return null;
   return now.accounts
-    .filter((account) => account.providerId === CLAUDE_PROVIDER_ID)
+    .filter(
+      (account) =>
+        account.providerId === CLAUDE_PROVIDER_ID ||
+        account.providerId === ANTIGRAVITY_PROVIDER_ID ||
+        isOneActiveProvider(account.providerId),
+    )
     .map((account) => ({ ...account, id: accountKeyOn(computer, account.id) }));
+}
+
+function claudeAccountsAt(computers: ClaudeComputers, computer: string | null) {
+  return (
+    cardAccountsAt(computers, computer)?.filter(
+      (account) => account.providerId === CLAUDE_PROVIDER_ID,
+    ) ?? null
+  );
 }
 
 /**
@@ -81,6 +99,12 @@ export function startClaudeAccountCards(deps: {
   tasks: { listActive: () => TaskRecord[] };
   /** The account a started task is bound to, by `accountKeyOn` on its own computer. */
   boundAccount: (record: TaskRecord) => string | undefined;
+  /**
+   * Whether a started task's lane holds a turn waiting to run
+   * (`CrewFacts.servesTurn`): work a spent account stopped, as against
+   * idle work that only moves along with the switch card's click.
+   */
+  waitsToRun: (taskId: string) => boolean;
   /** The model a started task is served on (`Router.servedChoice`). */
   servedModel: (taskId: string) => { provider: string; id: string } | undefined;
   /** `TaskMoves.switchAccount`, which takes an account by `accountKeyOn`. */
@@ -92,17 +116,50 @@ export function startClaudeAccountCards(deps: {
   /** A move that threw, said on the task with the account it could not leave. */
   couldNotMove: (taskId: string, fromLabel: string, error: unknown) => void;
   cards: ClaudeAccountCardsOptions["cards"];
+  offerAnswers?: ClaudeAccountCardsOptions["offerAnswers"];
   ticker: Pick<Ticker, "register">;
+  /**
+   * Runs one sync inside one read projection of the task record and the
+   * facts it composes, the computers' sign-ins among them
+   * (`TaskService.readProjection`); absent, each read goes to its store.
+   */
+  readFacts?: <T>(read: () => T) => T;
 }): {
   sync: () => void;
   signInEnded: (accountKey: string) => void;
   tasksChanged: () => void;
 } {
-  const target = claudeRunOutTarget(deps);
+  // One sync reads each computer's sign-ins once. The rules look an account
+  // up again for each question they ask (is it spent, its organization, the
+  // task's target), and the home's read opens every Claude account's folder
+  // record from disk, so reading anew per lookup made a sync's folder reads
+  // grow with the square of the accounts (INF-10903).
+  let reading: Map<string | null, SignInsNow | null> | undefined;
+  const computers = (): ClaudeComputers => {
+    const port = deps.computers();
+    const read = reading;
+    if (!read) return port;
+    return {
+      at: (computer) => {
+        const at = port.at(computer);
+        return {
+          ...at,
+          signIns: {
+            now: () => {
+              if (!read.has(computer)) read.set(computer, at.signIns.now());
+              return read.get(computer) ?? null;
+            },
+          },
+        };
+      },
+    };
+  };
+  const target = claudeRunOutTarget({ ...deps, computers });
   const kept = new Map<string | null, ClaudeAccountsAt>();
   const open = (computer: string | null): ClaudeAccountsAt => {
-    const accounts = () => claudeAccountsAt(deps.computers(), computer) ?? [];
-    const account = (key: string) => accounts().find((row) => row.id === key);
+    const claudeAccounts = () => claudeAccountsAt(computers(), computer) ?? [];
+    const cardAccounts = () => cardAccountsAt(computers(), computer) ?? [];
+    const account = (key: string) => cardAccounts().find((row) => row.id === key);
     const startedOn = (key: string) =>
       deps.tasks
         .listActive()
@@ -110,7 +167,7 @@ export function startClaudeAccountCards(deps: {
           (record) => (record.deviceId ?? null) === computer && deps.boundAccount(record) === key,
         );
     const moves = new ClaudeRunoutMoves({
-      accounts,
+      accounts: claudeAccounts,
       spent: (key) => account(key)?.spent === true,
       tasksOn: startedOn,
       target,
@@ -118,9 +175,9 @@ export function startClaudeAccountCards(deps: {
       failed: deps.couldNotMove,
     });
     const cards = new ClaudeAccountCards({
-      accounts,
+      accounts: cardAccounts,
       where: () => {
-        const place = deps.computers().at(computer).place;
+        const place = computers().at(computer).place;
         return place ? wordedPlace(place).where : undefined;
       },
       organization: (key) => account(key)?.organization,
@@ -130,15 +187,68 @@ export function startClaudeAccountCards(deps: {
       waitingOn: (key) =>
         startedOn(key)
           .filter((record) => !moves.movesByItself(record.id, key))
-          .map((record) => ({ id: record.id, title: record.title, project: record.projectId })),
-      roomElsewhere: (key, project) => {
-        const to = deps
-          .selectors()
-          .at(computer)
-          .roomElsewhere(CLAUDE_PROVIDER_ID, accountOnKey(key).accountId, project);
+          .map((record) => ({
+            id: record.id,
+            title: record.title,
+            project: record.projectId,
+            stopped: deps.waitsToRun(record.id),
+          })),
+      roomElsewhere: (key, project, opts) => {
+        const providerId = opts?.providerId ?? account(key)?.providerId ?? CLAUDE_PROVIDER_ID;
+        const exclude = opts?.includeSelf ? undefined : accountOnKey(key).accountId;
+        const to = deps.selectors().at(computer).roomElsewhere(providerId, exclude, project);
         return to ? accountKeyOn(computer, to) : undefined;
       },
+      activeAccount: (providerId) => {
+        const active = deps.selectors().at(computer).activeAccount(providerId);
+        return active ? accountKeyOn(computer, active) : undefined;
+      },
+      providerCardKey: (providerId) => accountKeyOn(computer, providerId),
+      removedWaiting: () => {
+        const selector = deps.selectors().at(computer);
+        const current = new Set(cardAccounts().map((row) => row.id));
+        const byFrom = new Map<
+          string,
+          {
+            from: string;
+            providerId: string;
+            reason: "removed" | "none_active";
+            tasks: WaitingTask[];
+          }
+        >();
+        for (const record of deps.tasks.listActive()) {
+          if ((record.deviceId ?? null) !== computer) continue;
+          const bound = deps.boundAccount(record);
+          const providerId = deps.servedModel(record.id)?.provider;
+          if (!providerId || !isOneActiveProvider(providerId)) continue;
+          if (bound && current.has(bound)) continue;
+          if (!bound && selector.activeAccount(providerId) !== undefined) continue;
+          const from = bound ?? accountKeyOn(computer, providerId);
+          const reason: "removed" | "none_active" = bound ? "removed" : "none_active";
+          const group = byFrom.get(from) ?? { from, providerId, reason, tasks: [] };
+          group.tasks.push({
+            id: record.id,
+            title: record.title,
+            project: record.projectId,
+            stopped: deps.waitsToRun(record.id),
+          });
+          byFrom.set(from, group);
+        }
+        return [...byFrom.values()];
+      },
       cards: deps.cards,
+      offerAnswers: deps.offerAnswers,
+      antigravityMoved: () => {
+        const moved = computers().at(computer).signIns.now()?.antigravityMoved;
+        return moved
+          ? {
+              label: moved.label,
+              removed: moved.removed.map((id) => accountKeyOn(computer, id)),
+              at: moved.at,
+              computer,
+            }
+          : undefined;
+      },
     });
     return { cards, moves };
   };
@@ -159,13 +269,23 @@ export function startClaudeAccountCards(deps: {
         gone.cards.withdrawAll();
         kept.delete(computer);
       }
-    return ids.filter((computer) => deps.computers().at(computer).signIns.now() !== null).map(at);
+    return ids.filter((computer) => computers().at(computer).signIns.now() !== null).map(at);
   };
+  const readFacts = deps.readFacts ?? (<T>(read: () => T): T => read());
+  // A sync asks a computer's selector about each task on a spent account,
+  // and each of its account lookups reads that computer's last report anew,
+  // narrowing it against the kept models in settings: one projection over
+  // the sync narrows each report once (docs/claude-client.md, "On a
+  // computer that runs work").
   const guarded = (run: () => void) => {
+    const outer = reading === undefined;
+    if (outer) reading = new Map();
     try {
-      run();
+      readFacts(run);
     } catch (error) {
       console.warn("[claude-cards] could not sync:", error);
+    } finally {
+      if (outer) reading = undefined;
     }
   };
   const sync = () =>
@@ -198,7 +318,7 @@ export function startClaudeAccountCards(deps: {
         const computer = accountOnKey(key).deviceId;
         if (!listed().includes(computer)) return;
         // A computer that has said nothing keeps what it had, as on the tick.
-        if (deps.computers().at(computer).signIns.now() === null) return;
+        if (computers().at(computer).signIns.now() === null) return;
         at(computer).cards.signInEnded(key);
       }),
     tasksChanged,

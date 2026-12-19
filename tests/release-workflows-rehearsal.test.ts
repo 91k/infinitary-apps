@@ -41,15 +41,11 @@ describe("the signed channel workflow", () => {
 
   it("verifies, packages and publishes one source commit, signs while both lanes run, and starts at the build", () => {
     const resolve = jobOf(release, "resolve");
-    // The resolver runs from the workflow's own commit, with every branch and
-    // tag, and reads the candidate or the promoted alpha from git.
+    // The resolver runs from the workflow's own commit and reads the
+    // candidate or the promoted alpha from git; what its checkout fetches is
+    // tests/release-checkouts.test.ts's.
     expect(resolve.steps?.[0]?.name).toBe("Require main for destination releases and rehearsals");
-    const checkout = resolve.steps?.[1];
-    expect(checkout).toMatchObject({
-      uses: expect.stringMatching(/^actions\/checkout@[0-9a-f]{40}$/),
-      with: { "fetch-depth": 0, "persist-credentials": false },
-    });
-    expect(checkout?.with?.ref).toBeUndefined();
+    expect(resolve.steps?.[1]?.id).toBe("checkout");
     expect(resolve.steps?.find((candidate) => candidate.id === "resolve")?.run).toBe(
       "scripts/resolve-release.sh",
     );
@@ -80,7 +76,7 @@ describe("the signed channel workflow", () => {
     // Both profiles run the hosted Linux checks, which publication waits for.
     for (const profile of ["stable", "alpha"]) {
       expect(lanes(profile)).toContain("linux-checks");
-      expect(verifyLinuxTests({ profile })).toHaveLength(8);
+      expect(verifyLinuxTests({ profile })).toHaveLength(9);
     }
     // The signing job repeats none of the checks the lanes beside it run:
     // after the install, and the live alpha's read of the tap, it builds.
@@ -447,6 +443,7 @@ describe("the signed channel workflow", () => {
       linux: { result: "success" },
       windows: { result: "success" },
       phone: { result: "success" },
+      "share-page": { result: "success" },
       // The signing job hands on what its visibility step chose.
       release: { result: "success", outputs: { direct: String(dryRun ? false : direct) } },
       update: { result: "success" },

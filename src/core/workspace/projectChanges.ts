@@ -6,8 +6,8 @@ import { BATCH_GAP_WORDS } from "@shared/batches";
 import { type Card, FIRSTMATE_CARD_META } from "@shared/cards";
 import { DEFAULT_CONTRIBUTOR_DISCLOSURE } from "@shared/contributorDisclosure";
 import { type CostLimit, formatUsd } from "@shared/costLimit";
+import { DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
 import type { DeviceView } from "@shared/devices";
-import { deviceRunsWork } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
 import { cardWordsMark, englishOf, said, saidMark } from "@shared/i18n/said";
 import type { CoreInvokeChannel } from "@shared/ipc";
@@ -22,7 +22,8 @@ import {
 } from "@shared/repos";
 import { devicePlace } from "@shared/signIns";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
-import { resolveWorkComputer } from "@shared/workComputer";
+import { resolveTakingWork } from "@shared/workComputer";
+import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { z } from "zod";
 import type { CoreDispatch } from "../dispatcher";
 import { escapeCardText } from "../orchestrator/cardText";
@@ -72,10 +73,15 @@ export class ProjectChanges {
     action: ActionName,
     raw: unknown,
     actor: ActionActor,
+    /** The app's own look found the folder's address differs; nobody asked. */
+    found?: "folder-address",
   ): Promise<{ text: string; cardId?: string }> {
     if (!isProjectChange(action)) throw new Error("Not a project change.");
     const line = ACTIONS[action];
-    const value = line.value.parse(raw) as Record<string, unknown>;
+    const value = parseWithZodRefusal(line.value, raw, { prefix: "value" }) as Record<
+      string,
+      unknown
+    >;
     const dispatch = this.ready();
     if (action === "project-move") return this.requestMove(value, actor);
     const before = await this.current(action, value);
@@ -91,10 +97,7 @@ export class ProjectChanges {
         );
     }
     if (action === "project-runs-on" && typeof value.deviceId === "string") {
-      const resolved = resolveWorkComputer(
-        value.deviceId,
-        this.options.devices().filter((device) => deviceRunsWork(device.kind)),
-      );
+      const resolved = resolveTakingWork(value.deviceId, this.options.devices());
       value.deviceId = resolved === RUNS_ON_THIS_MAC ? null : resolved;
     }
     if (action === "project-settings") {
@@ -140,7 +143,10 @@ export class ProjectChanges {
       id: cardId,
       title,
       meta: FIRSTMATE_CARD_META,
-      body: `<p>Your first mate asks for this project change. Nothing changes until you click Apply change.</p>${changeRows(offer, this.options.devices())}<p>Your project keeps its history and key.</p>`,
+      body:
+        found === "folder-address"
+          ? `${saidMark(said("projectsAddressDiffers"), "p")}${changeRows(offer, this.options.devices())}${saidMark(said("projectsAddressKept"), "p")}`
+          : `<p>Your first mate asks for this project change. Nothing changes until you click Apply change.</p>${changeRows(offer, this.options.devices())}<p>Your project keeps its history and key.</p>`,
       actions: [
         {
           id: `apply-${offer.token}`,
@@ -218,6 +224,7 @@ export class ProjectChanges {
         "project-settings",
         { repoId, changes: { origin, ...(!origin ? { delivery: "local-only" } : {}) } },
         { kind: "firstmate", wake: "other" },
+        "folder-address",
       );
   }
   async inspectAll(): Promise<void> {
@@ -371,6 +378,10 @@ function moveBody(plan: RepositoryMove, joining: MoveImpact): string {
     );
   if (joining.fileRules)
     parts.push(saidMark(said("projectsMoveFileRules", { count: joining.fileRules, project }), "p"));
+  if (joining.runbooks)
+    parts.push(saidMark(said("projectsMoveRunbooks", { count: joining.runbooks, project }), "p"));
+  if (joining.panels)
+    parts.push(saidMark(said("projectsMovePanels", { count: joining.panels, project }), "p"));
   if (plan.target.kind === "existing")
     parts.push(saidMark(said("projectsMoveDirections", { project }), "p"));
   const leaving = plan.sources.filter((source) => source.empties);
@@ -409,6 +420,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     origin: "Where it lives",
     delivery: "Where changes go",
     autonomy: "Ask before merging",
+    decisionCards: DECISION_CARDS_WORDS.title,
     rigor: "Rigor",
     costLimit: "Cost limit",
     runsOn: "Runs on",
@@ -417,6 +429,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     reviewGate: m.settingsProjectsReviewGate(),
     batchGap: BATCH_GAP_WORDS.title,
     contributorDisclosure: m.settingsProjectsDisclosure(),
+    workingBranch: m.settingsProjectsWorkingBranch(),
   };
   // Each detail as the project has it now; the project keeps Require pull
   // request checks as its record that it runs none.
@@ -434,6 +447,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     if (key === "scope") return value == null || value === "" ? "Not set" : String(value);
     if (key === "delivery") return PROJECT_DELIVERY_WORDS[value as RepoView["delivery"]];
     if (key === "autonomy") return value ? AUTONOMY_WORDS.putsInItself : AUTONOMY_WORDS.asksFirst;
+    if (key === "decisionCards") return DECISION_CARDS_WORDS.label(decisionCardsOf(value));
     if (key === "rigor")
       return RIGOR_WORDS[(value ?? "standard") as NonNullable<RepoView["rigor"]>];
     if (key === "origin" && value === null) return "Kept on this computer";
@@ -445,6 +459,8 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
         : value === ""
           ? m.settingsProjectsDisclosureOff()
           : String(value);
+    if (key === "workingBranch")
+      return value == null || value === "" ? m.settingsProjectsWorkingBranchEmpty() : String(value);
     if (key === "runsOn")
       return value === AUTOMATIC_COMPUTER
         ? AUTOMATIC_WORD

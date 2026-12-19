@@ -1,10 +1,13 @@
 import { homedir, userInfo } from "node:os";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import { readInstalled, type ServiceManager, stopInBackground } from "@core/helper/background";
 import { hostPlatform } from "@core/platform";
+import { createManagedPolicy } from "@core/policy/managedPolicy";
+import { POLICY_ADDRESS_FOLDER, policyUserAgent } from "@core/policy/policyAddress";
 import type { ResetOutsideKind } from "@core/reset/mark";
 import { withinMs } from "@core/reset/prepare";
 import type { FreshAuthentication } from "@core/secrets/approvals";
+import { readStandIns } from "@core/standIns";
 import type { Spelling } from "@shared/codeNames";
 import * as m from "@shared/i18n/messages.generated";
 import type { ResetAnswer } from "@shared/reset";
@@ -198,8 +201,9 @@ export function outsideAtStart(choice: UserDataChoice): ResetOutsideKind[] {
 /**
  * The system's own confirmation, after the row's question: only the person at
  * this computer can give it. Where the system has none to ask (an isolated or
- * chosen folder, or no polkit agent), the row's question alone confirms, as
- * only the window's own page reaches the reset.
+ * chosen folder, no polkit agent, or a Windows account found to have no
+ * password), the row's question alone confirms, as only the window's own page
+ * reaches the reset.
  */
 export async function confirmPerson(
   authentication: FreshAuthentication | undefined,
@@ -266,7 +270,26 @@ async function clearStartEntries(
   const service = readInstalled(input.work.dataDir).service;
   if (service && background) await attempt(() => stopInBackground(background, service));
   await attempt(async () => {
-    if (!(await leaveWorkHome({ dataDir: input.work.dataDir, background }))) cleared = false;
+    const policy = await createManagedPolicy({
+      standIns: readStandIns(app.isPackaged, process.env),
+      address: {
+        folder: join(input.work.dataDir, POLICY_ADDRESS_FOLDER),
+        userAgent: policyUserAgent(app.getVersion()),
+        loadOnly: true,
+      },
+    });
+    try {
+      if (
+        !(await leaveWorkHome({
+          dataDir: input.work.dataDir,
+          background,
+          signal: policy.remoteAccessSignal(["work-computers", "this-computer-users"]),
+        }))
+      )
+        cleared = false;
+    } finally {
+      policy.stop();
+    }
   });
   return cleared;
 }

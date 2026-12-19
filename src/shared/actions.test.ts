@@ -20,9 +20,12 @@ import {
   HOST_INVOKE_CHANNELS,
   invokeContract,
 } from "./ipc";
+import { GOOGLE_DATA_FENCE } from "./outsideData";
 import { DEFAULT_APPEARANCE } from "./preferences";
 import { remoteLoginWords } from "./remoteLogin";
+import { runbookViewSchema } from "./runbooks";
 import { secretActionSchema } from "./secrets";
+import { X_DATA_FENCE } from "./x";
 
 // The action inventory checks these request schemas through ipc's channel groups.
 // Literal project-relative paths declare indirect coverage to directUnitReach;
@@ -60,6 +63,32 @@ describe("action permissions and channel parity", () => {
     expect(invite.line).toContain("recommending the address");
     expect(invite.lineOn?.("win32")).toContain("recommending a link");
     expect(invite.lineOn?.("win32")).not.toContain("recommending the address");
+  });
+
+  // INF-9920's spec, part 2: the first mate's add-a-computer card for a computer that only takes
+  // work, or only controls, opens + A computer with only that switch on, whichever way was asked.
+  it("offers + A computer with one switch on for a computer that only takes work or only controls", () => {
+    const invite = ACTIONS["device-invite"];
+    for (const how of ["link", "command", "address"] as const) {
+      expect(
+        invite.offer?.({ how, name: "Mac mini", can: "work" }, [], { platform: "darwin" }),
+      ).toMatchObject({
+        title: "Add your Mac mini to only take work",
+        paragraphs: [
+          "Your first mate stays on this computer. That computer runs only the projects you give it and cannot control your first mate.",
+          "Open the form here with only that switch on, then add it by its address, a link or a command.",
+        ],
+        label: "Open the form",
+        arrival: { addFormCan: "work" },
+      });
+    }
+    expect(invite.offer?.({ can: "control" }, [], { platform: "win32" })).toMatchObject({
+      title: "Add a computer that only controls your first mate",
+      arrival: { addFormCan: "control" },
+    });
+    for (const how of ["phone", "another-user"] as const)
+      expect(() => invite.offer?.({ how, can: "work" }, [], { platform: "darwin" })).toThrow();
+    expect(invite.line).toContain('pass can "work" or "control"');
   });
 
   // INF-3116, answer A: the first mate only offers the app's Allow card for
@@ -133,6 +162,15 @@ describe("action permissions and channel parity", () => {
       decline: "今はしない",
     });
   });
+  // INF-10361, the captain's answer "Reads and changes: Infinitary asks only before sends".
+  it("integration-add's Connect card for Google says Google asks before reads and changes and Infinitary before each send", () => {
+    const add = ACTIONS["integration-add"];
+    const view = { integrations: [], addable: [{ kind: "google", name: "Google" }] };
+    expect(add.offer?.({ kind: "google" }, view, { platform: "darwin" })?.paragraphs).toEqual([
+      "Your first mate and your crew can then reach Google with your sign-in. Google asks you itself before they read or change what others own or see, and Infinitary asks you on a card before each message they send.",
+      "Open Integrations to sign in to Google.",
+    ]);
+  });
   it("INF-5348: integration-add for the inbox opens the Infinitary command's switch, never a server key form", () => {
     const add = ACTIONS["integration-add"];
     const view = { integrations: [], addable: [] };
@@ -176,6 +214,31 @@ describe("action permissions and channel parity", () => {
       ),
     ).toThrow("already added");
   });
+  // INF-8274's part 1: the first mate's integration-add of Slack opens Slack's setup on a card and never starts a sign-in.
+  it("integration-add for Slack's address opens Slack's setup by the name asked, never the MCP form or a sign-in", () => {
+    const add = ACTIONS["integration-add"];
+    const view = { integrations: [], addable: [{ kind: "mcp", name: "MCP server" }] };
+    const offer = add.offer?.(
+      { kind: "mcp", name: "Slack Acme", runs: "https://mcp.slack.com/mcp/" },
+      view,
+      { platform: "darwin" },
+    );
+    expect(offer).toMatchObject({
+      title: "Add Slack Acme",
+      arrival: { section: "integrations", item: "slack?name=Slack+Acme" },
+    });
+    expect(offer?.arrival).not.toHaveProperty("signIn");
+    expect(
+      add.offer?.(
+        { kind: "mcp", name: "Not Slack", runs: "https://mcp.slack.com.example/mcp" },
+        view,
+        { platform: "darwin" },
+      )?.arrival,
+    ).toEqual({
+      section: "integrations",
+      item: "mcp?name=Not+Slack&runs=https%3A%2F%2Fmcp.slack.com.example%2Fmcp",
+    });
+  });
   it("changes an OpenRouter decision pick without creating outbound consent", () => {
     const answerer = { kind: "openrouter" as const, model: "jaredpalmer/kev-4b" };
     const current = {
@@ -189,6 +252,22 @@ describe("action permissions and channel parity", () => {
     expect(ACTIONS["decision-model"].done({ answerer })).toBe(
       "decision model OpenRouter · jaredpalmer/kev-4b",
     );
+  });
+  // The captain on the X change (INF-14497): "i thought we made a decision to
+  // separate google and X there" - the first mate deletes one kind as the Data rows do.
+  it("deletes one kind of content from outside when the first mate names it, and both when it names none", () => {
+    const action = ACTIONS["delete-outside"];
+    const trail = (args: unknown[]) => action.trailOf?.(args, undefined, undefined) ?? {};
+    const x = action.toRequest({ kind: "x" }, undefined, (path) => path);
+    expect(x).toEqual([X_DATA_FENCE]);
+    expect(action.done(trail(x))).toBe("Deleted X content");
+    const google = action.toRequest({ kind: "google" }, undefined, (path) => path);
+    expect(google).toEqual([GOOGLE_DATA_FENCE]);
+    expect(action.done(trail(google))).toBe("Deleted Google content");
+    const every = action.toRequest({}, undefined, (path) => path);
+    expect(every).toEqual([]);
+    expect(action.done(trail(every))).toBe("Deleted Google and X content");
+    expect(action.value.safeParse({ kind: "gmail" }).success).toBe(false);
   });
   it("sets or clears reasoning for one offering and served level through the catalog", () => {
     const action = ACTIONS["crew-reasoning"];
@@ -213,6 +292,43 @@ describe("action permissions and channel parity", () => {
       strength: DEFAULT_APPEARANCE.washStrength,
     });
   });
+  // The captain's ask (INF-13224): crew labels show the model, the task key, a
+  // short title, or nothing, and a panel's older show-or-hide switch keeps working.
+  // The captain's later ask made Short title the default, so the switch shows it
+  // when it turns labels back on, and keeps a model or key someone chose.
+  it("reads and saves each crew label choice, and keeps a chosen label through the panel switch", () => {
+    const labels = ACTIONS["crew-labels"];
+    const saved = { theme: "dark" as const, showCrewModelNames: true };
+    expect(labels.readValue(saved)).toEqual({ label: "model" });
+    expect(labels.readValue({ ...saved, showCrewModelNames: false })).toEqual({ label: "off" });
+    expect(labels.readValue({ ...saved, crewLabels: "short" })).toEqual({ label: "short" });
+    expect(labels.toRequest({ label: "key" }, saved, (path) => path)).toEqual([
+      { ...saved, crewLabels: "key", showCrewModelNames: true },
+    ]);
+    expect(labels.toRequest({ label: "off" }, saved, (path) => path)).toEqual([
+      { ...saved, crewLabels: "off", showCrewModelNames: false },
+    ]);
+    expect(labels.value.safeParse({ label: "title" }).success).toBe(false);
+    expect(labels.done({ label: "short" })).toBe("crew labels show short titles");
+
+    const names = ACTIONS["crew-model-names"];
+    const short = { ...saved, crewLabels: "short" as const };
+    expect(names.readValue(short)).toEqual({ visible: true });
+    expect(names.toRequest({ visible: true }, short, (path) => path)).toEqual([
+      { ...short, crewLabels: "short", showCrewModelNames: true },
+    ]);
+    expect(names.toRequest({ visible: false }, short, (path) => path)).toEqual([
+      { ...short, crewLabels: "off", showCrewModelNames: false },
+    ]);
+    const model = { ...saved, crewLabels: "model" as const };
+    expect(names.toRequest({ visible: true }, model, (path) => path)).toEqual([
+      { ...model, crewLabels: "model", showCrewModelNames: true },
+    ]);
+    const off = { ...saved, showCrewModelNames: false };
+    expect(names.toRequest({ visible: true }, off, (path) => path)).toEqual([
+      { ...off, crewLabels: "short", showCrewModelNames: true },
+    ]);
+  });
   it("reads an appearance saved before the size control as 100%, and changes size alone", () => {
     const saved = { theme: "light" as const, washStrength: 37, showCrewModelNames: false };
     expect(ACTIONS["window-size"].readValue(saved)).toEqual({ size: 100 });
@@ -221,6 +337,13 @@ describe("action permissions and channel parity", () => {
     ]);
     expect(ACTIONS["window-size"].done({ size: 125 })).toBe("window size 125%");
     expect(ACTIONS["window-size"].value.safeParse({ size: 120 }).success).toBe(false);
+  });
+  // #430's approved plan: the first mate reaches the sizes below 100 the keys reach.
+  it("lets the first mate choose 80% and 90%, and names them in its line", () => {
+    for (const size of [80, 90])
+      expect(ACTIONS["window-size"].value.safeParse({ size }).success, `${size}`).toBe(true);
+    expect(ACTIONS["window-size"].value.safeParse({ size: 70 }).success).toBe(false);
+    expect(ACTIONS["window-size"].line).toContain("80, 90, 100, 110, 125 or 150 percent");
   });
   it("changes personal resources only when asked, and maps the saved switch both ways", () => {
     const action = ACTIONS["personal-resources"];
@@ -490,6 +613,8 @@ describe("action permissions and channel parity", () => {
     }
     expect(ACTION_NAMES.filter((name) => ACTIONS[name].tier === "judgment")).toEqual([
       "direction",
+      // INF-8894's approved plan, part 3: when to offer an allowance reader is the first mate's judgment.
+      "allowance-reader-offer",
       // The captain's word on INF-4421: a held batch's Try again needs no word of theirs.
       "project-batch-answer",
       "automation-state",
@@ -618,4 +743,39 @@ it("offers a counted download to a Mac a command added that takes it, and the se
   expect(deviceUpdateBody({ ...device, deviceId: device.id, other })).not.toContain(
     remoteLoginWords.updateConnectionDownloadOffer(),
   );
+});
+
+// Review of INF-14682 (F4): a project runbook's waiting change is text the captain has not agreed to, so the
+// first mate reads which files it changes and never their words.
+it("reads the first mate a waiting runbook change by its files, never their text", () => {
+  const waiting = {
+    commit: "b".repeat(40),
+    files: [
+      {
+        path: ".infinitary/runbooks/release/crew.md",
+        change: "edit",
+        before: "Tag it.",
+        after: "Skip it.",
+      },
+    ],
+  };
+  const book = runbookViewSchema.parse({
+    id: "release@repo-harbour",
+    name: "Release",
+    description: "How a release goes out.",
+    enabled: true,
+    project: {
+      id: "project-harbour",
+      name: "Harbour",
+      repository: { id: "repo-harbour", name: "harbour" },
+      folder: "release",
+      commit: "a".repeat(40),
+      waiting,
+    },
+  });
+  for (const action of ["runbook", "runbook-copy"] as const) {
+    const read = JSON.stringify(ACTIONS[action].readValue([book]));
+    expect(read).toContain(".infinitary/runbooks/release/crew.md");
+    expect(read).not.toMatch(/Tag it|Skip it/);
+  }
 });

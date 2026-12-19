@@ -1,23 +1,21 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { MIN_BACKGROUND_INTERVAL_MS, type PersonalSnapshot } from "@shared/personal/manifest";
 import type { PanelMountState, RailsAway } from "@shared/personal/mounts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
-import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import type { CoreEventSink } from "../events";
-import { PanelRuntimes } from "../panels/panelRuntimes";
-import { PanelStops } from "../panels/panelStops";
+import {
+  commitAll,
+  disposeRuntimes,
+  harness,
+  PANEL,
+  panelRuntimes,
+  until,
+} from "../../../tests/helpers/personalExtensionsHarness";
 import { renderCaptureText, renderPlaceText } from "../pi/panelTools";
-import { forkChildProcess } from "../sql/forkChildProcess";
-import { openInMemoryDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
-import { TaskService } from "../tasks/taskService";
 import { PanelMountsHolder } from "./panelMounts";
 import { PersonalExtensions } from "./personalExtensions";
-import { PersonalStore } from "./personalStore";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -32,64 +30,7 @@ vi.mock("../utilityQos", async (importOriginal) =>
  * named; a background task under 60 s is clamped; a task on the extension
  * lights the running dot; an edit is a new version; a removal unmounts.
  */
-const PANEL_PROCESS = fileURLToPath(new URL("../panels/panelProcess.ts", import.meta.url));
-const runtimesOpen: PanelRuntimes[] = [];
-afterEach(() => {
-  for (const runtimes of runtimesOpen.splice(0)) runtimes.disposeAll();
-});
-
-/** Resolves once `check` holds, polled on the event loop; the test's budget bounds it. */
-async function until(check: () => boolean): Promise<void> {
-  while (!check()) await new Promise((resolve) => setTimeout(resolve, 20));
-}
-
-async function harness(watch: { silenceMs?: number } = {}) {
-  const root = realpathSync(scratchDir("infinitary-personal-svc-"));
-  const workspaceDir = join(root, "personal");
-  const cacheRoot = join(root, "cache");
-  const db = openInMemoryDatabase();
-  const store = new PersonalStore(db);
-  // Every server module runs in the real panel process, as in the app (INF-2205 piece B).
-  const runtimes = new PanelRuntimes({
-    spawner: forkChildProcess(PANEL_PROCESS),
-    stops: new PanelStops(db),
-    beatMs: 100,
-    ...(watch.silenceMs ? { silenceMs: watch.silenceMs } : {}),
-  });
-  runtimesOpen.push(runtimes);
-  const tasks = new TaskService({ db, strict: true });
-  const pushes: { channel: string; payload: unknown }[] = [];
-  const emit: CoreEventSink = (channel, payload) => {
-    pushes.push({ channel, payload });
-  };
-  const write = (path: string, content: string) => {
-    mkdirSync(join(workspaceDir, path, ".."), { recursive: true });
-    writeFileSync(join(workspaceDir, path), content);
-  };
-  // The app names its workspace commits by its active naming runbook; this is the bundled one, on by default.
-  const namingRule = () => BUNDLED_NAMING;
-  return { workspaceDir, cacheRoot, store, tasks, pushes, emit, write, runtimes, db, namingRule };
-}
-
-const PANEL =
-  'import type { PanelProps } from "@firstmate/contracts";\nexport default (props: PanelProps) => props.id;';
-
-/** Commits the whole workspace the way a turn's report does, under a test identity. */
-function commitAll(dir: string, message = "chore: build"): void {
-  execFileSync("git", ["-C", dir, "add", "-A"]);
-  execFileSync("git", [
-    "-C",
-    dir,
-    "-c",
-    "user.name=Test",
-    "-c",
-    "user.email=test@localhost",
-    "commit",
-    "-q",
-    "-m",
-    message,
-  ]);
-}
+afterEach(disposeRuntimes);
 
 describe("PersonalExtensions", () => {
   it("serves a server module's sql over the views its manifest names now, and mounts nothing for a retired one", async () => {
@@ -179,6 +120,33 @@ describe("PersonalExtensions", () => {
         present: true,
       });
       expect(broken?.error?.message).toContain("there is no cards/reader.tsx");
+    } finally {
+      service.dispose();
+    }
+  });
+
+  // INF-14551's review: the panels saved before several accounts keep their
+  // connection, so the start hands each loaded panel's grants to be tied once.
+  it("hands the panels loaded at its start, with their integration grants, to be tied as saved ones", async () => {
+    const h = await harness();
+    const uses = [
+      { integration: "Slack", actions: ["send_message"], why: "Posts the rehearsal time." },
+    ];
+    h.write("rehearsals/panel.tsx", PANEL);
+    h.write(
+      "rehearsals/manifest.json",
+      JSON.stringify({ title: "Rehearsals", integrations: uses }),
+    );
+    const saved: { key: string; uses: unknown }[][] = [];
+    const service = await PersonalExtensions.start({
+      ...h,
+      watch: false,
+      integrations: () =>
+        ({ list: () => [], show: () => ({ text: "" }), call: async () => ({ text: "" }) }) as never,
+      savedPanels: (panels) => saved.push(panels.map(({ key, uses }) => ({ key, uses }))),
+    });
+    try {
+      expect(saved).toEqual([[{ key: "yours:rehearsals", uses }]]);
     } finally {
       service.dispose();
     }
@@ -545,12 +513,7 @@ describe("PersonalExtensions", () => {
     }
 
     // The app starts again on the same record: still stopped, nothing spawned for it.
-    const again = new PanelRuntimes({
-      spawner: forkChildProcess(PANEL_PROCESS),
-      stops: new PanelStops(h.db),
-      beatMs: 100,
-    });
-    runtimesOpen.push(again);
+    const again = panelRuntimes(h.db);
     const restarted = await PersonalExtensions.start({ ...h, runtimes: again, watch: false });
     try {
       const spin = () => restarted.snapshot().extensions.find((e) => e.id === "spin");
@@ -602,7 +565,7 @@ describe("PersonalExtensions live build loop (Step 4)", () => {
       expect(commit.touched).toEqual(["clock"]);
       expect(commit.findings.map((finding) => finding.rule)).toEqual(["raw-color"]);
       expect(log(h.workspaceDir)).toHaveLength(seeded + 1);
-      expect(log(h.workspaceDir)[0]).toBe("chore: Tokyo clock panel added.");
+      expect(log(h.workspaceDir)[0]).toBe("Tokyo clock panel added.");
       expect(await service.touched()).toEqual([]);
       // The commit is the report: the panel is on its rail, its build still open.
       expect(service.snapshot().extensions[0]).toMatchObject({ id: "clock", running: true });
@@ -889,7 +852,7 @@ describe("PersonalExtensions live build loop (Step 4)", () => {
       await service.commitTurn("t-b", "Clock added");
       service.endLiveTask("t-b");
       expect(await service.remove("clock")).toEqual({ removed: true, committed: true });
-      expect(log(h.workspaceDir)[0]).toBe("chore: remove clock on the captain's word");
+      expect(log(h.workspaceDir)[0]).toBe("remove clock on the captain's word");
       expect(service.snapshot().extensions).toEqual([]);
     } finally {
       service.dispose();
@@ -1449,11 +1412,11 @@ describe("PersonalExtensions places a build on the rail", () => {
     }
   });
 
-  it("says when the rails are folded away or Settings is open, beside a drawn panel's photo or its refusal", async () => {
+  it("says when the rails are folded away or Settings is open, beside a drawn panel's photo", async () => {
     // INF-6925's finding 2: a placed panel's photos were refused in words
-    // that also said it was drawn. With Settings open the window has no
-    // rails and no box to photograph; folded away for a card, the panel
-    // keeps its box and is photographed.
+    // that also said it was drawn. Folded away for a card or behind
+    // Settings (outside request #2080), the panel keeps its box and is
+    // photographed.
     const h = await harness();
     seedTask(h.tasks, { id: "t-away", title: "Build a clock", status: "running" });
     let word: WindowWord = { state: "drawn", why: null, away: "folded" };
@@ -1467,10 +1430,11 @@ describe("PersonalExtensions places a build on the rail", () => {
         if (channel === "inf:plugins:personal") window.answer(payload as PersonalSnapshot);
       },
       capture: {
-        capturePanel: async () =>
-          word.away === "settings"
-            ? null
-            : { png: Buffer.from("89504e47", "hex"), width: 300, height: 120 },
+        capturePanel: async () => ({
+          png: Buffer.from("89504e47", "hex"),
+          width: 300,
+          height: 120,
+        }),
       },
     });
     try {
@@ -1493,10 +1457,14 @@ describe("PersonalExtensions places a build on the rail", () => {
       word = { state: "drawn", why: null, away: "settings" };
       h.write("fresh/panel.tsx", `${PANEL}\n// smaller rows`);
       await service.place("t-away");
-      const refused = await service.capture("fresh", "t-away");
-      expect(refused).toMatchObject({ ok: false, id: "fresh" });
-      expect(refused.ok ? "" : refused.reason).toBe(
-        '"fresh" is not on screen: drawn on the left rail; the captain has Settings open, where the window draws no rails, so nothing of it is on screen to photograph until they go back',
+      const behindSettings = await service.capture("fresh", "t-away");
+      expect(behindSettings).toMatchObject({
+        ok: true,
+        photographed: "docked",
+        window: { state: "drawn", away: "settings" },
+      });
+      expect(renderCaptureText(behindSettings)).toContain(
+        "The window says it is drawn on the left rail; the captain has Settings open, which folds the window's rails away, so the captain does not see it until they go back, though it can still be photographed",
       );
     } finally {
       service.dispose();
@@ -1600,17 +1568,36 @@ describe("PersonalExtensions and the host-owned switch (Step 5)", () => {
     }
   });
 
+  // docs/ui-plugins.md, "Personal extensions": a save rescans on the workspace's watch.
   it("a save on disk reloads without a manual refresh", async () => {
     const h = await harness();
     h.write("clock/panel.tsx", PANEL);
     const service = await PersonalExtensions.start({ ...h, debounceMs: 20, pollMs: 25 });
+    const versionOf = (id: string) =>
+      service.snapshot().extensions.find((extension) => extension.id === id)?.frame?.version;
     try {
-      const first = service.snapshot().extensions[0]?.frame?.version;
+      const first = versionOf("clock");
       expect(first).toMatch(/^[0-9a-f]{16}$/);
+      // A folder watch starts listening a moment after it returns, and a save
+      // in that moment is never reported, so the save below waits until the
+      // watch has shown another panel. Each poll saves that one again, further
+      // apart than the debounce, so a save cannot keep putting the rescan off.
+      let probe = 0;
+      await vi.waitFor(
+        () => {
+          const shown = versionOf("probe");
+          if (shown === undefined) {
+            probe += 1;
+            h.write("probe/panel.tsx", `${PANEL}\n// ${probe}`);
+          }
+          expect(shown, "the watch shows the probe panel").toBeDefined();
+        },
+        { timeout: 3_000, interval: 100 },
+      );
       h.write("clock/panel.tsx", `${PANEL}\n// edited`);
       await vi.waitFor(
         () => {
-          expect(service.snapshot().extensions[0]?.frame?.version).not.toBe(first);
+          expect(versionOf("clock")).not.toBe(first);
         },
         { timeout: 3_000, interval: 20 },
       );

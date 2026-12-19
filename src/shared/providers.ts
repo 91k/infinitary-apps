@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ANTIGRAVITY_PROVIDER_ID, ANTIGRAVITY_SIGN_IN_WARNING } from "./antigravity.ts";
+import { type CrewSpeed, SPEED_NAMES } from "./crewSpeed.ts";
 
 /**
  * The offered provider catalog: Codex, xAI, Claude, Kimi Code, GitHub
@@ -22,6 +23,21 @@ import { ANTIGRAVITY_PROVIDER_ID, ANTIGRAVITY_SIGN_IN_WARNING } from "./antigrav
  * before any move; docs/architecture.md §16), not by the catalog.
  */
 
+export const unavailableSchema = z.object({
+  note: z.string(),
+  detail: z.string(),
+  link: z.object({ label: z.string(), url: z.string() }).optional(),
+  appFound: z.boolean().optional(),
+  /**
+   * The provider is off for now (`isComingSoonProvider`), not missing a
+   * program: the window says the computer's own words, never an install
+   * sentence of its own. A computer built before it
+   * (`unavailable-coming-soon.md`) sends none.
+   */
+  comingSoon: z.literal(true).optional(),
+});
+export type ProviderUnavailable = z.infer<typeof unavailableSchema>;
+
 export const providerViewSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -38,11 +54,24 @@ export const providerViewSchema = z.object({
    * sentence for it and `authTypes` is empty: `note` is the short line on the
    * chip, `detail` the sentence behind it. A Claude account runs the Claude
    * Code the person installed (F14), so a Mac without it says so here.
+   * `link` is where the person installs what is missing, drawn beside the
+   * chip; `appFound` says the provider's own desktop app is there without
+   * the program Infinitary runs (Antigravity's app or IDE without `agy`), so
+   * the home can say so in its own words for another computer. A computer
+   * built before either (`unavailable-install-link.md`) sends neither.
    */
-  unavailable: z.object({ note: z.string(), detail: z.string() }).optional(),
+  unavailable: unavailableSchema.optional(),
   connected: z.boolean(),
   activeAuthType: z.enum(["oauth", "api_key"]).optional(),
   billedPerToken: z.boolean(),
+  /**
+   * The provider keeps one account on this computer, on the sign-in its own
+   * program keeps (Antigravity while `antigravityMultiAccount` is off): once
+   * a row is there the chip adds no other, and rows offer no Make active and
+   * no sign-in with another account. A computer built before it
+   * (`provider-one-account.md`) sends none.
+   */
+  oneAccount: z.literal(true).optional(),
 });
 export type ProviderView = z.infer<typeof providerViewSchema>;
 
@@ -79,19 +108,31 @@ export const authNoticeSchema = z.object({
    * expired once a sign-in ends past it.
    */
   expiresAt: z.number().optional(),
+  /** Set when the system opener could not launch a browser for this address. */
+  openFailed: z.boolean().optional(),
+  /** Set when this sign-in flow offered Pi's headless device_code method. */
+  deviceCodeOption: z.boolean().optional(),
 });
 export type AuthNotice = z.infer<typeof authNoticeSchema>;
 
 /**
  * Which backend serves a provider's accounts. `pi` is the default; `claude`
  * and `antigravity` are the two subscriptions Pi cannot reach. Pi and Claude
- * and Antigravity each have a Firstmate seat of their own
- * (`src/core/orchestrator/seat.ts`, docs/antigravity-client.md).
+ * each have a Firstmate seat of their own (`src/core/orchestrator/seat.ts`);
+ * Antigravity runs crewmates only (docs/antigravity-client.md).
  */
 export const backendIdSchema = z.enum(["pi", "claude", "antigravity"]);
 export type BackendId = z.infer<typeof backendIdSchema>;
 
 export type ProviderRole = "firstmate" | "crewmate";
+
+/**
+ * How a provider's accounts serve work: `spread` (default) lets routing and
+ * run-out moves spread work across every signed-in account; `one_active` runs
+ * only the provider's one active account (its pin in `registry.pins`), and
+ * another account becomes active only on the captain's click.
+ */
+export type AccountMode = "spread" | "one_active";
 
 export type ProviderCatalogEntry = {
   id: string;
@@ -99,6 +140,7 @@ export type ProviderCatalogEntry = {
   tier: ProviderView["tier"];
   backend: BackendId;
   roles: ReadonlyArray<ProviderRole>;
+  accountMode: AccountMode;
   /**
    * The provider signs in with a code the person types on its page, and the
    * app offers no key for it: its chip starts that sign-in at once, with no
@@ -119,7 +161,70 @@ export type ProviderCatalogEntry = {
    * button.
    */
   signInWarning?: SignInWarning;
+  /**
+   * The web search a crewmate session on this provider has, or null for none
+   * (INF-10079's approved plan, part 1). The crewmate's served words name it
+   * (`crewmateSearchLine`, src/core/pi/piResources.ts), so it finds pages with
+   * it instead of opening the task's browser.
+   */
+  crewSearch: CrewSearch | null;
+  /**
+   * The faster crew speeds the provider sells on the same model and account
+   * (docs/model-lists.md, "Crew speed"); absent, its models run Standard only.
+   */
+  speedOffer?: SpeedOffer;
 };
+
+/**
+ * What one provider sells as crew speed. Every place that offers, saves,
+ * sends or explains a speed reads this, so a provider is a row here, never
+ * a branch of its own.
+ */
+export type SpeedOffer = {
+  /** The faster speeds, in menu order; Standard is always there and never listed. */
+  speeds: readonly Exclude<CrewSpeed, "standard">[];
+  /** The request's `service_tier` value for each speed the provider has. */
+  tiers: Partial<Record<CrewSpeed, string>> & { standard: string };
+  /**
+   * Where an account's speeds come from: `list`, the speeds its model list
+   * advertises (fresh for 24 hours); `replies`, every model offers them and
+   * each reply names the tier it served, kept as the last served speed.
+   */
+  availability: "list" | "replies";
+  /**
+   * How the provider refuses a tier before any output: `stream-code`, an
+   * error event whose code names the tier; `http-body`, a 4xx answer whose
+   * body names `service_tier`. Either may retry once at Standard.
+   */
+  refusal: "stream-code" | "http-body";
+  /**
+   * Pi's listed-price estimate stays on a faster reply only where it prices
+   * what the provider charges: Codex subscription acceleration draws
+   * allowance Pi cannot price, while Grok bills Fast at 2x its token rate,
+   * as Pi's estimate does.
+   */
+  keepsCostEstimate: boolean;
+  /** The cost line served to the first mate, in English; the window reads `costMessage`. */
+  costLine: string;
+  /** The same cost in a few words, for a tool parameter's description. */
+  costBrief: string;
+  /** Which catalog message the Models panel shows as this provider's cost line. */
+  costMessage: "codex" | "grok";
+  /**
+   * The contract change a computer that runs work must list before it sends
+   * this provider's speed (`src/shared/contract-changes/`); absent, the
+   * crew speed settings change of 5.2 is enough.
+   */
+  since?: "grok-crew-speed";
+};
+
+/**
+ * A crewmate session's web search: `tool` is the name its tool list gives
+ * it; `loadsBy` names the tool that loads it when the list holds it by name
+ * only, as Claude's client does with every tool off its kept list
+ * (docs/claude-client.md).
+ */
+export type CrewSearch = { tool: string; loadsBy?: "ToolSearch" };
 
 export type SignInWarning = {
   title: string;
@@ -152,6 +257,22 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     tier: "subscription",
     backend: "pi",
     roles: ["firstmate", "crewmate"],
+    accountMode: "spread",
+    // The app's own tool on the Codex backend's search (`createWebSearchTool`,
+    // src/core/pi/codexSearch.ts; INF-10079's plan, part 2).
+    crewSearch: { tool: "web_search" }, // i18n-exempt: a tool's own name
+    speedOffer: {
+      speeds: ["fast", "ultrafast"],
+      tiers: { standard: "default", fast: "priority", ultrafast: "ultrafast" },
+      availability: "list",
+      refusal: "stream-code",
+      keepsCostEstimate: false,
+      // i18n-exempt: served to the first mate; the window reads settingsSpeedCostCodex.
+      costLine:
+        "Codex Ultrafast uses 8× plan allowance or 6× purchased credits; Fast uses 2.5× allowance or 2× credits.",
+      costBrief: "Ultrafast 8× allowance/6× credits", // i18n-exempt: served to the first mate
+      costMessage: "codex",
+    },
   },
   {
     id: "xai",
@@ -159,6 +280,24 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     tier: "subscription",
     backend: "pi",
     roles: ["firstmate", "crewmate"],
+    accountMode: "spread",
+    crewSearch: null,
+    // xAI priority processing on the same model (INF-13274's plan; measured
+    // on a Grok subscription in INF-13278): every listed model served it,
+    // the model list names no tiers, and each reply names the tier served.
+    speedOffer: {
+      speeds: ["fast"],
+      tiers: { standard: "default", fast: "priority" },
+      availability: "replies",
+      refusal: "http-body",
+      keepsCostEstimate: true,
+      // i18n-exempt: served to the first mate; the window reads settingsSpeedCostGrok.
+      costLine:
+        "Grok Fast costs 2× the token rate; on a Grok subscription it can draw about 6× the weekly credits of Standard on Grok 4.5 to 4.7, and 2× on other models.",
+      costBrief: "2× token rate, about 6× subscription credits on Grok 4.5-4.7", // i18n-exempt: served to the first mate
+      costMessage: "grok",
+      since: "grok-crew-speed",
+    },
   },
   {
     id: CLAUDE_PROVIDER_ID,
@@ -166,6 +305,8 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     tier: "subscription",
     backend: "claude",
     roles: ["firstmate", "crewmate"],
+    accountMode: "spread",
+    crewSearch: { tool: "WebSearch", loadsBy: "ToolSearch" }, // i18n-exempt: the client's tool names
   },
   {
     // Pi offers a device code or a pasted Kimi Code key; the chip starts
@@ -175,7 +316,9 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     tier: "subscription",
     backend: "pi",
     roles: ["firstmate", "crewmate"],
+    accountMode: "spread",
     codeSignIn: { site: "Kimi" },
+    crewSearch: null,
   },
   {
     // Pi's Copilot sign-in presents itself to GitHub as VS Code's Copilot
@@ -189,7 +332,9 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     tier: "subscription",
     backend: "pi",
     roles: ["firstmate", "crewmate"],
+    accountMode: "spread",
     codeSignIn: { site: "GitHub", enterprise: true },
+    crewSearch: null,
   },
   {
     // Pi's own provider: a pasted OpenCode key, the only way in (INF-6873).
@@ -198,19 +343,26 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     tier: "subscription",
     backend: "pi",
     roles: ["firstmate", "crewmate"],
+    accountMode: "spread",
     keySignIn: { site: "OpenCode Console" }, // i18n-exempt: a product's own page name
+    crewSearch: null,
   },
   {
     // Google's own installed Antigravity program, in its mode for other
-    // apps, on the person's own sign-in (INF-3776, INF-7957): crewmates and
-    // the first mate's seat, and the sign-in says what Google's terms and
-    // FAQ say before it starts.
+    // apps, on the person's own sign-in (INF-3776): crewmates only, each
+    // handed a whole task on the program as Google ships it, the use Google's
+    // terms and its reply on agy issue #2065 allow. The first mate never
+    // runs on it: as the orchestrator it would be the external agent loop
+    // the terms forbid (docs/antigravity-client.md, "Google's terms").
     id: ANTIGRAVITY_PROVIDER_ID,
     name: "Antigravity", // i18n-exempt: a product's own name
     tier: "subscription",
     backend: "antigravity",
-    roles: ["firstmate", "crewmate"],
+    roles: ["crewmate"],
+    accountMode: "one_active",
     signInWarning: ANTIGRAVITY_SIGN_IN_WARNING,
+    // The program's own search tool (INF-10079).
+    crewSearch: { tool: "search_web" }, // i18n-exempt: a tool's own name
   },
   {
     id: "openrouter",
@@ -218,6 +370,8 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     tier: "key",
     backend: "pi",
     roles: ["firstmate", "crewmate"],
+    accountMode: "spread",
+    crewSearch: null,
   },
   {
     id: BEDROCK_PROVIDER_ID,
@@ -225,6 +379,8 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
     tier: "key",
     backend: "pi",
     roles: ["firstmate", "crewmate"],
+    accountMode: "spread",
+    crewSearch: null,
   },
 ];
 
@@ -242,6 +398,79 @@ export function isRetiredProvider(id: string): boolean {
   return (RETIRED_PROVIDER_IDS as readonly string[]).includes(id);
 }
 
+/**
+ * Providers turned off for now (docs/architecture.md, "Provider set"): the
+ * catalog keeps the entry, so its chip stays, greyed out as coming soon, but
+ * nothing runs for it - no sign-in, no session, no allowance read, no
+ * routing - and a saved sign-in stays on disk, unused, exactly as a retired
+ * provider's does. Taking an id off this list turns it back on. None is off
+ * now: Antigravity came back for crewmates only.
+ */
+let comingSoonIds: readonly string[] = [];
+
+/**
+ * Names the providers turned off for now. The build names none; a test of
+ * the off state names the provider it turns off, and names none again after.
+ */
+export function setComingSoonProviders(ids: readonly string[]): void {
+  comingSoonIds = ids;
+}
+
+let comingSoonRuns = false;
+
+/**
+ * Runs the coming-soon providers as though they were on, so their code stays
+ * exercised while it is off for everyone: every test process turns it on
+ * (tests/helpers/comingSoonRuns.ts), and an unpackaged run's core when a
+ * journey names it (`readStandIns`). A packaged app never calls it. Each
+ * process holds its own answer, and the window, which never calls it, takes
+ * what the core sends.
+ */
+export function runComingSoonProviders(on: boolean): void {
+  comingSoonRuns = on;
+}
+
+let antigravityMultiAccountRuns = false;
+
+/**
+ * Whether Antigravity may hold more than one account on a computer, each
+ * with a sign-in Infinitary saves in a folder of its own (docs/antigravity-client.md,
+ * "One account on agy's own sign-in"). Off in every build: Google asked that
+ * the integration use the sign-in the agy program keeps and that Infinitary
+ * manage no sign-in of its own (docs/architecture.md §16.1). The
+ * per-account folder, second-account and Make active code stays behind it
+ * for a later answer, and stays tested: every test process turns it on
+ * (tests/helpers/antigravityMultiAccountRuns.ts), and an unpackaged run's
+ * core when a journey names it (`readStandIns`). A packaged app never
+ * turns it on. The window never reads it: it reads `ProviderView.oneAccount`.
+ */
+export function antigravityMultiAccount(): boolean {
+  return antigravityMultiAccountRuns;
+}
+
+/** Turns the multi-account path on in a test process, or off again for a test of the off state. */
+export function runAntigravityMultiAccount(on: boolean): void {
+  antigravityMultiAccountRuns = on;
+}
+
+/** Whether this build keeps the provider to one account on its program's own sign-in. */
+export function keepsOneAccount(providerId: string): boolean {
+  return providerId === ANTIGRAVITY_PROVIDER_ID && !antigravityMultiAccountRuns;
+}
+
+/** Whether a provider is in the catalog but off for now, greyed out as coming soon. */
+export function isComingSoonProvider(id: string): boolean {
+  return !comingSoonRuns && comingSoonIds.includes(id);
+}
+
+/**
+ * Whether this build runs nothing for a provider: retired, or coming soon.
+ * Every live read skips its accounts, models and routes.
+ */
+export function isProviderOff(id: string): boolean {
+  return isRetiredProvider(id) || isComingSoonProvider(id);
+}
+
 /** The mono note on a provider's chip: "API key" on a non-subscription, else none. */
 export function providerSignInNote(
   provider: Pick<ProviderView, "tier"> & Partial<Pick<ProviderView, "id">>,
@@ -251,6 +480,8 @@ export function providerSignInNote(
     : API_KEY_LABEL;
 }
 
+export const CODEX_PROVIDER_ID = "openai-codex";
+export const GROK_PROVIDER_ID = "xai";
 export const COPILOT_PROVIDER_ID = "github-copilot";
 
 /**
@@ -258,13 +489,8 @@ export const COPILOT_PROVIDER_ID = "github-copilot";
  * after the GitHub sign-in in Settings -> Integrations.
  */
 export const CODE_STEP_WORDS = {
-  enter: (site: string) => `Enter this code on ${site}:`,
-  copyAndOpen: (site: string) => `Copy code and open ${site}`,
-  waiting: (site: string) => `Waiting for ${site}...`,
   /** GitHub names the app it asks to approve after VS Code's Copilot, never Infinitary. */
   approve: "GitHub will ask you to approve a GitHub Copilot app. That is this sign-in.",
-  expired: "The code expired.",
-  newCode: "Get a new code",
   useEnterprise: "Use GitHub Enterprise",
   useGitHubCom: "Use github.com",
   enterpriseLabel: "GitHub Enterprise address",
@@ -290,17 +516,69 @@ export function githubEnterpriseHost(input: string): string | null {
   }
 }
 
-/** True when `id` is in the offered catalog (connect UI, routing, login). */
+/**
+ * True when `id` is in the offered catalog (connect UI, routing, login). A
+ * coming-soon provider is in the catalog but not offered.
+ */
 export function isOfferedProvider(id: string): boolean {
-  return PROVIDER_CATALOG.some((entry) => entry.id === id);
+  return !isComingSoonProvider(id) && PROVIDER_CATALOG.some((entry) => entry.id === id);
 }
 
 export function catalogEntry(id: string): ProviderCatalogEntry | undefined {
   return PROVIDER_CATALOG.find((entry) => entry.id === id);
 }
 
+/**
+ * The web search a crewmate session has: its provider's catalog fact. Claude
+ * and Antigravity each serve one provider, read by the backend, since a
+ * resumed session names no model; a Pi session reads its routed provider, and
+ * one off the catalog or naming none has no search.
+ */
+export function crewSearchFor(
+  providerId: string | undefined,
+  backend: BackendId,
+): CrewSearch | null {
+  const entry =
+    backend === "pi"
+      ? providerId
+        ? catalogEntry(providerId)
+        : undefined
+      : PROVIDER_CATALOG.find((candidate) => candidate.backend === backend);
+  return entry?.crewSearch ?? null;
+}
+
+/**
+ * Each provider's faster speeds and cost, for served text, such as "Codex:
+ * Fast, Ultrafast. <its cost line>". `brief` gives the few-word form.
+ */
+export function speedOffersLine(brief = false): string {
+  return PROVIDER_CATALOG.flatMap((entry) => {
+    const offer = entry.speedOffer;
+    if (!offer) return [];
+    const speeds = offer.speeds.map((speed) => SPEED_NAMES[speed]).join(brief ? "/" : ", ");
+    return [
+      brief
+        ? `${entry.name} ${speeds} (${offer.costBrief})`
+        : `${entry.name}: ${speeds}. ${offer.costLine}`,
+    ];
+  }).join(brief ? "; " : " ");
+}
+
+/** The provider's crew speed offer, or undefined when its models run Standard only. */
+export function speedOfferFor(providerId: string): SpeedOffer | undefined {
+  return catalogEntry(providerId)?.speedOffer;
+}
+
 export function backendForProvider(id: string): BackendId {
   return catalogEntry(id)?.backend ?? "pi";
+}
+
+export function accountModeForProvider(id: string): AccountMode {
+  return catalogEntry(id)?.accountMode ?? "spread";
+}
+
+export function isOneActiveProvider(id: string): boolean {
+  return accountModeForProvider(id) === "one_active";
 }
 
 /**
@@ -310,9 +588,18 @@ export function backendForProvider(id: string): BackendId {
  * outside the catalog is a custom provider from models.json: it rides the
  * base Pi runtime (`backendForProvider` defaults to Pi), which serves every
  * role - `resolveModel()` can auto-derive and persist such a pin. A retired
- * provider serves no role at all.
+ * or coming-soon provider serves no role at all.
  */
 export function providerServesRole(id: string, role: ProviderRole): boolean {
+  if (isProviderOff(id)) return false;
+  return catalogServesRole(id, role);
+}
+
+/**
+ * The catalog's own roles for a provider, whether or not it is off for now:
+ * where the window places a chip, which stays in its group while greyed out.
+ */
+export function catalogServesRole(id: string, role: ProviderRole): boolean {
   if (isRetiredProvider(id)) return false;
   const entry = catalogEntry(id);
   return entry ? entry.roles.includes(role) : backendForProvider(id) === "pi";

@@ -12,7 +12,9 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { BATCH_GENERATOR_ARGUMENTS } from "../scripts/batch-regenerate";
 import {
+  androidValuesDir,
   CATALOG_DIR,
   COMPILED_PATH,
   catalogFile,
@@ -20,7 +22,9 @@ import {
   PHONE_INFO_PLIST,
   PHONE_SHORTCUTS_SWIFT,
   readCatalogs,
+  TRANSLATIONS_DIR,
 } from "../scripts/generate-messages";
+import { ANDROID_APP_FIXTURES, ANDROID_KIT, ANDROID_KIT_RESOURCES } from "../scripts/phone-android";
 import { scratchDir } from "./helpers/scratchDirs";
 
 // INF-4066's direction 1, which the captain started ("only start 1"): two
@@ -44,7 +48,10 @@ const TEXT_SIZE = {
   fr: "Taille du texte",
   ja: "文字サイズ",
   ko: "글자 크기",
+  pl: "Rozmiar tekstu",
   "pt-BR": "Tamanho do texto",
+  ru: "Размер текста",
+  vi: "Cỡ chữ",
   "zh-Hans": "文字大小",
   "zh-Hant": "文字大小",
 };
@@ -56,12 +63,15 @@ const PAUSED = {
   fr: "En pause",
   ja: "一時停止中",
   ko: "일시 중지됨",
+  pl: "Pauza",
   "pt-BR": "Pausado",
+  ru: "На паузе",
+  vi: "Đã tạm dừng",
   "zh-Hans": "已暂停",
   "zh-Hant": "已暫停",
 };
 
-const git = (cwd: string, ...args: string[]) =>
+const gitIn = (cwd: string, env: NodeJS.ProcessEnv, args: string[]) =>
   execFileSync(
     "git",
     [
@@ -73,8 +83,18 @@ const git = (cwd: string, ...args: string[]) =>
       "commit.gpgsign=false",
       ...args,
     ],
-    { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+    { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   );
+
+const git = (cwd: string, ...args: string[]) => gitIn(cwd, process.env, args);
+
+/**
+ * Finishes a stopped rebase, keeping each commit's message. GIT_EDITOR
+ * outranks core.editor, so a shell that sets GIT_EDITOR=false would fail the
+ * commit message step `rebase --continue` opens.
+ */
+const continueRebase = (cwd: string) =>
+  gitIn(cwd, { ...process.env, GIT_EDITOR: "true" }, ["rebase", "--continue"]);
 
 const node = (cwd: string, ...args: string[]) =>
   spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
@@ -94,15 +114,18 @@ function write(cwd: string, path: string, text: string): void {
  */
 const PHONE_CARD_FILES = [
   "scripts/generate-phone-cards.ts",
-  "scripts/moduleRunner.ts",
   "tsconfig*.json",
   "src",
   "ios/Infinitary/CardRuntime",
   "ios/Infinitary/InfinitaryApp/CardAssets",
+  "android/app/src/main/assets/cards",
 ];
-/** The two hosts the card generator writes, which bundle the whole compiled catalog. */
-const PHONE_HOSTS = ["CardHost.generated.js", "PanelHost.generated.js"].map(
-  (name) => `ios/Infinitary/InfinitaryApp/CardAssets/${name}`,
+/** The hosts the card generator writes for each phone, which bundle the whole compiled catalog. */
+const PHONE_HOSTS = [
+  "ios/Infinitary/InfinitaryApp/CardAssets",
+  "android/app/src/main/assets/cards",
+].flatMap((folder) =>
+  ["CardHost.generated.js", "PanelHost.generated.js"].map((name) => `${folder}/${name}`),
 );
 
 /**
@@ -143,6 +166,9 @@ function project({ phoneCards = false } = {}): string {
     "scripts/move-catalogs.ts",
     // How the checks print a refusal, which the compiler and the card generator import.
     "scripts/github-errors.ts",
+    // Where the compiler writes the Android app's words, and the project root it finds them from.
+    "scripts/phone-android.ts",
+    "scripts/moduleRunner.ts",
     PHONE_INFO_PLIST,
     PHONE_SHORTCUTS_SWIFT,
   ]) {
@@ -160,7 +186,7 @@ function project({ phoneCards = false } = {}): string {
   write(
     root,
     ".gitignore",
-    `node_modules\n/${COMPILED_PATH}\n/src/panels/*/messages.generated.ts\n`,
+    `node_modules\n/${COMPILED_PATH}\n/${TRANSLATIONS_DIR}/\n/src/panels/*/messages.generated.ts\n`,
   );
   git(root, "init", "--quiet", "--initial-branch=main");
   return root;
@@ -311,6 +337,77 @@ describe("two changes adding different messages", () => {
   });
 });
 
+/** The compiler's run in a merge batch's own regeneration, by the arguments the batch gives it. */
+const BATCH_MESSAGES = [
+  "scripts/generate-messages.ts",
+  ...(BATCH_GENERATOR_ARGUMENTS["scripts/generate-messages.ts"] ?? []),
+];
+
+// A change built before the Android message generator edits the catalog and
+// carries only the iPhone's message files; a batch compiling only the
+// desktop's messages left the Android app's stale, and its code checks
+// failed on them.
+describe("a change built before the Android message generator", () => {
+  it("has its phone message files written again in the batch, which leaves its catalog and glossary as it wrote them", {
+    timeout: BUDGET_MS,
+  }, () => {
+    const root = project();
+    expect(node(root, "scripts/generate-messages.ts").stderr).toBe("");
+    git(root, "add", "-A");
+    git(root, "commit", "--quiet", "-m", "base");
+
+    // The change adds a message at the end of its area file in every language and a German term at the end of the
+    // glossary; its own generator laid them out and wrote the iPhone's files, but no Android file, and it then
+    // carried the catalog and glossary as it first wrote them.
+    git(root, "checkout", "--quiet", "-b", "older-generator", "main");
+    const id = "settingsQueuePaused";
+    const carried: Record<string, string> = {};
+    for (const [tag, text] of Object.entries(PAUSED)) {
+      const path = catalogFile(tag, id);
+      carried[path] =
+        `${JSON.stringify({ ...JSON.parse(read(root, path)), [id]: text }, null, 2)}\n`;
+    }
+    const glossary = `${GLOSSARY_DIR}/de.md`;
+    carried[glossary] = appendTerm(read(root, glossary), "| paused (the queue) | angehalten | |");
+    for (const [path, text] of Object.entries(carried)) write(root, path, text);
+    expect(node(root, "scripts/generate-messages.ts").stderr).toBe("");
+    for (const [path, text] of Object.entries(carried)) write(root, path, text);
+    git(root, "checkout", "--quiet", "main", "--", "android");
+    git(root, "add", "-A");
+    git(root, "commit", "--quiet", "-m", `feat: ${id}`);
+
+    git(root, "checkout", "--quiet", "main");
+    expect(merge(root, "older-generator").status).toBe(0);
+    const stale = [
+      `${androidValuesDir("en")}/strings.xml`,
+      `${androidValuesDir("de")}/strings.xml`,
+      `${ANDROID_KIT}/PhoneMessages.generated.kt`,
+      `${ANDROID_KIT_RESOURCES}/PhoneMessageFills.generated.tsv`,
+      `${ANDROID_APP_FIXTURES}/PhoneWords.generated.json`,
+    ];
+    const before = node(root, "scripts/generate-messages.ts", "--check");
+    expect(before.status).toBe(1);
+    for (const path of stale) expect(before.stderr).toContain(`${path} is out of step`);
+
+    const regenerated = node(root, ...BATCH_MESSAGES);
+    expect(regenerated.stderr).toBe("");
+    expect(regenerated.status).toBe(0);
+    const changed = git(root, "diff", "--name-only").split("\n").filter(Boolean);
+    expect(changed).toEqual(expect.arrayContaining(stale));
+    expect(changed.every((path) => path.startsWith("android/"))).toBe(true);
+    for (const [path, text] of Object.entries(carried)) expect(read(root, path)).toBe(text);
+    expect(read(root, `${androidValuesDir("de")}/strings.xml`)).toContain(
+      `<string name="${id}">Angehalten</string>`,
+    );
+
+    // What the batch's check names now is the layout the change carried, which is its own to fix.
+    const after = node(root, "scripts/generate-messages.ts", "--check");
+    expect(after.stderr).not.toContain("is out of step");
+    expect(after.stderr).toContain(`${catalogFile("en", id)}: keep its messages in name order`);
+    expect(after.stderr).toContain(`${glossary}: keep the Terms rows in name order`);
+  });
+});
+
 const STRINGS =
   "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/Resources/en.lproj/Localizable.strings";
 
@@ -367,7 +464,7 @@ function mainMoves(root: string, alsoEdits: () => void = () => {}): void {
   write(
     root,
     ".gitignore",
-    `node_modules\n/${COMPILED_PATH}\n/src/panels/*/messages.generated.ts\n`,
+    `node_modules\n/${COMPILED_PATH}\n/${TRANSLATIONS_DIR}/\n/src/panels/*/messages.generated.ts\n`,
   );
   git(root, "rm", "--quiet", "--cached", COMPILED_PATH);
   git(root, "add", "-A");
@@ -401,7 +498,7 @@ describe("a change written before the move", () => {
     const resolved = node(root, "scripts/move-catalogs.ts", "resolve");
     expect(resolved.stderr).toBe("");
     expect(resolved.status).toBe(0);
-    git(root, "-c", "core.editor=true", "rebase", "--continue");
+    continueRebase(root);
 
     expect(node(root, "scripts/generate-messages.ts", "--check").stderr).toBe("");
     const english = JSON.parse(readCatalogs(root).en ?? "{}") as Record<string, unknown>;
@@ -445,7 +542,7 @@ describe("a change written before the move", () => {
     const resolved = node(root, "scripts/move-catalogs.ts", "resolve");
     expect(resolved.stderr).toBe("");
     expect(resolved.status).toBe(0);
-    git(root, "-c", "core.editor=true", "rebase", "--continue");
+    continueRebase(root);
 
     for (const host of PHONE_HOSTS) {
       const text = read(root, host);

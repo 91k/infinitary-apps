@@ -33,9 +33,9 @@ source:
   "#computer-where-your-first-mate-lives":
     "83a7f690d4e71aa8"
   "#controlling":
-    "99168d68de8647f8"
+    "25ff0e7c86001454"
   "#copy-of-your-first-mate":
-    "695c98fdc43cff7a"
+    "be61dea015d1c5e3"
   "#crews-browser":
     "0349846d2bc43163"
   "#crewmate":
@@ -92,6 +92,8 @@ source:
     "d242df58a8ef70b9"
   "#project":
     "7b6ff2df7e14b465"
+  "#project-files":
+    "fbd3d089994fe8b8"
   "#pull-request":
     "72007872944e1c2d"
   "#put-aside":
@@ -117,7 +119,7 @@ source:
   "#signed-in-sites":
     "2351c3627608cfc8"
   "#standing-direction":
-    "5affcc95f6955429"
+    "d15c59cf2426df2f"
   "#subscription":
     "d90a3416b6a35fd7"
   "#t":
@@ -125,7 +127,7 @@ source:
   "#tag":
     "4a071ee377be71e9"
   "#take-over":
-    "876b1dddc75c5b20"
+    "15b808858a363fc6"
   "#task":
     "bc882632075774be"
   "#task-board":
@@ -224,12 +226,12 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/#the-computer-where-
 ### Controlando {#controlling}
 
 O que outro computador que você adicionou faz enquanto o Infinitary está aberto nele: mostra o seu imediato a partir do computador onde ele vive.
-O topo da janela dele diz “Controlando seu imediato em” e o nome desse computador.
+O topo da janela dele mostra o nome desse computador depois de um ponto; deixe o ponteiro sobre o ponto, ou chegue até ele com Tab, para ler “Controlando” e esse nome.
 Veja [Seus outros computadores](/pt-br/your-other-computers/#control-your-first-mate-from-another-computer).
 
 ### Cópia do seu imediato {#copy-of-your-first-mate}
 
-Uma cópia ao vivo do registro do seu imediato, mantida por um computador que executa o trabalho, para que esse computador possa [assumir](#take-over).
+Uma cópia ao vivo do registro do seu imediato, mantida por um computador com **Pode executar seu imediato** ativado, para que esse computador possa [assumir](#take-over).
 Veja [Seus outros computadores](/pt-br/your-other-computers/#keep-a-copy-on-another-computer).
 
 ### Navegador da tripulação {#crews-browser}
@@ -360,6 +362,12 @@ Aquilo em que a sua tripulação trabalha: um repositório, ou vários que andam
 Toda tarefa pertence a um projeto.
 Veja [Projetos](/pt-br/projects/).
 
+### Arquivos do projeto {#project-files}
+
+A pasta `.infinitary` na raiz de um repositório, com ajustes e automações que todos que trabalham nele compartilham.
+O Infinitary a lê do branch padrão, e uma automação nova vinda dela espera você ativá-la.
+Veja [Arquivos do projeto](/pt-br/project-files/).
+
 ### Solicitação de pull {#pull-request}
 
 Uma mudança oferecida para mesclagem onde o seu projeto fica, como no GitHub ou no GitLab, onde as verificações dela rodam.
@@ -422,7 +430,9 @@ Veja [O navegador da tripulação](/pt-br/the-crews-browser/#signed-in-sites).
 ### Diretriz permanente {#standing-direction}
 
 Como você quer que o seu trabalho seja conduzido daqui em diante, com as suas palavras, que o seu imediato guarda e segue.
-Ela vale para tudo ou para um projeto.
+Uma diretriz para um projeto é lida pelo seu imediato e por todo tripulante nas tarefas desse projeto.
+Uma diretriz **Só o imediato** é lida apenas pelo seu imediato.
+Uma diretriz de **Em todo lugar** é lida pelo seu imediato e por cada tripulante em cada projeto.
 Veja [Conhecimento](/pt-br/knowledge/#give-a-standing-direction).
 
 ### Assinatura {#subscription}
@@ -441,7 +451,7 @@ Veja [Tarefas e tripulantes](/pt-br/tasks-and-crewmates/#tags).
 
 ### Assumir {#take-over}
 
-Iniciar o seu imediato em um computador que guarda uma cópia dele, enquanto o computador onde ele vive está fora de alcance.
+Iniciar o seu imediato em um computador que pode executá-lo, a partir da cópia que ele guarda, enquanto o computador que o executa está fora de alcance.
 Só o seu clique faz isso começar.
 Veja [Seus outros computadores](/pt-br/your-other-computers/#take-over).
 

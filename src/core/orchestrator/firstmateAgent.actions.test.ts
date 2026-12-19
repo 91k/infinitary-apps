@@ -37,7 +37,7 @@ fakeClockEachTest();
 describe("FirstmateAgent", () => {
   // Intent: the approved sole-detector design adds typed case handling, never direct file or shell reading.
   it("exposes only orchestration and typed lookup tools, with no direct reading tool", async () => {
-    const { agent, specs, selfSourceDir, events } = setup();
+    const { agent, specs, selfSourceDir } = setup();
     await agent.converse("hello");
     expect(decodeContext(agent.buildContextBlock()).self_source).toBe(selfSourceDir);
     const tools = piToolsOf(specs[0]?.tools ?? []) as unknown as Array<{
@@ -58,7 +58,6 @@ describe("FirstmateAgent", () => {
       "create_task",
       "crew_status",
       "emit_card",
-      "emote",
       "flag_duplicate",
       "interrupt_crewmate",
       "knowledge",
@@ -71,6 +70,8 @@ describe("FirstmateAgent", () => {
       // already gave (src/core/session/answerPages.ts), never a file.
       "read_more",
       "record_knowledge",
+      // INF-14711: it says an answer on a live call and reads nothing.
+      "say_on_call",
       "settle_task",
       "spawn_crewmate",
       "steer_crewmate",
@@ -78,10 +79,6 @@ describe("FirstmateAgent", () => {
       "update_task",
     ]);
     expect(tools.some((tool) => tool.name === "consult")).toBe(false);
-    const emote = tools.find((tool) => tool.name === "emote");
-    const emoteResult = await emote?.execute("c3", { emote: "ponder" }, undefined, undefined, {});
-    expect(emoteResult?.content[0]?.text).toContain("Emote requested: ponder");
-    expect(events).toContainEqual({ type: "firstmate_emote", emote: "ponder" });
   });
 
   it("lists surfaces for catalog actions", async () => {
@@ -613,6 +610,26 @@ describe("FirstmateAgent", () => {
     );
     await tick();
     expect(session.thinkingLevels).toEqual(["medium", "low"]);
+  });
+
+  // The approved plan's harness-fit part: a home whose settings file names an
+  // effort runs the captain's turns there; operational drains stay low.
+  it("thinks at the home's own level for a captain turn, and still low for an operational drain", async () => {
+    const { agent, db, session } = setup({ captainThinking: "high" });
+    await agent.converse("should we ship?");
+    expect(session.thinkingLevels).toEqual(["high"]);
+    session.emitTurnEnd("Asked.");
+    session.resolveNextPrompt();
+    await tick();
+    notifyProse(
+      db,
+      agent,
+      "[fm-op] crewmate 1 reported on task t1: done.",
+      "crewmate-report",
+      "t1",
+    );
+    await tick();
+    expect(session.thinkingLevels).toEqual(["high", "low"]);
   });
 
   it("tells the next turn what the captain resolved, once, and a dismissal alone wakes nobody (Q4a)", async () => {
@@ -1402,7 +1419,7 @@ describe("FirstmateAgent", () => {
   // while a crewmate's report is being read, asks for a setting in that very
   // turn, and the first mate applies it with his words as its evidence.
   it("applies a setting the captain asks for while a crewmate's report is being read", async () => {
-    const { agent, db, session, specs } = setup();
+    const { agent, db, session, specs, tasks } = setup();
     const calls: unknown[][] = [];
     const appearance = { theme: "dark", size: 100, washStrength: 0, showCrewModelNames: true };
     agent.bindAppDispatch(async (channel, args, actor) => {
@@ -1422,10 +1439,12 @@ describe("FirstmateAgent", () => {
     expect(session.steers).toHaveLength(1);
     const change = specs[0]?.tools.find((tool) => tool.name === "app_change");
     if (!change) throw new Error("Missing app_change");
+    const asked = tasks.capture.listAsks().find((ask) => ask.text === "switch to the light theme");
     const outcome = await change.run({
       action: "theme",
       value: { theme: "light" },
       evidence: "switch to the light theme",
+      ask_id: asked?.id,
     });
     expect(JSON.parse(outcome.text).action).toBe("theme");
     expect(calls.filter(([channel]) => channel === "inf:settings:appearance:set")).toEqual([
@@ -1434,7 +1453,7 @@ describe("FirstmateAgent", () => {
         [{ ...appearance, theme: "light" }],
         expect.objectContaining({
           kind: "firstmate",
-          wake: "captain", // the steered message makes it the captain's (INF-8837)
+          wake: "captain", // the steered message it names is the captain's (INF-11307)
           action: "theme",
           evidence: "switch to the light theme",
         }),
@@ -1600,9 +1619,18 @@ describe("FirstmateAgent", () => {
     await agent.converse("stop both crewmates for now");
     seedDelivery(tasks, "kept", { mergeAuthorization: standingApproval() });
     const interrupt = toolsOf(specs).get("interrupt_crewmate");
-    const said = async (taskId: string) =>
-      (await interrupt?.execute(taskId, { task_id: taskId, mode: "interrupt" }))?.content[0]?.text;
-    expect(await said("kept")).toBe(
+    const said = async (taskId: string, closing_sentence?: string) =>
+      (
+        await interrupt?.execute(taskId, {
+          task_id: taskId,
+          mode: "interrupt",
+          ...(closing_sentence ? { closing_sentence } : {}),
+        })
+      )?.content[0]?.text;
+    // A stop that ends a captain's merge click must carry its why; firstmateAgent.cancelledOnCard
+    // owns where that why is written.
+    const why = "I stopped the reset date read for now, which ends its merge.";
+    expect(await said("kept", why)).toBe(
       `Interrupted task kept; it remains steerable. ${STOP_ENDED_APPROVAL}`,
     );
     expect(tasks.get("kept")?.delivery?.mergeAuthorization?.status).toBe("revoked");

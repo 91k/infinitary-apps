@@ -3,9 +3,9 @@ source:
   start:
     "989446edf4bba757"
   "#what-you-need":
-    "2e2285e2ad1b8840"
+    "d78ccea7d31cbdb1"
   "#1-install-infinitary":
-    "de7d5e706eee195a"
+    "a8986359157edc55"
   "#2-start-it":
     "06c78753821318b5"
   "#3-let-your-other-computer-in":
@@ -17,9 +17,9 @@ source:
   "#6-connect-a-subscription":
     "303332e2e33e7a8c"
   "#if-your-other-computer-already-has-a-first-mate":
-    "aea009c1af082418"
+    "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -43,7 +43,7 @@ Son cuatro pasos en la computadora sin pantalla y luego dos en tu otra computado
 
 ## Lo que necesitas {#what-you-need}
 
-- **Una computadora Linux con procesador x64 y systemd**, como Ubuntu o Fedora.
+- **Una computadora Linux con procesador x64 o ARM64 y systemd**, como Ubuntu o Fedora.
   En Ubuntu 24.04 o 26.04 y en Fedora, el paquete trae todo lo demás que Infinitary necesita ahí.
 - **Una cuenta normal ahí, no root.**
   Inicia sesión en esa cuenta por SSH para cada paso de abajo.
@@ -70,7 +70,7 @@ sudo apt install ./infinitary-*.deb
 En Fedora, instala el .rpm de la misma forma, con `sudo dnf install ./infinitary-*.rpm`.
 El paquete también instala git y Xvfb, que Infinitary necesita para ejecutarse ahí.
 
-En otro sistema Linux x64, descarga el AppImage y permite que se ejecute con `chmod +x`.
+En otro sistema Linux x64 o ARM64, descarga el AppImage y permite que se ejecute con `chmod +x`.
 Necesita git, Xvfb y FUSE 2 instalados, y bibliotecas que tiene un escritorio y que a un servidor suelen faltarle, como GTK 3.
 Donde esta página dice `infinitary`, escribe en su lugar la ruta del archivo AppImage.
 
@@ -150,7 +150,7 @@ Cuando una suscripción responde en una computadora, esta ya no muestra su prime
 En su lugar, conserva ese primer oficial y múdalo a la computadora sin pantalla:
 
 1. Agrégale la computadora sin pantalla, como en [Agregar una computadora](/es/your-other-computers/#add-a-computer).
-2. En el menú de esa computadora, los tres puntos de su fila, elige [Mudar aquí a tu primer oficial](/es/your-other-computers/#move-your-first-mate).
+2. En la fila de esa computadora, activa [Ejecuta a tu primer oficial](/es/your-other-computers/#move-your-first-mate).
 
 Sus tareas, tarjetas y conversación se van con él.
 Vuelves a iniciar sesión ahí en tus suscripciones, y los [Secretos](/es/secrets/) se quedan en la computadora que deja.
@@ -159,6 +159,15 @@ Vuelves a iniciar sesión ahí en tus suscripciones, y los [Secretos](/es/secret
 
 Instala el paquete nuevo de la misma forma que en el paso 1.
 Infinitary ahí nota la versión nueva, se detiene y vuelve a iniciarse con ella por sí solo.
+
+Para actualizar un paquete de Ubuntu o Fedora desde tu otra computadora sin contraseña, ejecuta esto una vez ahí:
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` muestra la misma línea.
+Luego **Actualizar** para esa computadora instala la nueva versión sin preguntar nada ahí, y una computadora que agregaste se actualiza por sí sola.
 
 ## Detenerlo {#stop-it}
 

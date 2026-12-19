@@ -1,4 +1,9 @@
-import type { BatchChange, BatchMember, BatchRecord } from "@shared/batches";
+import {
+  type BatchChange,
+  type BatchMember,
+  type BatchRecord,
+  repairTrialOf,
+} from "@shared/batches";
 import type { RepoView } from "@shared/repos";
 import type { BatchesOptions } from "./batches";
 import { type StackReplay, stackRefsStand } from "./stackReplay";
@@ -13,12 +18,17 @@ export function stackPracticeKey(
   merged: (task: string) => string | undefined,
 ) {
   const open = record.open;
+  const rs = record.repairSet;
+  const trial = repairTrialOf(record);
   const entries = [...(open?.members ?? []), ...record.line];
-  const hasStack = entries.some((c) => c.admission?.parent);
   return JSON.stringify([
     open?.head,
     !!open?.stale,
-    !!open?.hold,
+    open?.hold?.head,
+    open?.hold?.reason,
+    trial?.head,
+    rs?.awaits,
+    rs?.passed?.head,
     open?.members.length,
     record.rebuilds?.map((r) => [r.taskId, r.head, r.members, r.merged]),
     entries.map((c) => {
@@ -30,19 +40,18 @@ export function stackPracticeKey(
         c.base,
         c.after,
         c.after && merged(c.after),
-        c.fix,
         c.heldBase,
         c.fork,
         c.admission,
         c.onBatch,
-        hasStack && approved(c),
+        approved(c),
         parent && replay(c, parent),
       ];
     }),
     record.receipts.map((c) => [c.taskId, c.head]),
-    record.fixes,
-    record.fixHeads,
-    record.fixBases,
+    rs?.fixes.map((f) => [f.taskId, f.boundCommit, f.base, f.approved, f.refusal?.head]),
+    rs?.sentBack,
+    rs?.members.map((m) => [m.taskId, m.head, m.refusal?.head]),
   ]);
 }
 

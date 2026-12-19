@@ -8,6 +8,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -18,10 +19,10 @@ import { describe, expect, it, vi } from "vitest";
 import { buildFseventsdRestartHelper } from "../scripts/build-load-supervisor.ts";
 import { ARCHES, manifestEntry } from "../scripts/ensure-bundled-git.ts";
 import { SIGNING_TEAMS } from "../scripts/release-signing-team.ts";
-import { PUBLIC_RELEASE_NAMES } from "../src/core/update/releaseSource";
+import { speechModelPath } from "../src/core/call/speechDetector";
+import { hostEnv } from "../src/core/hostEnv";
 import { BUNDLE_ID, HOMEPAGE, renderCask } from "../src/core/update/tapPublication";
 import {
-  buildDownloadUrl,
   buildUpdateTarget,
   CASK_TOKENS,
   FIRSTMATE_TAP,
@@ -35,6 +36,7 @@ import { CATALOG_LANGUAGES } from "../src/shared/i18n/messages.generated";
 import { electronBinary } from "./helpers/electronBundle";
 import { loadYamlFile } from "./helpers/releaseWorkflows";
 import { scratchDir } from "./helpers/scratchDirs";
+import { universalMinimatch } from "./helpers/universalMinimatch";
 
 // Eight-worker Mac measurement: slowest default-budget case 1.854 s; brew keeps its explicit budget.
 vi.setConfig({ testTimeout: 10_000 });
@@ -50,23 +52,6 @@ const root = join(__dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 const require = createRequire(import.meta.url);
-
-/**
- * The matcher @electron/universal uses for x64ArchFiles (matchBase: true).
- * Reaching it through electron-builder's own dependency graph keeps the
- * guard on the merger's contract, not a reimplementation.
- */
-function universalMinimatch(): (path: string, pattern: string) => boolean {
-  const electronBuilder = createRequire(require.resolve("electron-builder/package.json"));
-  const appBuilderLib = createRequire(electronBuilder.resolve("app-builder-lib/package.json"));
-  const electronUniversal = createRequire(
-    appBuilderLib.resolve("@electron/universal/package.json"),
-  );
-  const { minimatch } = electronUniversal("minimatch") as {
-    minimatch: (path: string, pattern: string, options?: { matchBase?: boolean }) => boolean;
-  };
-  return (path, pattern) => minimatch(path, pattern, { matchBase: true });
-}
 
 function macX64ArchFiles(config: Record<string, unknown>): string {
   const mac = config.mac;
@@ -354,6 +339,25 @@ describe("electron-builder configuration", () => {
     ).toBe(true);
   });
 
+  /**
+   * The database thread (src/core/storage/sqliteThread.ts) requires
+   * better-sqlite3 by its unpacked path, its JS and its addon both, on every
+   * system, so the shared list names the whole package.
+   */
+  it("unpacks better-sqlite3 whole so the database thread can load it", () => {
+    const patterns = asarUnpackPatterns(parsed);
+    const matches = universalMinimatch();
+    for (const file of [
+      "node_modules/better-sqlite3/lib/index.js",
+      "node_modules/better-sqlite3/lib/methods/transaction.js",
+      "node_modules/better-sqlite3/prebuilds/darwin-arm64.node",
+    ])
+      expect(
+        patterns.some((glob) => matches(file, glob)),
+        `${file} must match asarUnpack`,
+      ).toBe(true);
+  });
+
   it("covers koffi's darwin addons so the universal merge can skip-lipo them", () => {
     const pattern = macX64ArchFiles(parsed);
     const matches = universalMinimatch();
@@ -414,6 +418,28 @@ describe("electron-builder configuration", () => {
       from: "packaging/generated/self-map.json",
       to: "self-map.json",
     });
+  });
+
+  /**
+   * A call closes a quiet session only where its speech detector loads
+   * (docs/live-voice.md, "A quiet call"), so the packaged app carries the
+   * model, with its license, where the core looks for it.
+   */
+  it("ships the speech detector's model and license where a packaged call looks", () => {
+    const entries = (parsed.extraResources as Array<{ from?: unknown; to?: unknown }>).map(
+      (entry) => ({ from: entry.from, to: entry.to }),
+    );
+    const resources = "/Resources";
+    const packaged = speechModelPath({ packaged: true, resourcesDir: resources, appDir: root });
+    const to = dirname(packaged).slice(resources.length + 1);
+    const entry = entries.find((one) => one.to === to);
+    expect(entry, `an extraResources entry must ship ${to}`).toBeDefined();
+    const from = join(root, String(entry?.from));
+    expect(statSync(join(from, "silero_vad.onnx")).size).toBe(2_327_524);
+    expect(readFileSync(join(from, "LICENSE"), "utf8")).toMatch(/MIT License/);
+    expect(speechModelPath({ packaged: false, resourcesDir: "", appDir: root })).toBe(
+      join(from, "silero_vad.onnx"),
+    );
   });
 
   /**
@@ -494,6 +520,13 @@ describe("electron-builder configuration", () => {
       "infinitary-secrets-axi",
       // INF-3447 piece 1's stops command, which registers how to stop what a task leaves running.
       "infinitary-stops-axi",
+      // INF-9584 part 1's six bridged crewmate app-tool commands.
+      "infinitary-task-axi",
+      "infinitary-card-axi",
+      "infinitary-change-axi",
+      "infinitary-forge-axi",
+      "infinitary-knowledge-axi",
+      "infinitary-panel-axi",
       // Firstmate 3000's name for the command stays, for a crewmate told it before the rename.
       "fm-browser-axi",
     ]) {
@@ -502,15 +535,45 @@ describe("electron-builder configuration", () => {
       expect(statSync(path).mode & 0o111, name).toBe(0o111);
       expect(readFileSync(path).equals(launcher), name).toBe(true);
     }
+    // INF-9314 part 2: Windows PowerShell launchers beside every crew task command,
+    // never beside the captain's own infinitary-axi or infinitary-inbox-axi.
+    const winLaunch = join(root, "resources/axi-bin/infinitary-win-launch");
+    expect(lstatSync(winLaunch).isFile(), "infinitary-win-launch").toBe(true);
+    expect(statSync(winLaunch).mode & 0o111, "infinitary-win-launch").toBe(0o111);
+    const cmdLauncher = readFileSync(join(root, "resources/axi-bin/infinitary-load-axi.cmd"));
+    for (const name of [
+      "infinitary-browser-axi",
+      "infinitary-card-axi",
+      "infinitary-change-axi",
+      "infinitary-feedback-axi",
+      "infinitary-files-axi",
+      "infinitary-forge-axi",
+      "infinitary-integrations-axi",
+      "infinitary-knowledge-axi",
+      "infinitary-load-axi",
+      "infinitary-panel-axi",
+      "infinitary-secrets-axi",
+      "infinitary-stops-axi",
+      "infinitary-task-axi",
+    ]) {
+      const cmdPath = join(root, "resources/axi-bin", `${name}.cmd`);
+      expect(lstatSync(cmdPath).isFile(), `${name}.cmd`).toBe(true);
+      expect(readFileSync(cmdPath).equals(cmdLauncher), `${name}.cmd`).toBe(true);
+    }
+    expect(existsSync(join(root, "resources/axi-bin/infinitary-axi.cmd"))).toBe(false);
+    expect(existsSync(join(root, "resources/axi-bin/infinitary-inbox-axi.cmd"))).toBe(false);
   });
 
   it("ships the app's own git helper outside the archive, executable", () => {
-    // Git runs GIT_ASKPASS by path; a file inside app.asar cannot be spawned.
+    // Git runs its credential helper by path; a file inside app.asar cannot be spawned.
     const entries = (parsed.extraResources as Array<{ from?: unknown; to?: unknown }>).map(
       (entry) => ({ from: entry.from, to: entry.to }),
     );
-    expect(entries).toContainEqual({ from: "resources/git-askpass", to: "git-askpass" });
-    expect(statSync(join(root, "resources/git-askpass")).mode & 0o111).toBe(0o111);
+    expect(entries).toContainEqual({
+      from: "resources/git-credential-infinitary",
+      to: "git-credential-infinitary",
+    });
+    expect(statSync(join(root, "resources/git-credential-infinitary")).mode & 0o111).toBe(0o111);
   });
 });
 
@@ -667,6 +730,31 @@ function plantAppGit(contents: string): void {
   chmodSync(join(shimDir, "git"), 0o755);
 }
 
+// Synthetic single-arch Mach-O stubs + license file for the bundled Tailscale helper.
+function plantAppTailscale(contents: string): void {
+  const srcFile = join(scratchDir("infinitary-ts-stub-"), "stub.c");
+  writeFileSync(
+    srcFile,
+    '#include <stdio.h>\nint main(void) { puts("infinitary-tailscale 1.106.4"); return 0; }\n',
+  );
+  for (const [arch, clangArch] of [
+    ["arm64", "arm64"],
+    ["x64", "x86_64"],
+  ] as const) {
+    const dir = join(contents, "Resources", "tailscale", `darwin-${arch}`);
+    mkdirSync(dir, { recursive: true });
+    const out = join(dir, "infinitary-tailscale");
+    execFileSync("clang", ["-arch", clangArch, "-O2", "-o", out, srcFile]);
+    chmodSync(out, 0o755);
+  }
+  const licensesDir = join(contents, "Resources", "licenses");
+  mkdirSync(licensesDir, { recursive: true });
+  writeFileSync(
+    join(licensesDir, "Tailscale-helper-LICENSES.txt"),
+    readFileSync(join(root, "tailscale-helper", "THIRD_PARTY_LICENSES.txt")),
+  );
+}
+
 describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
   const unpacked = "Contents/Resources/app.asar.unpacked/node_modules";
   const uncovered = (paths: string[]) =>
@@ -688,6 +776,8 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
       `${unpacked}/better-sqlite3/prebuilds/darwin-arm64/better_sqlite3.node`,
       "Contents/Resources/git/darwin-x64/libexec/git-core/git",
       "Contents/Resources/git/darwin-arm64/bin/git",
+      "Contents/Resources/tailscale/darwin-x64/infinitary-tailscale",
+      "Contents/Resources/tailscale/darwin-arm64/infinitary-tailscale",
     ];
     const mustBeUniversal = [
       "Contents/MacOS/Infinitary",
@@ -732,10 +822,11 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
 `,
     );
     writeFileSync(join(contents, "Resources", "app.asar"), "");
-    const askpass = join(contents, "Resources", "git-askpass");
-    writeFileSync(askpass, readFileSync(join(root, "resources", "git-askpass")));
+    const askpass = join(contents, "Resources", "git-credential-infinitary");
+    writeFileSync(askpass, readFileSync(join(root, "resources", "git-credential-infinitary")));
     chmodSync(askpass, 0o755);
     plantAppGit(contents);
+    plantAppTailscale(contents);
     buildFseventsdRestartHelper();
     mkdirSync(join(contents, "Resources", "load-bin"));
     const helper = join(contents, "Resources", "load-bin", "infinitary-fseventsd-restart");
@@ -773,8 +864,21 @@ describe("verify-app single-arch allowance is mac.x64ArchFiles", () => {
       const result = verifyApp(fixtureApp());
       expect(result.stderr).toBe("");
       expect(result.status).toBe(0);
-      expect(result.stdout).toContain("8 Mach-O files, 4 single-arch under mac.x64ArchFiles");
+      expect(result.stdout).toContain("10 Mach-O files, 6 single-arch under mac.x64ArchFiles");
       expect(result.stdout).toMatch(/, git version \d+\.\d+\.\d+\)$/m);
+    },
+  );
+
+  it.skipIf(!darwin)(
+    "fails a bundle without the Tailscale helper's license file, naming it",
+    () => {
+      const app = fixtureApp();
+      rmSync(join(app, "Contents/Resources/licenses/Tailscale-helper-LICENSES.txt"));
+      const result = verifyApp(app);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain(
+        "the built-in Tailscale helper's third-party license file (Contents/Resources/licenses/Tailscale-helper-LICENSES.txt) is missing or empty",
+      );
     },
   );
 
@@ -922,15 +1026,15 @@ describe("verify-app and the git helper", () => {
         writeFileSync(executable, "#!/bin/sh\n");
         chmodSync(executable, 0o755);
       }
-      const askpass = join(contents, "Resources", "git-askpass");
-      writeFileSync(askpass, readFileSync(join(root, "resources", "git-askpass")));
+      const askpass = join(contents, "Resources", "git-credential-infinitary");
+      writeFileSync(askpass, readFileSync(join(root, "resources", "git-credential-infinitary")));
       chmodSync(askpass, 0o644);
       const result = spawnSync(join(root, "scripts", "verify-app.sh"), [app], {
         encoding: "utf8",
       });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain(
-        "the git helper (Contents/Resources/git-askpass) is missing or not executable",
+        "the git helper (Contents/Resources/git-credential-infinitary) is missing or not executable",
       );
     },
   );
@@ -1290,7 +1394,7 @@ describe("the alpha (roadmap 1.2)", () => {
     // A paired phone's events go through its computer (INF-2631, the captain:
     // "update the notice, Settings summary, alpha notice and draft terms").
     expect(notice).toContain(
-      "from an iPhone or iPad paired to it, the phone app opening, being set up, sending a message and answering a card",
+      "from an iPhone, iPad or Android phone paired to it, the phone app opening, being set up, sending a message and answering a card",
     );
     expect(notice).toContain(
       "a random install ID that is tied to nothing about you and resets whenever Diagnostics is turned off and back on",
@@ -1302,27 +1406,88 @@ describe("the alpha (roadmap 1.2)", () => {
     // with no trailing punctuation riding into the link.
   });
 
-  const brew = (() => {
+  // `brew --repository` answers before Homebrew reads or writes anything of
+  // its own; `brew --version` already fills the checkout's git description cache.
+  const homebrew = (() => {
     try {
-      execFileSync("brew", ["--version"], { stdio: "ignore" });
-      return true;
+      return execFileSync("brew", ["--repository"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trim();
     } catch {
-      return false;
+      return null;
     }
   })();
 
-  it.skipIf(!brew)(
+  /**
+   * A Homebrew of its own, as tests/cask-consumers.test.ts makes one: a clone
+   * of the installed checkout (its objects borrowed read-only), copies of its
+   * vendored Ruby and gems, and a scratch HOME, cache, logs and temp.
+   * `brew style` turns on developer mode, removes the legacy analytics key and
+   * installs the style gems in the Homebrew that runs it (#1356), so that
+   * Homebrew is never the installed one.
+   */
+  function scratchHomebrew(installed: string, dir: string) {
+    const prefix = join(dir, "homebrew");
+    const home = join(dir, "home");
+    mkdirSync(home);
+    mkdirSync(join(dir, "tmp"));
+    // Nothing of the machine's own Homebrew, git or XDG configuration rides along.
+    const env: NodeJS.ProcessEnv = {};
+    for (const [key, value] of Object.entries(hostEnv())) {
+      if (!/^(HOMEBREW_|XDG_|GIT_)/.test(key)) env[key] = value;
+    }
+    Object.assign(env, {
+      HOME: home,
+      GIT_CONFIG_NOSYSTEM: "1",
+      HOMEBREW_CACHE: join(dir, "cache"),
+      HOMEBREW_LOGS: join(dir, "logs"),
+      HOMEBREW_TEMP: join(dir, "tmp"),
+      HOMEBREW_DEVELOPER: "1",
+      HOMEBREW_NO_AUTO_UPDATE: "1",
+      HOMEBREW_NO_ANALYTICS: "1",
+      HOMEBREW_NO_ENV_HINTS: "1",
+    });
+    execFileSync("git", ["clone", "--quiet", "--shared", installed, prefix], {
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    for (const vendored of ["portable-ruby", "bundle"]) {
+      const from = join(installed, "Library", "Homebrew", "vendor", vendored);
+      // Style gems the installed Homebrew already has are reused; Homebrew
+      // fetches missing ones into the copy.
+      if (existsSync(from)) {
+        const to = join(prefix, "Library", "Homebrew", "vendor", vendored);
+        // Without verbatimSymlinks, cpSync rewrites portable Ruby's relative
+        // `current` link to point back into the installed Homebrew.
+        cpSync(from, to, {
+          recursive: true,
+          verbatimSymlinks: true,
+          mode: constants.COPYFILE_FICLONE,
+        });
+        // A read-only installed Homebrew gives read-only copies, which Homebrew's
+        // gem setup could not write and the scratch cleanup could not remove.
+        execFileSync("chmod", ["-R", "u+w", to]);
+      }
+    }
+    return { brew: join(prefix, "bin", "brew"), env };
+  }
+
+  it.skipIf(homebrew === null)(
     "passes Homebrew's own style cops (the real consumer's read of both casks)",
     () => {
+      const work = realpathSync(scratchDir("infinitary-cask-"));
       // Homebrew reads a file as a cask by its place under Casks/, as in the tap.
-      const dir = join(scratchDir("infinitary-cask-"), "Casks");
+      const dir = join(work, "Casks");
       mkdirSync(dir);
       const stable = join(dir, "infinitary.rb");
       const alpha = join(dir, "infinitary@alpha.rb");
       writeFileSync(stable, stableCask);
       writeFileSync(alpha, alphaCask);
+      const { brew, env } = scratchHomebrew(homebrew as string, work);
       expect(() =>
-        execFileSync("brew", ["style", "--except-cops=Cask/InstallSteps", stable, alpha], {
+        execFileSync(brew, ["style", "--except-cops=Cask/InstallSteps", stable, alpha], {
+          env,
           stdio: ["ignore", "pipe", "pipe"],
           timeout: 120_000,
         }),
@@ -1365,175 +1530,5 @@ describe("update indicator alignment", () => {
       expect(url).toBe(target.downloadUrl);
       expect(targetProblem(channel, target)).toBeNull();
     }
-  });
-});
-
-describe("the Linux packages", () => {
-  const linuxConfig = loadYamlFile("electron-builder.linux.yml");
-  const linux = linuxConfig.linux as {
-    target: Array<{ target: string; arch: string[] }>;
-    executableName: string;
-    executableArgs: unknown;
-    asarUnpack: string[];
-    files: string[];
-    desktop: { entry: Record<string, string> };
-  };
-  const pkgbuild = read("packaging/linux/aur/PKGBUILD.in");
-  const nix = read("packaging/linux/nix/package.nix.in");
-
-  it("extends the release configuration and publishes nothing", () => {
-    expect(linuxConfig.extends).toBe("./electron-builder.yml");
-    expect(linuxConfig.publish).toBeUndefined();
-    expect(loadYamlFile("electron-builder.yml").publish).toBeNull();
-    expect(linuxConfig.appId).toBeUndefined();
-  });
-
-  it("builds an Ubuntu package, a Fedora package and an AppImage for x64 only", () => {
-    expect(linux.target).toEqual([
-      { target: "deb", arch: ["x64"] },
-      { target: "rpm", arch: ["x64"] },
-      { target: "AppImage", arch: ["x64"] },
-    ]);
-  });
-
-  it("installs to a folder whose path holds no space, so Chromium's sandbox helper runs", () => {
-    expect(linuxConfig.productName).toBe("infinitary");
-    expect(linux.executableName).toBe("infinitary");
-    expect(linux.desktop.entry.Name).toBe("Infinitary");
-    expect(linux.desktop.entry.Exec).toBeUndefined();
-  });
-
-  // FI3-1780 step 10: Infinitary's packages take Firstmate 3000's place, and
-  // the rpm makes its links again once the obsoleted package is gone.
-  it("replaces, conflicts with and provides Firstmate 3000's package", () => {
-    for (const format of ["deb", "rpm"]) {
-      const fpm = (linuxConfig[format] as { fpm: string[] }).fpm;
-      expect(fpm, format).toEqual(
-        expect.arrayContaining([
-          "--replaces=firstmate-3000",
-          "--conflicts=firstmate-3000",
-          "--provides=firstmate-3000",
-        ]),
-      );
-    }
-    expect((linuxConfig.rpm as { fpm: string[] }).fpm.join(" ")).toContain("--rpm-posttrans");
-  });
-
-  it("keeps Chromium's sandbox on in every package and desktop entry", () => {
-    expect(linux.executableArgs).toEqual([]);
-    // electron-builder's AppImage default is --no-sandbox; the empty list replaces it.
-    expect((linuxConfig.appImage as { executableArgs: unknown }).executableArgs).toEqual([]);
-    for (const text of [read("electron-builder.linux.yml"), pkgbuild, nix]) {
-      expect(text.split("\n").filter((line) => !line.trim().startsWith("#"))).not.toEqual(
-        expect.arrayContaining([expect.stringContaining("--no-sandbox")]),
-      );
-    }
-  });
-
-  it("requires the system's git in every package that can, and the Nix package wraps its own", () => {
-    for (const format of ["deb", "rpm"]) {
-      expect((linuxConfig[format] as { depends: string[] }).depends, format).toContain("git");
-    }
-    expect(/^depends=\(([^)]*)\)/m.exec(pkgbuild)?.[1]?.split(/\s+/)).toContain("'git'");
-    expect(nix).toMatch(/--prefix PATH : \$\{\s*lib\.makeBinPath \[\s*git\b/);
-  });
-
-  // INF-7921's plan, part 2 (issue #179): with no secret store, Secrets cannot
-  // keep a key, so a fresh install brings GNOME Keyring, and a computer with
-  // KWallet's store or KeePassXC's Secret Service build gets nothing new.
-  it("recommends a secret store, GNOME Keyring first, in the Ubuntu, Fedora and Arch packages", () => {
-    expect((linuxConfig.deb as { recommends: string[] }).recommends).toContain(
-      "gnome-keyring | kwallet6 | libkf5wallet-bin | keepassxc-full | keepassxc (<< 2.7.7)",
-    );
-    expect((linuxConfig.rpm as { fpm: string[] }).fpm).toEqual(
-      expect.arrayContaining([
-        "--rpm-tag=Recommends: (gnome-keyring or kf6-kwallet or keepassxc)",
-        "--rpm-tag=Suggests: gnome-keyring",
-      ]),
-    );
-    const optdepends = /^optdepends=\(([^)]*)\)/m.exec(pkgbuild)?.[1] ?? "";
-    const stores = ["gnome-keyring", "kwallet", "keepassxc"];
-    expect(
-      [...optdepends.matchAll(/'([^:']+):/g)]
-        .map((match) => match[1] ?? "")
-        .filter((name) => stores.includes(name)),
-    ).toEqual(stores);
-  });
-
-  it("ships only Linux x64's speech library and unpacks koffi's Linux addon", () => {
-    const matches = universalMinimatch();
-    const bin = "node_modules/onnxruntime-node/bin/napi-v6";
-    const shared = loadYamlFile("electron-builder.yml").files as string[];
-    const exclusions = [...shared, ...linux.files]
-      .filter((glob) => glob.startsWith("!"))
-      .map((glob) => glob.slice(1));
-    const excluded = (path: string) => exclusions.some((glob) => matches(path, glob));
-    expect(excluded(`${bin}/linux/x64/libonnxruntime.so.1`)).toBe(false);
-    for (const other of ["linux/arm64", "darwin/arm64", "win32/x64"]) {
-      expect(excluded(`${bin}/${other}/onnxruntime_binding.node`), other).toBe(true);
-    }
-    expect(
-      linux.asarUnpack.some((glob) =>
-        matches("node_modules/@koromix/koffi-linux-x64/koffi.node", glob),
-      ),
-    ).toBe(true);
-  });
-
-  it("renders the Arch recipe and the Nix package for each channel from the Ubuntu package", async () => {
-    const { renderRecipes, tapUrl } = await import("../scripts/linux-recipes.ts");
-    const sha256 = "ab".repeat(32);
-    const render = (version: string) => {
-      const debName = `infinitary-${version}-linux-amd64.deb`;
-      return renderRecipes({ version, debName, sha256, url: tapUrl(version, debName) });
-    };
-    const alpha = render("0.4.0-alpha.3");
-    expect(alpha.pkgbuild).toMatch(/^pkgname=infinitary-alpha-bin$/m);
-    expect(alpha.pkgbuild).toMatch(/^pkgver=0\.4\.0_alpha\.3$/m);
-    expect(alpha.pkgbuild).toMatch(
-      /^conflicts=\('infinitary' 'firstmate-3000' 'infinitary-bin'\)$/m,
-    );
-    expect(alpha.pkgbuild).toMatch(/^replaces=\('firstmate-3000' 'firstmate-3000-alpha-bin'\)$/m);
-    expect(alpha.pkgbuild).toContain(
-      buildDownloadUrl(
-        "0.4.0-alpha.3",
-        "infinitary-0.4.0-alpha.3-linux-amd64.deb",
-        PUBLIC_RELEASE_NAMES,
-      ),
-    );
-    expect(alpha.pkgbuild).toContain(`sha256sums=('${sha256}')`);
-    expect(alpha.nix).toContain('pname = "infinitary-alpha";');
-    expect(alpha.nix).toContain(
-      `hash = "sha256-${Buffer.from(sha256, "hex").toString("base64")}";`,
-    );
-    const stable = render("0.4.0");
-    expect(stable.pkgbuild).toMatch(/^pkgname=infinitary-bin$/m);
-    expect(stable.pkgbuild).toMatch(
-      /^conflicts=\('infinitary' 'firstmate-3000' 'infinitary-alpha-bin'\)$/m,
-    );
-    expect(stable.pkgbuild).toMatch(/^replaces=\('firstmate-3000' 'firstmate-3000-bin'\)$/m);
-    expect(stable.nix).toContain('pname = "infinitary";');
-    for (const rendered of [alpha.pkgbuild, alpha.nix, stable.pkgbuild, stable.nix]) {
-      expect(rendered).not.toMatch(/@[A-Z0-9]+@/);
-    }
-    expect(() =>
-      renderRecipes({ version: "0.4.0", debName: "a.deb", sha256, url: "http://x/a.deb" }),
-    ).toThrow(/https/);
-  });
-
-  // The captain's site address (FI3-1780's question 4, INF-12): every Linux
-  // package links to Infinitary's website, as the casks do. electron-builder
-  // names the repository, which is private, when the metadata has none.
-  it("names Infinitary's website as every package's homepage", async () => {
-    const { renderRecipes, tapUrl } = await import("../scripts/linux-recipes.ts");
-    const debName = "infinitary-0.4.0-linux-amd64.deb";
-    const recipes = renderRecipes({
-      version: "0.4.0",
-      debName,
-      sha256: "ab".repeat(32),
-      url: tapUrl("0.4.0", debName),
-    });
-    expect((linuxConfig.extraMetadata as { homepage?: string }).homepage).toBe(HOMEPAGE);
-    expect(/^url="([^"]*)"$/m.exec(recipes.pkgbuild)?.[1]).toBe(HOMEPAGE);
-    expect(/^ {4}homepage = "([^"]*)";$/m.exec(recipes.nix)?.[1]).toBe(HOMEPAGE);
   });
 });

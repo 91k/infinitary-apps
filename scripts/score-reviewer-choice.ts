@@ -36,6 +36,7 @@ import type { DecisionsSettings } from "../src/shared/decisions.ts";
 import { settingFrom } from "../src/shared/envSettings.ts";
 import { CLAUDE_PROVIDER_ID } from "../src/shared/providers.ts";
 import { detectPackaged } from "./export-corpus.ts";
+import { ownClaudeClientScratch } from "./claudeClientScratch.ts";
 import { openModuleRunner, REPO_ROOT } from "./moduleRunner.ts";
 
 const USAGE = `Usage: score-reviewer-choice --cases <file> [options]
@@ -194,6 +195,7 @@ async function main(): Promise<number> {
       typeof import("../src/core/claude/claudeQuota.ts")
     >("/src/core/claude/claudeQuota.ts");
     const model = { provider: args.provider, id: args.model };
+    ownClaudeClientScratch();
     const adapted = new AdaptedDecisionModel({
       homeDir: home,
       availableModels: () => [{ ...model, slot: "low" as const }],
@@ -234,7 +236,12 @@ async function main(): Promise<number> {
       adapted,
       ...(nativeKey
         ? {
-            keys: { has: () => true, read: () => nativeKey, set: () => {}, remove: () => {} },
+            keys: {
+              has: () => true,
+              model: (row, create) => create(row, nativeKey),
+              set: async () => {},
+              remove: async () => {},
+            },
             createNative: (row) => {
               threshold = row.abstainBelow;
               return new JevDecisionModel({
@@ -257,9 +264,9 @@ async function main(): Promise<number> {
         // A pick as words: "prefer <key>", "wait <key>" or usual.
         const placed = (want: Expected) => (want ? `${want.mode} ${want.key}` : "usual");
         const fits = [each.expected, ...(each.accept ?? [])].map(placed);
-        const questions = choice.reviewerChoiceQuestions(listed);
-        // The app asks nothing where no direction applies (`askReviewerChoice`).
-        const answers = each.input.directions.length
+        const questions = choice.reviewerChoiceQuestions(listed, each.input.words);
+        // The app asks nothing where nothing could call for a model (`askReviewerChoice`).
+        const answers = choice.callsForAModel(each.input)
           ? await models.decide(
               { purpose: "reviewer-score", use: "reviewer", taskId: each.id },
               choice.reviewerChoiceState(each.input),

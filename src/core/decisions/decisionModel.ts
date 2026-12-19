@@ -3,6 +3,7 @@ import type {
   DecisionAnswer,
   DecisionCaller,
   DecisionCheck,
+  DecisionLastAnswer,
   DecisionModelCatalogRow,
   DecisionModelId,
   DecisionOffering,
@@ -44,6 +45,7 @@ import {
   DECISION_CHECK_STATE,
   decisionCheckOutcome,
 } from "./decisionCheck";
+import { MERGE_DECISION_DEADLINE_MS } from "./mergeQuestion";
 
 /**
  * The decision-model class (S7a, captain-approved design
@@ -146,6 +148,101 @@ export function failedAnswer(
   };
 }
 
+export type ServedChoice = {
+  type: "choice";
+  instructions: string;
+  criteria: Record<string, string>;
+};
+
+/**
+ * What a key-based native model serves for a question set, and the way each
+ * of its calls fails: every question as a choice, omitting abstention
+ * unless the question explicitly offers it, each stamped with
+ * the version of the bytes served, and one failure builder for the whole set.
+ */
+export function nativeServing(
+  questions: Record<string, DecisionQuestion>,
+  source: string,
+): {
+  served: Record<string, ServedChoice>;
+  versions: Record<string, string>;
+  fail: (reason: string) => DecisionRun;
+} {
+  const served = Object.fromEntries(
+    Object.entries(questions).map(([id, question]) => [
+      id,
+      {
+        type: "choice" as const,
+        instructions: question.instructions,
+        criteria: Object.fromEntries(
+          Object.entries(question.criteria).filter(
+            ([option]) => question.explicitAbstention || option !== question.abstain,
+          ),
+        ),
+      },
+    ]),
+  );
+  const versions = Object.fromEntries(
+    Object.entries(questions).map(([id, question]) => [
+      id,
+      questionVersion(question, JSON.stringify(served[id] ?? {})),
+    ]),
+  );
+  const fail = (reason: string): DecisionRun => ({
+    answers: Object.fromEntries(
+      Object.entries(questions).map(([id, question]) => [
+        id,
+        failedAnswer(question, reason, versions[id] ?? question.version, source),
+      ]),
+    ),
+    usage: [],
+  });
+  return { served, versions, fail };
+}
+
+/** Why a call ended on the bound: the caller's own cancel, else the transport's deadline. */
+export function endedBy(signal: AbortSignal): "aborted" | "timeout" {
+  return signal.aborted && signal.reason?.name !== "TimeoutError" ? "aborted" : "timeout";
+}
+
+/**
+ * One native choice answer, read against the options that were served. A
+ * choice that was not served or a confidence outside [0, 1] is `schema`, never
+ * an answer; a confidence under the floor is the question's abstention. The
+ * certainty is written to `detail` only and never crosses the interface.
+ */
+export function nativeChoiceAnswer(input: {
+  question: DecisionQuestion;
+  served: ServedChoice | undefined;
+  version: string;
+  source: string;
+  abstainBelow: number;
+  choice: unknown;
+  confidence: unknown;
+}): DecisionAnswer {
+  const { question, served, version, source, abstainBelow, choice, confidence } = input;
+  if (
+    typeof choice !== "string" ||
+    !Object.hasOwn(served?.criteria ?? {}, choice) ||
+    typeof confidence !== "number" ||
+    !Number.isFinite(confidence) ||
+    confidence < 0 ||
+    confidence > 1
+  )
+    return failedAnswer(question, "schema", version, source);
+  const detail = `p=${confidence.toFixed(2)}`;
+  if (confidence < abstainBelow)
+    return {
+      value: abstentionOf(question),
+      outcome: "abstained",
+      source,
+      version,
+      // i18n-exempt: ledger detail for investigators, never shown
+      detail: `${detail} below ${abstainBelow}`,
+    };
+  return { value: choice, outcome: "answered", source, version, detail };
+}
+
 /**
  * One word, parsed by code, against the question's own option set. A
  * one-word answer is read as it stands; a model that wrapped its answer in
@@ -156,12 +253,43 @@ export function failedAnswer(
  * are `undefined`, which the caller records as an unparsed failure.
  */
 export function parseOption(answer: string, options: readonly string[]): string | undefined {
+  // An option carrying an opaque identifier is a capability reference: accept only its exact spelling, never words found in prose.
+  if (options.some((option) => option.includes(":")))
+    return options.find((option) => option === answer.trim());
   const allowed = new Set(options.map((option) => option.toLowerCase()));
-  const words = answer.toLowerCase().match(/[a-z]+/g) ?? [];
+  // A hyphenated word stays whole, so an option such as `block-data` reads
+  // back as itself and never as one of its parts.
+  const words = answer.toLowerCase().match(/[a-z]+(?:-[a-z]+)*/g) ?? [];
   const first = words[0];
   if (words.length === 1 && first && allowed.has(first)) return first;
   const found = [...new Set(words.filter((word) => allowed.has(word)))];
   return found.length === 1 ? found[0] : undefined;
+}
+
+/**
+ * A reasoned reply's answer: its last line with words, read only when it is
+ * one option alone, after an optional label such as "Answer:" and with
+ * Markdown emphasis dropped. A stray line with no words after the answer,
+ * such as a closing tag, is passed over; the reasoning above the answer line
+ * is never read. A last line still reasoning, as in a reply cut short, reads
+ * as nothing even when it names one option: "so it is not none" is no answer.
+ */
+export function reasonedOption(text: string, options: readonly string[]): string | undefined {
+  const lines = text
+    .split("\n")
+    .map((line) => line.trim().replace(/^[*_`]+|[*_`.]+$/g, ""))
+    .filter((line) => /[A-Za-z]/.test(line.replace(/<[^>]*>/g, "")));
+  const last = lines.at(-1);
+  if (!last) return undefined;
+  // A label's colon is followed by a space; an option's own colons, as in
+  // merge:d:<id>, never are.
+  const alone = last
+    .replace(/^[A-Za-z][A-Za-z ]{0,30}:[*_`]*\s+/, "")
+    .replace(/^[*_`]+/, "")
+    .trim();
+  if (options.some((option) => option.includes(":")))
+    return options.find((option) => option === alone);
+  return options.find((option) => option.toLowerCase() === alone.toLowerCase());
 }
 
 /**
@@ -178,7 +306,13 @@ export function renderAdapterInstruction(question: DecisionQuestion): string {
       `${option} - ${question.criteria[option] ?? "you cannot tell from what you were given"}`,
     );
   }
-  lines.push("", `Answer with exactly one of: ${options.join(", ")}.`);
+  lines.push(
+    "",
+    question.reasoned
+      ? // i18n-exempt: served to the decision model
+        `First write at most three short sentences of reasoning. Then write exactly one of these alone on the last line, with nothing else on it: ${options.join(", ")}.`
+      : `Answer with exactly one of: ${options.join(", ")}.`,
+  );
   return lines.join("\n");
 }
 
@@ -187,7 +321,10 @@ export function renderAdapterInstruction(question: DecisionQuestion): string {
  * (`DecisionCaller.together`): each question as it would be served alone,
  * under its own id, then one reply format for all of them.
  */
-export function renderTogetherInstruction(questions: Record<string, DecisionQuestion>): string {
+export function renderTogetherInstruction(
+  questions: Record<string, DecisionQuestion>,
+  working?: string,
+): string {
   const ids = Object.keys(questions);
   // i18n-exempt: an instruction served to the decision model, not shown to a person
   const lines = [
@@ -197,9 +334,13 @@ export function renderTogetherInstruction(questions: Record<string, DecisionQues
     lines.push("", `[question ${id}]`, renderAdapterInstruction(question));
   }
   // i18n-exempt: an instruction served to the decision model, not shown to a person
+  const example = `"${ids[0]}: ${adapterOptions(questions[ids[0] as string] as DecisionQuestion)[0]}"`;
+  // i18n-exempt: an instruction served to the decision model, not shown to a person
   lines.push(
     "",
-    `Reply with exactly ${ids.length} lines and nothing else, one per question in the order asked, each written as the question's id, a colon and your answer, such as "${ids[0]}: ${adapterOptions(questions[ids[0] as string] as DecisionQuestion)[0]}".`,
+    working
+      ? `First write a few short lines, each starting "working:", in which you ${working} Then write exactly ${ids.length} more lines and nothing else, one per question in the order asked, each written as the question's id, a colon and your answer, such as ${example}.`
+      : `Reply with exactly ${ids.length} lines and nothing else, one per question in the order asked, each written as the question's id, a colon and your answer, such as ${example}.`,
   );
   return lines.join("\n");
 }
@@ -320,10 +461,11 @@ export class AdaptedDecisionModel implements DecisionModel {
     questions: Record<string, DecisionQuestion>,
     signal: AbortSignal,
   ): Promise<DecisionRun> {
-    const instruction = renderTogetherInstruction(questions);
+    const instruction = renderTogetherInstruction(questions, caller.working);
     const named = parseDecisionOffering(this.options.offering?.() ?? "auto");
     const turn = await this.turns.turn({
       attribution: caller.taskId ?? caller.purpose,
+      ...(caller.use === "merge" ? { timeoutMs: MERGE_DECISION_DEADLINE_MS } : {}),
       instruction,
       text: renderAdapterState(state),
       signal,
@@ -363,15 +505,19 @@ export class AdaptedDecisionModel implements DecisionModel {
     const named = parseDecisionOffering(this.options.offering?.() ?? "auto");
     const turn = await this.turns.turn({
       attribution: caller.taskId ?? caller.purpose,
+      ...(caller.use === "merge" ? { timeoutMs: MERGE_DECISION_DEADLINE_MS } : {}),
       instruction,
       text: renderAdapterState(state),
       signal,
       ...(named ? { named } : {}),
+      ...(question.reasoned ? { reasoned: true } : {}),
     });
     const usage = burnedBy(turn);
     if ("failed" in turn)
       return { answer: failedAnswer(question, turn.failed, version, turn.source), usage };
-    const value = parseOption(turn.text, adapterOptions(question));
+    const value = question.reasoned
+      ? reasonedOption(turn.text, adapterOptions(question))
+      : parseOption(turn.text, adapterOptions(question));
     if (!value) {
       return { answer: failedAnswer(question, "unparsed", version, turn.source), usage };
     }
@@ -395,11 +541,19 @@ export class AdaptedDecisionModel implements DecisionModel {
   }
 }
 
+/**
+ * Where the user's own keys live (`decisionKeys.ts`). The service never holds
+ * a key: `model` answers a native model whose key is applied at each call.
+ */
 export type DecisionKeys = {
   has(id: DecisionModelId): boolean;
-  read(id: DecisionModelId): string | undefined;
-  set(id: DecisionModelId, key: string): void;
-  remove(id: DecisionModelId): void;
+  model(
+    row: DecisionModelCatalogRow,
+    create: (row: DecisionModelCatalogRow, key: string) => DecisionModel,
+  ): DecisionModel | undefined;
+  /** Rejects when the key could not be kept; nothing else changes then. */
+  set(id: DecisionModelId, key: string): Promise<void>;
+  remove(id: DecisionModelId): Promise<void>;
 };
 
 export type DecisionModelsOptions = {
@@ -438,6 +592,7 @@ export type DecisionModelsOptions = {
    * default" is enforced in code rather than by remembering to check.
    */
   createNative?: (row: DecisionModelCatalogRow, key: string) => DecisionModel;
+  mergeUseOff?: () => void;
   recordUsage?: (input: { taskId: string } & DecisionUsage) => void;
   /**
    * One feed line, when a native model's key is rejected by its own vendor.
@@ -454,11 +609,11 @@ export type DecisionModelsOptions = {
  */
 export class DecisionModels {
   /** The last answer each native model gave, for its row's mono line. */
-  private readonly last = new Map<string, { value: string; tokens: number; at: number }>();
+  private readonly last = new Map<string, DecisionLastAnswer>();
   /** Whether the vendor rejected this key. Cleared when a new key is stored. */
   private readonly rejected = new Set<string>();
-  /** Built once per key, so a stored key is not re-read on every decision. */
-  private cachedNative: { id: string; key: string; model: DecisionModel } | undefined;
+  /** Built once per stored key, until the key, the pick or the egress moves. */
+  private cachedNative: { id: string; model: DecisionModel } | undefined;
   /** Counts every use switch set since launch (`switchMark`). */
   private useSets = 0;
   /** Counts every `setSettings` call, so a check's pass never lands over a later write. */
@@ -587,6 +742,7 @@ export class DecisionModels {
           });
       }
     }
+    if (request.id === "merge" && !request.on) this.options.mergeUseOff?.();
     this.useSets += 1;
     this.options.settings.setDecisionUses({
       ...saved,
@@ -765,8 +921,8 @@ export class DecisionModels {
    * an older view never approves a newer screen by echoing a newer number.
    * A key replaced later keeps an approval already given.
    */
-  setKey(id: DecisionModelId, key: string): DecisionsView {
-    this.options.keys?.set(id, key);
+  async setKey(id: DecisionModelId, key: string): Promise<DecisionsView> {
+    await this.options.keys?.set(id, key);
     this.rejected.delete(id);
     this.cachedNative = undefined;
     const settings = this.decisions();
@@ -785,8 +941,8 @@ export class DecisionModels {
   }
 
   /** "Remove Jev": the key goes, the egress goes off, the pick falls back. */
-  removeKey(id: DecisionModelId): DecisionsView {
-    this.options.keys?.remove(id);
+  async removeKey(id: DecisionModelId): Promise<DecisionsView> {
+    await this.options.keys?.remove(id);
     this.rejected.delete(id);
     this.last.delete(id);
     this.cachedNative = undefined;
@@ -827,17 +983,14 @@ export class DecisionModels {
     const egress = settings.egress[id];
     if (!egress?.enabled) return undefined;
     if ((egress.consentedVersion ?? -1) < DECISION_FIRST_APPROVAL_VERSION) return undefined;
-    const key = this.options.keys?.read(id);
-    if (!key) return undefined;
+    const keys = this.options.keys;
     const create = this.options.createNative;
-    if (!create) return undefined;
-    if (this.cachedNative?.id === id && this.cachedNative.key === key) {
-      return this.cachedNative.model;
-    }
+    if (!keys?.has(id) || !create) return undefined;
+    if (this.cachedNative?.id === id) return this.cachedNative.model;
     const row = DECISION_MODEL_CATALOG.find((entry) => entry.id === id);
     if (!row) return undefined;
-    const model = create(row, key);
-    this.cachedNative = { id, key, model };
+    const model = keys.model(row, create);
+    if (model) this.cachedNative = { id, model };
     return model;
   }
 
@@ -873,12 +1026,16 @@ export class DecisionModels {
         ...(burned.observed ? { observed: true as const } : {}),
       });
     }
-    if (model.native) this.recordNative(model, run);
+    if (model.native) this.recordNative(model, caller.use, run);
     return run.answers;
   }
 
   /** What a native call came to, so the row can say ready or key rejected. */
-  private recordNative(model: DecisionModel, run: DecisionRun): void {
+  private recordNative(
+    model: DecisionModel,
+    use: DecisionUseId | undefined,
+    run: DecisionRun,
+  ): void {
     const first = Object.values(run.answers)[0];
     if (!first) return;
     const id = model.id;
@@ -900,10 +1057,16 @@ export class DecisionModels {
     // A working answer clears a standing rejection: the row is a state, not
     // a memory, and a replaced key that works says so on its first answer.
     this.rejected.delete(id);
+    // Every answer, with the use that asked: the row words them all, so a
+    // second question's verdict is never hidden behind the first's.
     this.last.set(model.pick ?? id, {
       value: first.value,
       tokens,
       at: Date.now(),
+      ...(use ? { use } : {}),
+      answers: Object.entries(run.answers)
+        .filter(([, answer]) => answer.outcome !== "failed")
+        .map(([question, answer]) => ({ question, value: answer.value })),
     });
   }
 }

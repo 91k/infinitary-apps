@@ -1,6 +1,7 @@
 import type { Said } from "@shared/i18n/said";
 import type { SkippedRule } from "@shared/mergeReview";
 import type { SignInFact } from "./changeContext";
+import type { MergeIssuer } from "./mergeIssuerWords";
 
 /**
  * A merge or close outcome. `text` is the tool text the Firstmate reads;
@@ -22,8 +23,13 @@ export type PrOutcome = {
    * keeps or ends the captain's approval on it, never on the words.
    */
   stop?: MergeStop;
-  /** The merge GitHub confirmed, at the head it merged. */
-  receipt?: { head: string; sha?: string; already?: boolean };
+  /**
+   * The merge the host confirmed, at the head it merged. `already` when the
+   * app found it merged rather than sending it; `newer` when the app sent
+   * it and the host, whose merge names no version, put in a later push
+   * instead of the version sent (`otherMergedFacts`).
+   */
+  receipt?: { head: string; sha?: string; from?: string; already?: boolean; newer?: true };
   /**
    * A merge's line in Activity: the result without its address or closing
    * period ("Merged #709 on GitHub", INF-1845).
@@ -111,6 +117,7 @@ export type MergeBoundary = {
 };
 
 export type MergeGuard = {
+  issuer?: MergeIssuer;
   head: string;
   /**
    * The captain's kept approval this merge runs under, by its id: the crew's
@@ -140,5 +147,12 @@ export type MergeGuard = {
   unresolved?: () => string | undefined;
   /** Where the approved pull request lives: what a read-back reads, never the selected project. */
   place?: { host: string; owner: string; name: string };
+  /** The dispatch token outlives its approval, so identity evidence follows that token. */
+  markUnbound?: () => void;
+  /**
+   * The host took the merge and could not confirm it (`ForgeMergeUnconfirmed`): marked on the
+   * same token, so no later open read of the pull request sends it again.
+   */
+  markUnconfirmed?: () => void;
   beforeDispatch: (head: string, mark?: boolean) => string | undefined;
 };

@@ -74,6 +74,23 @@ describe("fmEventsFromClaudeMessage, a turn's outcome", () => {
     });
   });
 
+  it("reads the client's own Not logged in, with no status, as a failed turn that found no login", () => {
+    // What the real client reports when its store lookup comes back empty,
+    // or fails, before it sends any request: no `api_error_status`.
+    const words = "Not logged in · Please run /login";
+    const outcome = turn(
+      apiErrorMessage("authentication_failed", words),
+      successResult({ is_error: true, result: words, api_error_status: null }),
+    );
+    expect(outcome.failure).toEqual({ error: words, loginMissing: true });
+    // The same words beside the API's 401 are the provider refusing the sign-in.
+    const refused = turn(
+      apiErrorMessage("authentication_failed", words),
+      successResult({ is_error: true, result: words, api_error_status: 401 }),
+    );
+    expect(refused.failure).toEqual({ error: words, cutOff: { class: "signed_out" } });
+  });
+
   it("reads an organisation refusal as refused, and a 403 without a typed error as no cut-off", () => {
     expect(
       turn(

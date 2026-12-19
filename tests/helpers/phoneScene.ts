@@ -79,11 +79,13 @@ export function phoneSceneFixture(core: Core, userData: string, ready: () => Pro
           tasks.close(id, { status: "done", reason: "answered", actor: "host" });
         return { closed: closing };
       }
-      // The phone names a project group by the board's project id, which is not the repository's id.
+      // The phone names a project group by the board's project id, which is not the repository's id,
+      // and the paired, absent computer's group by its id.
       const board = await core.dispatch("inf:tasks:board", []);
       return {
         ...(await core.dispatch("inf:settings:crew-grouping:get", [])),
         projects: Object.fromEntries(board.projects.map((project) => [project.name, project.id])),
+        away: computer,
       };
     },
     async finishParts() {
@@ -199,6 +201,8 @@ export function phoneSceneFixture(core: Core, userData: string, ready: () => Pro
           background: true,
         });
         const checks = crew[crew.length - 2] as string;
+        // The checks crewmate is urgent, so its summary draws the Priority cell and its record the urgent mark.
+        tasks.updateFields(checks, { priority: 0 }, "host");
         // The durable watch reads a real head. Its first read is put past the scene's life: a read finds no forge,
         // ends the watch and takes the crewmate out of its checks wait while a part is still reading the scene.
         const git = (...args: string[]) =>
@@ -330,6 +334,7 @@ export function phoneSceneFixture(core: Core, userData: string, ready: () => Pro
             // INF-2528: the summary's footer says the checks as one state; the counts and the footnote are the record's.
             checks: facts.delivery?.checks?.state ?? null,
             review: facts.delivery?.review?.words ?? null,
+            priority: facts.priority,
             // INF-2528: what the summary leaves out, as the task record shows it.
             record: {
               checks: facts.delivery?.checks?.words ?? null,

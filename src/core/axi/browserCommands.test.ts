@@ -2,11 +2,13 @@ import { decode } from "@toon-format/toon";
 import { afterEach, describe, expect, it } from "vitest";
 import { UNKNOWN_OUTCOME_WORDS } from "../../shared/taskBrowser";
 import type { BrowserAnswer } from "../browser/crewmateCommands";
+import { withAppToolWords } from "./appToolWords";
 import {
   BROWSER_COMMANDS,
   BROWSER_RULES,
   type BrowserConnection,
   browserAxi,
+  browserRules,
 } from "./browserCommands";
 import { runTaskAxiCli } from "./cli";
 import type { BrowserReply } from "./protocol";
@@ -248,6 +250,19 @@ describe("infinitary-browser-axi's commands", () => {
     // The payment rule rides the help of each command that presses.
     expect((await run(["click", "--help"])).stdout).toContain(BROWSER_RULES.payment);
     expect((await run(["press", "--help"])).stdout).toContain(BROWSER_RULES.payment);
+    // Under commands mode, browser rules in open, click and press name the bridged command.
+    const cmdRules = browserRules("commands");
+    const cmdOpen = await withAppToolWords("commands", () =>
+      run(["open", "https://shop.example/"]),
+    );
+    expect(cmdOpen.stdout).toContain(cmdRules.signIn);
+    expect(cmdOpen.stdout).not.toContain("emit_card");
+    const cmdClick = await withAppToolWords("commands", () => run(["click", "--help"]));
+    expect(cmdClick.stdout).toContain(cmdRules.payment);
+    expect(cmdClick.stdout).not.toContain("emit_card");
+    const cmdPress = await withAppToolWords("commands", () => run(["press", "--help"]));
+    expect(cmdPress.stdout).toContain(cmdRules.payment);
+    expect(cmdPress.stdout).not.toContain("emit_card");
     // What a purchase review names rides beside it (docs/task-browser.md, "A
     // final submission"), read only by a crewmate whose work reaches a purchase.
     for (const command of ["click", "press"]) {
@@ -413,5 +428,31 @@ describe("infinitary-browser-axi's commands", () => {
     expect(none.stdout).toContain("browser: No browser is open for this task.");
     expect(none.stdout).toContain("`infinitary-browser-axi open <url>` opens a page");
     expect(none.stdout).toContain(BROWSER_RULES.document);
+  });
+
+  // Outside issue #743: the bare command promises never to refuse, so a kept refusal is told above a fresh look.
+  it("tells a kept refusal at home above a fresh look, and exits 0", async () => {
+    let asked = 0;
+    const home = await run([], () =>
+      ++asked === 1
+        ? {
+            kind: "earlier",
+            command: "withdraw",
+            answer: {
+              text: "No browser is open for this task, so no request waits.",
+              refused: "refused",
+            },
+          }
+        : { kind: "answer", answer: PAGE },
+    );
+    expect(home.exitCode).toBe(0);
+    expect(home.stdout).toContain(
+      'earlier: "Your earlier withdraw was refused: No browser is open for this task, so no request waits."',
+    );
+    expect(home.stdout).toContain("title: Sign up");
+    expect(home.calls).toEqual([
+      { command: "snapshot", op: "inspect", input: {} },
+      { command: "snapshot", op: "inspect", input: {} },
+    ]);
   });
 });

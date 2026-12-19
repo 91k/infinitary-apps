@@ -1,7 +1,10 @@
 import type { Card } from "@shared/cards";
 import { softHoldWords } from "@shared/holds";
+import { seatTool, seatWords } from "../axi/appToolWords";
+import { FIRSTMATE_RECIPIENT, type InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
+import { FIRSTMATE_CARD_PREFIX } from "./cardIds";
 import { servedTaskTitle, withReaderDataReminder } from "./readerData";
 import { questionsNaming } from "./reviewCard";
 
@@ -62,6 +65,39 @@ export function unreadChoiceAbout(
 }
 
 /**
+ * The captain's choices on the first mate's own cards, not yet handed to a
+ * turn; a row set aside is never delivered, so it holds nothing.
+ */
+export function unreadFirstmateChoices(inbox: Pick<InboxStore, "allFor">): ChoiceCard[] {
+  return inbox
+    .allFor(FIRSTMATE_RECIPIENT)
+    .flatMap((row) =>
+      row.escalatedAt === null &&
+      row.facts?.kind === "card-choice" &&
+      row.facts.card.id?.startsWith(FIRSTMATE_CARD_PREFIX)
+        ? [row.facts.card]
+        : [],
+    );
+}
+
+/**
+ * Whether the first mate's own open decision still asks the captain about
+ * the task, or the captain's choice on it is unread: what the hold below
+ * reads, for a start nobody pressed (`HostOps.askFirstmateForGo`).
+ */
+export function cardQuestionHolds(
+  taskId: string,
+  open: OpenCards,
+  tasks: Tasks,
+  unreadChoices: readonly ChoiceCard[],
+): boolean {
+  return (
+    openCardAskingAbout(taskId, open, tasks) !== undefined ||
+    unreadChoiceAbout(taskId, unreadChoices, tasks) !== undefined
+  );
+}
+
+/**
  * Why the first mate's start of a task waits for the captain (the soft hold
  * `card-question`), or undefined. It holds `update_task start_now`, a
  * `start_policy` of when-ready, the removal of when-ready work's last wait,
@@ -105,12 +141,12 @@ export function cardHeldStartRefusal(
         : facts.edit === "waits-ended"
           ? "Not updated, since the edit ends every wait of work set to start when ready"
           : "Not started";
-  const hold = softHoldWords("card-question", "firstmate");
+  const hold = seatWords(softHoldWords("card-question", "firstmate"));
   const card = openCardAskingAbout(record.id, facts.open, facts.tasks);
   if (card)
     return withReaderDataReminder(
       // i18n-exempt: the first mate's tool answer, served only to a model
-      `${what}: your open card "${card.title}" (${card.id}) still asks the captain about ${handle}, and no words they typed arrived with this turn. Only if the card no longer applies, withdraw it with close_card, saying why. ${hold}`,
+      `${what}: your open card "${card.title}" (${card.id}) still asks the captain about ${handle}, and no words they typed arrived with this turn. Only if the card no longer applies, withdraw it with ${seatTool("close_card")}, saying why. ${hold}`,
     );
   const answered = unreadChoiceAbout(record.id, facts.unreadChoices(), facts.tasks);
   if (!answered) return undefined;

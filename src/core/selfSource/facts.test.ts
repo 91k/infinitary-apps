@@ -14,6 +14,8 @@ import {
   readSelfSource,
   readSelfSourceAsync,
   readSelfSourceIdentity,
+  SOURCE_INDEX_COMPARING_BUILDS,
+  sourceContext,
   sourceIdentity,
 } from "./resolve";
 
@@ -156,8 +158,13 @@ describe("each computer's installed source", () => {
       const binding = backend === "pi" ? fakeBinding() : { backend, accountId: "test-account" };
       const local = rolling(crewmateSessionSpec(paths, input, binding));
       expect(local.instructions.base).toContain(JSON.stringify(source));
+      // The stamp names the build that wrote it, so a restart says "updated" only when it moved (INF-13309 finding 6).
       expect(local.shape.record.stamp).toEqual(
-        crewmateContractStamp(local.instructions.base, local.tools),
+        crewmateContractStamp(
+          local.instructions.base,
+          local.tools,
+          `${installed.map.version}@${installed.map.commit}`,
+        ),
       );
       const placed = crewmateSessionSpec(paths, { ...input, machineId: "work-computer" }, binding);
       expect(placed.instructions.base).not.toContain(source.root);
@@ -282,8 +289,13 @@ describe("each computer's installed source", () => {
           JSON.stringify(readSelfSource(installed.location)),
         );
         expect(first.instructions.base).not.toContain(home.root);
+        // This computer's build, then the home's that wrote the instructions (INF-13309 finding 6).
         expect(first.shape.record.stamp).toEqual(
-          crewmateContractStamp(first.instructions.base, first.tools),
+          crewmateContractStamp(
+            first.instructions.base,
+            first.tools,
+            `${installed.map.version}@${installed.map.commit} ${home.map.version}@${home.map.commit}`,
+          ),
         );
         await open();
         expect(factory.specs).toHaveLength(1);
@@ -305,4 +317,27 @@ describe("each computer's installed source", () => {
       }
     },
   );
+
+  // INF-9559 piece E (captain approved): self-map.json carries the build-comparison
+  // steps verbatim, and sourceContext points to the index.
+  it("moves build-comparison steps out of sourceContext while keeping them verbatim in SOURCE_INDEX_COMPARING_BUILDS", () => {
+    const movedSentences = [
+      "A mutable checkout is not a frozen installed build.",
+      "Before investigating another computer's build, compare its source commit with the local one: only matching known, immutable commits describe the same source.",
+      "If they differ or are unknown, keep the builds distinct and ask the first mate to coordinate the existing verified file handoff from the investigated computer.",
+      "Never substitute this task's checkout, latest main, or another installed version.",
+    ];
+    for (const sentence of movedSentences) {
+      expect(SOURCE_INDEX_COMPARING_BUILDS).toContain(sentence);
+    }
+    const rendered = sourceContext(undefined, undefined);
+    expect(rendered).toContain(
+      "starting with its index, which holds the steps for comparing another computer's build.",
+    );
+    expect(rendered).toContain("Missing facts mean unknown, never a guessed Applications path.");
+    expect(rendered).toContain("Unavailable source does not block unrelated work.");
+    for (const sentence of movedSentences) {
+      expect(rendered).not.toContain(sentence);
+    }
+  });
 });

@@ -7,7 +7,22 @@ import {
   openCardFileResultSchema,
   pictureSaveSourceSchema,
   savedCardFilesSchema,
+  taskFileRefSchema,
 } from "../cardFiles";
+import {
+  cardLinkInputCountsSchema,
+  cardLinkInputSchema,
+  cardLinkNoteRemovedSchema,
+} from "../cardLinkInput";
+import {
+  cardLinkEndResultSchema,
+  cardLinkResultSchema,
+  cardLinksViewSchema,
+  cardShareStateSchema,
+  shareChoicesSchema,
+  shareLookSchema,
+  sharePreviewResultSchema,
+} from "../cardLinks";
 import { cardNotesSchema } from "../cardNotes";
 import {
   CARD_DATA_TYPE,
@@ -26,7 +41,8 @@ import {
   pastCardSchema,
   shellEffectSchema,
 } from "../cards";
-import { messagePicturesSchema } from "../pictureSets";
+import { FILE_VIEW_ID, fileViewAnswerSchema } from "../fileViewer";
+import { messageFilesSchema, messagePicturesSchema } from "../pictureSets";
 import { taskBrowserHandleSchema } from "../taskBrowser";
 import { type ChannelDeclaration, okSchema, pastedFilesSchema } from "./common";
 
@@ -265,6 +281,31 @@ export const cardChannels = {
     request: z.tuple([z.string().min(1).max(1024), pictureSaveSourceSchema]),
     response: cardFileSavedSchema,
   },
+  // View on a card file's row (the design skill's FileViewer): opens one view
+  // of the file in the app's own viewer, judged by its own first bytes, read
+  // through `inf:cards:file` as a Save reads it; the view's frame is served at
+  // a host of its own until `inf:cards:view-close`.
+  "inf:cards:view-file": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(256), z.string().min(1).max(128)]),
+    response: fileViewAnswerSchema,
+  },
+  // A PDF's piece for its view's frame, base64, at an offset that is a whole
+  // number of card file pieces: a PDF reaches its frame only this way.
+  "inf:cards:view-piece": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([z.string().regex(FILE_VIEW_ID), z.number().int().nonnegative()]),
+    response: z.string(),
+  },
+  // The viewer closed: its view's host answers nothing from now on.
+  "inf:cards:view-close": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().regex(FILE_VIEW_ID)]),
+    response: okSchema,
+  },
   // Save all on a card's files: every named file into one new folder in
   // Downloads on the computer whose window asked, named for the task
   // (docs/card-authoring.md, "Files for the captain"), each read through
@@ -278,6 +319,33 @@ export const cardChannels = {
       z.string().min(1).max(1024),
     ]),
     response: cardFilesSavedSchema,
+  },
+  // Save all on a task's Files tab: every listed file of the task's cards
+  // into one new folder in Downloads on the computer whose window asked,
+  // named for the task (docs/task-card-tabs.md, "The Files tab"), each read
+  // through `inf:cards:file` from its own card and checked as a single Save is.
+  "inf:cards:save-task-files": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([
+      z.string().min(1).max(64),
+      z.array(taskFileRefSchema).min(1),
+      z.string().min(1).max(1024),
+    ]),
+    response: cardFilesSavedSchema,
+  },
+  // Whether this computer's window saved a task's listed files with Save all, and where.
+  "inf:cards:saved-task-files": {
+    effect: "read",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(64), z.array(taskFileRefSchema)]),
+    response: savedCardFilesSchema,
+  },
+  "inf:cards:open-task-folder": {
+    effect: "change",
+    surface: "host",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: openCardFileResultSchema,
   },
   "inf:cards:saved-files": {
     effect: "read",
@@ -344,6 +412,7 @@ export const cardChannels = {
         z.object({
           text: z.string().max(CARD_REPLY_MAX_CHARS).optional(),
           files: pastedFilesSchema.optional(),
+          attachedFiles: messageFilesSchema.optional(),
           images: messagePicturesSchema.optional(),
           answers: cardAnswersSchema.optional(),
           notes: cardNotesSchema.optional(),
@@ -361,5 +430,84 @@ export const cardChannels = {
       z.boolean().optional(),
     ]),
     response: cardThreadSchema,
+  },
+  // Cards shared as links (docs/card-links.md, "Sharing from the app"): the first mate's computer builds, seals and
+  // sends the copy, whichever window asked. Only create and update send any part of a card; every write pushes the
+  // whole view back as `inf:card-links`.
+  "inf:card-links:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: cardLinksViewSchema,
+  },
+  // Whether a card's menu offers Share, and the card's open link; it may ask the share service whether it is open.
+  "inf:card-links:card": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128)]),
+    response: cardShareStateSchema,
+  },
+  // Null choices start from the card's open link's saved ones, or from none hidden by hand and the longest days.
+  "inf:card-links:preview": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128), shareChoicesSchema.nullable(), shareLookSchema]),
+    response: sharePreviewResultSchema,
+  },
+  "inf:card-links:create": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128), shareChoicesSchema, shareLookSchema]),
+    response: cardLinkResultSchema,
+  },
+  "inf:card-links:update": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64), shareChoicesSchema, shareLookSchema]),
+    response: cardLinkResultSchema,
+  },
+  "inf:card-links:end": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: cardLinkEndResultSchema,
+  },
+  "inf:card-links:show-decision": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64), z.boolean()]),
+    response: cardLinkResultSchema,
+  },
+  // What came in from a card's links (docs/card-links.md, "What came in from the link"): strangers' words, read by the
+  // author's windows alone; no agent, prompt, search or report reads it.
+  // Which cards have votes and notes from their links, and how many; never the words.
+  "inf:card-link-input:counts": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: cardLinkInputCountsSchema,
+  },
+  "inf:card-link-input:card": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128)]),
+    response: cardLinkInputSchema,
+  },
+  // The author's Remove: the share service deletes the note with its replies, and the app forgets them.
+  "inf:card-link-input:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128), z.string().min(1).max(64)]),
+    response: cardLinkNoteRemovedSchema,
   },
 } as const satisfies Record<string, ChannelDeclaration>;

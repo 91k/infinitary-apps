@@ -3,23 +3,23 @@ source:
   start:
     "58f760ea0cb8cda0"
   "#what-the-window-shows":
-    "67dd11e10c6bbc45"
+    "a42188c82c0713ad"
   "#connect-a-subscription":
-    "7a7e19bcb81c8068"
+    "4bd296e5db7148ca"
   "#set-it-up-on-another-computer":
     "7d5b8745b4e7e204"
   "#with-commands":
-    "786a954212f936e8"
+    "854ccbe3edcaf9a2"
   "#if-your-first-mate-already-lives-on-another-computer":
-    "a92cf625979f9165"
+    "d8878be2e3628b82"
   "#the-diagnostics-notice":
     "1391c90b9f61dd6d"
-  "#the-welcome-card":
-    "34932e8bd0992a07"
+  "#what-greets-you-after-sign-in":
+    "b46ed796cb1e9b44"
   "#your-first-crewmate":
-    "0473b70610543764"
+    "fcdc6b0e84fb759e"
   "#add-your-first-project":
-    "aaad39535b001b2d"
+    "c9e6ee30d7a4c9d6"
   "#later-launches":
     "929dc9f5544022f1"
 title: Primer inicio
@@ -44,7 +44,7 @@ Luego tu primer oficial pregunta dónde debe vivir:
 
 Siguen tres opciones, y cada una dice lo que hace:
 
-- **Esta computadora**: inicias sesión aquí en una suscripción, y tu primer oficial vive y trabaja en esta computadora.
+- **Esta computadora**: inicias sesión en una suscripción en la computadora que estás usando, y tu primer oficial vive y trabaja allí.
 - **Otra computadora**: tu primer oficial funciona en otra computadora, y lo controlas desde esta.
 - **Una que ya funciona**: te conectas a un primer oficial que ya funciona en otra computadora, y lo controlas desde aquí.
 
@@ -61,7 +61,7 @@ Nada más funciona hasta que una suscripción pueda responder a tu primer oficia
 
 ## Conectar una suscripción {#connect-a-subscription}
 
-Elige **Esta computadora** para que tu primer oficial se quede aquí.
+Elige **Esta computadora** para que tu primer oficial se quede en la computadora que estás usando.
 Aparece un botón para cada proveedor que tu primer oficial puede usar: Codex, Grok, Claude, Kimi Code, Copilot, OpenCode Go, OpenRouter, Amazon Bedrock y API personalizada.
 
 1. Elige el botón de tu proveedor.
@@ -70,12 +70,12 @@ Aparece un botón para cada proveedor que tu primer oficial puede usar: Codex, G
    Copilot y Kimi Code muestran un código: presiona **Copiar código** y luego escríbelo en el sitio del proveedor.
    OpenRouter recibe una clave de API que pegas.
    OpenCode Go recibe la clave que pegas desde la OpenCode Console.
-   Con Amazon Bedrock, elige una región y usa un perfil de AWS de esta computadora o pega una clave de API de Bedrock.
+   Con Amazon Bedrock, elige una región y usa un perfil de AWS de la computadora que estás usando o pega una clave de API de Bedrock.
    Un proveedor que ofrece ambas opciones pregunta si quieres **Iniciar sesión con tu navegador** o pegar una **Clave de API**.
 3. Espera mientras la ventana dice que se está conectando.
    Cuando la suscripción puede responder, la pantalla de bienvenida se desvanece y se abre el cuadro de mensaje.
 
-Si usas Claude, Infinitary usa el Claude Code que instalaste en esta computadora.
+Si usas Claude, Infinitary usa el Claude Code que instalaste en la computadora donde vive tu primer oficial.
 Sin él, el botón de Claude dice que primero instales Claude Code.
 
 Si una suscripción está conectada pero aún no puede responder, la ventana dice **Configura tu primer oficial en esta computadora**, se abre en Esta computadora y explica lo que todavía falta.
@@ -120,7 +120,7 @@ Dice **Conecta una suscripción para empezar**: elige un proveedor e inicia sesi
    infinitary start-at-boot
    ```
 
-3. Crea allí un enlace para esta computadora:
+3. Crea allí un enlace para la computadora que estás usando:
 
    ```sh
    infinitary link
@@ -137,8 +137,8 @@ Consulta [Una computadora sin pantalla](/es/a-computer-with-no-screen/) para un 
 Elige **Una que ya funciona**.
 Un grupo dice «Tu primer oficial está en otra computadora» y ofrece estas formas de entrar:
 
-- **Configurar desde la computadora de tu primer oficial**, en una Mac o una computadora Linux x64, aparece primero.
-  Muestra la dirección de esta computadora para escribirla en la computadora donde vive tu primer oficial.
+- **Configurar desde la computadora de tu primer oficial**, en una Mac o una computadora Linux x64 o ARM64, aparece primero.
+  Muestra la dirección de la computadora que estás usando, para escribirla en la computadora donde vive tu primer oficial.
   Cuando esa computadora agrega esta, esta ventana abre a tu primer oficial por sí sola, siempre que todavía no se haya configurado nada en ella, como un inicio de sesión o un proyecto.
 - **Pegar su enlace**: pega un enlace creado en la computadora donde vive tu primer oficial, en Configuración → Dispositivos o pidiéndoselo a tu primer oficial, y luego presiona **Continuar**.
 - **Unirse por su dirección**: escribe la dirección con la que inicias sesión en esa computadora por SSH.
@@ -149,7 +149,7 @@ Infinitary pregunta una vez si quieres controlar a tu primer oficial desde ahí;
 Una ventana en la que ya configuraste algo conserva su propio primer oficial: en ese caso, usa **Pegar su enlace** o **Unirse por su dirección** para controlar ese primer oficial desde aquí.
 Si Infinitary estaba cerrado cuando esa computadora agregó esta, abre a tu primer oficial la próxima vez que se inicie, sin importar lo que se haya configurado en él.
 Una ventana junto a un Infinitary que iniciaste tú mismo desde Terminal conserva el primer oficial de ese Infinitary y no ofrece ninguna de las dos formas; detén primero ese Infinitary para usarlas.
-Una PC con Windows y una computadora Linux Arm muestran solo **Pegar su enlace** y **Unirse por su dirección**.
+Una PC con Windows muestra solo **Pegar su enlace** y **Unirse por su dirección**.
 Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 ## El aviso de Diagnósticos {#the-diagnostics-notice}
@@ -160,30 +160,26 @@ Elige **Aceptar** para dejarlo activado, o **Desactivar**.
 Puedes cambiarlo más adelante en [Configuración](/es/settings/#general).
 Consulta [Lo que sale de tu computadora](/es/what-leaves-your-computer/).
 
-## La tarjeta de bienvenida {#the-welcome-card}
+## Qué te saluda después de iniciar sesión {#what-greets-you-after-sign-in}
 
-Cuando tu primer oficial puede responder, aparece una tarjeta titulada **Cómo trabajamos**.
+Cuando tu primer oficial puede responder, el escenario vacío pregunta **¿En qué trabajamos primero?** debajo de tu primer oficial, con **Dímelo en el cuadro de mensaje.** debajo.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="La tarjeta Cómo trabajamos: una pequeña imagen de la ventana con el primer oficial sobre el cuadro de mensaje, cinco puntos con Atrás y Siguiente debajo, las tres sugerencias y Entendido." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="La tarjeta Cómo trabajamos: una pequeña imagen de la ventana con el primer oficial sobre el cuadro de mensaje, cinco puntos con Atrás y Siguiente debajo, las tres sugerencias y Entendido." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="El escenario vacío después de iniciar sesión: el primer oficial sobre ¿En qué trabajamos primero?, Dímelo en el cuadro de mensaje., O empieza con una de estas:, cuatro sugerencias y la línea más discreta Traer mis proyectos para kunchenguid/firstmate sobre el cuadro de mensaje." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="El escenario vacío después de iniciar sesión: el primer oficial sobre ¿En qué trabajamos primero?, Dímelo en el cuadro de mensaje., O empieza con una de estas:, cuatro sugerencias y la línea más discreta Traer mis proyectos para kunchenguid/firstmate sobre el cuadro de mensaje." width="930" height="523" />
 
-Es una pequeña imagen de la ventana que muestra una parte a la vez.
-Presiona **Siguiente** y **Atrás** para ver el cuadro de mensaje, una tarjeta, Actividad a la izquierda, donde informan los tripulantes, y Tareas a la derecha, donde cada petición tiene un registro.
+Debajo de **O empieza con una de estas:** hay cuatro sugerencias:
 
-Debajo de la imagen dice «Para empezar, presiona una y termina la frase:», con tres sugerencias:
-
-- **Clonar un proyecto** pone «Clona el proyecto de» en el cuadro de mensaje.
-- **Empezar un proyecto nuevo** pone «Empieza un proyecto nuevo llamado» en el cuadro de mensaje.
-- **Trabajar en una carpeta de mi computadora** abre el selector de carpetas de tu computadora.
-  La carpeta que elijas se convierte en un proyecto, y una línea debajo del título de la tarjeta la nombra.
-  Si la carpeta todavía no usa git, recibe git, con una primera confirmación vacía.
+- **Crear algo nuevo** pone «Créame » en el cuadro de mensaje.
+- **Trabajar en una carpeta de mi computadora** abre el selector de carpetas de tu computadora, agrega la carpeta elegida como proyecto (iniciando git con una primera confirmación vacía si todavía no usa git) y pone «En `<project>`, » en el cuadro de mensaje.
+- **Clonar un proyecto** pone «Clona el proyecto de » en el cuadro de mensaje.
+- **Averiguar algo** pone «Averigua » en el cuadro de mensaje.
 
 Termina la frase y envíala.
 La sugerencia no envía nada por sí sola.
-En una computadora que controla un primer oficial en otra computadora, **Trabajar en una carpeta de mi computadora** pone en cambio «Trabaja en la carpeta» en el cuadro de mensaje, ya que el selector de carpetas mostraría las carpetas de esta computadora.
+En una computadora que controla un primer oficial en otra computadora, o en iPhone y iPad, **Trabajar en una carpeta de mi computadora** pone en cambio «Trabaja en la carpeta » en el cuadro de mensaje, ya que el selector de carpetas mostraría las carpetas de la computadora equivocada.
+Debajo de las cuatro sugerencias hay una opción más discreta para quienes vienen de `kunchenguid/firstmate`: **Traer mis proyectos** abre el selector de carpetas de tu computadora y redacta el pedido de migración con la ruta de esa carpeta en el cuadro de mensaje (o redacta solo las palabras desde otra computadora o tu teléfono); consulta [Migrar desde kunchenguid/firstmate](/es/from-firstmate/).
 
-La tarjeta de bienvenida no tiene campo de respuesta: el cuadro de mensaje que está debajo es donde escribes.
-Presiona **Entendido** para guardarla cuando quieras.
+El saludo desaparece en cuanto envías tu primer mensaje, así que la primera tarjeta que ves es la respuesta a tu propia petición.
 
 ## Tu primer tripulante {#your-first-crewmate}
 
@@ -196,7 +192,7 @@ Dice que el tripulante trabaja en segundo plano, lo que puede llevar un rato, y 
 Cuando el tripulante tiene una respuesta, o necesita que elijas, vuelve como una tarjeta.
 Las tarjetas son lo único que te necesita.
 
-Si la tarjeta Cómo trabajamos sigue abierta, esta tarjeta ocupa su lugar.
+Si la primera tarjeta de ese tripulante llega mientras esta tarjeta sigue abierta, esta se aparta para que la respuesta aparezca al frente, salvo que estés escribiendo una respuesta en ella.
 Aparece una sola vez.
 Presiona **Entendido**; el trabajo sigue, y mientras tanto puedes pedir otra cosa.
 Consulta [Tu primera tarea](/es/your-first-task/).
@@ -204,7 +200,7 @@ Consulta [Tu primera tarea](/es/your-first-task/).
 ## Agregar tu primer proyecto {#add-your-first-project}
 
 Tu primer oficial necesita un proyecto en el que trabajar.
-La forma más fácil es una sugerencia de la tarjeta de bienvenida, o las mismas palabras en tu propio mensaje.
+La forma más fácil es una sugerencia de la pantalla de bienvenida, o las mismas palabras en tu propio mensaje.
 
 **Trabajar en una carpeta de mi computadora** agrega enseguida la carpeta que elijas.
 Para las otras sugerencias, tu primer oficial muestra una tarjeta que nombra el proyecto y cómo se configurará.

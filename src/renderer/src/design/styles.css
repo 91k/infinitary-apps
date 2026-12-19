@@ -5,6 +5,7 @@
 @import "../../../../.claude/skills/infinitary-design/tokens/rails.css";
 @import "./tokens/effects.css";
 @import "./reveals.css";
+@import "./voice/callControls.css";
 
 /* The stage lifts with the composer's growth (docs/composer.md): the
    Firstmate and the card ease to their place, and land at once when the
@@ -57,7 +58,10 @@ html[data-card-stack-open][data-prompt-on-panels]
   > :is(
     [data-side-panel][data-side-panel-collapsed][data-side-panel-placement-y="bottom"],
     [data-rail-more]
-  ) {
+  ),
+html[data-card-stack-open][data-prompt-on-panels]
+  [data-rail][data-rail-headers-only]
+  > [data-side-panel][data-side-panel-collapsed] {
   visibility: hidden;
 }
 /* Registered as lengths so HomePrompt reads them back in px: the composer's
@@ -120,6 +124,14 @@ html[data-window-material="translucent"] body {
 [data-card-body]:focus-visible {
   box-shadow: var(--focus-ring-inset);
 }
+/* A scrolled card body, and a card's middle whose title has scrolled up
+   under the head, fade their top 12 px instead of cutting a line flush
+   under the chrome above (ResponseCard). The focused body drops the fade,
+   which would fade its ring's top edge too. */
+[data-card-body][data-card-scrolled]:not(:focus-visible),
+[data-card-middle][data-card-scrolled] {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12px);
+}
 /* A pill's or theme tile's radio is unseen, so the pill or tile draws the ring for it. */
 [data-grouped-pill]:has(> input:focus-visible),
 [data-theme-tile]:has(> input:focus-visible) {
@@ -156,6 +168,11 @@ html {
   --crew-stage-rail-left: var(--rail-docked-left);
   --crew-stage-rail-right: var(--rail-docked-right);
 }
+/* The text cursor holds steady 10 s after the last key, press or move of
+   focus (app/caretBlink.ts); the property is inherited by every field. */
+html[data-caret-steady] {
+  caret-animation: manual;
+}
 /* A card borrows rail space without changing the room the crew returns to. */
 html[data-rails-folded-for-prompt] {
   --crew-stage-rail-left: 0px;
@@ -174,27 +191,41 @@ html[data-rails-folded-for-prompt] {
   direction: ltr;
   unicode-bidi: isolate;
 }
-/* Expanded panels reserve card clearance. Collapsed headers stay on their
-   rail, but do not narrow the window-centered card or thread pair. The
+/* Expanded panels reserve card clearance. The headers of panels the person
+   collapsed, or too tall even unlifted, stay on their rail but do not narrow the window-centered card or thread pair. The
    create-your-own-panel slot reserves it as an expanded panel does, so a
-   wide card never covers it. */
+   wide card never covers it.
+   A held panel (`data-side-panel-held`: open at the rail's full height,
+   folded or gathered into More only to clear the input, by the lift or the
+   header-only fallback) still counts as expanded: this ask sets the input's width, so its lines and the
+   rail's room, and an ask the fold changed would fold and unfold the panel
+   without end. One that left its rail counts for nothing. */
 html:has(
   [data-rail="left"]
-    > :is([data-side-panel]:not([data-side-panel-collapsed]), [data-create-panel-slot]):not(
-      [hidden]
+    > :is(
+      [data-side-panel]:not([data-side-panel-off-rail]):is(
+        :not([data-side-panel-collapsed], [hidden]),
+        [data-side-panel-held]
+      ),
+      [data-create-panel-slot]:not([hidden])
     )
 ) {
   --rail-docked-left: var(--rail-width);
 }
-html:has([data-rail="right"] > [data-side-panel]:not([hidden]):not([data-side-panel-collapsed])) {
+html:has(
+  [data-rail="right"]
+    > [data-side-panel]:not([data-side-panel-off-rail]):is(
+      :not([data-side-panel-collapsed], [hidden]),
+      [data-side-panel-held]
+    )
+) {
   --rail-docked-right: var(--rail-width);
 }
-
 /* The fold (cards-as-threads phase 1, the captain's tweak 2): while a
    card's thread is open beside it and the pair would leave the card under
    400px, the docked rails give their width back and the stage becomes the
-   whole window. Collapsed headers reserve no card clearance. The rails keep
-   their panels, so --rail-docked-* still says what expanded panels ask for and the
+   whole window. The headers of panels the person collapsed reserve no card
+   clearance. The rails keep their panels, so --rail-docked-* still says what expanded panels ask for and the
    ladder that folded them can un-fold them; only the effective width goes.
    The panels return when the thread closes. The main message folds them
    the same way, with or without a card, where they would leave it under
@@ -204,7 +235,7 @@ html[data-rails-folded] {
   --occupied-rail-left: 0px;
   --occupied-rail-right: 0px;
 }
-html[data-rails-folded]
+html[data-rails-folded]:not([data-rails-folded-for-settings])
   [data-rail]:has(
     > :is([data-side-panel], [data-create-panel-slot], [data-rail-more]):not([hidden])
   ) {
@@ -219,11 +250,15 @@ html[data-rails-folded]
     padding var(--dur-med) var(--ease-out),
     visibility 0s linear var(--dur-med);
 }
+/* Only what a rail draws takes the pointer: its panels, the create-your-own-
+   panel slot and More. The rest of its column, such as the space above
+   collapsed headers at its foot, is the stage, where the crew under it are
+   read and pressed as anywhere else (docs/crew-orbits.md). */
 [data-rail] {
   flex: 0 0 auto;
   box-sizing: border-box;
   width: var(--rail-width);
-  pointer-events: auto;
+  pointer-events: none;
   min-width: 0;
   padding: var(--space-8) var(--space-3) max(var(--space-4), env(safe-area-inset-bottom));
   display: flex;
@@ -235,11 +270,33 @@ html[data-rails-folded]
     width var(--dur-med) var(--ease-out),
     padding var(--dur-med) var(--ease-out);
 }
+[data-rail] > * {
+  pointer-events: auto;
+}
 [data-rail]:not(
   :has(> :is([data-side-panel], [data-create-panel-slot], [data-rail-more]):not([hidden]))
 ) {
   width: 0;
   padding: 0;
+}
+/* Settings folds the rails another way (app/App.tsx, outside request
+   #2080): out of the row, so Settings keeps its own centred composition,
+   at their own width and padding, so no panel folds, unfolds or moves
+   behind it, and hidden at once both ways, with no slide. Their panels'
+   pages run on and come back as they were; the rail is inert meanwhile
+   (plugins/Rail.tsx), out of reach of Tab, F6 and the pointer. */
+html[data-rails-folded-for-settings] [data-rail] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  visibility: hidden;
+  transition: none;
+}
+html[data-rails-folded-for-settings] [data-rail="left"] {
+  inset-inline-start: 0;
+}
+html[data-rails-folded-for-settings] [data-rail="right"] {
+  inset-inline-end: 0;
 }
 /* An expanded panel beside the input (docs/renderer.md, "Expanded panels
    beside the input"): where the input shares the columns of a rail with
@@ -252,12 +309,11 @@ html[data-rails-folded]
   padding-bottom: calc(var(--prompt-floor) + var(--prompt-height) + 108px + var(--space-4));
   margin-bottom: var(--prompt-growth);
 }
-/* A maximized card (design skill ResponseCard, "Maximize") folds the rails
-   as above and puts them and the main message aside: hidden, so nothing in
-   them takes the pointer, a key or focus, while their panels keep running
-   and the main message keeps its words. Restore brings them back as they
-   were. */
-html[data-card-maximized] [data-rail],
+/* A maximized card (design skill ResponseCard, "Maximize") puts the main
+   message aside: hidden, so nothing in it takes the pointer, a key or
+   focus, while it keeps its words. The side panels stay beside the card,
+   or fold as above where its room between them is short. Restore brings
+   the main message back as it was. */
 html[data-card-maximized] [data-prompt-dock],
 html[data-card-maximized] [data-prompt-notices] {
   visibility: hidden;
@@ -288,6 +344,20 @@ html[data-card-maximized] [data-prompt-notices] {
    spare height. Hidden panels must not claim the group's leading margin. */
 [data-side-panel-placement-y="bottom"]:not([hidden]) ~ [data-side-panel-placement-y="bottom"] {
   margin-top: 0;
+}
+
+/* A rail with no room for its headers above the input stacks them all at its
+   foot, top group included, where the input stands on them
+   (docs/renderer.md, "Expanded panels beside the input"). */
+[data-rail][data-rail-headers-only] {
+  justify-content: flex-end;
+}
+[data-rail][data-rail-headers-only] > [data-side-panel] {
+  margin-top: 0;
+}
+/* The create-your-own-panel slot is no header: it stays at the top. */
+[data-rail][data-rail-headers-only] > [data-create-panel-slot] {
+  margin-bottom: auto;
 }
 
 /* A panel a crewmate is building (docs/personal-panels.md, "Built apart"):

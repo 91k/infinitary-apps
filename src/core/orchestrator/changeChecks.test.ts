@@ -48,8 +48,9 @@ vi.mock("../utilityQos", async (importOriginal) =>
  * and the timestamped record the host's
  * settle-facts strip renders (contract v2.0) - read through the forge seam
  * (git integration PR 1.1), so a fake forge stands where the project lives.
- * GitHub over its REST API is `githubForge.test.ts`; a plain
- * Git host against real repositories is `plainGit.test.ts`.
+ * GitHub over its REST API is `githubForge.test.ts`, its check reading
+ * `githubForge.checks.test.ts`; a plain Git host against real repositories
+ * is `plainGit.test.ts`.
  */
 describe("ChangeChecks", () => {
   it("merges a deliberately no-CI project after positive absence and crew readiness (captain F3)", async () => {
@@ -322,6 +323,31 @@ describe("ChangeChecks", () => {
     expect(tasks.get("ab12cd34")?.delivery?.mainChecks).toBeUndefined();
     expect(tasks.changeFor("ab12cd34")?.versions[0]?.checks?.main).toBeUndefined();
     expect(service.checks.reading("ab12cd34")?.overall).toBe("green");
+  });
+
+  // The approved plan for a project's working branch: the checks read as
+  // evidence for a red check, and a baseline wait's reading, are the working
+  // branch's own (docs/forge.md, "The working branch").
+  it("reads a red check's evidence and a baseline wait's checks on the working branch", async () => {
+    const forge = new FakeForge();
+    forge.states = ["failure"];
+    forge.names = ["unit-tests"];
+    const asked: (string | undefined)[] = [];
+    forge.branchChecks = async (into?: string) => {
+      asked.push(into);
+      return { sha: "57a9e001", checks: { items: [{ name: "unit-tests", state: "failure" }] } };
+    };
+    const { tasks, repos, service } = setup({ forge });
+    await insertDirectPrTask(tasks, repos);
+    const repoId = tasks.get("ab12cd34")?.repoId as string;
+    repos.configure(repoId, { workingBranch: "staging" });
+    await service.checkTool.checkForCrew("ab12cd34");
+    expect(asked).toEqual(["staging"]);
+    expect(await service.checks.readDefaultBranchChecks(repoId)).toMatchObject({
+      kind: "read",
+      sha: "57a9e001",
+    });
+    expect(asked).toEqual(["staging", "staging"]);
   });
 
   it("names the change: check_change reads only this task's change by its id, and open_change opens only on a project the app manages, onto the base it names (INF-1873, INF-2510)", async () => {

@@ -61,6 +61,8 @@ type Running = {
 const CLAUDE_LOGIN_ROWS = contractChange("claude-login-on-account-rows");
 /** The home reads which projects each account may serve (`account-use-on.md`). */
 const ACCOUNT_USE_ON = contractChange("account-use-on");
+/** The home reads a move onto one Antigravity account (`antigravity-moved-on-sign-ins.md`). */
+const ANTIGRAVITY_MOVED = contractChange("antigravity-moved-on-sign-ins");
 /** The home reads the models held on an account's credits (`model-holds-on-rows.md`). */
 const MODEL_HOLD_ROWS = contractChange("model-holds-on-rows");
 
@@ -141,6 +143,10 @@ export class SignInHost {
           : quota;
       },
       servedProvider: canRead,
+      // An older home is sent none: it has no card to raise.
+      antigravityMoved: listsChange(changes, ANTIGRAVITY_MOVED)
+        ? accounts.antigravityMoved
+        : () => undefined,
     });
   }
 
@@ -241,6 +247,12 @@ export class SignInHost {
           this.forge(signInId, (step) => this.options.forges.startBrowser(input, step));
         return { ok: true };
       }
+      case "inf:sign-ins:commit-identity": {
+        const [host, identity, revision] =
+          request as SignInOrderRequest<"inf:sign-ins:commit-identity">;
+        this.options.forges.setCommitIdentity(host, identity, revision);
+        return { ok: true };
+      }
       case "inf:sign-ins:forge-out": {
         const [out] = request as SignInOrderRequest<"inf:sign-ins:forge-out">;
         // The rows it changed reach the home as its sign-ins, whole.
@@ -332,6 +344,13 @@ export class SignInHost {
         void this.report();
         return { ok: true };
       }
+      case "inf:sign-ins:allow-new-project": {
+        const [choice] = request as SignInOrderRequest<"inf:sign-ins:allow-new-project">;
+        this.ownAccount(choice.accountId);
+        this.options.accounts.vault.allowNewProject(choice.accountId, choice.projectId);
+        void this.report();
+        return { ok: true };
+      }
       case "inf:sign-ins:rename": {
         const [rename] = request as SignInOrderRequest<"inf:sign-ins:rename">;
         this.ownAccount(rename.accountId);
@@ -344,6 +363,21 @@ export class SignInHost {
         this.ownAccount(set.accountId);
         // A paused account keeps its sign-in; the home's routing skips it.
         this.options.accounts.vault.setEnabled(set.accountId, set.enabled);
+        void this.report();
+        return { ok: true };
+      }
+      case "inf:sign-ins:hold-refused": {
+        const [hold] = request as SignInOrderRequest<"inf:sign-ins:hold-refused">;
+        this.ownAccount(hold.accountId);
+        // The home's routing reads the refusal from this computer's rows.
+        this.options.accounts.vault.noteCutOff(hold.accountId, { class: "refused" });
+        void this.report();
+        return { ok: true };
+      }
+      case "inf:sign-ins:try-again": {
+        const [attempt] = request as SignInOrderRequest<"inf:sign-ins:try-again">;
+        this.ownAccount(attempt.accountId);
+        this.options.accounts.vault.tryAgain(attempt.accountId);
         void this.report();
         return { ok: true };
       }
@@ -444,8 +478,17 @@ export class SignInHost {
           throw new Error(m.commandHomeUpdate());
         if (accountId) {
           if (!vault.get(accountId)) throw new Error("This computer has no account with that id.");
-          await vault.signIn(accountId, bridge);
-        } else accountId = (await vault.add(start.providerId, start.type, bridge)).id;
+          // With `another`, the provider's own sign-in runs at once (`computer-sign-in-another.md`).
+          await vault.signIn(accountId, bridge, start.another === true);
+        } else
+          accountId = (
+            await vault.add(
+              start.providerId,
+              start.type,
+              bridge,
+              start.enterpriseHost ? { enterpriseHost: start.enterpriseHost } : {},
+            )
+          ).id;
         return { kind: "ended", outcome: "signed-in", accountId };
       },
       async (ended) => {

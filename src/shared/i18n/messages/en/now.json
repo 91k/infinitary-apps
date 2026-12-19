@@ -121,6 +121,7 @@
   "nowPanelBoardTileActions": "{key} actions",
   "nowPanelBoardTileFoundOn": "found on {key}",
   "nowPanelBoardTilePartOf": "part of {key}",
+  "nowPanelBoardTileVerdict": "First mate: {verdict}",
   "nowPanelBoardUnpinDetail": "Lists it under its state in Tasks again · at once",
   "nowPanelBoardUnqueueLabel": "Back to backlog",
   "nowPanelBoardViewBacklog": "Backlog",
@@ -133,6 +134,7 @@
   "nowPanelCloseSearch": "Close search",
   "nowPanelFilterLabel": "Filter tasks",
   "nowPanelFilterPlaceholder": "key or title",
+  "nowPanelGroupByPriority": "By priority",
   "nowPanelGroupByStatus": "By status",
   "nowPanelGroupByTag": "By tag",
   "nowPanelGroupEarlier": "earlier",
@@ -173,6 +175,11 @@
     "plural": "count",
     "one": "{count} could not start",
     "other": "{count} could not start"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "{count} idle",
+    "other": "{count} idle"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

@@ -1,13 +1,24 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
+  ADDED_ADDRESSES_MAX,
   automaticStartupSchema,
   deviceChipSchema,
+  deviceKindSchema,
   deviceNameSchema,
   deviceSystemSchema,
   deviceViewSchema,
+  dialAddressSchema,
   KEY_TEXT_PATTERN,
 } from "@shared/devices";
 import { remoteLoginAddressSchema } from "@shared/remoteLogin";
 import { z } from "zod";
+
+/** A saved file in `dir` read through its schema; undefined when it is not there, and throws when it cannot be read. */
+export function readSaved<T>(dir: string, file: string, schema: z.ZodType<T>): T | undefined {
+  const path = join(dir, file);
+  return existsSync(path) ? schema.parse(JSON.parse(readFileSync(path, "utf8"))) : undefined;
+}
 
 /**
  * The files `DevicePairing` keeps in `userData/devices/` (docs/devices.md):
@@ -36,6 +47,18 @@ export const returningKeySchema = z.object({
   cert: z.string().min(1),
 });
 export type ReturningIdentity = { deviceId: string; key: string; cert: string };
+
+/** The way back a home made, whose key it keeps in the devices folder `dir`; null on a home that made none. */
+export function readReturningKey(dir: string): ReturningIdentity | null {
+  try {
+    const read = returningKeySchema.parse(
+      JSON.parse(readFileSync(join(dir, RETURNING_KEY_FILE), "utf8")),
+    );
+    return { deviceId: read.deviceId, key: read.key, cert: read.cert };
+  } catch {
+    return null;
+  }
+}
 export const returningIdSchema = z.object({ deviceId: z.string().min(1).max(64) });
 
 export const LIST_FILE = "devices.json";
@@ -77,7 +100,8 @@ export const whenBackFileSchema = z.strictObject({
  * (docs/devices.md, "Remove"): its key's pin is kept, so the home listens for
  * it and refuses it, which it reads as removed, and then removes what
  * Firstmate set up there. Kept until it has been refused `FAREWELL_TELLS`
- * times - a device needs two refusals in a row - or for `FAREWELL_MS`.
+ * times - a device needs two refusals in a row - or for `FAREWELL_MS`
+ * (`PairingFarewells`, `./pairingFarewells.ts`).
  */
 export const FAREWELL_FILE = "removed.json";
 export const farewellFileSchema = z.strictObject({
@@ -152,6 +176,17 @@ export const systemsFileSchema = z.strictObject({
 });
 
 /**
+ * Which phones said `android` (docs/devices.md, "The saved list"): `systems.json` keeps such a phone as `ios`, a
+ * word an older build reads as a phone, and this file of its own says which of those are Android phones, so an older
+ * build never reads the strict systems file as unreadable (docs/saved-data-compatibility.md).
+ */
+export const ANDROID_FILE = "android.json";
+export const androidFileSchema = z.strictObject({
+  version: z.literal(1),
+  devices: z.array(z.string()),
+});
+
+/**
  * The names the person chose (docs/devices.md, "A name the person chooses"):
  * one per device id, and `own` for the first mate's own computer, which has
  * no entry on its own list. A file of its own beside the list, so a list an
@@ -164,6 +199,48 @@ export const namesFileSchema = z.strictObject({
   own: deviceNameSchema.optional(),
 });
 export type NamesFile = z.infer<typeof namesFileSchema>;
+
+/**
+ * What the captain allows each device (docs/devices.md, "What a computer can
+ * do"): for each device whose switches changed, its true kind - the list
+ * keeps the narrower one (`narrowedKind`, `src/shared/deviceAbilities.ts`) -
+ * and both switches, and `ownFirstMate` for a computer that joined to
+ * control only beside a first mate of its own. A file of its own beside the
+ * list, so a list an older app reads is still the list it knows.
+ */
+export const ABILITIES_FILE = "abilities.json";
+export const abilityRecordSchema = z.strictObject({
+  kind: deviceKindSchema,
+  control: z.boolean(),
+  work: z.boolean(),
+  ownFirstMate: z.literal(true).optional(),
+});
+export type AbilityRecord = z.infer<typeof abilityRecordSchema>;
+export const abilitiesFileSchema = z.strictObject({
+  version: z.literal(1),
+  devices: z.record(z.string().min(1).max(64), abilityRecordSchema),
+});
+
+/**
+ * Addresses a window gave this home (docs/devices.md, "An address a window
+ * gave"), newest first: each with the id of the device that gave it and
+ * when. A file of its own, and never part of the record a move or a copy
+ * carries: each address reaches this computer, not the first mate.
+ */
+export const ADDED_ADDRESSES_FILE = "added-addresses.json";
+export const addedAddressesFileSchema = z.strictObject({
+  version: z.literal(1),
+  added: z
+    .array(
+      z.strictObject({
+        address: dialAddressSchema,
+        by: z.string().min(1).max(64),
+        at: z.number().int().nonnegative(),
+      }),
+    )
+    .max(ADDED_ADDRESSES_MAX),
+});
+export type AddedAddressesFile = z.infer<typeof addedAddressesFileSchema>;
 
 // What the list keeps of a device: never what the home reads of it live.
 export const entrySchema = deviceViewSchema

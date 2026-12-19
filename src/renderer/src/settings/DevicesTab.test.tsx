@@ -6,6 +6,7 @@ import {
   deviceWords,
 } from "@shared/devices";
 import { feedLineFrom } from "@shared/feed";
+import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
 import { NEARBY_OFF, type NearbyMacsView, nearbyMacsWords } from "@shared/nearbyMacs";
 import { type RemoteLoginRefusedAnswer, remoteLoginWords } from "@shared/remoteLogin";
@@ -18,6 +19,7 @@ import { DevicesTabView } from "./DevicesTab";
 import {
   type DevicesTabViewProps,
   joinedNoticeClears,
+  joinedPanel,
   reachRefusalAfter,
   reachRefusalOf,
 } from "./devicesState";
@@ -359,6 +361,64 @@ describe("Settings -> Devices", () => {
     ).not.toContain("data-device-other-ways");
   });
 
+  // INF-9920's spec, part 2: "a What it can do group with Can control your first mate and
+  // Can take work above the link, command and address field".
+  it("asks what the computer can do above the address field, the link and the command", () => {
+    const html = render({
+      askingAddress: true,
+      addAbilities: { control: false, work: true },
+      onAddAbilities: noop,
+    });
+    const group = html.indexOf("data-device-add-abilities");
+    expect(group).toBeGreaterThan(-1);
+    expect(group).toBeLessThan(html.indexOf('id="device-remote-login"'));
+    expect(group).toBeLessThan(html.indexOf("data-device-other-ways"));
+    expect(html).toMatch(/data-ability="control"(?![^>]*data-on)/);
+    expect(html).toMatch(/data-ability="work"[^>]*data-on=""/);
+    expect(html).toContain("Can run your first mate is set later, on its row.");
+    // A Windows home's link and command alone carry it too.
+    const alone = render({
+      askingAddress: true,
+      addAbilities: { control: true, work: true },
+      onAddAbilities: noop,
+      addresses: { addresses: [], chosen: null, current: null, addsByAddress: false },
+    });
+    expect(alone.indexOf("data-device-add-abilities")).toBeLessThan(
+      alone.indexOf("data-device-other-ways"),
+    );
+    // A package update asks nothing of the kind.
+    expect(
+      render({
+        askingAddress: true,
+        addAbilities: { control: true, work: true },
+        onAddAbilities: noop,
+        packageUpdate: { ...AIR, kind: "mac", name: "Ubuntu" },
+      }),
+    ).not.toContain("data-device-add-abilities");
+  });
+
+  it("says a link made with one switch off adds a computer that does only that", () => {
+    const panel = (link: string, make: "link" | "command") =>
+      words(
+        render({
+          panel: {
+            state: "open",
+            invite: { id: "l1", link, kind: "mac", expiresAt: NOW + 581_000 },
+            make,
+          },
+        }),
+      );
+    const workOnly = panel(`${LINK.replace("as=view", "as=mac")}&can=work`, "link");
+    expect(workOnly).toContain(
+      "It adds a computer that takes work only and cannot control your first mate.",
+    );
+    expect(workOnly).not.toContain("can run work for it");
+    expect(panel(`${LINK.replace("as=view", "as=mac")}&can=control`, "command")).toContain(
+      "It adds a computer that can control your first mate and takes no work.",
+    );
+    expect(panel(LINK.replace("as=view", "as=mac"), "link")).toContain("can run work for it");
+  });
+
   it("asks for the other Mac's address, the one the captain uses with SSH", () => {
     const html = render({ askingAddress: true });
     expect(html).toContain("data-device-address-question");
@@ -667,7 +727,7 @@ describe("Settings -> Devices", () => {
     expect(html).toMatch(
       /data-device-ssh-stopped=""><span[^>]*>[^<]*<\/span><button[^>]*>Try again</,
     );
-    expect(acts(html)).toEqual(["address", "standby-keep", "remove"]);
+    expect(acts(html)).toEqual(["address", "remove"]);
     // A computer added by a command has no SSH connection to say.
     expect(acts(render({ devices: [MINI] }))).not.toContain("address");
   });
@@ -875,6 +935,14 @@ describe("Settings -> Devices", () => {
     expect(acts(html, "mini")).toContain("remove");
   });
 
+  // Asked for: another user on this Mac reads in the window's own language, as its sign-ins do.
+  it("names another user on this Mac in the window's own language", () => {
+    const html = inLanguage("de", () => render({ devices: [MINI, BUILDER], selection: null }));
+    const row = html.slice(html.indexOf('data-device-row="builder"'));
+    expect(row).toContain('<span class="fm-devices-name">Läuft als Builder</span>');
+    expect(html).not.toContain("Running as");
+  });
+
   it("asks before removing a computer that runs work, and how when it is out of reach", () => {
     expect(removeLines(BUILDER)).toEqual([
       "Remove Running as Builder? Its unmerged work comes to this computer first.",
@@ -953,6 +1021,24 @@ describe("Settings -> Devices", () => {
     expect(followed).toContain('data-device-dot="" data-tone="idle"');
     expect(followed).toContain(remoteLoginWords.updatingRow(updating));
     expect(followed).not.toContain("out of reach");
+  });
+
+  // INF-13043: a work service whose join into the first mate beside it was taken back keeps running,
+  // and its row says so; a row of a service that joined, or never tried, says nothing.
+  it("says on a computer's row when its work could not join the first mate beside it, offering no switch to run it there", () => {
+    const abilities = { control: { on: false }, work: { on: true } };
+    const html = render({ devices: [{ ...BUILDER, abilities, joinFailed: true }] });
+    expect(html).toMatch(
+      /data-notice="join-failed"[^>]*><span[^>]*>Its work could not join your first mate on the same computer, so it keeps running as before\. Your first mate tries again after its next update\.<\/span>/,
+    );
+    // The first mate already runs on that computer: Can run and Runs your first mate are not its row's.
+    const row = (markup: string) => markup.slice(markup.indexOf('data-device-row="builder"'));
+    expect(row(html)).toMatch(/data-ability="work"/);
+    expect(row(html)).not.toMatch(/data-ability="runs?"/);
+    const other = render({ devices: [{ ...BUILDER, abilities }] });
+    expect(other).not.toContain('data-notice="join-failed"');
+    expect(row(other)).toMatch(/data-ability="run"/);
+    expect(row(other)).toMatch(/data-ability="runs"/);
   });
 
   it("says when a computer in reach has another version of Firstmate, and offers Update", () => {
@@ -1054,27 +1140,6 @@ describe("Settings -> Devices", () => {
     expect(during).not.toContain(`>${m.devicesUpdateLater()}<`);
   });
 
-  // INF-8000's review: a home without the update-save-limit change refuses
-  // `now` among a computer's update options, so the view offers Update now
-  // only on a row whose home said that computer's update was let go.
-  it("offers Update now only where the home said the computer's update was let go", () => {
-    const label = deviceLabel(BUILDER);
-    const letGo: DeviceView = { ...BUILDER, updateLetGo: { tasks: ["Fix the login"] } };
-    const html = render({ devices: [letGo], onUpdateNow: noop });
-    expect(html).toMatch(
-      new RegExp(
-        `<button[^>]*aria-label="${m.devicesUpdateNowNamed({ device: label })}"[^>]*data-device-update-now="builder"[^>]*>${m.devicesUpdateNow()}<`,
-      ),
-    );
-    expect(words(html)).toContain(
-      m.devicesUpdateLetGoRow({ tasks: "Fix the login", minutes: "30" }),
-    );
-    // An older home sends no `updateLetGo`: nothing there asks it for `now`.
-    expect(render({ devices: [BUILDER], onUpdateNow: noop })).not.toContain(
-      "data-device-update-now",
-    );
-  });
-
   // A joined Linux computer that keeps no copy of its own, or may not
   // (docs/devices.md, "Updating"): its row names the routes Match takes.
   it("says which routes Match takes on a Linux computer that keeps no copy, or may not", () => {
@@ -1087,11 +1152,11 @@ describe("Settings -> Devices", () => {
     };
     const html = render({ devices: [linux] });
     expect(html).toContain(
-      "Has Infinitary 0.1.20, older than this computer&#x27;s. It keeps no copy of Infinitary for this connection to replace. If it runs Infinitary&#x27;s Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.",
+      "Has Infinitary 0.1.20, older than this computer&#x27;s. It keeps no copy of Infinitary for this connection to replace. If it runs Infinitary&#x27;s Ubuntu package on Ubuntu 24.04 or 26.04, Match updates that package over Remote Login. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.",
     );
     expect(html).toContain(`>${m.settingsDevicesMatch()}<`);
     expect(render({ devices: [{ ...linux, systemPackage: "maybe" }] })).toContain(
-      "Has Infinitary 0.1.20, older than this computer&#x27;s. Its older Infinitary does not say how it was installed. If it keeps a copy of its own, Match replaces that copy over this connection. If it runs Infinitary&#x27;s Ubuntu package on Ubuntu 24.04 or 26.04 with an Intel or AMD chip, Match updates that package over Remote Login instead. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.",
+      "Has Infinitary 0.1.20, older than this computer&#x27;s. Its older Infinitary does not say how it was installed. If it keeps a copy of its own, Match replaces that copy over this connection. If it runs Infinitary&#x27;s Ubuntu package on Ubuntu 24.04 or 26.04, Match updates that package over Remote Login instead. Remote Login may ask for the password of its account there. Otherwise, update Infinitary on that computer.",
     );
     expect(render({ devices: [{ ...linux, systemPackage: undefined }] })).not.toContain(
       "Remote Login",
@@ -1286,10 +1351,10 @@ describe("Settings -> Devices", () => {
   });
 
   // INF-4260's plan, piece 10, and review INF-4743 (the captain's pick: say
-  // to install the newer Infinitary on that PC): a Windows PC updates itself
-  // only from its own Version row (INF-4258), and the home sends it no build
-  // over the connection, so its row says to install the newer Infinitary
-  // there, with no Update button.
+  // to install the newer Infinitary on that PC): a Windows PC from before
+  // `windows-work-copy` updates itself only from its own Version row
+  // (INF-4258), and the home sends it no build over the connection, so its
+  // row says to install the newer Infinitary there, with no Update button.
   it("says to install the newer Infinitary on a Windows PC on another version, with no Update", () => {
     const pc: DeviceView = {
       ...MINI,
@@ -1303,6 +1368,27 @@ describe("Settings -> Devices", () => {
     );
     expect(html).not.toContain(`>${m.settingsDevicesMatch()}<`);
     expect(acts(html)).toContain("remove");
+  });
+
+  // INF-12171's plan, part 2 ("Give the Windows work its own copy, as on a
+  // Mac"): a PC whose work keeps its own copy is updated over the connection
+  // as a Mac is, so its row offers Match rather than an install there.
+  it("offers Match for a Windows PC whose work keeps its own copy", () => {
+    const pc: DeviceView = {
+      ...MINI,
+      system: "windows",
+      inReach: true,
+      otherVersion: {
+        app: "0.1.20",
+        than: "older",
+        takesWork: false,
+        updateBy: "connection",
+        downloads: true,
+      },
+    };
+    const html = render({ devices: [pc] });
+    expect(html).toContain(`>${m.settingsDevicesMatch()}<`);
+    expect(html).not.toContain("Install the newer Infinitary on that computer.");
   });
 
   it("says a Mac added by its address runs work for another Firstmate now, and asks only to remove it here now", () => {
@@ -1434,6 +1520,26 @@ describe("Settings -> Devices", () => {
     expect(joinedNoticeClears(panel, [signedIn])).toBe(true);
     expect(joinedNoticeClears({ ...panel, awaitingSignIn: false }, [signedIn])).toBe(false);
     expect(joinedNoticeClears({ ...panel, deviceId: "other" }, [signedIn])).toBe(false);
+  });
+
+  // docs/devices.md, "Choosing what it can do": a computer whose link's form turned Can take
+  // work off takes no work, so its joined panel offers no project and waits for no sign-in.
+  it("offers a project only to a computer that joined to take work", () => {
+    const joined = {
+      type: "device_joined",
+      deviceId: "mini",
+      name: "Mac mini",
+      kind: "mac",
+    } as const;
+    expect(joinedPanel({ ...joined, can: "control" })).toMatchObject({
+      work: false,
+      awaitingSignIn: false,
+    });
+    expect(joinedPanel({ ...joined, can: "work" })).toMatchObject({
+      work: true,
+      awaitingSignIn: true,
+    });
+    expect(joinedPanel(joined)).toMatchObject({ work: true, awaitingSignIn: true });
   });
 
   it("says a device joined in the same words on the panel and in the feed", () => {

@@ -1,8 +1,11 @@
 import { type Card, cardWord } from "@shared/cards";
 import { reportSummary } from "@shared/feed";
-import { crewProblem, typedFailureOf } from "@shared/plainProblem";
+import * as m from "@shared/i18n/messages.generated";
+import { failureProblem } from "@shared/plainProblem";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { withoutDigest, workWaitSchema } from "@shared/recovery";
+import { currentChange } from "../storage/changeProjection";
+import type { InboxStore } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
@@ -30,7 +33,24 @@ export type StallCardHost = {
     effect: () => void,
   ): void;
   raiseCard(card: Card): void;
+  inbox: Pick<InboxStore, "stuck">;
 };
+
+/**
+ * The task's current pull request, linked from the record's typed facts
+ * (outside issue #407): the words the card repeats from the crew name it as
+ * plain text. Empty unless the record knows both the number and its page,
+ * and the page is the current change's own (a selected pull request moves
+ * both, `changeProjection.ts`).
+ */
+function pullRequestLine(record: TaskRecord): string {
+  const { number } = currentChange(record.delivery, record.branch);
+  const url = record.delivery?.prUrl;
+  if (number === undefined || number !== record.delivery?.prNumber) return "";
+  if (!url || !/^https:\/\//.test(url)) return "";
+  const link = `<a class="inf-mono" href="${escapeCardText(url)}">PR #${number}</a>`;
+  return `<p>${m.cardStallPullRequest({ pullRequest: link })}</p>`;
+}
 
 /**
  * Rung 3 of the idle ladder (the captain's Q3, a decision of 2026-09-26
@@ -50,6 +70,7 @@ export function raiseStallCard(
   nudged: boolean,
   now: number,
 ): void {
+  const crashHeld = host.inbox.stuck(record.id)?.crashes !== undefined;
   const observed = host.tasks
     .timeline(record.id)
     .filter((event) => event.kind === "report")
@@ -70,10 +91,12 @@ export function raiseStallCard(
     ? "<p>It has not reported anything yet.</p>"
     : last.kind === "report"
       ? `<p>What it last said: ${escapeCardText(reportSummary(last.text) || last.text)}</p>`
-      : `<p>Its last try ended in a problem: ${escapeCardText(crewProblem(typeof last.data?.error === "string" ? last.data.error : last.text, typedFailureOf(last.data)))}.</p>`;
-  const told = nudged
-    ? "It was nudged once, and your first mate was told twice, and nothing has moved since."
-    : "Your first mate was told twice, and nothing has moved since.";
+      : `<p>Its last try ended in a problem: ${escapeCardText(failureProblem(last.data, last.text, true))}.</p>`;
+  // A held lane's nudge never reached its crewmate, so the card does not count it.
+  const told =
+    nudged && !crashHeld
+      ? "It was nudged once, and your first mate was told twice, and nothing has moved since."
+      : "Your first mate was told twice, and nothing has moved since.";
   // A wait its crewmate declared with no card up is a question nobody put
   // to him (INF-11): the card names it in the crewmate's words.
   const wait = record.delivery?.captainWait;
@@ -96,7 +119,18 @@ export function raiseStallCard(
           : "Your first mate has recorded no attempt to get around it."
       }</p>`
     : "";
-  const nudges = "Nudge tells it to finish or say what is in its way.";
+  // A turn the app stopped under twice offers no Nudge: it would run that turn
+  // again (docs/inbox.md, "A turn the app stops under twice"), as Continue would.
+  const nudges = crashHeld
+    ? m.cardStallCrashHeld()
+    : "Nudge tells it to finish or say what is in its way.";
+  const nudge: Card["actions"][number] = {
+    id: "nudge",
+    label: "Nudge",
+    variant: "primary",
+    default: true,
+    effect: { kind: "host", op: "continue-task", arg: record.id },
+  };
   const card: Card = {
     id,
     taskId: record.id,
@@ -109,6 +143,7 @@ export function raiseStallCard(
     meta: "",
     body: [
       opening,
+      pullRequestLine(record),
       recovery,
       lastLine,
       `<p>${nudges} Back to backlog parks it with its work kept until you start it, and your first mate hears once if news reaches it. Discard ends it and throws its work away. For anything else, reply here.</p>`,
@@ -117,13 +152,7 @@ export function raiseStallCard(
     // mate, which can always answer, and nuanced operations ride it.
     answeredBy: "firstmate",
     actions: [
-      {
-        id: "nudge",
-        label: "Nudge",
-        variant: "primary",
-        default: true,
-        effect: { kind: "host", op: "continue-task", arg: record.id },
-      },
+      ...(crashHeld ? [] : [nudge]),
       {
         // INF-3143's direction A: a blocker nothing will change soon parks
         // where its wait shows, its work kept, instead of a Nudge starting
@@ -131,7 +160,8 @@ export function raiseStallCard(
         // pick: a card holds three buttons).
         id: "backlog",
         label: "Back to backlog",
-        variant: "secondary",
+        variant: crashHeld ? "primary" : "secondary",
+        ...(crashHeld ? { default: true } : {}),
         effect: { kind: "host", op: "backlog-task", arg: record.id },
       },
       {

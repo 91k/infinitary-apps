@@ -2,9 +2,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { FORGE_SECTION_WORDS } from "../../src/shared/forges";
+import {
+  accountsCodeStepCopyAndOpen,
+  accountsCodeStepWaiting,
+  settingsForgeCodeExpired,
+  settingsForgeNewCode,
+} from "../../src/shared/i18n/messages.generated";
 import { CODE_STEP_WORDS, COPILOT_PROVIDER_ID } from "../../src/shared/providers";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedAccountAuth, seedAccountRegistry, seedAccountStore } from "./accountFixtures";
+import { startStubCopilot } from "./copilotAllowance";
 import { type LaunchedApp, launchApp } from "./launch";
 import { minimumWindowSize, resizeWindow } from "./layout";
 import { windowShot } from "./pictures";
@@ -116,7 +123,9 @@ test("the first screen's Copilot chip goes straight to the code, by keys, throug
     await expect(gate).toHaveAttribute("data-first-run-gate", "open", { timeout: 20_000 });
     const chip = gate.locator(`[data-connect-provider="${COPILOT_PROVIDER_ID}"]`);
     const step = gate.locator("[data-code-step]");
-    const primary = step.getByRole("button", { name: CODE_STEP_WORDS.copyAndOpen(GITHUB) });
+    const primary = step.getByRole("button", {
+      name: accountsCodeStepCopyAndOpen({ site: GITHUB }),
+    });
 
     // The chip asks no browser-or-key question: the code is the first thing shown.
     // Where the first mate lives comes first: This computer, by its key too.
@@ -125,7 +134,7 @@ test("the first screen's Copilot chip goes straight to the code, by keys, throug
     await expect(step.locator("[data-code-step-code]")).toHaveText(USER_CODE);
     await expect(gate.locator("[data-connect-method]")).toHaveCount(0);
     await expect(step.locator("[data-code-step-waiting]")).toContainText(
-      CODE_STEP_WORDS.waiting(GITHUB),
+      accountsCodeStepWaiting({ site: GITHUB }),
     );
     await expect(primary).toBeFocused();
     expect((await standIn(launched)).asked).toEqual(["github.com"]);
@@ -140,7 +149,9 @@ test("the first screen's Copilot chip goes straight to the code, by keys, throug
     await resizeWindow(app, page, { width: 1180, height: 760 });
 
     await pressKey(primary, "Enter");
-    await expect(step.getByRole("status")).toHaveText(FORGE_SECTION_WORDS.copied);
+    await expect(step.locator("[data-code-step-line]").getByRole("status")).toHaveText(
+      FORGE_SECTION_WORDS.copied,
+    );
     expect(await copied(page)).toEqual([USER_CODE]);
     expect((await standIn(launched)).opened).toEqual(["https://github.com/login/device"]);
 
@@ -156,7 +167,7 @@ test("the first screen's Copilot chip goes straight to the code, by keys, throug
       .toEqual(["github.com", ENTERPRISE]);
     await expect(step.locator("[data-code-step-code]")).toHaveText(USER_CODE);
     await expect(step.locator("[data-code-step-waiting]")).toContainText(
-      CODE_STEP_WORDS.waiting(ENTERPRISE),
+      accountsCodeStepWaiting({ site: ENTERPRISE }),
     );
 
     await pressKey(step.getByRole("button", { name: "Cancel", exact: true }), "Enter");
@@ -168,9 +179,9 @@ test("the first screen's Copilot chip goes straight to the code, by keys, throug
     await setStandIn(launched, { expiresIn: 2 });
     await pressKey(chip, "Enter");
     const expired = gate.locator("[data-code-expired]");
-    await expect(expired).toContainText(CODE_STEP_WORDS.expired, { timeout: 20_000 });
+    await expect(expired).toContainText(settingsForgeCodeExpired(), { timeout: 20_000 });
     await setStandIn(launched, { expiresIn: 900 });
-    await pressKey(expired.getByRole("button", { name: CODE_STEP_WORDS.newCode }), "Enter");
+    await pressKey(expired.getByRole("button", { name: settingsForgeNewCode() }), "Enter");
     await expect(step.locator("[data-code-step-code]")).toHaveText(USER_CODE);
 
     await setStandIn(launched, { approve: true });
@@ -226,7 +237,13 @@ test("signing in again to a GitHub Enterprise Copilot account asks nothing it al
     {},
     { mode: 0o600 },
   );
-  const launched = await launchApp({ userDataDir });
+  // The row offers Sign in once its allowance read is refused, and the app
+  // asks as it starts, before `standInGitHub` can answer in its place.
+  const allowance = await startStubCopilot("gho_stand_in");
+  const launched = await launchApp({
+    userDataDir,
+    env: { INFINITARY_COPILOT_USAGE_URL: allowance.url },
+  });
   try {
     const { page } = launched;
     await standInGitHub(launched);
@@ -239,7 +256,7 @@ test("signing in again to a GitHub Enterprise Copilot account asks nothing it al
     const step = list.locator("[data-code-step]");
     await expect(step.locator("[data-code-step-code]")).toHaveText(USER_CODE);
     await expect(step.locator("[data-code-step-waiting]")).toContainText(
-      CODE_STEP_WORDS.waiting(ENTERPRISE),
+      accountsCodeStepWaiting({ site: ENTERPRISE }),
     );
     await expect(list.locator("[data-enterprise-step]")).toHaveCount(0);
     await expect(list.locator("[data-connect-aside] input")).toHaveCount(0);
@@ -252,5 +269,6 @@ test("signing in again to a GitHub Enterprise Copilot account asks nothing it al
     expect(stored).toMatchObject({ refresh: "gho_stand_in", enterpriseUrl: ENTERPRISE });
   } finally {
     await launched.close();
+    await new Promise<void>((resolve) => allowance.server.close(() => resolve()));
   }
 });

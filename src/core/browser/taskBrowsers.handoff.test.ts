@@ -112,7 +112,7 @@ describe('taking control and handing it back (docs/task-browser.md, "Taking cont
     });
     page.opened.onRefused({ kind: "sign-in-box", url: "https://bank-login.example/" });
     page.opened.onPageError("Uncaught TypeError: private");
-    page.opened.onDialog("alert", "Welcome back, Sam");
+    page.dialog("alert", "Welcome back, Sam");
     page.opened.onNavigated("http://localhost:5173/account?code=secret");
     fire(TASK_BROWSER_IDLE_MS);
     expect(browsers.isOpen("t1")).toBe(true);
@@ -571,7 +571,7 @@ describe('a page from the project (docs/task-browser.md, "A page from the projec
     await browsers.forTask("t2").navigate({ url: "http://localhost:5174/" });
     expect(await browsers.openPage("t1", page)).toEqual({
       ok: false,
-      text: `One task browsers are already open on ${HERE.this}. Stop one, then press the button again.`,
+      text: `One task browser is already open on ${HERE.this}. Stop it, then press the button again.`,
     });
     expect(served).toHaveLength(1);
     expect(browsers.isOpen("t1")).toBe(false);

@@ -3,9 +3,9 @@ source:
   start:
     "989446edf4bba757"
   "#what-you-need":
-    "2e2285e2ad1b8840"
+    "d78ccea7d31cbdb1"
   "#1-install-infinitary":
-    "de7d5e706eee195a"
+    "a8986359157edc55"
   "#2-start-it":
     "06c78753821318b5"
   "#3-let-your-other-computer-in":
@@ -17,9 +17,9 @@ source:
   "#6-connect-a-subscription":
     "303332e2e33e7a8c"
   "#if-your-other-computer-already-has-a-first-mate":
-    "aea009c1af082418"
+    "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -43,7 +43,7 @@ description: 在一台 Linux 服务器或另一台没人坐在前面的电脑上
 
 ## 你需要什么 {#what-you-need}
 
-- **一台有 x64 处理器和 systemd 的 Linux 电脑**，例如 Ubuntu 或 Fedora。
+- **一台有 x64 或 ARM64 处理器和 systemd 的 Linux 电脑**，例如 Ubuntu 或 Fedora。
   在 Ubuntu 24.04 或 26.04 以及 Fedora 上，软件包会带上 Infinitary 在那里需要的其他一切。
 - **那里的一个普通账户，不是 root。**
   下面的每一步都通过 SSH 登录那个账户来做。
@@ -70,7 +70,7 @@ sudo apt install ./infinitary-*.deb
 在 Fedora 上，用同样的方式安装 .rpm：`sudo dnf install ./infinitary-*.rpm`。
 软件包还会安装 git 和 Xvfb，Infinitary 在那里运行需要它们。
 
-在其他 x64 Linux 系统上，下载 AppImage，并用 `chmod +x` 允许它运行。
+在其他 x64 或 ARM64 Linux 系统上，下载 AppImage，并用 `chmod +x` 允许它运行。
 它需要安装 git、Xvfb 和 FUSE 2，还需要桌面电脑上有、服务器上却常常没有的库，例如 GTK 3。
 本页凡是写 `infinitary` 的地方，都改为输入 AppImage 文件的路径。
 
@@ -150,7 +150,7 @@ Infinitary 随后会自己向在那里运行的 Infinitary 要一条链接。
 请改为保留那位大副，并把它搬到没有屏幕的电脑上：
 
 1. 按[添加一台电脑](/zh-hans/your-other-computers/#add-a-computer)中的方法，把没有屏幕的电脑添加给它。
-2. 在那台电脑的菜单（它那一行上的三个点）中，选择[把你的大副搬到这里](/zh-hans/your-other-computers/#move-your-first-mate)。
+2. 在那台电脑那一行上，打开[运行你的大副](/zh-hans/your-other-computers/#move-your-first-mate)。
 
 它的任务、卡片和对话会随它一起过去。
 你需要在那里重新登录你的订阅，而[机密](/zh-hans/secrets/)会留在它离开的那台电脑上。
@@ -159,6 +159,15 @@ Infinitary 随后会自己向在那里运行的 Infinitary 要一条链接。
 
 用第 1 步中同样的方式安装新的软件包。
 那里的 Infinitary 会注意到新版本，自己停止，然后用新版本重新启动。
+
+要从你的另一台电脑免密码更新 Ubuntu 或 Fedora 软件包，请在那台电脑上运行一次以下命令：
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` 也会显示同一行。
+之后，那台电脑的 **更新** 会安装新版本，在那里不会询问任何东西，你添加的电脑也会自己更新。
 
 ## 停止它 {#stop-it}
 

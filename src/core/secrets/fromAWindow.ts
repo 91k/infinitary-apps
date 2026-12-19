@@ -23,6 +23,10 @@ export const PAIRED_SECRET_COPY = "paired-secret-copy" as ContractChangeName;
 
 export const SECRETS_FROM_A_VIEW = "secrets-from-a-view" as ContractChangeName;
 
+/** Setting up an approving device confirmed on a computer that controls this one (`secret-approver-from-controller.md`). */
+export const SECRET_APPROVER_FROM_CONTROLLER =
+  "secret-approver-from-controller" as ContractChangeName;
+
 /** The window this request came from: a paired view's device id, or "" for this computer's own window. */
 export function askingWindow(): string {
   return askingView() ?? "";
@@ -35,14 +39,20 @@ export function fromAnotherWindow(): boolean {
 
 /**
  * What only the first mate's own window does (INF-7970's approved plan, part
- * 1): Unlock shows the system's dialog on that computer's screen, Copy value
- * writes that computer's clipboard, backup, restore and Start over replace the
- * whole store under its own confirmation, and a phone's switch can add authority.
+ * 1): Copy value writes that computer's clipboard, backup, restore and Start
+ * over replace the whole store under its own confirmation, and a phone's
+ * switch can add authority. Unlock is not here: a window elsewhere sends it
+ * with the keyring password to a GNOME Keyring home, and the controller
+ * refuses any other Unlock from there itself, since only that computer's
+ * screen shows the store's prompt (docs/secrets.md, "From a window on
+ * another computer"). The switch, `ask-phone` and `cancel-phone`, is
+ * answered from a computer that controls this one while this one cannot
+ * confirm the person, since that computer then confirms the setup itself
+ * (`SecretEnrollments`).
  */
 export const ONLY_IN_ITS_OWN_WINDOW: ReadonlySet<SecretAction["kind"]> = new Set<
   SecretAction["kind"]
 >([
-  "unlock",
   "copy",
   "clear-copy",
   "backup-recovery",
@@ -60,6 +70,7 @@ export const ONLY_IN_ITS_OWN_WINDOW: ReadonlySet<SecretAction["kind"]> = new Set
 export type SecretChangeElsewhere = { window: string } & (
   | { kind: "added" | "replaced" | "forgot" | "ended" | "cancelled"; secret: string }
   | { kind: "history" }
+  | { kind: "approver"; device: string }
 );
 
 /** The feed line for a change a window made, naming that window's computer (`computer`). */
@@ -77,5 +88,7 @@ export function secretChangeLine(change: SecretChangeElsewhere, computer: string
       return said("secretsWindowCancelled", { computer, secret: change.secret });
     case "history":
       return said("secretsWindowHistory", { computer });
+    case "approver":
+      return said("secretsWindowApprover", { computer, device: change.device });
   }
 }

@@ -12,6 +12,7 @@ import { REPLY_SETTINGS_HEAD } from "@shared/cardAnswerLines";
 import { DECLINE_ACTION_ID } from "@shared/cardLeave";
 import { CARD_ANSWERS_TOO_LONG, type Card } from "@shared/cards";
 import { PLAIN_PROBLEM_FALLBACK } from "@shared/plainProblem";
+import { typedWords } from "@shared/servedFrame";
 import { describe, expect, it, vi } from "vitest";
 import {
   answersPastBound,
@@ -1027,6 +1028,7 @@ describe("CrewSupervisor: the card thread", () => {
     expect(heard).toContain(DECLINED_STEP_WORDS);
     expect(heard).toContain(words);
     expect(heard).toContain(`${waiting?.key} "Restart the setup"`);
+    expect(heard).toContain("move each waiting step's wait onto that task");
     await tick();
   });
   // INF-7234's review: Decline drops a step, so a click from an offer the
@@ -1216,7 +1218,7 @@ describe("CrewSupervisor: the card thread", () => {
     // author still reads them together, permission wording included.
     expect(thread.messages.at(-1)).toMatchObject({ who: "captain", text: "revise this", answers });
     expect(vi.mocked(crew.steer).mock.calls.at(-1)?.[0]).toContain(
-      `revise this\n${REPLY_SETTINGS_HEAD}\n- look: {"tiltDeg":57} (JSON), changed`,
+      `${typedWords("revise this")}\n${REPLY_SETTINGS_HEAD}\n- look: {"tiltDeg":57} (JSON), changed`,
     );
     expect(
       harness.tasks.timeline(taskId).find((event) => event.kind === "steered")?.data,
@@ -1350,7 +1352,7 @@ describe("CrewSupervisor: the card thread", () => {
 
     const messages = harness.supervisor.cards.thread(card.id).messages;
     expect(messages.map((message) => message.who)).toEqual(["captain", "host", "crewmate"]);
-    expect(messages[1]?.text).toBe("revised: Pick one");
+    expect(messages[1]?.text).toBe("Changed the card");
     expect(messages[2]?.text).toBe("You are right; I corrected the second option.");
   });
 
@@ -1623,7 +1625,7 @@ describe("CrewSupervisor: the card thread", () => {
     ).toEqual([
       ["captain", "the second option is wrong"],
       ["firstmate", "You are right; B is wrong."],
-      ["host", "revised: Pick one"],
+      ["host", "Changed “Options”"],
       ["firstmate", "I replaced B with C under Options."],
     ]);
   });
@@ -1700,7 +1702,9 @@ describe("CrewSupervisor: the card thread", () => {
     writeFileSync(file, bytes);
     await harness.supervisor.watch.sweepInbox(Date.now() + 60_000);
     await tick();
-    expect(crewmate.promptCalls.at(-1)).toContain("see this\n\n[attached: 1 picture: shot.png]");
+    expect(crewmate.promptCalls.at(-1)).toContain(
+      `${typedWords("see this")}\n\n[attached: 1 picture: shot.png]`,
+    );
     expect(crewmate.promptImageCalls.at(-1)).toEqual([expect.objectContaining(pngImage)]);
   });
 });

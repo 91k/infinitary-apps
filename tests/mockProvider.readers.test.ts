@@ -9,8 +9,10 @@
 import { frameServedInput } from "@shared/servedFrame";
 import { encode } from "@toon-format/toon";
 import { describe, expect, it } from "vitest";
+import { SEAT_COMMAND_TOOL_NAME, seatCommandsNote } from "../src/core/axi/seatCommands";
 import { BROWSER_COMMAND } from "../src/core/browser/commandWords";
-import { DELIVERY_COMPLETE } from "../src/core/orchestrator/contextDelivery";
+import { DELIVERY_CHANGES, DELIVERY_COMPLETE } from "../src/core/orchestrator/contextDelivery";
+import { IN_TURN } from "../src/core/orchestrator/openWork";
 import { renderWake } from "../src/core/orchestrator/wakes";
 import { backgroundJobReceipt } from "../src/core/pi/bashWords";
 import { type CrewDelegate, createCrewTools } from "../src/core/pi/crewTools";
@@ -19,6 +21,7 @@ import { CLAUDE_SEAT_TOOL_PREFIX } from "../src/core/storage/sessionReader";
 import type { TaskQueryRow } from "../src/core/tasks/taskQuery";
 import {
   browser,
+  browserShellMessages,
   firstSentence,
   knownRefOf,
   refOf,
@@ -31,8 +34,10 @@ import {
   mockModelsJson,
   mockProviderOverrideModelsJson,
 } from "./e2e/mockModels";
+import { newestOpenAsk } from "./e2e/mockProvider";
 import {
   calledTool,
+  firstmateToolNames,
   indexTaskId,
   lookUpTask,
   providerMessages,
@@ -41,6 +46,7 @@ import {
   spawnedTaskOf,
   toolCallCount,
 } from "./e2e/providerRequest";
+import { firstmateTools } from "./helpers/firstmateTools";
 
 /** A chat-completions tool loop's two legs, as Pi sends them. */
 const chatCall = (name: string, args: unknown, id = "call_1") => ({
@@ -143,6 +149,135 @@ describe("calledTool reads a call of a tool, never its definition", () => {
       ],
     });
     expect(calledTool(body, "report")).toBe(true);
+  });
+});
+
+// Intent: INF-10069's approved plan, part `firstmate-commands`, "nobody should notice": a first
+// mate served commands calls a tool by running its command, and a scenario that waits for that
+// tool's call has to see it. A stand-in that reads no `record_knowledge` call in the command it
+// has just sent repeats it until the turn's request cap, as the knowledge gate's does on an alpha
+// build.
+describe("calledTool reads a first mate's command as a call of the tool it runs", () => {
+  /** The knowledge gate scenario's call, as the stand-in sends it to a first mate served commands. */
+  const record =
+    'infinitary-knowledge-axi record --input \'{"action":"publish","request_id":"deploy-day","kind":"concept","title":"Deploy day","text":"Deploys happen on Tuesdays."}\'';
+  const ask = { role: "user", content: "remember that deploys happen on tuesdays" };
+
+  it("on Pi's completions wire", () => {
+    const body = JSON.stringify({
+      messages: [ask, chatCall(SEAT_COMMAND_TOOL_NAME, { command: record }), chatResult("ok")],
+    });
+    expect(toolCallCount(body, "record_knowledge")).toBe(1);
+    expect(calledTool(body, "knowledge")).toBe(false);
+    expect(calledTool(body, SEAT_COMMAND_TOOL_NAME)).toBe(true);
+  });
+
+  it("on the Responses wire, as Pi 1.8.0 sends a finished call", () => {
+    const body = JSON.stringify({
+      input: [
+        { role: "user", content: [{ type: "input_text", text: ask.content }] },
+        {
+          type: "function_call",
+          id: "fc_1_1",
+          call_id: "call_1_1",
+          name: SEAT_COMMAND_TOOL_NAME,
+          status: "completed",
+          arguments: JSON.stringify({ command: record }),
+        },
+        { type: "function_call_output", call_id: "call_1_1", output: "ok" },
+      ],
+    });
+    expect(toolCallCount(body, "record_knowledge")).toBe(1);
+    expect(calledTool(body, "knowledge")).toBe(false);
+  });
+
+  it("on Anthropic's wire, under the name Claude's client serves the command tool by", () => {
+    const body = JSON.stringify({
+      messages: [
+        { role: "user", content: [{ type: "text", text: ask.content }] },
+        {
+          role: "assistant",
+          content: [
+            {
+              type: "tool_use",
+              id: "toolu_1",
+              name: `${CLAUDE_SEAT_TOOL_PREFIX}${SEAT_COMMAND_TOOL_NAME}`,
+              input: { command: record },
+            },
+          ],
+        },
+        { role: "user", content: [{ type: "tool_result", tool_use_id: "toolu_1", content: "ok" }] },
+      ],
+    });
+    expect(toolCallCount(body, "record_knowledge")).toBe(1);
+    expect(calledTool(body, "knowledge")).toBe(false);
+  });
+
+  it("counts each command of a joined line, and neither a help read nor a line that runs nothing", () => {
+    const line = (command: string, id: string) => [
+      chatCall(SEAT_COMMAND_TOOL_NAME, { command }, id),
+      chatResult("ok", id),
+    ];
+    const body = JSON.stringify({
+      messages: [
+        ask,
+        ...line("infinitary-task-axi create --help --full", "call_1"),
+        ...line(
+          "infinitary-task-axi create --title 'Repair the gauge' --goal 'The gauge reads true again.' && infinitary-card-axi emit --title 'Gauge repair filed' --body '<p>It waits in the backlog.</p>'; infinitary-card-axi emit --title 'Second note' --body '<p>Filed.</p>'",
+          "call_2",
+        ),
+        ...line("infinitary-card-axi close --card-id 'card-1' | tee card.txt", "call_3"),
+      ],
+    });
+    expect(toolCallCount(body, "create_task")).toBe(1);
+    expect(toolCallCount(body, "emit_card")).toBe(2);
+    expect(toolCallCount(body, "close_card")).toBe(0);
+  });
+});
+
+// Intent: the knowledge gate's "stable and alpha share Knowledge reads, tools, citations and
+// purge" (docs/knowledge.md, "Who has it"): the journey reads which tools an alpha's first mate
+// holds, and it holds them as commands its instructions list. The reader reads that list only
+// where the request offers the command tool, so it never reports a tool a typed request lacks.
+describe("firstmateToolNames reads the tools a first mate holds, typed or as commands", () => {
+  it("reads the typed tools a request offers", () => {
+    const body = JSON.stringify({
+      tools: [
+        { type: "function", function: { name: "knowledge", parameters: {} } },
+        { type: "function", function: { name: "record_knowledge", parameters: {} } },
+      ],
+      messages: [{ role: "system", content: "Be brief." }],
+    });
+    expect(firstmateToolNames(body)).toEqual(["knowledge", "record_knowledge"]);
+  });
+
+  it.each([
+    ["Pi's completions", "", (text: string) => ({ messages: [{ role: "system", content: text }] })],
+    [
+      "Anthropic's, under the names Claude's client serves",
+      CLAUDE_SEAT_TOOL_PREFIX,
+      (text: string) => ({ system: [{ type: "text", text }], messages: [] }),
+    ],
+  ])("reads the listed tools behind the command tool on %s", async (_, prefix, instructions) => {
+    const held = await firstmateTools();
+    const offered = [`${prefix}${SEAT_COMMAND_TOOL_NAME}`, `${prefix}read_more`];
+    const body = JSON.stringify({
+      tools: offered.map((name) => ({ name, input_schema: { type: "object" } })),
+      ...instructions(`You are the first mate.\n\n${seatCommandsNote(held)}\n\n- Stay brief.`),
+    });
+    const names = firstmateToolNames(body);
+    expect(names).toEqual(expect.arrayContaining(["knowledge", "record_knowledge"]));
+    expect([...names].sort()).toEqual(
+      [...offered, ...held.map((tool) => tool.name).filter((name) => name !== "read_more")].sort(),
+    );
+  });
+
+  it("reads no tool off a list while the request offers the typed tools", async () => {
+    const body = JSON.stringify({
+      tools: [{ type: "function", function: { name: "tasks", parameters: {} } }],
+      messages: [{ role: "system", content: seatCommandsNote(await firstmateTools()) }],
+    });
+    expect(firstmateToolNames(body)).toEqual(["tasks"]);
   });
 });
 
@@ -435,6 +570,41 @@ describe("a crewmate's browser answers, as the browser scripts read them", () =>
     expect(shellJobsRunning(body(receipt("j1"), exit("j1")))).toBe(false);
     expect(shellJobsRunning(body(receipt("j1"), receipt("j2"), exit("j1")))).toBe(true);
   });
+
+  it("reads a browser job's end at its exit or at the wake that says the quit stopped it", () => {
+    const command = `${BROWSER_COMMAND} wait 'Booking confirmed'`;
+    const end = (jobId: string, ended: "exit" | "quit") =>
+      renderWake({
+        facts: {
+          kind: "job-exit",
+          to: "crewmate",
+          jobId,
+          command,
+          durationMs: 4000,
+          ...(ended === "exit"
+            ? { exitCode: 1, tail: "error: No browser is open for this task." }
+            : { exitCode: null, interrupted: "quit" as const }),
+        },
+      });
+    const read = (...messages: unknown[]) =>
+      browserShellMessages(
+        providerMessages(
+          JSON.stringify({ messages: [{ role: "user", content: "Watch the page." }, ...messages] }),
+        ),
+      );
+    const receipt = chatResult(backgroundJobReceipt("j1"));
+    expect(read(receipt).pending).toBe(true);
+    expect(read(receipt, { role: "user", content: end("j2", "quit") }).pending).toBe(true);
+    const exited = read(receipt, { role: "user", content: end("j1", "exit") });
+    expect(exited.pending).toBe(false);
+    expect(exited.readings.at(-1)).toEqual({
+      role: "tool",
+      text: "error: No browser is open for this task.",
+    });
+    const stopped = read(receipt, { role: "user", content: end("j1", "quit") });
+    expect(stopped.pending).toBe(false);
+    expect(stopped.readings.at(-1)).toEqual({ role: "tool", text: end("j1", "quit") });
+  });
 });
 
 describe("the models.json a journey points the app at the stand-in with", () => {
@@ -459,5 +629,78 @@ describe("the models.json a journey points the app at the stand-in with", () => 
     expect(JSON.parse(mockProviderOverrideModelsJson(4321, "xai"))).toEqual({
       providers: { xai: { baseUrl: "http://127.0.0.1:4321/v1" } },
     });
+  });
+});
+
+// The stand-in first mate names the captain's message its turn carries on its
+// own calls, as the served ask_id sentence asks beside any wake (INF-11307). A
+// form it cannot read, or an earlier message it takes for the turn's, leaves
+// its calls unnamed or naming the wrong message.
+describe("newestOpenAsk names the message the served turn carries", () => {
+  // The rows and note as a first mate context served them on a journey run.
+  const inTurn = { ask_id: "5ca3c26b", sent: "2026-12-10T21:16:35.896Z", state: IN_TURN };
+  const earlier = { ask_id: "63871d90", sent: "2026-12-10T21:16:34.792Z", state: "working" };
+  const earlierRunning = { ...earlier, running: ["SCR-1: Read the gas meter"] };
+  const note =
+    "open_asks lists the captain's messages not yet answered on a card they accepted, one per row by ask_id, at most the newest 12, by when each was sent; their words are in your conversation. A row leaves when its message ends or newer ones push it past the listed few. Each ends on its own accepted answering card; two messages about one task can end on the same card. open_work reads every one, with its words.";
+  /** The contexts as the stand-in reads them: user turns inside a chat request's JSON body. */
+  const served = (...contexts: Record<string, unknown>[]) =>
+    JSON.stringify({
+      messages: contexts.map((fields) => ({
+        role: "user",
+        content: `[fm-op] context (not the user)\n${encode({ ...fields, as_of: "2026-12-10T21:16:36.499Z" })}`,
+      })),
+    });
+  const complete = (rows: unknown[]) => ({
+    delivery: DELIVERY_COMPLETE,
+    open_asks_note: note,
+    open_asks: rows,
+  });
+  const changes = (open_asks: Record<string, unknown>) => ({
+    delivery: DELIVERY_CHANGES,
+    open_asks,
+  });
+
+  it.each([
+    ["whole, as a table", complete([inTurn, earlier])],
+    ["whole, as a list", complete([inTurn, earlierRunning])],
+    ["changed rows, as a table", changes({ changed: [inTurn, earlier] })],
+    ["changed rows, as a list", changes({ changed: [inTurn, earlierRunning] })],
+  ])("%s", (_form, fields) => {
+    expect(newestOpenAsk(served(fields))).toBe("5ca3c26b");
+  });
+
+  it("keeps the in-turn message an earlier context listed when a later one changes only an earlier row", () => {
+    // The journey's conversation: the reader's start, answered and gone; the
+    // carry question and the meter message; then only the carry row changes.
+    const started = { ask_id: "aa009ef0", sent: "2026-12-10T21:16:30.112Z", state: IN_TURN };
+    const waiting = { ...earlier, state: "waiting on the captain: card card-fm-1-07831d" };
+    expect(
+      newestOpenAsk(
+        served(
+          complete([started]),
+          changes({ changed: [inTurn, earlier], removed: ["aa009ef0"] }),
+          changes({ changed: [waiting] }),
+        ),
+      ),
+    ).toBe("5ca3c26b");
+  });
+
+  // askCapture.ts cuts ids from a UUID's hex digits, so some read as a
+  // number (all digits, or digits around one e) and the encoder quotes them.
+  it.each(["12345678", "1234e567"])("reads an id the encoder quotes, %s", (ask_id) => {
+    const quoted = { ...inTurn, ask_id, sent: "2026-12-10T21:16:36.020Z" };
+    expect(newestOpenAsk(served(complete([quoted, earlier])))).toBe(ask_id);
+    expect(newestOpenAsk(served(complete([quoted, earlierRunning])))).toBe(ask_id);
+    expect(newestOpenAsk(served(complete([quoted, inTurn]), changes({ removed: [ask_id] })))).toBe(
+      "5ca3c26b",
+    );
+  });
+
+  it("names none when no message is in the turn, or the in-turn one was removed", () => {
+    expect(newestOpenAsk(served(complete([earlier])))).toBeUndefined();
+    expect(
+      newestOpenAsk(served(complete([inTurn, earlier]), changes({ removed: ["5ca3c26b"] }))),
+    ).toBeUndefined();
   });
 });

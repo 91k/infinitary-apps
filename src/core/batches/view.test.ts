@@ -1,4 +1,4 @@
-import { type BatchRecord, FINISHED_BATCH_KEPT_MS } from "@shared/batches";
+import { type BatchRecord, type BatchTrial, FINISHED_BATCH_KEPT_MS } from "@shared/batches";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import type { RepoView } from "@shared/repos";
 import { describe, expect, it } from "vitest";
@@ -145,6 +145,180 @@ describe("batches.list", () => {
     ]);
   });
 
+  // Intent: outside issue #1941: the panel said checking for a batch whose checks passed and whose
+  // merge kept failing. `batches.list` carries since when it has been merging, how many merges the
+  // host failed and the host's last words, only at the version it holds and only while unheld.
+  it("gives a batch whose checks passed its merging facts, never a held or stale one's", () => {
+    const { hold: _hold, ...open } = RECORD.open as NonNullable<BatchRecord["open"]>;
+    const said = "GitHub answered 502 to PUT /repos/acme/meter/pulls/31/merge-async: Server Error";
+    const merging = { head: HEAD, since: NOW - 2_400_000, tries: 40, said };
+    const viewOf = (batch: BatchRecord) =>
+      batchesView(sources([{ ...METER, batch }])).repos[0]?.open?.merging;
+    expect(viewOf({ ...RECORD, open: { ...open, merging } })).toEqual({
+      since: NOW - 2_400_000,
+      tries: 40,
+      said,
+    });
+    expect(
+      viewOf({ ...RECORD, open: { ...open, merging: { head: HEAD, since: NOW - 60_000 } } }),
+    ).toEqual({ since: NOW - 60_000, tries: 0, said: null });
+    expect(viewOf({ ...RECORD, open: { ...open } })).toBeUndefined();
+    expect(
+      viewOf({ ...RECORD, open: { ...open, merging: { ...merging, head: "2".repeat(40) } } }),
+    ).toBeUndefined();
+    expect(
+      viewOf({ ...RECORD, open: { ...RECORD.open, merging } as BatchRecord["open"] }),
+    ).toBeUndefined();
+  });
+
+  // Intent: a defect found while fixing #1941: the Batches panel called a merge the host never
+  // confirmed refused, because `batches.list` gave it nothing but the hold's English words.
+  it("passes on that the host never confirmed a held batch's merge", () => {
+    const open = RECORD.open as NonNullable<BatchRecord["open"]>;
+    const detail =
+      "GitHub did not confirm the merge and the pull request is still open there. Nothing was sent again: Try again sends a new merge.";
+    const held = (unconfirmed: boolean): BatchRecord => ({
+      ...RECORD,
+      open: {
+        ...open,
+        hold: {
+          reason: "merge-way",
+          head: HEAD,
+          checks: [],
+          at: NOW - 240_000,
+          detail,
+          ...(unconfirmed ? { unconfirmed: true as const } : {}),
+        },
+      },
+    });
+    const [unconfirmed] = batchesView(sources([{ ...METER, batch: held(true) }])).repos;
+    expect(unconfirmed?.open?.hold).toEqual({
+      reason: "merge-way",
+      checks: [],
+      at: NOW - 240_000,
+      detail,
+      unconfirmed: true,
+    });
+    // A hold kept before the mark was recorded carries the same words and is not marked.
+    const [older] = batchesView(sources([{ ...METER, batch: held(false) }])).repos;
+    expect(older?.open?.hold).not.toHaveProperty("unconfirmed");
+  });
+
+  // Intent: INF-9159's captain ask to update the Batches panel: expose per-change waiting-line
+  // practice state and held-snapshot practice status cleanly on `batches.list`.
+  it("reports waiting-line practice results and held-snapshot status", () => {
+    const [repo] = batchesView({
+      ...sources([{ ...METER, batch: RECORD }]),
+      practice: () => ({
+        onto: HEAD,
+        held: true,
+        entries: [
+          {
+            taskId: "t-legend",
+            head: RECORD.line[0]?.head ?? "",
+            state: "rebuilding",
+            ahead: "t-export",
+          },
+        ],
+      }),
+    }).repos;
+    expect(repo?.practiceOnHeld).toBe(true);
+    expect(repo?.line[0]).toMatchObject({
+      taskId: "t-legend",
+      practice: "rebuilding",
+      practiceAheadKey: "MTR-14",
+    });
+  });
+
+  // Intent: the captain's ask "why is that one not checked?" (INF-11415's answer): a waiting
+  // change practice skipped for the change it is built on names that change by its key, with no
+  // practice result of its own, so an older panel still counts it as not checked yet.
+  it("names the change a waiting change waits for when practice skipped it for that change", () => {
+    const [repo] = batchesView({
+      ...sources([{ ...METER, batch: RECORD }]),
+      practice: () => ({
+        onto: HEAD,
+        held: false,
+        entries: [
+          {
+            taskId: "t-legend",
+            head: RECORD.line[0]?.head ?? "",
+            state: "waiting-base",
+            ahead: "t-export",
+          },
+        ],
+      }),
+    }).repos;
+    const [legend] = repo?.line ?? [];
+    expect(legend).toMatchObject({ taskId: "t-legend", practiceWaitsKey: "MTR-14" });
+    expect(legend).not.toHaveProperty("practice");
+    expect(legend).not.toHaveProperty("practiceAheadKey");
+  });
+
+  // Intent: the captain's ask (INF-11973), "usually the waiting batch should show how many
+  // fits": while the held batch ahead is stale, the line shows its count on the early run with
+  // the batch's fix, or says each change waits for that batch when no early run stands.
+  describe("while the open batch is stale", () => {
+    const open = RECORD.open as NonNullable<BatchRecord["open"]>;
+    const fix = {
+      taskId: "t-repair",
+      branch: "inf/repair",
+      head: "7777777777777777777777777777777777777777",
+      title: "fix(build): repair the held batch",
+      body: "",
+      at: 2_000,
+      commit: "8888888888888888888888888888888888888888",
+    };
+    const trial: BatchTrial = {
+      task: fix.taskId,
+      version: fix.head,
+      head: fix.commit,
+      base: open.base,
+      members: [...open.members, fix],
+      at: NOW - 60_000,
+    };
+    const stale: BatchRecord = { ...RECORD, open: { ...open, stale: true } };
+    const withRun: BatchRecord = {
+      ...stale,
+      repairSet: {
+        held: [HEAD],
+        members: open.members.map(({ taskId, head }) => ({ taskId, head })),
+        sentBack: [],
+        fixes: [{ taskId: fix.taskId, trial }],
+      },
+    };
+    const legendHead = RECORD.line[0]?.head ?? "";
+
+    it("marks a reading on the early run and a change that clashes there", () => {
+      const [repo] = batchesView({
+        ...sources([{ ...METER, batch: withRun }]),
+        practice: () => ({
+          onto: trial.head,
+          held: false,
+          trial: true,
+          entries: [{ taskId: "t-legend", head: legendHead, state: "clashes" }],
+        }),
+      }).repos;
+      expect(repo?.practiceOnTrial).toBe(true);
+      expect(repo).not.toHaveProperty("practiceOnHeld");
+      const [legend] = repo?.line ?? [];
+      expect(legend).toMatchObject({ taskId: "t-legend", practiceClashes: true });
+      expect(legend).not.toHaveProperty("practice");
+      expect(legend).not.toHaveProperty("practiceWaitsBatch");
+    });
+
+    it("says each change waits for the batch ahead when no early run stands", () => {
+      const [repo] = batchesView(sources([{ ...METER, batch: stale }])).repos;
+      expect(repo?.line[0]).toMatchObject({ taskId: "t-legend", practiceWaitsBatch: true });
+    });
+
+    it("leaves a change not checked yet while an early run stands with no reading on it yet", () => {
+      const [repo] = batchesView(sources([{ ...METER, batch: withRun }])).repos;
+      expect(repo?.line[0]).not.toHaveProperty("practiceWaitsBatch");
+      expect(repo?.line[0]).not.toHaveProperty("practice");
+    });
+  });
+
   // Intent: INF-6147's accepted plan, piece 1, with the captain's answer to its review (let the
   // first rebuild stand): a version told to rebuild while in line, whose batch merged first,
   // waits in no batch, so the panel lists it as left out with why and what it waits for.
@@ -244,23 +418,32 @@ describe("batches.list", () => {
   });
 
   // Intent: the captain's ask that a held batch's actual state be clear: `batches.list` names
-  // the hold's repair, whether it waits for that repair's fix, and whether a rerun passed.
+  // the hold's repair, whether it waits for that repair's fix, and whether a rerun passed; and
+  // INF-9564's approved part 2: the checks that declaration names, and whether a fix joins next.
   it("names a held batch's repair, or a batch of one's own change, with its fix and a passed rerun", () => {
     const open = RECORD.open as NonNullable<BatchRecord["open"]>;
     const one = (record: BatchRecord) =>
       batchesView(sources([{ ...METER, batch: record }])).repos[0]?.open;
     // A held batch of one: its own change's crewmate repairs it.
     expect(one(RECORD)).toMatchObject({
-      repair: { taskId: "t-parser", key: "MTR-12", own: true, fixing: false },
+      repair: { taskId: "t-parser", key: "MTR-12", own: true, fixing: false, review: null },
       awaitsFix: false,
       passed: false,
+      fixJoins: false,
     });
+    expect(one(RECORD)).not.toHaveProperty("passedChecks");
     // A recorded repair that declared the fix, after it sent changes back.
     expect(
       one({
         ...RECORD,
-        fixes: ["t-repair"],
-        open: { ...open, repair: "t-repair", awaits: "t-repair" },
+        repairSet: {
+          held: [HEAD],
+          members: [{ taskId: "t-parser", head: "4444444444444444444444444444444444444444" }],
+          sentBack: [],
+          fixes: [{ taskId: "t-repair" }],
+          awaits: "t-repair",
+        },
+        open: { ...open, repair: "t-repair" },
       }),
     ).toMatchObject({
       repair: {
@@ -275,9 +458,60 @@ describe("batches.list", () => {
     expect(
       one({
         ...RECORD,
-        open: { ...open, repair: "t-repair", passed: { head: HEAD, checks: ["lint"] } },
+        repairSet: {
+          held: [HEAD],
+          members: [{ taskId: "t-parser", head: "4444444444444444444444444444444444444444" }],
+          sentBack: [],
+          fixes: [],
+          passed: { head: HEAD, checks: ["lint"] },
+        },
+        open: { ...open, repair: "t-repair" },
       }),
-    ).toMatchObject({ passed: true });
+    ).toMatchObject({ passed: true, passedChecks: ["lint"] });
+    // A declaration at an earlier version names nothing at this one.
+    expect(
+      one({
+        ...RECORD,
+        repairSet: {
+          held: [HEAD],
+          members: [{ taskId: "t-parser", head: "4444444444444444444444444444444444444444" }],
+          sentBack: [],
+          fixes: [],
+          passed: { head: "0".repeat(40), checks: ["lint"] },
+        },
+        open: { ...open, repair: "t-repair" },
+      }),
+    ).toMatchObject({ passed: false });
+    // An approved fix waiting in line joins the held batch at the next pass.
+    const fixInLine = {
+      taskId: "t-repair",
+      branch: "inf/repair",
+      head: "7777777777777777777777777777777777777777",
+      title: "test(chart): wait for the legend to draw",
+      body: "",
+      at: NOW - 60_000,
+    };
+    expect(
+      one({
+        ...RECORD,
+        repairSet: {
+          held: [HEAD],
+          members: [{ taskId: "t-parser", head: "4444444444444444444444444444444444444444" }],
+          sentBack: [],
+          fixes: [{ taskId: "t-repair" }],
+        },
+        line: [fixInLine],
+        open: { ...open, repair: "t-repair" },
+      }),
+    ).toMatchObject({ fixJoins: true });
+    // The open review, or repair assessment, of the repair's task, which the board reads.
+    const reviewed = batchesView(
+      sources([{ ...METER, batch: { ...RECORD, open: { ...open, repair: "t-repair" } } }], {
+        approval: () => undefined,
+        review: (taskId) => (taskId === "t-repair" ? "t-review" : undefined),
+      }),
+    ).repos[0]?.open;
+    expect(reviewed?.repair).toMatchObject({ taskId: "t-repair", review: { taskId: "t-review" } });
     // No hold, no repair.
     const { hold: _hold, ...checking } = open;
     expect(one({ ...RECORD, open: { ...checking, repair: "t-repair" } })?.repair).toBeNull();
@@ -285,7 +519,6 @@ describe("batches.list", () => {
 
   // The plan's words for the early run (docs/forge.md, "A held batch"): the panel says the fix is checked before approval.
   it("names the declared fix a held batch's checks run with before approval, until that run fails", () => {
-    const open = RECORD.open as NonNullable<BatchRecord["open"]>;
     const fix = {
       taskId: "t-repair",
       branch: "inf/repair",
@@ -305,13 +538,83 @@ describe("batches.list", () => {
     };
     const one = (record: BatchRecord) =>
       batchesView(sources([{ ...METER, batch: record }])).repos[0]?.open?.checkingFix;
-    expect(one({ ...RECORD, open: { ...open, trial } })).toEqual({
+    expect(
+      one({
+        ...RECORD,
+        repairSet: {
+          held: [HEAD],
+          members: [{ taskId: "t-parser", head: "4444444444444444444444444444444444444444" }],
+          sentBack: [],
+          fixes: [{ taskId: "t-repair", trial }],
+        },
+      }),
+    ).toEqual({
       taskId: "t-repair",
       key: "MTR-19",
       title: "Repair",
     });
-    expect(one({ ...RECORD, open: { ...open, trial: { ...trial, failed: ["lint"] } } })).toBeNull();
+    expect(
+      one({
+        ...RECORD,
+        repairSet: {
+          held: [HEAD],
+          members: [{ taskId: "t-parser", head: "4444444444444444444444444444444444444444" }],
+          sentBack: [],
+          fixes: [{ taskId: "t-repair", trial: { ...trial, failed: ["lint"] } }],
+        },
+      }),
+    ).toBeNull();
     expect(one(RECORD)).toBeNull();
+  });
+
+  // INF-10855's finding, the captain's ask to keep the run with a fix visible once it has a
+  // failure: the view names the early run while it stands, with its push time and how it reads.
+  it("names the early run with a held batch's fix while it stands, failed or passed, with its push time", () => {
+    const fix = {
+      taskId: "t-repair",
+      branch: "inf/repair",
+      head: HEAD,
+      title: "Repair",
+      body: "",
+      at: NOW,
+      commit: HEAD,
+    };
+    const trial = {
+      task: "t-repair",
+      version: HEAD,
+      head: "5555555555555555555555555555555555555555",
+      base: HEAD,
+      members: [fix],
+      at: NOW - 40 * 60_000,
+      pushed: NOW - 31 * 60_000,
+    };
+    const run = (taken: BatchTrial) =>
+      batchesView(
+        sources([
+          {
+            ...METER,
+            batch: {
+              ...RECORD,
+              repairSet: {
+                held: [HEAD],
+                members: [{ taskId: "t-parser", head: "4444444444444444444444444444444444444444" }],
+                sentBack: [],
+                fixes: [{ taskId: "t-repair", trial: taken }],
+              },
+            },
+          },
+        ]),
+      ).repos[0]?.open;
+    const named = { taskId: "t-repair", key: "MTR-19", title: "Repair" };
+    expect(run(trial)?.fixRun).toEqual({ ...named, since: NOW - 31 * 60_000, outcome: "running" });
+    const failed = run({ ...trial, failed: ["Browser tests (Linux)"] });
+    expect(failed?.fixRun).toEqual({ ...named, since: NOW - 31 * 60_000, outcome: "failed" });
+    expect(failed?.checkingFix).toBeNull();
+    expect(run({ ...trial, passed: true })?.fixRun?.outcome).toBe("passed");
+    // A run saved before its push time was kept counts from when it was taken.
+    const { pushed: _pushed, ...unpushed } = trial;
+    expect(run(unpushed)?.fixRun?.since).toBe(NOW - 40 * 60_000);
+    expect(batchesView(sources([{ ...METER, batch: RECORD }])).repos[0]?.open?.fixRun).toBeNull();
   });
 
   it("lists a batched project with nothing yet, leaves out one delivered otherwise, and keeps one whose record still holds a batch", () => {

@@ -20,6 +20,7 @@ import {
   timelineActorWords,
   timelineConversationWords,
 } from "@shared/timelineWords";
+import { withoutReaderMarks } from "../orchestrator/readerData";
 import type { CardStore } from "../storage/cardStore";
 import {
   type TaskEvent,
@@ -31,7 +32,7 @@ import type { TaskSessionObservationRecord } from "../storage/taskSessionStore";
 import type { SavedSpecification } from "../storage/taskSpecificationStore";
 import type { SourcedAction } from "./crewActions";
 import {
-  ACTIVITY_PLACES,
+  activityPlaceOf,
   type ConcernedEventView,
   condenseActivity,
   reportHeadline,
@@ -194,9 +195,18 @@ export class TaskTimeline {
     return this.collect(taskId).placed.map((item) => item.entry);
   }
 
-  /** Plain readings and exact retained details shared with Activity; no current-row substitution. */
-  history(taskId: string): TimelineReading[] {
-    const { placed, records, activityGroups } = this.collect(taskId, undefined, true);
+  /**
+   * Plain readings and exact retained details shared with Activity; no current-row substitution.
+   * `evidence` is the task's card observations when the caller already read them.
+   */
+  history(taskId: string, evidence?: readonly CardObservation[]): TimelineReading[] {
+    const { placed, records, activityGroups } = this.collect(
+      taskId,
+      undefined,
+      true,
+      shownEvent,
+      evidence,
+    );
     const wordsOf = this.offerWords(taskId);
     return placed
       .map(({ entry }) => ({ entry, record: records.get(entry.id) ?? null }))
@@ -360,11 +370,20 @@ export class TaskTimeline {
     }
   }
 
-  /** Every entry up to `cut` (or up to now, which becomes the cut), aliases folded, in order. */
+  /**
+   * Every entry up to `cut` (or up to now, which becomes the cut), aliases
+   * folded, in order. `shown` rewrites each task event before its summary
+   * is cut to one line, so a summary keeps the words a reader's marks and
+   * reminders would push past its first line. `evidence`, the task's whole
+   * card evidence a caller already read, stands for reading it, so only a
+   * read with no cut passes it.
+   */
   private collect(
     taskId: string,
     cut?: TimelineCut,
     includeRecords = false,
+    shown: <T extends TaskEvent>(event: T) => T = (event) => event,
+    evidence?: readonly CardObservation[],
   ): {
     placed: Placed[];
     cut: TimelineCut;
@@ -373,9 +392,17 @@ export class TaskTimeline {
   } {
     const { tasks, cards } = this.options;
     const upTo = (id: number, bound: number | undefined) => bound === undefined || id <= bound;
-    const own = tasks.timeline(taskId).filter((event) => upTo(event.id, cut?.event));
-    const concerned = tasks.concerning(taskId).filter((event) => upTo(event.id, cut?.event));
-    const observations = cards?.observationsForTask(taskId, cut?.observation) ?? [];
+    const own = tasks
+      .timeline(taskId)
+      .filter((event) => upTo(event.id, cut?.event))
+      .map(shown);
+    const concerned = tasks
+      .concerning(taskId)
+      .filter((event) => upTo(event.id, cut?.event))
+      .map(shown);
+    const observations = cards
+      ? (evidence ?? cards.observationsForTask(taskId, cut?.observation))
+      : [];
     const messages = cards?.messagesForTask(taskId, cut?.message) ?? [];
     const observedSessions = tasks.archive
       .sessionObservations(taskId)
@@ -621,7 +648,7 @@ function eventEntry(taskId: string, event: TaskEvent, words?: string): Placed {
         version: 1,
         ref: { source: "task-event", taskId: event.taskId, eventId: event.id },
       },
-      quiet: ACTIVITY_PLACES[event.kind] !== "row",
+      quiet: activityPlaceOf(event) !== "row",
     }),
     key: { dated: true, at: event.at, rank: SOURCE_RANK["task-event"], order: [event.id] },
   };
@@ -827,6 +854,12 @@ function countByFile(actions: readonly SourcedAction[]): Record<string, number> 
   for (const action of actions)
     counts[action.file] = Math.max(counts[action.file] ?? 0, action.index + 1);
   return counts;
+}
+
+/** A task event as the person's history shows it: a reader's words without their marks. */
+function shownEvent<T extends TaskEvent>(event: T): T {
+  const text = withoutReaderMarks(event.text);
+  return text === event.text ? event : { ...event, text };
 }
 
 function oneLine(text: string): string {

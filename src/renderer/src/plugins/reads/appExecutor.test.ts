@@ -1,8 +1,16 @@
 import type { Card } from "@shared/cards";
+import type { FeedLine } from "@shared/feed";
 import { macBookResourcesView } from "@shared/macBookResourceReading";
 import type { QuotaSnapshotView } from "@shared/quota";
 import { panelComputerResources } from "@shared/resources";
-import type { ProjectView, TaskBoard, TaskBoardDelta, TaskView } from "@shared/tasks";
+import type {
+  ProjectView,
+  TaskBoard,
+  TaskBoardDelta,
+  TaskDetail,
+  TaskPlace,
+  TaskView,
+} from "@shared/tasks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -120,6 +128,8 @@ describe("the shell's shared task projection", () => {
             new Promise<TaskBoard>((resolve) => {
               finish = resolve;
             }),
+          onBoardJson: () => () => {},
+          onBoardDelta: () => () => {},
         },
       },
     });
@@ -133,6 +143,208 @@ describe("the shell's shared task projection", () => {
     expect(projects[0]?.counts.waitingOnYou).toBe(0);
     expect(projects[0]?.counts.needsYou).toBe(0);
     expect(api.present?.("tasks.board", older)).toMatchObject({ seq: 3, tasks: [] });
+  });
+});
+
+// Intent: INF-6917's goal - where a task runs reads in the reader's language
+// on the Tasks row, the Now panel and the crew summary, which read this board.
+// A language change draws the window again, and the board it reads must be
+// worded again too, not the one presented before the change.
+describe("the board's places after a language change", () => {
+  it("presents the same board again in the new language", async () => {
+    fakeWindow();
+    const { setCurrentLanguage } = await import("@shared/i18n/current");
+    // This file resets its modules after each case, which drops the words the setup loaded.
+    await (await import("@shared/i18n/load")).loadLanguage("de");
+    const { firstmateReadApi } = await import("./appExecutor");
+    const api = firstmateReadApi();
+    const place: TaskPlace = {
+      name: "Running as Builder",
+      where: "as Builder",
+      said: {
+        name: { m: "placeRunningAs", a: { user: "Builder" } },
+        where: { m: "placeAs", a: { user: "Builder" } },
+      },
+    };
+    const raw = { ...board(4), tasks: [{ id: "t", status: "active", place } as TaskView] };
+    const where = () =>
+      (api.present?.("tasks.board", raw) as TaskBoard | undefined)?.tasks[0]?.place?.where;
+    try {
+      expect(where()).toBe("as Builder");
+      setCurrentLanguage("de");
+      expect(where()).toBe("als Builder");
+    } finally {
+      setCurrentLanguage("en");
+    }
+  });
+});
+
+// Intent: INF-15160's goal - a task record's Cards row says how each closed
+// card ended in the window's language, as the past card's own line does. The
+// record's frame shows the presented row's words as they are.
+describe("the task record's Cards row", () => {
+  it("words each closed card's ending from its fact, and an older home's as it wrote it", async () => {
+    fakeWindow();
+    const { setCurrentLanguage } = await import("@shared/i18n/current");
+    // This file resets its modules after each case, which drops the words the setup loaded.
+    await (await import("@shared/i18n/load")).loadLanguage("fr");
+    const { firstmateReadApi } = await import("./appExecutor");
+    const api = firstmateReadApi();
+    const row = { kind: "decision", state: "closed", at: 1 } as const;
+    const raw = {
+      id: "t",
+      status: "completed",
+      activityLog: [],
+      cards: [
+        {
+          ...row,
+          id: "move",
+          title: "Move harbour-charts into its own project?",
+          ending: "You chose Apply move",
+          endingSaid: { m: "pastEndingYouChose", a: { label: { m: "projectsMoveApply" } } },
+        },
+        {
+          ...row,
+          id: "note",
+          title: "Soundings are in",
+          ending: "Closed without choosing",
+          endingSaid: { m: "pastEndingDismissed" },
+        },
+        { ...row, id: "older", title: "Which tide table", ending: "Closed as a duplicate" },
+        { id: "open", kind: "decision", title: "Which berth", state: "open", at: 2 },
+      ],
+    } as unknown as TaskDetail;
+    try {
+      setCurrentLanguage("fr");
+      const cards = (api.present?.("tasks.detail", raw) as TaskDetail | undefined)?.cards;
+      expect(cards?.map((card) => card.ending)).toEqual([
+        "Vous avez choisi Appliquer le déplacement",
+        "Fermée sans choix",
+        "Closed as a duplicate",
+        undefined,
+      ]);
+    } finally {
+      setCurrentLanguage("en");
+    }
+  });
+});
+
+/**
+ * #356: a view on a slow link read the whole board again after every
+ * project re-run, and the project list re-runs on every board push.
+ */
+describe("the project list's board", () => {
+  const project = {
+    id: "p",
+    counts: { needsYou: 0, waitingOnYou: 0, open: 1, active: 0, doneRecent: 0 },
+  } as ProjectView;
+  const row = (waitingCardId: string | null) =>
+    ({ id: "t", projectId: "p", status: "active", waitingCardId }) as TaskView;
+  const held = (seq: number, waitingCardId: string | null) =>
+    ({ seq, at: seq, projects: [project], tasks: [row(waitingCardId)], links: [] }) as TaskBoard;
+  const change = (baseSeq: number, seq: number, waitingCardId: string | null) =>
+    ({
+      baseSeq,
+      seq,
+      at: seq,
+      upserts: [row(waitingCardId)],
+      removed: [],
+      projects: [project],
+      links: { added: [], removed: [] },
+    }) as TaskBoardDelta;
+
+  async function viewWithBoard({ boardReader }: { boardReader: boolean }) {
+    const { useShellStore } = await import("../../app/store");
+    useShellStore.setState({
+      cards: [
+        {
+          id: "card-route",
+          taskId: "t",
+          status: "ready",
+          actions: [{ id: "go", label: "Go" }],
+        } as Card,
+      ],
+    });
+    const deltas = new Set<(delta: TaskBoardDelta) => void>();
+    let home = held(1, null);
+    const boardReads = vi.fn(async () => home);
+    vi.stubGlobal("window", {
+      infinitary: {
+        plugins: {
+          read: async (name: string) => (name === "projects.list" ? [project] : home),
+        },
+        tasks: {
+          board: boardReads,
+          onBoardJson: () => () => {},
+          onBoardDelta: (listener: (delta: TaskBoardDelta) => void) => {
+            deltas.add(listener);
+            return () => deltas.delete(listener);
+          },
+        },
+        events: { on: () => () => {} },
+      },
+    });
+    const { appReadExecutor } = await import("./appExecutor");
+    const executor = appReadExecutor();
+    const boards: TaskBoard[] = [];
+    const lists: ProjectView[][] = [];
+    if (boardReader) {
+      executor.subscribe(
+        "tasks.board",
+        {},
+        { onValue: (value) => boards.push(value as TaskBoard), onError: () => {} },
+      );
+      await vi.waitFor(() => expect(boards).toHaveLength(1));
+    }
+    executor.subscribe(
+      "projects.list",
+      {},
+      { onValue: (value) => lists.push(value as ProjectView[]), onError: () => {} },
+    );
+    await vi.waitFor(() => expect(lists).toHaveLength(1));
+    const push = (delta: TaskBoardDelta) => {
+      home = held(delta.seq, delta.upserts[0]?.waitingCardId ?? null);
+      for (const listener of deltas) listener(delta);
+    };
+    const miss = (seq: number, waitingCardId: string | null) => {
+      home = held(seq, waitingCardId);
+    };
+    return { boardReads, lists, push, miss };
+  }
+
+  it("counts a pushed change on the board the window holds, reading no board", async () => {
+    const view = await viewWithBoard({ boardReader: true });
+    view.push(change(1, 2, "card-route"));
+    await vi.waitFor(() => expect(view.lists).toHaveLength(2));
+    expect(view.lists[1]?.[0]?.counts.waitingOnYou).toBe(1);
+    view.push(change(2, 3, null));
+    await vi.waitFor(() => expect(view.lists).toHaveLength(3));
+    expect(view.lists[2]?.[0]?.counts.waitingOnYou).toBe(0);
+    expect(view.boardReads).not.toHaveBeenCalled();
+  });
+
+  it("with no board reader, follows pushed changes and reads the board again only after a gap", async () => {
+    const view = await viewWithBoard({ boardReader: false });
+    expect(view.boardReads).toHaveBeenCalledTimes(1);
+    view.push(change(1, 2, "card-route"));
+    await vi.waitFor(() => expect(view.lists).toHaveLength(2));
+    expect(view.lists[1]?.[0]?.counts.waitingOnYou).toBe(1);
+    expect(view.boardReads).toHaveBeenCalledTimes(1);
+    view.push(change(4, 5, null));
+    await vi.waitFor(() => expect(view.lists).toHaveLength(3));
+    expect(view.boardReads).toHaveBeenCalledTimes(2);
+    expect(view.lists[2]?.[0]?.counts.waitingOnYou).toBe(0);
+  });
+
+  it("reads the board again on a resync, when the other computer could not replay what this window missed", async () => {
+    const view = await viewWithBoard({ boardReader: false });
+    expect(view.boardReads).toHaveBeenCalledTimes(1);
+    view.miss(7, "card-route");
+    const { resyncReads } = await import("./resync");
+    resyncReads();
+    await vi.waitFor(() => expect(view.lists).toHaveLength(2));
+    expect(view.boardReads).toHaveBeenCalledTimes(2);
+    expect(view.lists[1]?.[0]?.counts.waitingOnYou).toBe(1);
   });
 });
 
@@ -158,7 +370,8 @@ describe("the app read executor's quota reading", () => {
           provider: "claude",
           label: "Claude",
           accountId: "acct-claude-7f3e",
-          accountLabel: "Personal",
+          accountLabel: "someone@example.com",
+          panelAccountLabel: "Account 1",
           account: "someone@example.com",
           status: "ok",
           stale: false,
@@ -188,7 +401,7 @@ describe("the app read executor's quota reading", () => {
         {
           provider: "claude",
           label: "Claude",
-          accountLabel: "Personal",
+          accountLabel: "Account 1",
           status: "ok",
           stale: false,
           windows: [{ id: "session", label: "session", percentRemaining: 62 }],
@@ -196,5 +409,29 @@ describe("the app read executor's quota reading", () => {
       ],
     });
     stop();
+  });
+});
+
+/**
+ * INF-11605: a panel's feed names each Claude account without its sign-in
+ * email while the app's own Activity keeps it, and a panel's peek at a line
+ * is checked against the lines the window presented. A line the panel was
+ * handed stays there to peek after the Activity presents its own.
+ */
+describe("the feed lines a peek is checked against", () => {
+  it("holds the lines a panel was handed beside the Activity's", async () => {
+    vi.stubGlobal("window", { infinitary: { events: { on: () => () => {} } } });
+    const line = (account: string): FeedLine => ({
+      kind: "info",
+      text: `Your first mate is answering again on ${account}.`,
+      at: 1_796_950_000_000,
+    });
+    const { feedOnScreen, firstmateReadApi } = await import("./appExecutor");
+    const api = firstmateReadApi();
+    api.present?.("feed.recent", [line("Account 2")], { panel: true });
+    api.present?.("feed.recent", [line("sam@work.example.org")], {});
+    expect(feedOnScreen()).toEqual(
+      expect.arrayContaining([line("Account 2"), line("sam@work.example.org")]),
+    );
   });
 });

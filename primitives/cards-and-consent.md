@@ -58,6 +58,7 @@ A question that needs a structured answer uses the questions in the body ([decis
 - Contribute: a write on someone else's card keeps its author, task, lifecycle, source offer and answerer; a revision names the revision it read, and a closed card takes a dated clarification alone.
   Any writer's line, the answerer's own included, ends a captain question only when `answers_message` names the one the card waits on; a handoff stays open.
 - Withdraw: only a card's own author withdraws it (`CardService.close` refuses the first mate closing someone else's card).
+- App-raised offer answers: an offer the app raises on its own declares its own `declines` choice and is not raised again for the same subject with the same choices after the person says no, across restarts; a new subject or a new choice asks again (`OfferAnswers` in [`src/core/orchestrator/offerAnswers.ts`](../src/core/orchestrator/offerAnswers.ts), written only by `SettingsStore`).
 - Every card with actions places the `captain` gate on its task, and a reviewer's question card on the builder it asks about too (`IdleLadder.syncCaptainGate`); a task-less host card files an `operation` row (`TaskService.capture.fileHostCardTask`); a choice or explicit ending releases the gate; putting a card away preserves it (`docs/card-authoring.md` "A card places the gate").
 - Evidence: every offer, availability change, admitted action, thread line, exit and stage sighting is appended to `card_observations` by `CardStore.observe`, inside the same transaction as the write it describes (`docs/card-evidence.md`).
 
@@ -91,7 +92,7 @@ A question that needs a structured answer uses the questions in the body ([decis
 - Required actions on a merge card are display-only: they grant no execution permission, and a confirmation runs nothing (`docs/required-actions.md`).
 - A Careful validation question binds its approval to one ordinary action with `emit_card.validation_request` (`docs/delivery-rigor.md`, "Careful live validation").
   A check approval is kept on the check by id while it declares the same resources and cost per run.
-  It rests on its own card or on the current consent named in `allowance`: a captain-origin project direction heard from the captain by `d:` id, `standing` for the task's recorded reply, or a kept yes's card.
+  It rests on its own card or on the current consent named in `allowance`: a captain-origin direction of the task's project or everywhere heard from the captain by `d:` id, `standing` for the task's recorded reply, or a kept yes's card.
   An effect others can see starts only once; a named allowance replaces the card only while its consent is current and independent review has cleared that exact effect.
   Prerequisite draft publication still uses its own exact-action card.
   A version's gaps share one host-drawn checklist whose ticked rows the click accepts, on a card with no script or field of its own.
@@ -101,6 +102,17 @@ A question that needs a structured answer uses the questions in the body ([decis
 - Containment is the frame's sandbox, its CSP and the host's bridge validation (`docs/live-prototype-security.md`).
 - A crewmate's card reads live app data only through the reads and views its `emit_card` declared (`reads`, `sql`), names a custom panel may use, checked when it is emitted; the window grants them only while the card is open, and the first mate's and the host's cards declare none ([live-reads.md](live-reads.md)).
 - The card lint asks for shape, never a banned-phrase list: it refuses only a typed fact, consent for an effect, a physical limit or a product fact the captain ruled.
+
+## What a yes covers
+
+One check decides whether an outside write goes without the captain's click, whichever tool sends it: `cover` in [`src/core/yeses/outsideYeses.ts`](../src/core/yeses/outsideYeses.ts).
+The integrations service asks it for every integration call and the forge gateway for every `github_write`; neither keeps coverage rules of its own.
+It reads the place facts a kind declares and names no kind, and each store it reads keeps its one writer: the action's Settings rule, Always allow here and Allow for this task through [`IntegrationYeses`](../src/core/yeses/integrationYeses.ts), and a yes in words through the Already allowed list (`keptYeses`).
+It answers in order: an unsafe data reader's write waits for the click; a shipping task's write to its own project goes, and so does a run start or rerun there from a task that only answers or does an outside action; the crew's mode on the task's computer decides a crewmate's change or send, so under Ask first it asks once for Only this time and under Automatic review the action gate's reviewer reads it first ([`docs/integrations.md`](../docs/integrations.md), "The crew's mode"); a typed yes goes; a yes in words the crewmate names goes where the write would be kept softly, unless the action gate kept it, which passes no write; otherwise it asks.
+A write that goes names the one source that let it go, by the audit stream's approval names for an integration call, and `words` for a `github_write` a yes in words sent.
+A `github_write` it keeps asks through the connection that serves its sign-in, when one does (`through`): the integrations service answers it with the same typed yeses and approval card as that connection's `write` (`docs/forge.md`, "A write that asks").
+A task's typed yeses carry to the same work: a takeover or retry along `sameWorkLineage` reads them, a follow-up does not.
+Its rules are checked over every case in [`cover.bounded.test.ts`](../src/core/yeses/cover.bounded.test.ts), [`mode.bounded.test.ts`](../src/core/yeses/mode.bounded.test.ts), [`oneCard.bounded.test.ts`](../src/core/forge/providers/github/oneCard.bounded.test.ts), [`sentOnce.bounded.test.ts`](../src/core/yeses/sentOnce.bounded.test.ts) and [`lastingYes.bounded.test.ts`](../src/core/yeses/lastingYes.bounded.test.ts).
 
 ## Compositions
 
@@ -120,7 +132,7 @@ A question that needs a structured answer uses the questions in the body ([decis
 - `emit_card` under a card that awaits the author's answer is refused unless it carries `reply`.
 - A write on someone else's card that names an older revision is refused with the current one, an unknown `card-` id is refused rather than filed as a new card, and nothing is written.
 - A computer without the shared-card change is refused these writes; a desktop view without it gets thread lines without who wrote them (`SHARED_CARDS`).
-- Cancellation or terminal session failure retires the task's open cards without releasing them; notes on a task that closes done stay until the captain closes them.
+- Cancellation or terminal session failure retires the task's open cards without releasing them; notes on a task that closes done stay until the captain closes them, as do those of a task whose session failed after its change merged, which closes done as that merge.
 
 ## Uses
 

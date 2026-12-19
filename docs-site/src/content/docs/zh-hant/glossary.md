@@ -33,9 +33,9 @@ source:
   "#computer-where-your-first-mate-lives":
     "83a7f690d4e71aa8"
   "#controlling":
-    "99168d68de8647f8"
+    "25ff0e7c86001454"
   "#copy-of-your-first-mate":
-    "695c98fdc43cff7a"
+    "be61dea015d1c5e3"
   "#crews-browser":
     "0349846d2bc43163"
   "#crewmate":
@@ -92,6 +92,8 @@ source:
     "d242df58a8ef70b9"
   "#project":
     "7b6ff2df7e14b465"
+  "#project-files":
+    "fbd3d089994fe8b8"
   "#pull-request":
     "72007872944e1c2d"
   "#put-aside":
@@ -117,7 +119,7 @@ source:
   "#signed-in-sites":
     "2351c3627608cfc8"
   "#standing-direction":
-    "5affcc95f6955429"
+    "d15c59cf2426df2f"
   "#subscription":
     "d90a3416b6a35fd7"
   "#t":
@@ -125,7 +127,7 @@ source:
   "#tag":
     "4a071ee377be71e9"
   "#take-over":
-    "876b1dddc75c5b20"
+    "15b808858a363fc6"
   "#task":
     "bc882632075774be"
   "#task-board":
@@ -224,12 +226,12 @@ description: Infinitary 賦予特定意思的詞語，每一個用一兩句話�
 ### 正在控制（Controlling） {#controlling}
 
 你加入的另一台電腦在開著 Infinitary 時做的事：從大副所在的電腦顯示你的大副。
-它的視窗頂端會顯示「控制大副：」和那台電腦的名稱。
+它的視窗頂端會在一個圓點後顯示那台電腦的名稱；把指標停在圓點上，或用 Tab 移到它上面，就能看到「正在控制」和那個名稱。
 請看 [你的其他電腦](/zh-hant/your-other-computers/#control-your-first-mate-from-another-computer)。
 
 ### 大副的副本（Copy of your first mate） {#copy-of-your-first-mate}
 
-由一台執行工作的電腦保留的大副紀錄即時副本，讓那台電腦可以 [接手](#take-over)。
+由一台打開了 **可以執行你的大副** 的電腦保留的大副紀錄即時副本，讓那台電腦可以 [接手](#take-over)。
 請看 [你的其他電腦](/zh-hant/your-other-computers/#keep-a-copy-on-another-computer)。
 
 ### 船員的瀏覽器（Crew's browser） {#crews-browser}
@@ -360,6 +362,12 @@ description: Infinitary 賦予特定意思的詞語，每一個用一兩句話�
 每項任務都屬於一個專案。
 請看 [專案](/zh-hant/projects/)。
 
+### 專案檔案（Project files） {#project-files}
+
+存放庫最上層的 `.infinitary` 資料夾，裡面是參與這個存放庫的每個人共用的設定和自動化。
+Infinitary 從預設分支讀取它，其中的新自動化會等你開啟它。
+請看 [專案檔案](/zh-hant/project-files/)。
+
 ### Pull request {#pull-request}
 
 在專案所在處（例如 GitHub 或 GitLab）提出、等待合併的變更，它的檢查會在那裡執行。
@@ -422,7 +430,9 @@ Infinitary 不會再顯示它的值，大副和船員也都拿不到它。
 ### 長期指引（Standing direction） {#standing-direction}
 
 用你自己的話說明從現在起你希望工作怎麼進行，由大副保留並遵循。
-它適用於所有地方，或某一個專案。
+適用於某一個專案的指引，由大副和這個專案任務上的每位船員讀。
+**僅限大副** 的指引只由大副讀。
+**所有地方** 的指引由大副和每個專案的每位船員讀。
 請看 [知識](/zh-hant/knowledge/#give-a-standing-direction)。
 
 ### 訂閱方案（Subscription） {#subscription}
@@ -441,7 +451,7 @@ Infinitary 不會再顯示它的值，大副和船員也都拿不到它。
 
 ### 接手（Take over） {#take-over}
 
-在大副所在的電腦連絡不上時，於一台保留了大副副本的電腦上啟動大副。
+在執行大副的電腦連絡不上時，於一台可以執行大副的電腦上，從它保留的副本啟動大副。
 只有你的點按才會讓它開始。
 請看 [你的其他電腦](/zh-hant/your-other-computers/#take-over)。
 

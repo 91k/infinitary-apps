@@ -1,4 +1,6 @@
 {
+  "projectsAddressDiffers": "La app encontró en la carpeta de este proyecto una dirección distinta de la que guardó.",
+  "projectsAddressKept": "Hasta que apliques el cambio, el proyecto conserva su dirección guardada.",
   "projectsContributionBuildLocally": {
     "plural": "count",
     "one": "{count} tarea de {project} ahora se hace en local, sin solicitud de incorporación de cambios.",
@@ -60,7 +62,77 @@
     "many": "{count} de tareas abiertas se unen a {project}, con sus claves:",
     "other": "{count} tareas abiertas se unen a {project}, con sus claves:"
   },
+  "projectsMovePanels": {
+    "plural": "count",
+    "one": "{count} panel de los archivos de los repositorios que se mueven pasa a {project} desactivado; vuelve a agregarlo allí para mostrarlo.",
+    "many": "{count} de paneles de los archivos de los repositorios que se mueven pasan a {project} desactivados; vuelve a agregar cada uno allí para mostrarlo.",
+    "other": "{count} paneles de los archivos de los repositorios que se mueven pasan a {project} desactivados; vuelve a agregar cada uno allí para mostrarlo."
+  },
+  "projectsMoveRunbooks": {
+    "plural": "count",
+    "one": "{count} manual de los archivos de los repositorios que se mueven pasa a {project} desactivado; vuelve a agregarlo allí para usarlo.",
+    "many": "{count} de manuales de los archivos de los repositorios que se mueven pasan a {project} desactivados; vuelve a agregar cada uno allí para usarlo.",
+    "other": "{count} manuales de los archivos de los repositorios que se mueven pasan a {project} desactivados; vuelve a agregar cada uno allí para usarlo."
+  },
   "projectsMoveTitleInto": "¿Mover {repositories} a {project}?",
   "projectsMoveTitleOwn": "¿Mover {repositories} a un proyecto propio?",
-  "projectsSetupLeftFolder": "Su carpeta sigue en tu carpeta de proyectos, así que al agregarlo se vincula esa carpeta en lugar de clonar el proyecto otra vez."
+  "projectsPickerAll": "Todos los proyectos",
+  "projectsPickerCancel": "Cancelar",
+  "projectsPickerClear": "Borrar",
+  "projectsPickerCount": {
+    "plural": "count",
+    "one": "{count} de {total} elegido",
+    "many": "{count} de {total} elegidos",
+    "other": "{count} de {total} elegidos"
+  },
+  "projectsPickerList": "Proyectos",
+  "projectsPickerNoMatch": "Ningún proyecto coincide",
+  "projectsPickerNone": "Elige al menos un proyecto",
+  "projectsPickerSave": "Guardar",
+  "projectsPickerSearch": "Buscar por nombre o clave",
+  "projectsPickerSelectShown": "Elegir todos los mostrados",
+  "projectsPickerSelected": "Proyectos elegidos",
+  "projectsSetupBatchAdd": "Añadir proyectos",
+  "projectsSetupBatchLead": "Tu primer oficial pide añadir estos proyectos. Desmarca los que quieras omitir o abre una fila para cambiar sus ajustes. Nada cambia hasta que hagas clic en «Añadir proyectos».",
+  "projectsSetupBatchListLegend": "Proyectos para añadir",
+  "projectsSetupBatchSuggested": "Sugerido",
+  "projectsSetupBatchTitle": {
+    "plural": "count",
+    "one": "¿Añadir {count} proyecto?",
+    "many": "¿Añadir {count} proyectos?",
+    "other": "¿Añadir {count} proyectos?"
+  },
+  "projectsSetupBatchWork": "En cuanto se añadan, tu primer oficial inicia este trabajo: {work}",
+  "projectsSetupDeliveryDirectPr": "Solicitudes de incorporación de cambios",
+  "projectsSetupDeliveryLocalOnly": "Fusión local",
+  "projectsSetupDeliveryQueuePr": "Solicitudes de incorporación de cambios por lotes",
+  "projectsSetupLeftFolder": "Su carpeta sigue en tu carpeta de proyectos, así que al agregarlo se vincula esa carpeta en lugar de clonar el proyecto otra vez.",
+  "projectsSetupPanels": {
+    "plural": "count",
+    "one": "Sus archivos traen {count} panel, que llega desactivado; actívalo en Configuración, Paneles.",
+    "many": "Sus archivos traen {count} de paneles, que llegan desactivados; activa cada uno en Configuración, Paneles.",
+    "other": "Sus archivos traen {count} paneles, que llegan desactivados; activa cada uno en Configuración, Paneles."
+  },
+  "projectsSetupRunbooks": {
+    "plural": "count",
+    "one": "Sus archivos traen {count} manual, que llega desactivado; actívalo en Configuración, Manuales.",
+    "many": "Sus archivos traen {count} de manuales, que llegan desactivados; activa cada uno en Configuración, Manuales.",
+    "other": "Sus archivos traen {count} manuales, que llegan desactivados; activa cada uno en Configuración, Manuales."
+  },
+  "projectsSetupWorkLead": "«Empezar» añade {name} a tus proyectos y un tripulante comienza el trabajo. Nada cambia hasta que hagas clic en «Empezar».",
+  "projectsSetupWorkLeadInto": "«Empezar» añade el repositorio {name} a {project} (clave {key}) y un tripulante comienza el trabajo. Nada cambia hasta que hagas clic en «Empezar».",
+  "projectsSetupWorkStart": "Empezar",
+  "projectsSetupWorkSuggested": "Ajustes sugeridos · {delivery} · {autonomy} · {care}",
+  "projectsSetupWorkTitleClone": "¿{work} en un clon de {name}?",
+  "projectsSetupWorkTitleFolder": "¿{work} en {name}?",
+  "projectsSetupWorkTitleNew": "¿{work} en un proyecto nuevo?",
+  "projectsTagCount": {
+    "plural": "count",
+    "one": "{count} proyecto",
+    "many": "{count} de proyectos",
+    "other": "{count} proyectos"
+  },
+  "projectsTagTitle": "Solo se muestra en {projects}",
+  "projectsWorkingBranchMissing": "{branch} no es una rama donde vive este proyecto, así que el trabajo no puede empezar desde ella.",
+  "projectsWorkingBranchUpdate": "{name} debe actualizarse antes de que el trabajo nuevo pueda empezar desde {branch}."
 }

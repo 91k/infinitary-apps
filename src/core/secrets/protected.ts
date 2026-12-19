@@ -9,24 +9,24 @@ import {
   type LocalProof,
   RemoteApprovals,
   type RemoteDecision,
+  type RowsDecision,
 } from "./approvals";
 import { type Authority, type Evaluation, ProtectedAuthority } from "./authority";
 import type { SourceOutput } from "./bringOutput";
-import {
-  type BrokeredUse,
-  type BrokerFacts,
-  brokerInputDigest,
-  type SecretBroker,
-} from "./brokers";
+import { BrokeredUses, type BrokerUseDescription } from "./brokeredUses";
+import type { BrokeredUse, SecretBroker } from "./brokers";
 import { type MoveSeal, type StandbyFiles, takeoverStart } from "./carriedApprovers";
 import { type CustodyRefusal, canonical, RootKeys, type SecretCustody, sha256 } from "./custody";
 import { type HistoryItem, type JournalEntry, UseJournal } from "./journal";
 import { ReadAccess, type ReadPermission, SHORT_READ_SECONDS, SHORT_READ_USES } from "./readAccess";
 import {
-  elsewhereOperation,
+  copiedSlots,
+  elsewhereOperations,
   type PreparedRecipient,
   prepareRecipient,
   type RecipientFacts,
+  type RecipientRefusal,
+  runsFromPrivateCopy,
   type WorkingCopy,
 } from "./recipient";
 import {
@@ -34,7 +34,6 @@ import {
   openRecovery,
   type RecoveryContents,
   type RecoveryFiles,
-  sealRecovery,
 } from "./recoveryArchive";
 import {
   hasSecretHomeRecords,
@@ -43,6 +42,7 @@ import {
   type SecretHome,
   secretHistoryFiles,
 } from "./recoveryHome";
+import { type RecoveryBackup, type RecoverySave, RecoverySealing } from "./recoverySealing";
 import { openRecoveryHistory, type StagedRecovery, stageRecovery } from "./recoveryStage";
 import {
   type ElsewhereCheck,
@@ -59,13 +59,22 @@ import {
   type UseCheck,
   type UseCheckInput,
   type UseComputer,
+  type UseFailure,
   type UseReceipt,
   type UseState,
   validInjection,
 } from "./requests";
 import { SecretCopies } from "./secretCopies";
 import { type TaskUse, type TaskUseSecret, TaskUses } from "./taskUses";
-import { type SecretMetadataInput, SecretVault, type VaultEntry } from "./vault";
+import {
+  type PreparedSecret,
+  preparedSecret,
+  type SecretMetadataInput,
+  SecretVault,
+  type VaultEntry,
+} from "./vault";
+
+export type { BrokerUseDescription, PreparedSecret, RecoveryBackup, RecoverySave };
 
 /** Whether this owner can serve uses, or why not. Every state but `available` refuses every use. */
 export type SecretsAvailability = "available" | CustodyRefusal | "tampered";
@@ -81,22 +90,28 @@ export type ProtectedSecretsOptions = {
   now?: () => number;
   /** Trusted consumer adapters, supplied as code by composition, never from agent or saved input. */
   brokers?: readonly SecretBroker[];
-  /** A task's app-made working copy, from its record, so a saved decision follows the project
-   * (docs/secrets.md, "A decision that follows the project"); absent, keys stay folder-bound. */
+  /** A task's app-made working copy here, and on the computer that runs work it is placed on, so
+   * a saved decision follows the project (docs/secrets.md, "A decision that follows the project"). */
   workingCopy?: (task: string) => WorkingCopy | undefined;
+  placedCopy?: (task: string, computer: string) => WorkingCopy | undefined;
+  /**
+   * Infinitary's own command folders (`axi-bin`, `load-bin`), which a crew
+   * use may never run (`task-command`, docs/secrets.md, "The crew's pre-check").
+   */
+  commandFolders?: () => readonly string[];
+  /**
+   * Whether the paired device an enrolled key came from may still approve
+   * (`approvesSecretUses`): a computer whose Can control your first mate is
+   * off keeps its key but its window is refused, so it is never named as where
+   * to allow (docs/secrets.md, "Saved decisions"). Absent, every key counts.
+   */
+  approves?: (paired: string) => boolean;
   /**
    * Create the root key when nothing was ever sealed here. Only the trusted
    * controller's first Add sets it; an ordinary start never creates custody.
    */
   initialize?: boolean;
 };
-
-/**
- * One secret as the use prepared it: the record's name, reference, version and
- * environment label, read once at preparation, so a later replacement never
- * changes what an approval screen names. Never its value.
- */
-export type PreparedSecret = Pick<VaultEntry, "ref" | "label" | "version" | "environment">;
 
 /** What a trusted approval screen shows: checked facts, and the requester's words beside them. */
 export type UseDescription = {
@@ -105,6 +120,8 @@ export type UseDescription = {
   operation: string;
   /** Every key a saved decision may name for this run (`PreparedRecipient.operations`). */
   operations: string[];
+  /** `operation` names the project, so a saved Always allow follows it (`PreparedRecipient.follows`). */
+  follows?: true;
   facts: RecipientFacts;
   /** The computer the program runs on, when it is not this one. */
   computer?: UseComputer;
@@ -114,30 +131,14 @@ export type UseDescription = {
   /**
    * The task Allow for this task would cover, when the card may offer it
    * (docs/secrets.md, "Allow for this task"): a task asked, the program runs
-   * on this computer, and no saved Ask covers the run.
+   * on this computer or on a computer that runs a covered run in place, and
+   * no saved Ask covers the run.
    */
   forTask?: string;
   /** The task allowance this use ran under, with no card. */
   allowance?: string;
-};
-
-export type BrokerUseDescription = {
-  request: string;
-  /** The operation key a saved Allow names, as for a program. */
-  operation: string;
-  facts: BrokerFacts;
-  secrets: PreparedSecret[];
-  reason: string;
-  evaluation: Evaluation;
-  shortReadEligible: boolean;
-};
-
-type KeptBroker = {
-  description: BrokerUseDescription;
-  key: string;
-  permission?: string;
-  permissionEpoch?: number;
-  permissionExpires?: number;
+  /** Program and interpreter paths that run in place although the person could change them (`PreparedRecipient.checkedAgain`). */
+  checkedAgain?: string[];
 };
 
 type Ready = {
@@ -151,8 +152,6 @@ type Ready = {
 };
 
 type Ended = Exclude<UseState, "waiting" | "executing" | "completed">;
-export type RecoverySave = "saved" | "partial" | "cancelled" | "unavailable";
-export type RecoveryBackup = RecoverySave | "refused" | "unknown";
 export type RecoveryRestore =
   | "restored"
   | "refused"
@@ -197,10 +196,14 @@ export class ProtectedSecrets implements SecretsBackend {
   private readonly described = new Map<string, UseDescription>();
   /** The exact records a use that may be allowed for its task prepared: a task yes is granted at these, never at what is saved by then. */
   private readonly forTaskRecords = new Map<string, TaskUseSecret[]>();
+  /**
+   * Uses the captain allowed for their task, whose run starts where it is
+   * (docs/secrets.md, "Allow for this task"): here the owner binds it again
+   * in place, and a computer that runs work hears so with its values.
+   */
+  private readonly firstInPlace = new Set<string>();
   private readonly now: () => number;
-  private readonly brokers: Map<string, SecretBroker>;
-  private readonly brokered = new Map<string, KeptBroker>();
-  private readonly brokerResults = new Map<string, unknown>();
+  private readonly brokered: BrokeredUses;
   private readonly readAccess: ReadAccess;
   private readonly copies: SecretCopies;
   private readonly taskUses: TaskUses;
@@ -211,14 +214,9 @@ export class ProtectedSecrets implements SecretsBackend {
   private mutation: Promise<unknown> = Promise.resolve();
   private recovering = false;
   private retired = false;
-  /**
-   * The one pass a fresh confirmation at Move now gives (docs/devices.md,
-   * "Secrets in a move"): the move and the lock it may seal to, held only
-   * here and spent by the first seal that asks, whatever it names.
-   */
-  private movePass:
-    | { move: string; lock: { device: string; key: string; pq?: string } }
-    | undefined;
+  /** A native authority write threw, so only the next start can read whether it took. */
+  private unsettled = false;
+  private readonly sealing: RecoverySealing;
 
   private constructor(
     private readonly options: ProtectedSecretsOptions,
@@ -234,14 +232,29 @@ export class ProtectedSecrets implements SecretsBackend {
       change: (work) => this.change(work),
     });
     this.taskUses = new TaskUses(this.now);
-    this.brokers = new Map();
+    this.brokered = new BrokeredUses(ready, {
+      now: this.now,
+      stopped: () => this.recovering || this.retired,
+      materialEpoch: () => this.materialEpoch,
+      readEpoch: () => this.readEpoch,
+      readAccess: this.readAccess,
+      current: () => this.custodyCurrent(),
+      authorizationCurrent: (materialEpoch, authorityRevision) =>
+        this.authorizationCurrent(materialEpoch, authorityRevision),
+    });
+    this.sealing = new RecoverySealing(ready, {
+      now: this.now,
+      authentication: options.authentication,
+      stopped: () => this.recovering || this.retired,
+      current: () => this.custodyCurrent(),
+      change: (write) => this.change(write),
+      canConfirm: () => this.canConfirm(),
+    });
     for (const broker of options.brokers ?? []) this.registerBroker(broker);
   }
 
-  /** A core consumer's code capability, never accepted from a command, IPC or saved record. */
   registerBroker(broker: SecretBroker): void {
-    if (this.brokers.has(broker.id)) throw new Error("Duplicate secret broker.");
-    this.brokers.set(broker.id, broker);
+    this.brokered.registerBroker(broker);
   }
 
   /**
@@ -345,10 +358,17 @@ export class ProtectedSecrets implements SecretsBackend {
     const runDir = join(this.options.dir, "runs", request);
     const base = this.options.environment();
     const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
-    const recipientFor = (inPlace: boolean) =>
+    const commands = this.options.commandFolders?.() ?? [];
+    const recipientFor = (inPlace: boolean, dir = runDir) =>
       prepareRecipient(
-        { argv: input.argv, cwd: input.cwd as string, env: input.env, ...(place ? { place } : {}) },
-        runDir,
+        {
+          argv: input.argv,
+          cwd: input.cwd as string,
+          env: input.env,
+          ...(place ? { place } : {}),
+          commands,
+        },
+        dir,
         base.PATH ?? "",
         capture,
         inPlace,
@@ -366,7 +386,7 @@ export class ProtectedSecrets implements SecretsBackend {
     let recipient = await recipientFor(holds);
     let allowance: TaskUse | undefined;
     if (holds && recipient && !("refused" in recipient)) {
-      allowance = this.allowanceFor(ready, asker, entries, recipient);
+      allowance = this.allowanceFor(ready, asker, entries, recipient, undefined);
       if (!allowance) {
         await recipient.dispose().catch(() => undefined);
         recipient = await recipientFor(false);
@@ -387,20 +407,22 @@ export class ProtectedSecrets implements SecretsBackend {
       !!capture,
       asker,
       allowance,
+      () => recipientFor(true, `${runDir}-in-place`),
     );
   }
 
   /**
    * The task allowance that covers this run (docs/secrets.md, "Allow for this
-   * task"): the asking task's, for the program that runs and these exact
-   * secrets, and only where no saved decision covers the run, so Never and Ask
-   * still win.
+   * task"): the asking task's, on the computer the program runs on (absent
+   * for this one), for the program that runs and these exact secrets, and
+   * only where no saved decision covers the run, so Never and Ask still win.
    */
   private allowanceFor(
     ready: Ready,
     asker: UseAsker | undefined,
     entries: VaultEntry[],
-    recipient: PreparedRecipient,
+    recipient: Pick<PreparedRecipient, "facts" | "operations">,
+    computer: string | undefined,
   ): TaskUse | undefined {
     if (!asker) return undefined;
     const saved = ready.authority.evaluate(
@@ -411,6 +433,7 @@ export class ProtectedSecrets implements SecretsBackend {
     const program = recipient.facts.interpreter ?? recipient.facts.executable;
     return this.taskUses.find(
       asker.task,
+      computer,
       { path: program.path, sha256: program.sha256 },
       entries.map(({ ref, version, revision }) => ({ ref, version, revision })),
     );
@@ -419,13 +442,20 @@ export class ProtectedSecrets implements SecretsBackend {
   /**
    * A use whose program runs on a computer that runs work (docs/secrets.md,
    * "On a computer that runs work"). That computer's recipient bound the
-   * facts; this owner checks the secrets, meets the saved decisions with an
-   * operation key that names the computer too, journals the use, raises the
-   * same approval, and at the start hands the values to that computer once,
-   * after its last authorization check. The computer checks its bound facts
-   * again right before the program starts.
+   * facts; this owner checks the secrets, meets the saved decisions on the
+   * run's keys there (`elsewhereOperations`), journals the use, raises the
+   * same approval, and after its last authorization check hands the values
+   * to that computer once, which checks its bound facts again right before
+   * the program starts. A run the asking task's allowance covers there runs
+   * with no card, bound again in place (docs/secrets.md, "Allow for this
+   * task"); only a computer that does so (`inPlace`) is offered or covered.
    */
-  async prepareElsewhere(use: ElsewhereUse, request: string, _expires: number): Promise<Prepared> {
+  async prepareElsewhere(
+    use: ElsewhereUse,
+    request: string,
+    _expires: number,
+    asker?: UseAsker,
+  ): Promise<Prepared> {
     if (this.recovering || this.retired) return undefined;
     const ready = this.ready;
     const input = elsewhereInjection(use);
@@ -433,18 +463,63 @@ export class ProtectedSecrets implements SecretsBackend {
     const entries = await this.crewEntries(ready, input.env);
     if (!entries) return undefined;
     const facts = structuredClone(use.facts);
-    const operation = elsewhereOperation(use.computer.id, facts);
+    const place = asker ? this.options.placedCopy?.(asker.task, use.computer.id) : undefined;
     const recipient: PreparedRecipient = {
       facts,
-      operation,
-      operations: [operation],
+      ...elsewhereOperations(use.computer.id, facts, place, use.checkedAgain),
+      ...(use.checkedAgain?.length ? { checkedAgain: [...use.checkedAgain] } : {}),
       // That computer checks its bound files again right before the start.
       check: async () => true,
       launch: async (values, _base, authorized, launched) =>
         authorized() ? use.hand(request, values, authorized, launched) : "changed",
       dispose: async () => {},
     };
-    return this.offerUse(ready, request, input, entries, recipient, {}, use.computer);
+    const allowance =
+      asker && use.computer.inPlace
+        ? this.allowanceFor(ready, asker, entries, recipient, use.computer.id)
+        : undefined;
+    return this.offerUse(
+      ready,
+      request,
+      input,
+      entries,
+      recipient,
+      {},
+      use.computer,
+      false,
+      asker,
+      allowance,
+    );
+  }
+
+  /**
+   * A bring's kept keys for a program on a computer that runs work
+   * (docs/secrets.md, "A tool on a computer that runs work"): the run that
+   * computer bound, as one-time a use as a bring here (`prepareBringProgram`),
+   * so a saved Allow never skips the confirmation, and its keys go there once
+   * through `use.hand`. No allowance or project key: a bring here has neither.
+   */
+  async prepareBringElsewhere(use: ElsewhereUse, request: string): Promise<Prepared> {
+    if (this.recovering || this.retired) return undefined;
+    const ready = this.ready;
+    const input = elsewhereInjection(use);
+    // A bring reads only what the program prints: no file argument is bound.
+    if (!ready || !input || use.facts.inputs.length > 0 || !(await this.custodyCurrent()))
+      return undefined;
+    const entries = await this.crewEntries(ready, input.env);
+    if (!entries) return undefined;
+    const facts = structuredClone(use.facts);
+    const recipient: PreparedRecipient = {
+      facts,
+      ...elsewhereOperations(use.computer.id, facts, undefined, use.checkedAgain),
+      ...(use.checkedAgain?.length ? { checkedAgain: [...use.checkedAgain] } : {}),
+      // That computer checks its bound files again right before the start.
+      check: async () => true,
+      launch: async (values, _base, authorized, launched) =>
+        authorized() ? use.hand(request, values, authorized, launched) : "changed",
+      dispose: async () => {},
+    };
+    return this.offerUse(ready, request, input, entries, recipient, {}, use.computer, true);
   }
 
   /** Every secret a crew request names, each one the crew may use; nothing when any is not. */
@@ -477,13 +552,21 @@ export class ProtectedSecrets implements SecretsBackend {
     freshOnly = false,
     asker?: UseAsker,
     allowance?: TaskUse,
+    inPlace?: () => Promise<PreparedRecipient | RecipientRefusal | undefined>,
   ): Promise<Prepared> {
     const refs = entries.map((entry) => entry.ref);
     const authority = ready.authority.authority;
     const saved = ready.authority.evaluate(refs, recipient.operations);
-    // Only a run here that no saved decision covers can be allowed for its task.
+    // Only a run that no saved decision covers can be allowed for its task:
+    // here, or on a computer that binds a covered run again in place. One
+    // without that change keeps today's card, since it would run the next
+    // run from private copies, where the files beside a script are missing.
     const forTask =
-      asker && !computer && !freshOnly && saved.effect === "ask" && saved.matched.length === 0
+      asker &&
+      (!computer || computer.inPlace) &&
+      !freshOnly &&
+      saved.effect === "ask" &&
+      saved.matched.length === 0
         ? asker.task
         : undefined;
     const covered = forTask && allowance?.task === forTask ? allowance : undefined;
@@ -533,22 +616,27 @@ export class ProtectedSecrets implements SecretsBackend {
       request,
       operation: recipient.operation,
       operations: [...recipient.operations],
+      ...(recipient.follows ? { follows: true as const } : {}),
       facts: recipient.facts,
-      ...(computer ? { computer: { ...computer } } : {}),
+      ...(computer ? { computer: { id: computer.id, label: computer.label } } : {}),
       secrets: entries.map(preparedSecret),
       reason: input.reason,
       evaluation,
       ...(forTask && !covered ? { forTask } : {}),
       ...(covered ? { allowance: covered.id } : {}),
+      ...(recipient.checkedAgain?.length ? { checkedAgain: [...recipient.checkedAgain] } : {}),
     });
 
     if (forTask && !covered) this.forTaskRecords.set(request, versions);
 
     let recorded = false;
-    const end = async (state: Ended) => {
+    const end = async (
+      state: Ended,
+      removed: { filesRemoved?: number; failure?: UseFailure } = {},
+    ) => {
       if (recorded) return;
       recorded = true;
-      await ready.journal.append({ kind: "ended", request, state }).catch(() => {});
+      await ready.journal.append({ kind: "ended", request, state, ...removed }).catch(() => {});
     };
     // A waiting use is bound to its own facts only (INF-7339's plan, piece 4,
     // the captain's answer): its secrets' records, checked in `current`, and
@@ -566,6 +654,9 @@ export class ProtectedSecrets implements SecretsBackend {
       writes() === written &&
       canonical(ready.authority.evaluate(refs, recipient.operations)) === decided &&
       (!covered || this.taskUses.has(covered.id));
+    // The run that starts: the card's, or the same run bound again in place
+    // once its task's allowance was granted on that card.
+    let running = recipient;
     const current = async (): Promise<boolean> => {
       if (!(await this.custodyCurrent()) || !authorized()) return false;
       for (const { ref, version, revision } of versions) {
@@ -578,7 +669,7 @@ export class ProtectedSecrets implements SecretsBackend {
         )
           return false;
       }
-      return (await recipient.check()) && authorized();
+      return (await running.check()) && authorized();
     };
 
     return {
@@ -610,11 +701,19 @@ export class ProtectedSecrets implements SecretsBackend {
             }
             values[name] = opened.value;
           }
+          if (this.firstInPlace.has(request) && inPlace) {
+            const placed = await this.boundInPlace(recipient, inPlace);
+            if (!placed) {
+              await end("invalidated");
+              return { state: "invalidated" };
+            }
+            running = placed;
+          }
           if (!(await current())) {
             await end("invalidated");
             return { state: "invalidated" };
           }
-          const launched = await recipient
+          const launched = await running
             .launch(values, base, authorized, began)
             .catch(() => "failed" as const);
           if (launched === "changed") {
@@ -625,17 +724,32 @@ export class ProtectedSecrets implements SecretsBackend {
             await end("unavailable");
             return { state: "unavailable" };
           }
-          if (launched === "failed" || "signal" in launched) {
+          if (launched === "failed") {
             await end("unknown");
             return { state: "unknown" };
           }
+          // The system refused the start, so nothing ran and the run may be
+          // asked again (docs/secrets.md, "Why a run failed").
+          if ("notStarted" in launched) {
+            const failure = { reason: "not-started", code: launched.notStarted } as const;
+            await end("unavailable", { failure });
+            return { state: "unavailable", failure };
+          }
+          const removed = {
+            ...(launched.filesRemoved !== undefined ? { filesRemoved: launched.filesRemoved } : {}),
+            ...(launched.failure ? { failure: launched.failure } : {}),
+          };
+          if ("signal" in launched) {
+            await end("unknown", removed);
+            return { state: "unknown", ...removed };
+          }
           recorded = true;
           await ready.journal
-            .append({ kind: "completed", request, exitCode: launched.exitCode })
+            .append({ kind: "completed", request, exitCode: launched.exitCode, ...removed })
             .catch(() => {
               // The effect happened; the next open reads this use as unknown, which is honest.
             });
-          return { exitCode: launched.exitCode };
+          return { exitCode: launched.exitCode, ...removed };
         } finally {
           for (const value of Object.values(values)) value.fill(0);
         }
@@ -643,8 +757,10 @@ export class ProtectedSecrets implements SecretsBackend {
       dispose: async (ended) => {
         this.described.delete(request);
         this.forTaskRecords.delete(request);
+        this.firstInPlace.delete(request);
         ready.remote.forget(request);
         try {
+          if (running !== recipient) await running.dispose();
           await recipient.dispose();
         } catch (failure) {
           await end("unknown");
@@ -656,200 +772,37 @@ export class ProtectedSecrets implements SecretsBackend {
   }
 
   /**
-   * The broker uses this owner's custody, protected rules, journal and approvals.
-   * A bounded grant never covers a launch, renewal or write, nor an explicit Ask rule.
-   * Results stay private for the trusted adapter's consumer; the command gets a receipt only.
+   * The card's run bound again in place, for its first run under the task
+   * allowance the card granted: the same facts and operation key, or nothing,
+   * and the use ends invalidated, as a run that changed after its card does.
    */
-  async prepareBrokered(
+  private async boundInPlace(
+    shown: PreparedRecipient,
+    bind: () => Promise<PreparedRecipient | RecipientRefusal | undefined>,
+  ): Promise<PreparedRecipient | undefined> {
+    const placed = await bind();
+    if (!placed || "refused" in placed) return undefined;
+    if (placed.operation === shown.operation && canonical(placed.facts) === canonical(shown.facts))
+      return placed;
+    await placed.dispose().catch(() => undefined);
+    return undefined;
+  }
+
+  /**
+   * Whether this use, approved with Allow for this task, starts where it is:
+   * a computer that runs work binds it again in place when it takes the
+   * values (docs/secrets.md, "Allow for this task").
+   */
+  startsInPlace(request: string): boolean {
+    return this.firstInPlace.has(request);
+  }
+
+  prepareBrokered(
     input: BrokeredUse,
     request: string,
-    _expires: number,
+    expires: number,
   ): Promise<PreparedUse | undefined> {
-    if (this.recovering || this.retired) return undefined;
-    const ready = this.ready;
-    const adapter = this.brokers.get(input.broker);
-    const epoch = this.materialEpoch;
-    if (!ready || !adapter || !(await this.custodyCurrent())) return undefined;
-    const prepared = await adapter.prepare(structuredClone(input.input));
-    if (!prepared) return undefined;
-    const facts = structuredClone(prepared.facts);
-    const refs = [...new Set(Object.values(facts.secrets))].sort();
-    const entries: VaultEntry[] = [];
-    for (const ref of refs) {
-      const entry = await ready.vault.entry(ref);
-      // A registered app service may use hidden credentials; registration alone is not approval.
-      if (!entry) {
-        await prepared.dispose?.();
-        return undefined;
-      }
-      entries.push(entry);
-    }
-    if (
-      facts.broker !== adapter.id ||
-      refs.length === 0 ||
-      !/^[0-9a-f]{64}$/.test(facts.inputDigest)
-    ) {
-      await prepared.dispose?.();
-      return undefined;
-    }
-    const authority = ready.authority.authority;
-    const operation = sha256(canonical({ kind: "broker", facts }));
-    // The person's own giving is the consent, so the use meets no saved decision
-    // and asks nothing: a sign-in made in the app, spent by an adapter declaring
-    // `signIn` (docs/secrets.md, "App sign-ins"), or keys given with a program,
-    // started by one declaring `givenWithProgram` ("Programs that keep running").
-    // Every secret is hidden, and kept for a program exactly when the adapter
-    // starts one; anything else, a crew-visible entry above all, is evaluated as
-    // always.
-    const hidden = entries.every((entry) => !entry.discoverable);
-    const consent: "sign-in" | "given" | undefined = !hidden
-      ? undefined
-      : adapter.signIn === true && entries.every((entry) => entry.forProgram !== true)
-        ? "sign-in"
-        : adapter.givenWithProgram === true && entries.every((entry) => entry.forProgram === true)
-          ? "given"
-          : undefined;
-    const evaluation: Evaluation = consent
-      ? { effect: "allow", matched: [] }
-      : ready.authority.evaluate(refs, operation);
-    const versions = entries.map(({ ref, version, revision }) => ({ ref, version, revision }));
-    const key = sha256(
-      canonical({
-        home: authority.home,
-        operation,
-        secrets: versions,
-        authority: authority.revision,
-      }),
-    );
-    const digest = sha256(canonical({ key, request }));
-    const shortReadEligible =
-      !consent && facts.read && evaluation.effect === "ask" && evaluation.matched.length === 0;
-    const permission = shortReadEligible ? this.readAccess.find(key) : undefined;
-    const kept: KeptBroker = {
-      key,
-      ...(permission
-        ? {
-            permission: permission.id,
-            permissionEpoch: this.readEpoch,
-            permissionExpires: permission.expires,
-          }
-        : {}),
-      description: {
-        request,
-        operation,
-        facts,
-        secrets: entries.map(preparedSecret),
-        reason: input.reason,
-        evaluation,
-        shortReadEligible,
-      },
-    };
-    try {
-      await ready.journal.append({
-        kind: "requested",
-        request,
-        intent: input.id,
-        inputDigest: brokerInputDigest(input),
-        digest,
-        secrets: refs,
-        program: facts.label,
-        reason: input.reason,
-        rule: evaluation.effect,
-        ...(consent === "given" ? { given: true as const } : {}),
-      });
-      if (consent !== "given" && (evaluation.effect === "allow" || permission))
-        await ready.journal.append({
-          kind: "approved",
-          request,
-          method: consent ?? (permission ? "short-read" : "rule"),
-        });
-    } catch {
-      await prepared.dispose?.();
-      return undefined;
-    }
-    this.brokered.set(request, kept);
-    let ended = false;
-    const end = async (state: Ended) => {
-      if (ended) return;
-      ended = true;
-      await ready.journal.append({ kind: "ended", request, state });
-    };
-    const authorized = () =>
-      this.authorizationCurrent(epoch, authority.revision) &&
-      (kept.permission === undefined ||
-        (kept.permissionEpoch === this.readEpoch && this.now() < (kept.permissionExpires ?? 0)));
-    const current = async () => {
-      if (!(await this.custodyCurrent()) || !authorized()) return false;
-      for (const { ref, version, revision } of versions) {
-        const entry = await ready.vault.entry(ref);
-        if (!authorized() || !entry || entry.version !== version || entry.revision !== revision)
-          return false;
-      }
-      return authorized();
-    };
-    return {
-      digest,
-      rule: permission ? "allow" : evaluation.effect,
-      current,
-      execute: async (began) => {
-        if (kept.permission && !this.readAccess.consume(kept.permission, key)) {
-          await end("invalidated");
-          return { state: "invalidated" };
-        }
-        try {
-          await ready.journal.append({ kind: "consumed", request });
-        } catch {
-          await end("unavailable").catch(() => {});
-          return { state: "unavailable" };
-        }
-        const values: Record<string, Buffer> = Object.create(null);
-        try {
-          for (const [name, ref] of Object.entries(facts.secrets)) {
-            const opened = await ready.vault.open(ref);
-            const bound = versions.find((one) => one.ref === ref);
-            if (
-              !opened ||
-              !bound ||
-              opened.entry.version !== bound.version ||
-              opened.entry.revision !== bound.revision
-            ) {
-              opened?.value.fill(0);
-              await end("invalidated");
-              return { state: "invalidated" };
-            }
-            values[name] = opened.value;
-          }
-          if (!(await current()) || !authorized()) {
-            await end("invalidated");
-            return { state: "invalidated" };
-          }
-          began?.();
-          const result = await prepared.run(values);
-          // A response object belongs only to the registered consumer. It never enters the journal.
-          this.brokerResults.set(request, result);
-          ended = true;
-          await ready.journal.append({ kind: "completed", request }).catch(() => {});
-          return { completed: true };
-        } catch {
-          await end("unknown").catch(() => {});
-          return { state: "unknown" };
-        } finally {
-          for (const value of Object.values(values)) value.fill(0);
-        }
-      },
-      dispose: async (state) => {
-        this.brokered.delete(request);
-        ready.remote.forget(request);
-        try {
-          await prepared.dispose?.();
-        } catch (error) {
-          this.brokerResults.delete(request);
-          await end("unknown");
-          throw error;
-        }
-        if (state !== "waiting" && state !== "executing" && state !== "completed") await end(state);
-      },
-    };
+    return this.brokered.prepareBrokered(input, request, expires);
   }
 
   async authenticate(
@@ -867,19 +820,27 @@ export class ProtectedSecrets implements SecretsBackend {
       broker?.description.shortReadEligible === true &&
       ready.local.consume(proof, `short-read:${request}`, this.shortReadDigest(digest));
     const script = this.described.get(request);
-    const forTask =
-      !shortRead && script?.forTask !== undefined
-        ? ready.local.consume(proof, `task-use:${request}`, this.taskUseDigest(request, digest))
-        : false;
-    const local = shortRead || forTask || ready.local.consume(proof, `use:${request}`, digest);
+    const eligible = !shortRead && script?.forTask !== undefined;
+    const localTask = eligible
+      ? ready.local.consume(proof, `task-use:${request}`, this.taskUseDigest(request, digest))
+      : false;
+    const local = shortRead || localTask || ready.local.consume(proof, `use:${request}`, digest);
+    // A device's signed task yes is the same grant as this computer's own
+    // (INF-10968's plan, part 3): only for a use the owner marked eligible.
+    let forTask = localTask;
     if (!local) {
       const authority = ready.authority.authority;
-      device = ready.remote.consume(proof, {
-        home: authority.home,
-        request,
-        digest,
-        devices: authority.devices,
-      });
+      const deviceTask = eligible ? ready.remote.spendTask(proof, request, digest) : undefined;
+      forTask = deviceTask !== undefined;
+      device =
+        deviceTask ??
+        ready.remote.spend(proof, request, digest) ??
+        ready.remote.consume(proof, {
+          home: authority.home,
+          request,
+          digest,
+          devices: authority.devices,
+        });
       if (!device) return false;
     }
     try {
@@ -910,9 +871,14 @@ export class ProtectedSecrets implements SecretsBackend {
         return false;
       this.taskUses.grant({
         task: script.forTask,
+        // A run on a computer that runs work is allowed there only.
+        ...(script.computer ? { computer: { ...script.computer } } : {}),
         program: { path: program.path, sha256: program.sha256 },
         secrets: records,
       });
+      // The captain's choice on INF-7917's plan: the run on the card starts
+      // where it is too, as the later runs this allowance covers do.
+      this.firstInPlace.add(request);
     }
     return true;
   }
@@ -938,15 +904,11 @@ export class ProtectedSecrets implements SecretsBackend {
   // Trusted controller only. None of what follows is reachable from the agent facade.
 
   describeBrokered(request: string): BrokerUseDescription | undefined {
-    const described = this.brokered.get(request)?.description;
-    return described ? structuredClone(described) : undefined;
+    return this.brokered.describeBrokered(request);
   }
 
-  /** The registered consumer takes its response once; never exposed through AXI or a general IPC. */
   takeBrokerResult(request: string): unknown {
-    const result = this.brokerResults.get(request);
-    this.brokerResults.delete(request);
-    return result;
+    return this.brokered.takeBrokerResult(request);
   }
 
   readPermissions(): ReadPermission[] {
@@ -1039,6 +1001,15 @@ export class ProtectedSecrets implements SecretsBackend {
     }
   }
 
+  /**
+   * Whether a native authority write whose outcome is unknown retired this
+   * owner (docs/secrets.md, "Protected rules"): unlocking cannot bring it
+   * back, and only Infinitary's next start reconciles the write.
+   */
+  needsRestart(): boolean {
+    return this.unsettled;
+  }
+
   /** Report a lock or a replaced root without opening a new owner or changing system locking. */
   async status(): Promise<SecretsAvailability> {
     if (this.recovering || this.retired) return "unavailable";
@@ -1098,6 +1069,72 @@ export class ProtectedSecrets implements SecretsBackend {
     return usable && saving ? { use: usable, authority: saving } : undefined;
   }
 
+  /**
+   * One confirmation for the ticked rows of a Secrets card listing several
+   * uses (docs/secrets.md, "Uses that wait together"): a proof for each use,
+   * in order, bound to that use's own digest as `confirmUse` binds it, or as
+   * `confirmTaskUse` does for `task`, and with `authority` one more for the
+   * exact next authority that saves them. Each is spent once by its own
+   * owner, and none is made unless every one is still live once the system
+   * confirmed the person. A use not eligible for its task's allowance makes
+   * nothing.
+   */
+  async confirmUses(
+    uses: readonly { request: string; digest: string; expires: number }[],
+    kind: "once" | "task",
+    reason: string,
+    authority?: { digest: string; expires: number },
+  ): Promise<{ uses: LocalProof[]; authority?: LocalProof } | undefined> {
+    if (uses.length === 0) return undefined;
+    if (
+      kind === "task" &&
+      uses.some(({ request }) => this.described.get(request)?.forTask === undefined)
+    )
+      return undefined;
+    const subjects = uses.map(({ request, digest, expires }) =>
+      kind === "task"
+        ? { subject: `task-use:${request}`, digest: this.taskUseDigest(request, digest), expires }
+        : { subject: `use:${request}`, digest, expires },
+    );
+    const proofs = await this.ready?.local.confirmEach(
+      authority ? [...subjects, { subject: "authority", ...authority }] : subjects,
+      reason,
+    );
+    if (!proofs) return undefined;
+    return {
+      uses: proofs.slice(0, uses.length),
+      ...(authority ? { authority: proofs[uses.length] } : {}),
+    };
+  }
+
+  /**
+   * One device's signature over several waiting uses (docs/secrets.md,
+   * "Remote decisions"): a proof for each, in order, that `approve` passes
+   * once for that use, granting its task's allowance too for a task yes, or
+   * none when the signature does not cover exactly these uses with their
+   * kept challenges; a device removed or set up again since it read them
+   * signs nothing that passes.
+   */
+  confirmRemoteUses(
+    decision: RowsDecision,
+    uses: readonly { request: string; digest: string }[],
+  ): object[] | undefined {
+    const ready = this.ready;
+    if (!ready || uses.some(({ request }) => !this.described.has(request))) return undefined;
+    // A task yes spends nothing unless every use may be allowed for its task, as `confirmUses`.
+    if (
+      decision.kind === "task" &&
+      uses.some(({ request }) => this.described.get(request)?.forTask === undefined)
+    )
+      return undefined;
+    const authority = ready.authority.authority;
+    return ready.remote.consumeRows(decision, {
+      home: authority.home,
+      uses,
+      devices: authority.devices,
+    })?.proofs;
+  }
+
   /** The nonce an enrolled device signs with its decision on this use. */
   challenge(
     request: string,
@@ -1112,6 +1149,14 @@ export class ProtectedSecrets implements SecretsBackend {
 
   authority(): Authority | undefined {
     return this.ready?.authority.authority;
+  }
+
+  /** The enrolled devices that can sign a decision now; a key with no paired device always can. */
+  approvers(): Authority["devices"] {
+    const approves = this.options.approves;
+    return (this.authority()?.devices ?? []).filter(
+      (device) => device.paired === undefined || !approves || approves(device.paired),
+    );
   }
 
   /** The next revision and the digest the captain approves before it is saved. */
@@ -1143,6 +1188,26 @@ export class ProtectedSecrets implements SecretsBackend {
     };
   }
 
+  /**
+   * Saves one approving device whose setting up a computer that controls this
+   * one confirmed with its own system confirmation (`controller`), only while
+   * this computer cannot confirm the person itself: every rule and every other
+   * device stays as it is (`ProtectedAuthority.enrollment`).
+   */
+  async saveEnrollmentConfirmedOn(
+    next: Pick<Authority, "rules" | "devices">,
+    controller: string,
+  ): Promise<"stored" | "refused" | "invalid" | "locked" | "unavailable"> {
+    if (await this.canConfirm()) return "refused";
+    const proposal = this.ready?.authority.enrollment(next, controller);
+    if (!proposal) return "refused";
+    const revision = proposal.authority.revision;
+    return this.writeAuthority(
+      proposal.authority,
+      ({ authority }) => authority.authority.revision + 1 === revision,
+    );
+  }
+
   async saveAuthority(authority: Authority, proof: unknown) {
     return this.writeAuthority(authority, ({ local }) =>
       local.consume(proof, "authority", sha256(canonical(authority))),
@@ -1161,6 +1226,7 @@ export class ProtectedSecrets implements SecretsBackend {
       } catch (error) {
         // The native head may have moved; reopening must reconcile the pending record.
         this.retired = true;
+        this.unsettled = true;
         this.endReadAccess();
         this.taskUses.end();
         throw error;
@@ -1191,7 +1257,13 @@ export class ProtectedSecrets implements SecretsBackend {
     const place = asker ? this.options.workingCopy?.(asker.task) : undefined;
     try {
       const recipient = await prepareRecipient(
-        { argv: input.argv, cwd: input.cwd, env: input.env, ...(place ? { place } : {}) },
+        {
+          argv: input.argv,
+          cwd: input.cwd,
+          env: input.env,
+          ...(place ? { place } : {}),
+          commands: this.options.commandFolders?.() ?? [],
+        },
         runDir,
         this.options.environment().PATH ?? "",
       ).catch(() => undefined);
@@ -1199,16 +1271,30 @@ export class ProtectedSecrets implements SecretsBackend {
       if ("refused" in recipient) return { problem: recipient.refused };
       const { facts } = recipient;
       const refs = entries.map((entry) => entry.ref);
-      const decision = ready.authority.evaluate(refs, recipient.operations).effect;
-      const held = decision !== "ask" || this.allowanceFor(ready, asker, entries, recipient);
-      if (!held && (await secretAllowsWhere(this)) === "nowhere")
+      const evaluated = ready.authority.evaluate(refs, recipient.operations);
+      const saved = evaluated.effect;
+      // A run the asking task's allowance covers answers allow, as its use runs with no card.
+      const covered =
+        saved === "ask" &&
+        this.allowanceFor(ready, asker, entries, recipient, undefined) !== undefined;
+      const decision = covered ? "allow" : saved;
+      if (decision === "ask" && (await secretAllowsWhere(this)) === "nowhere")
         return { problem: "confirmation" };
+      const copies = covered ? [] : copiedSlots(facts);
+      // Run in place, only a script and file arguments leave their copies.
+      const leavesCopies = copies.some((slot) => slot === "script" || slot === "files");
       return {
         decision,
         program: facts.executable.path,
         ...(facts.interpreter ? { interpreter: facts.interpreter.path } : {}),
         files: facts.inputs.map((file) => file.path),
         folder: facts.cwd,
+        ...(!covered && runsFromPrivateCopy(facts) ? { privateCopy: true as const } : {}),
+        ...(copies.length > 0 ? { copies } : {}),
+        // Allow for this task on its card starts this run where it is.
+        ...(decision === "ask" && evaluated.matched.length === 0 && asker && leavesCopies
+          ? { firstInPlace: true as const }
+          : {}),
       };
     } finally {
       await rm(runDir, { recursive: true, force: true });
@@ -1219,9 +1305,16 @@ export class ProtectedSecrets implements SecretsBackend {
    * The crew's pre-check for a run on a computer that runs work: that
    * computer checked the folder, program and files and bound their facts;
    * this owner checks each named secret and the saved decision the exact run
-   * there meets, without journaling, approving or running anything.
+   * there meets, without journaling, approving or running anything. A run
+   * the asking task's allowance covers there answers allow, as its use would
+   * run with no card, where that computer runs a covered run in place.
    */
-  async checkElsewhere(computer: string, facts: RecipientFacts): Promise<ElsewhereCheck> {
+  async checkElsewhere(
+    computer: UseComputer,
+    facts: RecipientFacts,
+    asker?: UseAsker,
+    checkedAgain: readonly string[] = [],
+  ): Promise<ElsewhereCheck> {
     if (this.recovering || this.retired) return { problem: "unavailable" };
     const ready = this.ready;
     if (!ready || !(await this.custodyCurrent())) return { problem: "unavailable" };
@@ -1229,14 +1322,31 @@ export class ProtectedSecrets implements SecretsBackend {
       id: "check",
       reason: "Check before asking",
       facts,
-      computer: { id: computer, label: computer },
+      computer,
       hand: async () => "undeliverable",
     });
     if (!input) return { problem: "unavailable" };
     const refs = [...new Set(Object.values(input.env))].sort();
-    for (const ref of refs)
-      if (!(await ready.vault.entry(ref))?.discoverable) return { problem: "secret" };
-    return { decision: ready.authority.evaluate(refs, elsewhereOperation(computer, facts)).effect };
+    const entries: VaultEntry[] = [];
+    for (const ref of refs) {
+      const entry = await ready.vault.entry(ref);
+      if (!entry?.discoverable) return { problem: "secret" };
+      entries.push(entry);
+    }
+    const place = asker ? this.options.placedCopy?.(asker.task, computer.id) : undefined;
+    const { operations } = elsewhereOperations(computer.id, facts, place, checkedAgain);
+    const evaluated = ready.authority.evaluate(refs, operations);
+    const decision = evaluated.effect;
+    if (
+      decision === "ask" &&
+      computer.inPlace &&
+      this.allowanceFor(ready, asker, entries, { facts, operations }, computer.id)
+    )
+      return { decision: "allow", inPlace: true };
+    // The card offers Allow for this task as `offerUse` decides it.
+    return decision === "ask" && evaluated.matched.length === 0 && asker && computer.inPlace
+      ? { decision, firstInPlace: true }
+      : { decision };
   }
 
   /**
@@ -1326,54 +1436,23 @@ export class ProtectedSecrets implements SecretsBackend {
     });
   }
 
-  /**
-   * Trusted native recovery writer only. Its destinations are chosen before this
-   * call; no archive, key or decoded value is returned through a general API.
-   * Fresh confirmation covers one export, not later uses or a reusable grant.
-   */
-  async backupRecovery(
-    write: (files: RecoveryFiles) => Promise<RecoverySave>,
-  ): Promise<RecoveryBackup> {
-    return this.change(async () => {
-      const ready = this.ready;
-      if (!ready || !(await this.custodyCurrent())) return "unavailable";
-      let confirmed = false;
-      try {
-        confirmed =
-          (await this.options.authentication?.confirm(
-            "Save an encrypted Secrets recovery archive and its separate recovery key.",
-          )) === true;
-      } catch {
-        // Failed or cancelled native confirmation authorizes no export.
-      }
-      if (!confirmed) return "refused";
-      if (!(await this.custodyCurrent())) return "unavailable";
-      const contents = await this.recoveryContents(ready);
-      if (!contents) return "unavailable";
-      let files: RecoveryFiles | undefined;
-      try {
-        if (!(await this.custodyCurrent())) return "unavailable";
-        files = sealRecovery(contents);
-        try {
-          return await write(files);
-        } catch {
-          // A writer may have saved either file before its response failed.
-          return "unknown";
-        }
-      } catch {
-        return "unavailable";
-      } finally {
-        clearRecovery(contents);
-        files?.archive.fill(0);
-        files?.key.fill(0);
-      }
-    });
+  backupRecovery(write: (files: RecoveryFiles) => Promise<RecoverySave>): Promise<RecoveryBackup> {
+    return this.sealing.backupRecovery(write);
   }
 
   /** Whether this computer can confirm the person now; a headless start cannot. */
   async canConfirm(): Promise<boolean> {
     try {
       return (await this.options.authentication?.available()) === true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Whether it cannot because this person's account has no password (`FreshAuthentication.lacksPassword`). */
+  async lacksPassword(): Promise<boolean> {
+    try {
+      return (await this.options.authentication?.lacksPassword?.()) === true;
     } catch {
       return false;
     }
@@ -1392,147 +1471,28 @@ export class ProtectedSecrets implements SecretsBackend {
     return this.copies.pairedCopy(paired, input);
   }
 
-  /**
-   * Every value with its metadata and this home's history, as a recovery
-   * archive holds them; undefined when a value cannot be read whole now. The
-   * caller clears it (`clearRecovery`).
-   */
-  private async recoveryContents(ready: Ready): Promise<RecoveryContents | undefined> {
-    const contents: RecoveryContents = {
-      format: 1,
-      createdAt: this.now(),
-      sourceHome: ready.authority.authority.home,
-      values: [],
-      // A build that predates runs elsewhere, brings or copies reads an
-      // archive strictly, so the computer a use ran on, the tool a bring read
-      // and the mark of a copy stay with this home's own history.
-      history: structuredClone(ready.journal.history()).map(
-        ({ computer: _, brought: __, copied: ___, ...item }) => item,
-      ),
-    };
-    try {
-      const entries = await ready.vault.recoveryEntries();
-      if (!entries) throw new Error("Secrets could not be listed.");
-      for (const entry of entries) {
-        const opened = await ready.vault.open(entry.ref);
-        try {
-          if (!opened || opened.entry.revision !== entry.revision)
-            throw new Error("A secret changed while it was read.");
-          contents.values.push({
-            ref: entry.ref,
-            label: entry.label,
-            discoverable: entry.discoverable,
-            ...(entry.environment !== undefined ? { environment: entry.environment } : {}),
-            ...(entry.forProgram ? { forProgram: true as const } : {}),
-            ...(entry.consumer ? { consumer: entry.consumer } : {}),
-            value: opened.value.toString("base64"),
-          });
-        } finally {
-          opened?.value.fill(0);
-        }
-      }
-      return contents;
-    } catch {
-      clearRecovery(contents);
-      return undefined;
-    }
+  sealedState(): Promise<{ home: string; revisions: string[] } | undefined> {
+    return this.sealing.sealedState();
   }
 
-  /**
-   * What the values are now, without opening one (docs/devices.md, "Secrets
-   * on a computer that keeps a copy"): this home and each record's opaque
-   * revision, so the sealed copy is made again only when one changed.
-   */
-  async sealedState(): Promise<{ home: string; revisions: string[] } | undefined> {
-    const ready = this.ready;
-    if (!ready || this.retired || this.recovering) return undefined;
-    const entries = await ready.vault.recoveryEntries().catch(() => undefined);
-    if (!entries) return undefined;
-    return {
-      home: ready.authority.authority.home,
-      revisions: entries.map((entry) => `${entry.ref}:${entry.revision}`).sort(),
-    };
-  }
-
-  /**
-   * The values sealed for the computers that keep a copy (docs/devices.md,
-   * "Secrets on a computer that keeps a copy"): a recovery archive under a
-   * fresh key, handed with this home's id to `seal`, which seals that key to
-   * each computer's own lock and keeps only what it returns. The captain
-   * confirmed each lock on its own computer; no confirmation is asked here,
-   * and the archive and key are cleared once `seal` returns.
-   */
   sealForStandbys<T>(seal: (files: RecoveryFiles, home: string) => T): Promise<T | "unavailable"> {
-    return this.change(async () => {
-      const ready = this.ready;
-      if (!ready || !(await this.custodyCurrent())) return "unavailable";
-      const contents = await this.recoveryContents(ready);
-      if (!contents) return "unavailable";
-      let files: RecoveryFiles | undefined;
-      try {
-        if (!(await this.custodyCurrent())) return "unavailable";
-        files = sealRecovery(contents);
-        return seal(files, ready.authority.authority.home);
-      } catch {
-        return "unavailable";
-      } finally {
-        clearRecovery(contents);
-        files?.archive.fill(0);
-        files?.key.fill(0);
-      }
-    });
+    return this.sealing.sealForStandbys(seal);
   }
 
-  /**
-   * The captain's fresh confirmation, on this computer, that the Secrets go
-   * with the first mate's move to another computer (docs/devices.md,
-   * "Secrets in a move"). A yes gives one pass, bound to the move and the
-   * destination's lock, which `sealForMove` spends; a later ask replaces it.
-   */
-  async confirmMove(
+  confirmMove(
     move: string,
     lock: { device: string; key: string; pq?: string },
     reason: string,
   ): Promise<"confirmed" | "refused" | "unavailable"> {
-    this.movePass = undefined;
-    if (!this.ready || this.retired || this.recovering) return "unavailable";
-    if (!(await this.ready.local.available())) return "unavailable";
-    // No way to confirm here is no answer at all, never the captain's no.
-    if (!(await this.canConfirm())) return "unavailable";
-    let confirmed = false;
-    try {
-      confirmed = (await this.options.authentication?.confirm(reason)) === true;
-    } catch {
-      /* A failed or cancelled confirmation gives no pass. */
-    }
-    if (!confirmed) return "refused";
-    this.movePass = {
-      move,
-      lock: { device: lock.device, key: lock.key, ...(lock.pq ? { pq: lock.pq } : {}) },
-    };
-    return "confirmed";
+    return this.sealing.confirmMove(move, lock, reason);
   }
 
-  /** A move that did not happen: its pass, if unspent, ends with it. */
   endMove(move: string): void {
-    if (this.movePass?.move === move) this.movePass = undefined;
+    this.sealing.endMove(move);
   }
 
-  /**
-   * The values sealed for a move (docs/devices.md, "Secrets in a move"):
-   * spends the pass `confirmMove` gave, and only for its own move, handing
-   * `seal` the archive under a fresh key and the one lock the captain
-   * confirmed, as `sealForStandbys` hands the copies' archive, with the
-   * approving devices this home holds now, which the move may carry
-   * ("Approving devices in a move"). No file or caller names that lock.
-   */
   sealForMove<T>(move: string, seal: MoveSeal<T>): Promise<T | "unavailable"> {
-    const pass = this.movePass;
-    this.movePass = undefined;
-    if (!pass || pass.move !== move) return Promise.resolve("unavailable");
-    return this.sealForStandbys((files, home) =>
-      seal(files, home, pass.lock, this.ready?.authority.authority.devices ?? []),
-    );
+    return this.sealing.sealForMove(move, seal);
   }
 
   /**
@@ -1561,7 +1521,7 @@ export class ProtectedSecrets implements SecretsBackend {
       let contents: RecoveryContents | undefined;
       try {
         if (this.retired) return "unavailable";
-        if (this.brokerResults.size > 0) return "busy";
+        if (this.brokered.holdsResults()) return "busy";
         contents = openRecovery(archive, key);
         if (!contents) return "invalid";
         const start = takeoverStart({ archive, key, carried }, replaceOwn, STANDBY_REPLACE_REASON);
@@ -1587,7 +1547,7 @@ export class ProtectedSecrets implements SecretsBackend {
       let contents: RecoveryContents | undefined;
       try {
         if (this.retired) return "unavailable";
-        if (this.brokerResults.size > 0) return "busy";
+        if (this.brokered.holdsResults()) return "busy";
         contents = openRecovery(archive, key);
         if (!contents) return "invalid";
         return await this.replaceHome(RESTORE_REASON, contents, pause);
@@ -1639,7 +1599,7 @@ export class ProtectedSecrets implements SecretsBackend {
     let stage: StagedRecovery | undefined;
     let resume: (() => void) | undefined;
     try {
-      if (this.brokerResults.size > 0) return "busy";
+      if (this.brokered.holdsResults()) return "busy";
       const expected = await observeSecretHome(this.options.custody);
       if (typeof expected === "string") return expected === "lost" ? "unavailable" : expected;
       // Only a copy's sealed values where none are kept here come with no confirmation (`adoptStandby`).
@@ -1652,7 +1612,7 @@ export class ProtectedSecrets implements SecretsBackend {
       }
       if (!confirmed) return "refused";
       resume = await pause();
-      if (!resume || this.brokerResults.size > 0) return "busy";
+      if (!resume || this.brokered.holdsResults()) return "busy";
       this.recovering = true;
       this.materialEpoch += 1;
       this.endReadAccess();
@@ -1733,8 +1693,4 @@ export class ProtectedSecrets implements SecretsBackend {
       return false;
     }
   }
-}
-
-function preparedSecret({ ref, label, version, environment }: VaultEntry): PreparedSecret {
-  return { ref, label, version, ...(environment !== undefined ? { environment } : {}) };
 }

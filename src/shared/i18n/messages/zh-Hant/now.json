@@ -116,6 +116,7 @@
   "nowPanelBoardTileActions": "{key} 的動作",
   "nowPanelBoardTileFoundOn": "在 {key} 中發現",
   "nowPanelBoardTilePartOf": "{key} 的一部分",
+  "nowPanelBoardTileVerdict": "大副：{verdict}",
   "nowPanelBoardUnpinDetail": "在任務中重新依狀態列出 · 立即生效",
   "nowPanelBoardUnqueueLabel": "移回待辦清單",
   "nowPanelBoardViewBacklog": "待辦清單",
@@ -128,6 +129,7 @@
   "nowPanelCloseSearch": "關閉搜尋",
   "nowPanelFilterLabel": "篩選任務",
   "nowPanelFilterPlaceholder": "編號或標題",
+  "nowPanelGroupByPriority": "依優先順序",
   "nowPanelGroupByStatus": "依狀態",
   "nowPanelGroupByTag": "依標籤",
   "nowPanelGroupEarlier": "較早",
@@ -165,6 +167,10 @@
   "nowPanelSummaryFailed": {
     "plural": "count",
     "other": "{count} 項無法開始"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "other": "{count} 項閒置"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

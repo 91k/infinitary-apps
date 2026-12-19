@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { cardDraftSchema } from "./cardDrafts";
+import { cardLinkInputCountsSchema } from "./cardLinkInput";
+import { cardLinksViewSchema } from "./cardLinks";
 import { cardOverlaySchema } from "./cardOverlay";
 import { cardsSnapshotSchema, cardThreadSchema } from "./cards";
 import { activityChannels } from "./channels/activity";
+import { callChannels } from "./channels/call";
 import { cardChannels } from "./channels/cards";
 import { type ChannelDeclaration, okSchema } from "./channels/common";
 import { deviceChannels } from "./channels/devices";
@@ -31,6 +34,7 @@ import {
 } from "./devices";
 import { dictationSettingsSchema } from "./dictation";
 import { fmEventSchema } from "./events";
+import { firstMatesViewSchema } from "./firstMates";
 import { forgesViewSchema } from "./forges";
 import { homeMoveProgressSchema } from "./homeMove";
 import { integrationsViewSchema } from "./integrations";
@@ -44,6 +48,8 @@ import {
 } from "./keyboard";
 import { keymapSnapshotSchema, nextKeysSchema } from "./keymap";
 import { keyRemindersSchema } from "./keyReminders";
+import { callLiveSchema } from "./liveVoice";
+import { managedPolicySchema } from "./managedPolicy";
 import { nearbyMacsViewSchema } from "./nearbyMacs";
 import { lendAskSchema, lentDraftSchema } from "./overlayDraft";
 import { appPanelsSchema } from "./personal/appPanels";
@@ -56,6 +62,7 @@ import { computerResourcesSchema } from "./resources";
 import { sharingViewSchema } from "./sharing";
 import { deviceSignInEventSchema, deviceSignInsSchema } from "./signIns";
 import { standbyViewsSchema } from "./standby";
+import { deviceTailscaleSchema, tailscaleStatusSchema } from "./tailscale";
 import { taskBrowserFrameSchema } from "./taskBrowser";
 import { taskBoardDeltaSchema, taskBoardSchema } from "./tasks";
 import { voiceDownloadProgressSchema } from "./voice";
@@ -157,7 +164,7 @@ const appInfoSchema = z.object({
 });
 export type AppInfo = z.infer<typeof appInfoSchema>;
 
-export const invokeContract = {
+const healthcheckChannels = {
   "inf:app:healthcheck": {
     effect: "read",
     surface: "core",
@@ -165,12 +172,36 @@ export const invokeContract = {
     request: z.tuple([]),
     response: appInfoSchema,
   },
+} as const satisfies Record<string, ChannelDeclaration>;
+
+// Name the groups in the public type so declaration emit need not flatten every schema.
+type InvokeContract = typeof healthcheckChannels &
+  typeof talkChannels &
+  typeof deviceChannels &
+  typeof cardChannels &
+  typeof signInChannels &
+  typeof modelChannels &
+  typeof upkeepChannels &
+  typeof callChannels &
+  typeof knowledgeChannels &
+  typeof taskChannels &
+  typeof settingsChannels &
+  typeof secretsChannels &
+  typeof shellChannels &
+  typeof activityChannels &
+  typeof panelChannels &
+  typeof ownWindowChannels &
+  typeof workChannels;
+
+export const invokeContract: InvokeContract = {
+  ...healthcheckChannels,
   ...talkChannels,
   ...deviceChannels,
   ...cardChannels,
   ...signInChannels,
   ...modelChannels,
   ...upkeepChannels,
+  ...callChannels,
   ...knowledgeChannels,
   ...taskChannels,
   ...settingsChannels,
@@ -234,11 +265,22 @@ export function isWorkInvokeChannel(channel: CoreInvokeChannel): channel is Work
 export const WORK_INVOKE_CHANNELS = CORE_INVOKE_CHANNELS.filter(isWorkInvokeChannel);
 
 /**
+ * What only the person at this computer answers, in its own window
+ * (docs/managed-policy.md, "A yes on this computer"): a command never
+ * reaches them, as the crew's programs run commands.
+ */
+export const PERSON_HERE_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<CoreInvokeChannel>([
+  "inf:local-yes:answer",
+  "inf:local-yes:end",
+]);
+
+/**
  * Core channels only the window's own program asks, never its page nor the
  * captain's command: Join by its address's link, which stays in the main
  * process (docs/view.md, "Joining by its address"), and a reset's undoing
  * and a reset asked by a computer that controls this one, which each only
- * follow the system's own confirmation (docs/reset.md). The desktop adapter
+ * follow the system's own confirmation (docs/reset.md), and setting up an
+ * approving device confirmed on such a computer (docs/secrets.md). The desktop adapter
  * serves the page none of them (`src/main/ipc/index.ts`), and
  * `infinitary-axi` reaches none (`commandReaches`).
  */
@@ -247,6 +289,7 @@ export const PROGRAM_ONLY_CHANNELS: ReadonlySet<CoreInvokeChannel> = new Set<Cor
   "inf:app:reset-prepare",
   "inf:secrets:paired-copy",
   "inf:home-reset:start",
+  "inf:secrets:enroll-confirm",
 ]);
 
 /**
@@ -365,9 +408,9 @@ export const pushContract = {
   // The live board, whole, rebuilt from SQLite after each commit and
   // coalesced like inf:cards; `seq` orders pushes (task-system P3).
   "inf:tasks": { payload: taskBoardSchema, surface: "core" },
-  // Above the measured trigger (task-system P5, design section 9.1) the
-  // board rides as deltas on the same seq: what changed since the last
-  // push, applied by the client, resynced from inf:tasks:board on a gap.
+  // After the first push the board rides as deltas on the same seq: what
+  // changed since the last push, applied by the client, resynced from
+  // inf:tasks:board on a gap.
   "inf:tasks:delta": { payload: taskBoardDeltaSchema, surface: "core" },
   // Personal extensions: the whole snapshot on any change (a file saved, a
   // presence key written, a task on an extension starting or ending), and
@@ -384,6 +427,10 @@ export const pushContract = {
   "inf:shell:preferences": { payload: shellPreferencesSchema, surface: "core" },
   // The two switches, whole, after every write (roadmap 1.4).
   "inf:sharing": { payload: sharingViewSchema, surface: "core" },
+  // Cards shared as links and the allowance, whole, after every change (docs/card-links.md).
+  "inf:card-links": { payload: cardLinksViewSchema, surface: "core" },
+  // Which cards have votes and notes from their links, and how many, whole, after every change; never the words.
+  "inf:card-link-input": { payload: cardLinkInputCountsSchema, surface: "core" },
   // The release notes the app showed, whole, after a new one is shown.
   "inf:release-notes": { payload: releaseNotesViewSchema, surface: "core" },
   // The sign-ins where projects live, whole, after every change (PR 1.2).
@@ -400,6 +447,12 @@ export const pushContract = {
   // Where devices find this Mac, whole, after it reads differently - the
   // captain's choice, or this Mac's network moving (docs/devices.md).
   "inf:devices:addresses": { payload: deviceAddressesSchema, surface: "core" },
+  // Built-in Tailscale device status, whole, after every state change.
+  "inf:devices:tailscale": { payload: tailscaleStatusSchema, surface: "core" },
+  // The first mate's computer's administrator policy changed (docs/managed-policy.md).
+  "inf:policy": { payload: managedPolicySchema, surface: "core" },
+  "inf:policy:worker": { payload: z.null(), surface: "core" },
+  "inf:devices:tailscale:devices": { payload: z.array(deviceTailscaleSchema), surface: "core" },
   // Where moving the first mate to another computer stands, whole, at each
   // change (docs/devices.md, "Moving the first mate").
   "inf:home-move:progress": { payload: homeMoveProgressSchema, surface: "core" },
@@ -412,6 +465,9 @@ export const pushContract = {
   "inf:devices:sign-in": { payload: deviceSignInEventSchema, surface: "core" },
   // What this app is on its Mac, whole, after every change (docs/view.md).
   "inf:devices:this-mac": { payload: thisMacSchema, surface: "host" },
+  // The first mates this computer keeps, whole, after every change and check.
+  "inf:devices:first-mates": { payload: firstMatesViewSchema, surface: "host" },
+  "inf:devices:local-tailscale": { payload: tailscaleStatusSchema, surface: "host" },
   // A key this window heard for one of the shell's commands, by the command's id.
   "inf:keyboard:command": { payload: shellCommandSchema, surface: "host" },
   // A movement command's key for the frame holding focus, named by the
@@ -450,6 +506,10 @@ export const pushContract = {
   // window here, or a connection as a `live` frame, never numbered or kept
   // (docs/task-browser.md, "The view"; docs/connection.md, "Live pushes").
   "inf:browser:frame": { payload: taskBrowserFrameSchema, surface: "core" },
+  // A call's state, the voice's speech and its words, to the window or
+  // connection that started it alone, unnumbered and never kept
+  // (docs/live-voice.md, "Audio").
+  "inf:call:live": { payload: callLiveSchema, surface: "core" },
   // A page the first mate would open in a browser for a view's request,
   // such as a sign-in's, or any page when a command started it and nobody
   // sits at its computer: each computer that controls it opens the page

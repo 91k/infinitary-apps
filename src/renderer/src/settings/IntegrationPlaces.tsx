@@ -6,14 +6,24 @@ import {
   type IntegrationView,
   placeWords,
 } from "@shared/integrations";
+import { focusPanelCard } from "../app/shellCommands";
 import { Button } from "../design";
+import { openKnowledgeDirections, useKnowledgeHere } from "../plugins/point/openKnowledge";
+import { ruleWords } from "./IntegrationRule";
 
 /**
  * The Always choice the place keeps for the call this action is named for
  * (INF-9048), under the action: that the place stopped asking, and what that
  * means under the action's rule now. The place keeps it, so it has no Remove.
  */
-export function ActionPlaceKept({ action }: { action: IntegrationActionView }) {
+export function ActionPlaceKept({
+  action,
+  asker,
+}: {
+  action: IntegrationActionView;
+  /** The connection's place that asks itself, whose name Always allowed takes. */
+  asker?: string;
+}) {
   const kept = action.placeKept;
   if (!kept) return null;
   const said = {
@@ -25,7 +35,10 @@ export function ActionPlaceKept({ action }: { action: IntegrationActionView }) {
     action.rule === "ask"
       ? m.settingsIntegrationsPlaceKeptAsks(said)
       : action.rule === "allow"
-        ? m.settingsIntegrationsPlaceKeptAllowed(said)
+        ? m.settingsIntegrationsPlaceKeptAllowed({
+            ...said,
+            rule: ruleWords("allow", asker),
+          })
         : m.settingsIntegrationsPlaceKeptOff(said);
   return (
     <li
@@ -46,20 +59,16 @@ export function ActionPlaceKept({ action }: { action: IntegrationActionView }) {
  * the action with its Remove, which the keyboard reaches as any button.
  */
 export function ActionPlaces({
-  integration,
   action,
   places,
   onForget,
 }: {
-  integration: IntegrationView;
   action: string;
+  /** This action's own places, on its own connection. */
   places: IntegrationPlacesView["places"];
   onForget: (action: string, scope: string) => void;
 }) {
-  const kept = places.filter(
-    (place) => place.integration === integration.id && place.action === action,
-  );
-  return kept.map((place) => {
+  return places.map((place) => {
     const words = placeWords(place);
     return (
       <li
@@ -123,6 +132,56 @@ export function TaskYeses({
             ))}
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * Where directions heard from the captain can let a crewmate's write on a
+ * forge go (INF-8232 part 3): one line per project, then Everywhere, each
+ * opening those directions in Knowledge where the window has it.
+ */
+export function DirectionYeses({
+  directions,
+}: {
+  directions: IntegrationPlacesView["directions"];
+}) {
+  const here = useKnowledgeHere();
+  if (!directions?.length) return null;
+  return (
+    <section className="fm-integrations-task-yeses" data-integration-direction-yeses="">
+      <div className="fm-integrations-keys-head">
+        {m.settingsIntegrationsDirectionYeses()} · {m.settingsIntegrationsDirectionYesesNote()}
+      </div>
+      <ul>
+        {directions.map((line) => {
+          const where = line.name
+            ? m.settingsIntegrationsDirectionYesProject({ project: line.name })
+            : m.settingsIntegrationsDirectionYesEverywhere();
+          return (
+            <li
+              key={line.scope}
+              className="fm-integrations-direction-yes"
+              data-integration-direction-yes={line.scope}
+            >
+              <span className="fm-integrations-task-yes-title">{where}</span>
+              <span className="fm-integrations-task-yes-line">
+                {m.settingsIntegrationsDirectionYesCount({ count: line.count })}
+              </span>
+              {here ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-description={where}
+                  onClick={() => openKnowledgeDirections(line.scope, focusPanelCard)}
+                >
+                  {m.settingsIntegrationsDirectionYesOpen()}
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

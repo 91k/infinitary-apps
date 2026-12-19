@@ -1,5 +1,6 @@
 import type { FmUsage } from "@shared/events";
 import * as m from "@shared/i18n/messages.generated";
+import type { ReasoningCapabilities } from "@shared/modelSlots";
 import type { Reasoning } from "@shared/reasoning";
 import { openingReasoning, type ThinkingLevel } from "../session/session";
 import { isRecord } from "./acpConnection";
@@ -123,20 +124,35 @@ export function modelChoiceOf(response: unknown): ModelChoice {
 }
 
 /**
- * Infinitary offers Gemini models only (INF-3776, kept by INF-7957):
- * Google's ACP page offers its other models only to the editors it lists,
- * though the program offers them to every client since its 1.5.1.
+ * Orchestrator models pair a planner and an executor that Antigravity's own
+ * settings choose, with a thinking level of its own, none of which
+ * Infinitary can choose or show (INF-9508, kept on the #982 plan).
  */
-export function isGeminiModel(model: OfferedModel): boolean {
-  return /gemini/i.test(model.id) || /gemini/i.test(model.name);
+export function isOrchestratorModel(model: OfferedModel): boolean {
+  return /orchestrator/i.test(model.id) || /orchestrator/i.test(model.name);
 }
 
 /**
- * The Gemini model a session runs on: the one asked for, which must be an
- * offered Gemini model, else the program's current one when it is Gemini,
- * else the first Gemini model it offers. A string is the refusal's words.
+ * Infinitary runs every model the program offers a sign-in, Claude's on a
+ * paid Google AI plan included, since agy 1.5.1 offers every model on the
+ * account to every ACP client (#982). It leaves out Antigravity's
+ * Orchestrator pairings (INF-9508).
  */
-export function chooseGeminiModel(
+export function isOfferedAntigravityModel(model: OfferedModel): boolean {
+  return !isOrchestratorModel(model);
+}
+
+/** The refusal words when a session is asked for, or moved to, a model it does not run. */
+export function antigravityModelRefusal(model: OfferedModel): string {
+  return m.accountsAntigravityOrchestrator({ model: model.name });
+}
+
+/**
+ * The model a session runs on: the one asked for, which must be offered
+ * and never an Orchestrator, else the program's current one when it passes,
+ * else the first offered one that passes. A string is the refusal's words.
+ */
+export function chooseAntigravityModel(
   choice: ModelChoice,
   wanted: string | undefined,
 ): OfferedModel | string {
@@ -148,32 +164,45 @@ export function chooseGeminiModel(
       : []
     : choice.offered;
   if (offered.length === 0) return m.accountsAntigravityNoModel();
-  const gemini = offered.filter(isGeminiModel);
-  const notGemini = (model: OfferedModel) => m.accountsAntigravityNotGemini({ model: model.name });
+  const runs = offered.filter(isOfferedAntigravityModel);
   if (wanted !== undefined) {
-    const found = gemini.find((model) => model.id === wanted);
+    const found = runs.find((model) => model.id === wanted);
     if (found) return found;
     const named = offered.find((model) => model.id === wanted);
-    return named ? notGemini(named) : m.accountsAntigravityModelNotOffered({ model: wanted });
+    if (named) return antigravityModelRefusal(named);
+    if (isOrchestratorModel({ id: wanted, name: wanted })) {
+      return m.accountsAntigravityOrchestrator({ model: wanted });
+    }
+    return m.accountsAntigravityModelNotOffered({ model: wanted });
   }
-  const current = gemini.find((model) => model.id === choice.current);
+  const current = runs.find((model) => model.id === choice.current);
   if (current) return current;
-  if (gemini[0]) return gemini[0];
-  return own && offered[0] ? notGemini(offered[0]) : m.accountsAntigravityNoGemini();
+  if (runs[0]) return runs[0];
+  return own && offered[0]
+    ? antigravityModelRefusal(offered[0])
+    : m.accountsAntigravityOnlyOrchestrator();
 }
 
 /** The thinking levels a session offers, by the config option that sets them. */
 export type ThinkingChoice = { configId: string; levels: Map<ThinkingLevel, string> };
 
+/**
+ * The rung each of the program's thinking words reads as, checked in this
+ * order so that "Extra high" is never read as High. Google's ACP guide names
+ * the program's levels None, Low, Medium, High, Extra and Max: None is no
+ * rung, Extra is Extra high and Max is a rung of its own above it.
+ */
 const LEVEL_WORDS: readonly [ThinkingLevel, RegExp][] = [
-  ["low", /\blow\b/i],
-  ["medium", /\bmedium\b/i],
+  ["max", /\bmax(?:imum)?\b/i],
+  ["xhigh", /\b(?:xhigh|extra(?:[ _-]?high)?)\b/i],
   ["high", /\bhigh\b/i],
-  ["xhigh", /\b(?:max|xhigh|extra high)\b/i],
+  ["medium", /\bmedium\b/i],
+  ["low", /\blow\b/i],
 ];
 
-const LEVEL_ORDER: readonly ThinkingLevel[] = ["low", "medium", "high", "xhigh"];
+const LEVEL_ORDER: readonly ThinkingLevel[] = ["low", "medium", "high", "xhigh", "max"];
 
+/** The thinking levels a full option list offers, or undefined when it offers none. */
 export function thinkingChoiceOf(response: unknown): ThinkingChoice | undefined {
   if (!isRecord(response)) return undefined;
   const option = selectOptions(response.configOptions).find(
@@ -188,6 +217,15 @@ export function thinkingChoiceOf(response: unknown): ThinkingChoice | undefined 
     if (level && !levels.has(level)) levels.set(level, value.id);
   }
   return levels.size > 0 ? { configId: option.id, levels } : undefined;
+}
+
+/**
+ * A model's thinking menu from the levels its option list offered: those
+ * rungs, lowest first, or the model's own fixed entry when it offers none.
+ */
+export function thinkingCapabilitiesOf(choice: ThinkingChoice | undefined): ReasoningCapabilities {
+  const levels = LEVEL_ORDER.filter((rung) => choice?.levels.has(rung));
+  return levels.length > 0 ? { levels } : { levels: [], fixed: "default" };
 }
 
 /**

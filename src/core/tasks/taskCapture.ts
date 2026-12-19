@@ -1,4 +1,10 @@
-import type { AttachmentRef, SentPictureOwner, SentPictureRead } from "@shared/attachments";
+import {
+  type AttachmentRef,
+  keptFileRefSchema,
+  type SentPictureOwner,
+  type SentPictureRead,
+} from "@shared/attachments";
+import type { CardResolutionHow } from "@shared/cardLeave";
 import {
   type CardAnswer,
   type CardDecisionContext,
@@ -66,6 +72,8 @@ export type OpenAskInput = {
   typedUnder?: AskTypedUnder;
   /** The message this one replaces: taken back in the same write that saves this one. */
   correctionOf?: string;
+  /** Spoken on a call with the first mate (docs/live-voice.md). */
+  spoken?: true;
 };
 
 /**
@@ -85,6 +93,8 @@ export type FileQuestionInput = {
   actor?: TaskEventActor;
   /** Why the host filed it instead of the agent (fallback provenance). */
   fallback?: "question";
+  /** The tasks the card named (`cardRelated`). */
+  related?: readonly string[];
 };
 
 /** A fleet/self operation the Firstmate performed: filed done/settled. */
@@ -111,6 +121,8 @@ export type FileDecisionInput = {
   repoId?: string | null;
   projectId?: string;
   actor?: TaskEventActor;
+  /** The tasks the card named (`cardRelated`). */
+  related?: readonly string[];
 };
 
 /**
@@ -182,6 +194,10 @@ export class TaskCapture {
   originAbout(id: string): TaskOriginLine | undefined {
     // The walk asks each task's events up to three times; it reads them once.
     const events = new Map<string, TaskEvent[]>();
+    // A crewmate writes the same link for a follow-up it files and for a
+    // program it starts for its own work (`crewmatePrograms.ts`); only the
+    // program carries `shape.program`.
+    const crewFound = (taskId: string) => !this.writer.store.get(taskId)?.shape?.program;
     return originAbout(
       {
         get: (taskId) => this.writer.store.get(taskId),
@@ -201,8 +217,14 @@ export class TaskCapture {
           return this.writer.links
             .listFrom(taskId, "discovered-from")
             .filter((link) => link.actor !== "host" || filedBy.has(link.toId))
+            .filter((link) => link.actor !== "crewmate" || !crewFound(taskId))
             .map((link) => link.toId);
         },
+        foundOn: (taskId) =>
+          this.writer.links
+            .listFrom(taskId, "discovered-from")
+            .filter((link) => link.actor === "crewmate" && crewFound(taskId))
+            .map((link) => link.toId),
         // The app files a merge's step and links it to that merge in one
         // write (`TaskDeliveries.activateAfterMergeSteps`).
         filedAtMerge: (taskId) => this.tasks.graph.mergesThatFiled(taskId).length > 0,
@@ -215,6 +237,9 @@ export class TaskCapture {
           return read;
         },
         ask: (askId) => this.writer.asks.get(askId),
+        typedAsk: (cardId, line) => this.writer.asks.getTypedUnder(cardId, line),
+        cardReply: (cardId, line) => this.writer.asks.cardReply(cardId, line),
+        cardTitle: (cardId) => this.writer.asks.cardTitle(cardId),
         askReach: (askId) => this.writer.events.taskIdsWithRef("ask", askId).length,
       },
       id,
@@ -421,6 +446,11 @@ export class TaskCapture {
     return this.threads.coverage(askIds, before, options);
   }
 
+  /** Reads ahead, into the current projection, what these messages' walks read (`AskThreads.readAhead`). */
+  readThreadsAhead(askIds: readonly string[]): void {
+    this.threads.readAhead(askIds);
+  }
+
   /** The captain's messages whose thread includes this task, newest first (`AskThreads.asksAbove`). */
   asksAbove(id: string, ties = true): AskRecord[] {
     return this.threads.asksAbove(id, ties);
@@ -514,12 +544,27 @@ export class TaskCapture {
     this.writer.write(() => this.writer.asks.setCrewmateAsked(askId, at))();
   }
 
-  /** Complete text files the messages attached to this task kept at acceptance. */
+  /** Complete text and kept files the messages and card choices attached to this task kept at acceptance. */
   messageFiles(id: string): MessageFile[] {
-    return this.writer.events
-      .listFor(id)
-      .filter((event) => event.kind === "ask" && event.ref)
-      .flatMap((event) => this.writer.asks.get(event.ref as string)?.messageFiles ?? []);
+    return this.writer.events.listFor(id).flatMap((event) => {
+      if (event.kind === "card_resolved") {
+        const carried = choiceCarriedRecordSchema.safeParse(event.data?.carried);
+        return carried.success ? (carried.data.keptFiles ?? []) : [];
+      }
+      if (event.kind === "note") {
+        const origin = savedOriginOf(event);
+        if (origin?.kind === "chose" && Array.isArray(origin.keptFiles)) {
+          return origin.keptFiles.flatMap((entry) => {
+            const parsed = keptFileRefSchema.safeParse(entry);
+            return parsed.success ? [parsed.data] : [];
+          });
+        }
+        return [];
+      }
+      return event.kind === "ask" && event.ref && event.data?.refused !== true
+        ? (this.writer.asks.get(event.ref)?.messageFiles ?? [])
+        : [];
+    });
   }
 
   /**
@@ -555,6 +600,11 @@ export class TaskCapture {
   /** The captain's newest message's id: the one a turn's reply line answers. */
   latestAskId(): string | undefined {
     return this.writer.asks.latestId();
+  }
+
+  /** The newest message the first mate was handed (`AskStore.latestForFirstmate`). */
+  latestFirstmateAsk(): AskRecord | undefined {
+    return this.writer.asks.latestForFirstmate();
   }
 
   /** The last turn above the input: the newest message and its reply line. */
@@ -719,6 +769,7 @@ export class TaskCapture {
       crewmateAskedAt: null,
       // A message the captain's own command sent says so (INF-3898 piece 2).
       ...(throughNow() ? { through: THROUGH_THE_COMMAND } : {}),
+      ...(input.spoken ? { spoken: true as const } : {}),
       ...(input.typedUnder ? { typedUnder: input.typedUnder } : {}),
       ...(input.correctionOf ? { correctionOf: input.correctionOf } : {}),
     };
@@ -953,7 +1004,7 @@ export class TaskCapture {
           actor,
           kind: "card_raised",
           text: `answered on card "${input.title}"`,
-          data: { cardId: input.cardId, kind: "note" },
+          data: { cardId: input.cardId, kind: "note", ...namedOf(input.related) },
           ref: input.cardId,
           feed: false,
         });
@@ -1069,7 +1120,7 @@ export class TaskCapture {
         actor,
         kind: "card_raised",
         text: `decision raised on card "${input.title}"`,
-        data: { cardId: input.cardId, kind: "decision" },
+        data: { cardId: input.cardId, kind: "decision", ...namedOf(input.related) },
         ref: input.cardId,
         feed: false,
       });
@@ -1085,6 +1136,18 @@ export class TaskCapture {
   }
 
   /**
+   * The tasks a first mate card named in `related` at its newest emit (#311):
+   * the `related` its newest filing line saved, the card's own and replaced on
+   * each revision. The record's related links are no reading of it: they are
+   * the record's, which every card on that task shares, and never removed.
+   */
+  cardRelated(cardId: string): readonly string[] {
+    const data = this.writer.events.latestDataForRef(["card_raised", "answered"], cardId);
+    const named = data?.related;
+    return Array.isArray(named) ? named.filter((id) => typeof id === "string") : [];
+  }
+
+  /**
    * A note card answered a question about this task: the body rides the
    * event. `asOutcome` also makes it the record's outcome (a standalone
    * question revised in place).
@@ -1097,6 +1160,8 @@ export class TaskCapture {
       body: string;
       actor?: TaskEventActor;
       asOutcome?: boolean;
+      /** The tasks the card named (`cardRelated`). */
+      related?: readonly string[];
     },
   ): void {
     const at = this.writer.now();
@@ -1114,7 +1179,7 @@ export class TaskCapture {
         actor: input.actor ?? "firstmate",
         kind: "answered",
         text: input.title,
-        data: { cardId: input.cardId, body: input.body },
+        data: { cardId: input.cardId, body: input.body, ...namedOf(input.related) },
         ref: input.cardId,
         feed: false,
       });
@@ -1124,6 +1189,10 @@ export class TaskCapture {
 
   cardResolvedAt(id: string, exceptCardId: string): number | undefined {
     return this.writer.events.latestAtOtherRef(id, "card_resolved", exceptCardId);
+  }
+
+  cardResolvedAs(id: string, cardId: string, action: string): boolean {
+    return this.writer.events.cardResolvedAs(id, cardId, action);
   }
 
   cardRaisedAt(id: string, cardId: string): number | undefined {
@@ -1148,6 +1217,8 @@ export class TaskCapture {
       returned?: boolean;
       /** The fact that last held a reworked merge card before this return (INF-6241). */
       heldFor?: string;
+      /** The tasks the card named (`cardRelated`). */
+      related?: readonly string[];
     },
   ): void {
     const at = this.writer.now();
@@ -1166,6 +1237,7 @@ export class TaskCapture {
           ...(input.closeOut ? { closeOut: input.closeOut } : {}),
           ...(input.returned ? { returned: true } : {}),
           ...(input.heldFor ? { heldFor: input.heldFor } : {}),
+          ...namedOf(input.related),
         },
         ref: input.cardId,
         feed: false,
@@ -1225,6 +1297,12 @@ export class TaskCapture {
       cardId: string;
       title: string;
       action: string;
+      /**
+       * How the card ended (`CardResolved`): its readers go by this, never by
+       * `action`, which a declared choice may spell like an app ending.
+       * Events saved before it existed carry none.
+       */
+      how?: CardResolutionHow;
       actor?: TaskEventActor;
       /** The captain's answers to the body's own questions (contract 4.22). */
       answers?: CardAnswer[];
@@ -1250,6 +1328,7 @@ export class TaskCapture {
         data: {
           cardId: input.cardId,
           action: input.action,
+          ...(input.how ? { how: input.how } : {}),
           ...(input.answers ? { answers: input.answers } : {}),
           ...(input.observation ? { observation: input.observation } : {}),
           ...(input.carried ? { carried: input.carried } : {}),
@@ -1260,4 +1339,9 @@ export class TaskCapture {
     });
     run();
   }
+}
+
+/** A filing line's `related`, saved only when the card named a task. */
+function namedOf(related: readonly string[] | undefined): { related?: string[] } {
+  return related && related.length > 0 ? { related: [...related] } : {};
 }

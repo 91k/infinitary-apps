@@ -1,42 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { clusterFixture } from "./clusterFixture";
 import { crewInspecting, crewSummary, nextFrame } from "./crew";
+import { crewGlyphs, farthestBareStage } from "./crewStage";
 import { launchApp } from "./launch";
 import { resizeWindow, settled } from "./layout";
 import { expandDock, hideRecord, recordCard } from "./rails";
 import { pressWindowKey } from "./windowKeys";
-
-/**
- * The point of the camera's room, on the bare stage, farthest from every
- * crewmate, and the crewmates' places it was chosen from: each crewmate on
- * this stage carries a press target that moves with it.
- */
-function farthestBareStage(page: Page) {
-  return page.evaluate(() => {
-    const scene = document.querySelector("[data-crew-scene]");
-    const inset = (side: string) =>
-      Number.parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue(`--crew-outline-${side}`),
-      );
-    const crew = [...document.querySelectorAll("[data-crew-model-name], [data-crew-mark]")].flatMap(
-      (target) => {
-        if (target.getClientRects().length === 0) return [];
-        const box = target.getBoundingClientRect();
-        return [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }];
-      },
-    );
-    let point: { x: number; y: number; room: number } | null = null;
-    for (let y = inset("top") + 4; y < innerHeight - inset("bottom"); y += 8) {
-      for (let x = inset("left") + 4; x < innerWidth - inset("right"); x += 8) {
-        const at = document.elementFromPoint(x, y);
-        if (!scene || !at || !(at.contains(scene) || at.matches("[data-crew-layer]"))) continue;
-        const room = Math.min(...crew.map((c) => Math.hypot(c.x - x, c.y - y)));
-        if (!point || room > point.room) point = { x, y, room };
-      }
-    }
-    return { point, crew };
-  });
-}
 
 test("the approved crew camera pans, zooms at the pointer and returns to fit", async () => {
   const app = await launchApp({ userDataDir: clusterFixture([12, 8]), withMockProvider: true });
@@ -125,24 +94,20 @@ test("the approved crew camera pans, zooms at the pointer and returns to fit", a
     await expect.poll(async () => (await center()).scale).toBe(1);
 
     // The approved still press must also work on painted glyphs with no DOM hit target.
-    const targets = page.locator("[data-crew-model-name]:visible");
-    const glyph = await targets.evaluateAll((buttons) => {
-      const left = document.querySelector('[data-rail="left"]')?.getBoundingClientRect().right ?? 0;
-      const right =
-        document.querySelector('[data-rail="right"]')?.getBoundingClientRect().left ?? innerWidth;
-      return buttons
-        .map((button) => {
-          const box = button.getBoundingClientRect();
-          return {
-            id: button.getAttribute("data-crew-model-name"),
-            x: box.x + box.width / 2,
-            y: box.y + box.height / 2,
-          };
-        })
-        .find(
-          ({ x, y }) => x > left && x < right && y > innerHeight / 5 && y < (innerHeight * 4) / 5,
-        );
-    });
+    const room = await page.evaluate(() => ({
+      left: document.querySelector('[data-rail="left"]')?.getBoundingClientRect().right ?? 0,
+      right:
+        document.querySelector('[data-rail="right"]')?.getBoundingClientRect().left ?? innerWidth,
+      height: innerHeight,
+    }));
+    const glyph = (await crewGlyphs(page)).find(
+      ({ mark, x, y }) =>
+        !mark &&
+        x > room.left &&
+        x < room.right &&
+        y > room.height / 5 &&
+        y < (room.height * 4) / 5,
+    );
     if (!glyph?.id) throw new Error("No painted crewmate is in the zoomed room");
     const mask = await page.addStyleTag({
       content: "[data-crew-model-name] { pointer-events: none !important; }",

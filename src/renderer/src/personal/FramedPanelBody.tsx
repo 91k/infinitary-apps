@@ -19,16 +19,22 @@ import {
   useSyncExternalStore,
 } from "react";
 import { usePanelKeys } from "../app/keyHints";
+import { pressesSoFar } from "../app/presses";
 import { useShellStore } from "../app/store";
 import type { PanelCardBodyProps, PanelSource } from "../plugins/contributions";
 import { FrameMount, PANEL_UNRESPONSIVE_LINE } from "../plugins/frames/FrameMount";
 import { focusFrame } from "../plugins/frames/frameFocus";
+import type { LiveRead } from "../plugins/frames/frameSubscriptions";
 import { framePanelActions } from "../plugins/panelActions";
 import { onPanelAsk, onPanelFocus } from "../plugins/panelCards";
+import { noteEndedReads } from "../plugins/panelLetGo";
 import { usePanelView } from "../plugins/panelPoint";
 import { panelRail } from "../plugins/panelRail";
+import { viewPanelChanges } from "../plugins/panelSettings";
 import { FRAME_PANEL_MAX_AUTO_HEIGHT } from "../plugins/Rail";
 import { usePanelCollapsed } from "../plugins/railStore";
+import { settleTypedAhead } from "../plugins/typedAhead";
+import { showPanelFile } from "./PanelFileViewer";
 import { PanelStatusMark } from "./PanelStatusMark";
 import { panelBodies } from "./panelBodies";
 import { PanelStoppedLine } from "./panelBoundary";
@@ -108,6 +114,11 @@ export type FramedPanelContent = {
   failing?: NonNullable<PersonalExtensionView["failing"]>;
   /** The version a crewmate is building, drawn out of sight ("Built apart"). */
   draft?: true;
+  /**
+   * A newer version of a project's panel asks to read or do more
+   * (docs/project-files.md, "Panels"): the window draws why, and Allow.
+   */
+  asksMore?: { project: string };
 };
 
 /**
@@ -132,6 +143,7 @@ export function FramedPanelStatus({
         ...(content.failing ? { failing: content.failing } : {}),
         ...(content.paused ? { paused: content.paused } : {}),
         ...(content.integrationAsks ? { integrationAsks: content.integrationAsks } : {}),
+        ...(content.asksMore ? { asksMore: content.asksMore } : {}),
       }}
     />
   );
@@ -219,6 +231,11 @@ function usePage(
       ...(changes ? { settings: changes.split(",") } : {}),
       decides,
       ...(server ? { server: serverCall(id, draft) } : {}),
+      // The captain's own panel shows a kept file from its rail page and its cards;
+      // a draft is never pressed.
+      ...(server && personal && !draft
+        ? { showFile: (fileId: string) => showPanelFile(id, fileId, frame()) }
+        : {}),
       ...(own ? {} : { integrations: integrationsCall(id, draft) }),
       ...(onBody ? { onBody } : {}),
       ...(draft ? { draft: { id: personalDraftPanelId(id) } } : {}),
@@ -241,13 +258,16 @@ function usePage(
 }
 
 /**
- * The settings a page may change: its grant, only in the window of the
- * computer holding the first mate, since the change reaches no other
- * (docs/ui-plugins.md, "Changing settings"); a view of another one gets none.
+ * The settings a page may change (docs/ui-plugins.md, "Changing settings"):
+ * its whole grant in the window of the first mate's computer; in a window of
+ * another computer, the granted settings that live with the first mate and
+ * the window's own look, layout and update, which change there, once the
+ * first mate's computer takes the change from a view and this one may do
+ * more than read, kept through a contact drop (`viewPanelChanges`).
  */
 function useChanges(content: FramedPanelContent): readonly string[] {
-  const view = useShellStore((s) => s.thisMac?.role === "view");
-  return view ? [] : (content.actions ?? []);
+  const thisMac = useShellStore((s) => s.thisMac);
+  return viewPanelChanges(thisMac, content.actions ?? []);
 }
 
 /** The frame config's reads and views, and the controller's, from a content's lists. */
@@ -266,8 +286,15 @@ function useGrants(content: FramedPanelContent) {
   );
 }
 
-/** The presses of each header button, counted, and how the latest of each came. */
-type AskCounts = { counts: Record<string, number>; via: Record<string, PanelAskVia> };
+/**
+ * The presses of each header button, counted, how the latest of each came,
+ * and the letters typed after it while its page was being born.
+ */
+type AskCounts = {
+  counts: Record<string, number>;
+  via: Record<string, PanelAskVia>;
+  typed: Record<string, string>;
+};
 
 export function FramedPanelBody({ content }: { content: FramedPanelContent }) {
   const theme = useShellStore((s) => s.theme);
@@ -302,7 +329,7 @@ export function FramedPanelBody({ content }: { content: FramedPanelContent }) {
   const frame = useFrameOf(holder);
   const page = usePage(content, frame);
   const [born, setBorn] = useState(false);
-  const [asks, setAsks] = useState<AskCounts>({ counts: {}, via: {} });
+  const [asks, setAsks] = useState<AskCounts>({ counts: {}, via: {}, typed: {} });
   const [focus, setFocus] = useState(0);
   // A press of a header button that puts up no card, heard once the panel's
   // document is born, drawn or not: a page that lists nothing draws nothing
@@ -311,32 +338,74 @@ export function FramedPanelBody({ content }: { content: FramedPanelContent }) {
   // birth tells the document which.
   useEffect(() => {
     if (!born || draft) return;
-    return onPanelAsk(id, (button, via) => {
+    const settling = new Set<() => void>();
+    const stop = onPanelAsk(id, (button, via) => {
       // The press may have just brought the panel out of its collapse, and
       // its page kept running out of sight: its frame takes focus once it shows.
       requestAnimationFrame(() => {
         focusFrame(frame());
-        setAsks((now) => ({
-          counts: { ...now.counts, [button]: (now.counts[button] ?? 0) + 1 },
-          via: { ...now.via, [button]: via },
-        }));
+        // Handed over once the frame has focus, so the next letter goes to the page itself.
+        // Handed over at once when nothing was held, before `off` is returned.
+        let handed = false;
+        let off: (() => void) | undefined;
+        off = settleTypedAhead(id, (typed) => {
+          handed = true;
+          if (off) settling.delete(off);
+          setAsks((now) => ({
+            counts: { ...now.counts, [button]: (now.counts[button] ?? 0) + 1 },
+            via: { ...now.via, [button]: via },
+            typed: { ...now.typed, [button]: typed },
+          }));
+        });
+        if (!handed) settling.add(off);
       });
     });
+    return () => {
+      stop();
+      for (const off of settling) off();
+    };
   }, [born, draft, id, frame]);
   // F6 into the panel: the window gave its frame focus; the count tells its
-  // document to put focus where a person starts in it.
+  // document to put focus where a person starts in it. A page born again
+  // after it was let go may hear the ask before its document is born: the
+  // frame takes focus, and the count is pushed, once it is - unless the
+  // person pressed again meanwhile, whose press decides where focus goes
+  // (docs/keyboard.md, "Cards and frames").
+  const focusWaiting = useRef<number | null>(null);
   useEffect(() => {
-    if (!born || draft) return;
-    return onPanelFocus(id, () => setFocus((n) => n + 1));
+    if (draft) return;
+    return onPanelFocus(id, () => {
+      if (born) setFocus((n) => n + 1);
+      else focusWaiting.current = pressesSoFar();
+    });
   }, [born, draft, id]);
+  useEffect(() => {
+    if (!born || focusWaiting.current === null) return;
+    const asked = focusWaiting.current;
+    focusWaiting.current = null;
+    if (pressesSoFar() !== asked) return;
+    focusFrame(frame());
+    setFocus((n) => n + 1);
+  }, [born, frame]);
   const view = usePanelView(content.reads.includes("tasks.board"));
   // A draft is never collapsed: there is nothing of the captain's to fold.
   const collapsed = usePanelCollapsed(id) && !draft;
   // The keys its commands have now; a draft's commands reach nothing, so it has none.
   const keys = usePanelKeys(draft ? null : id);
+  // Its place as this page is born (`rail.kept`): a later keep is for the next page.
+  const [kept] = useState(() => panelRail.kept(drawn));
   const state = useMemo(
-    () => ({ asks: asks.counts, askedBy: asks.via, focus, view, collapsed, keys }),
-    [asks, focus, view, collapsed, keys],
+    () => ({
+      asks: asks.counts,
+      askedBy: asks.via,
+      typedAhead: asks.typed,
+      focus,
+      view,
+      collapsed,
+      keys,
+      kept,
+    }),
+    [asks, focus, view, collapsed, keys, kept],
   );
   return (
     <div
@@ -359,6 +428,7 @@ export function FramedPanelBody({ content }: { content: FramedPanelContent }) {
           store,
           state,
           onBorn: () => setBorn(true),
+          ...(draft ? {} : { onEnd: (reads: LiveRead[]) => noteEndedReads(id, reads, id) }),
           onUnresponsive: () => {
             notePanelStopped(drawn);
             if (source === "personal" && !draft) {

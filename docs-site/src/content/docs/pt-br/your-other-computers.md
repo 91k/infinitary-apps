@@ -1,17 +1,25 @@
 ---
 source:
   start:
-    "f7e8a7ed6ca46fe3"
+    "1f791b6a915fd394"
   "#the-computer-where-your-first-mate-lives":
     "4b2f3b5445024d6a"
   "#add-a-computer":
-    "8957e4e89d89c750"
+    "718566354b368004"
   "#control-your-first-mate-from-another-computer":
-    "89c460788a967e51"
+    "a13a3db7be571d91"
+  "#keep-several-first-mates":
+    "017bd29577dda77d"
   "#rename-a-computer":
     "b1feef273d5da84f"
+  "#choose-what-a-computer-can-do":
+    "43c4df03c159b3ad"
+  "#add-a-computer-that-only-takes-work":
+    "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "356750b387362295"
+    "c918b32c4789e214"
+  "#keep-a-computer-awake-while-it-works":
+    "b15bd2620c0aef19"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -19,18 +27,24 @@ source:
   "#files-on-another-computer":
     "d6e1536f63b7c2d1"
   "#move-your-first-mate":
-    "5f6f7c66559a76f4"
+    "b4262d55b97ef36c"
   "#keep-a-copy-on-another-computer":
-    "f1c10ea3e6bea4e4"
+    "99f32f246ccf2f87"
   "#take-over":
-    "61da125faf22be56"
+    "aa03ed3a1d83433d"
   "#if-the-lost-computer-comes-back":
-    "1e3636cfd5fa6a15"
+    "9fb9c31ba707d999"
   "#how-computers-find-each-other":
-    "f5243383ae11e415"
+    "ad34814b06cb5570"
+  "#reach-your-first-mate-at-another-address":
+    "a353ca76b8c6dcc7"
+  "#built-in-tailscale":
+    "00ac164c668af6a7"
 title: Seus outros computadores
 description: Adicione seus outros computadores para controlar seu imediato de qualquer um deles, deixar que eles rodem o trabalho dos seus projetos e manter uma cópia que possa assumir.
 ---
+
+Se sua organização desativar o acesso remoto em um computador gerenciado, apenas a janela e a linha de comando dele podem acessar o imediato e a tripulação. Os dispositivos emparelhados continuam na lista e podem se reconectar quando a restrição for removida.
 
 Seu imediato mora em um computador.
 As tarefas, os cartões e a conversa dele ficam lá.
@@ -57,21 +71,21 @@ Enquanto ele estiver em repouso ou fora de alcance:
 2. Pressione **+ Um computador**.
 3. Digite o endereço do outro computador e pressione **Adicionar**.
 
-Adicionar um computador pelo endereço é o jeito de começar: este computador depois mantém o outro atualizado e chega até ele sozinho, sem precisar ir até lá depois da configuração.
+Adicionar um computador pelo endereço é o jeito de começar: o computador onde seu imediato mora depois mantém o outro atualizado e chega até ele sozinho, sem precisar ir até lá depois da configuração.
 Digite o endereço que você usa com SSH para o outro computador, como `you@mini.local`.
 O Login Remoto precisa estar ativado lá; no Linux, o servidor SSH dele.
 Os computadores da mesma rede aparecem em **Nesta rede**, para você escolher um.
 Você também pode pedir ao seu imediato para adicionar um computador, e ele recomenda o endereço.
 
-Em um Mac novo ou em um computador Linux x64 novo, a primeira abertura do Infinitary mostra o endereço a digitar: escolha **Configurar pelo computador do seu imediato**.
-Ela mostra primeiro o endereço deste computador na rede privada, como o do Tailscale, e depois o endereço dele na rede local, cada um com **Copiar**.
+Em um Mac novo ou em um computador Linux x64 ou ARM64 novo, a primeira abertura do Infinitary mostra o endereço a digitar: escolha **Configurar pelo computador do seu imediato**.
+Ela mostra primeiro o endereço do computador que você está usando na rede privada, como o do Tailscale, e depois o endereço dele na rede local, cada um com **Copiar**.
 Assim que o computador onde seu imediato mora adicioná-lo, essa janela abre seu imediato sozinha, desde que nada tenha sido configurado nela ainda.
 Uma janela em que você já fez login, adicionou um projeto ou conversou com o imediato dela mantém o próprio imediato, e o mesmo vale para uma janela ao lado de um Infinitary que você mesmo iniciou pelo Terminal.
 Se o Infinitary estava fechado naquele computador quando ele foi adicionado, ele abre seu imediato na próxima vez que iniciar, seja o que for que tenha sido configurado nele.
-Um PC com Windows e um computador Linux Arm entram com **Colar o link dele**.
+Um PC com Windows entra com **Colar o link dele**.
 
 Abaixo do endereço, **Não dá para ativar o Login Remoto lá?** oferece outros dois jeitos.
-Cada um adiciona o mesmo tipo de computador.
+Cada um adiciona um computador que pode fazer o que dizem os interruptores acima deles (veja [Adicione um computador que só aceita trabalho](#add-a-computer-that-only-takes-work)).
 
 **Colar um link no Infinitary de lá**, quando você está naquele computador, ou quando ele é um PC com Windows.
 Copie o link e abra o Infinitary no outro computador pela primeira vez.
@@ -80,7 +94,7 @@ O Infinitary pergunta uma vez se você quer controlar seu imediato de lá; press
 
 **Executar um comando lá**, quando você consegue digitar no Terminal de lá, mas o Login Remoto está desativado.
 Copie o comando e rode-o uma vez no Terminal do outro computador, como o usuário que deve rodar o trabalho dele.
-Ele baixa o Infinitary deste computador, então os dois precisam estar na mesma rede.
+Ele baixa o Infinitary do computador onde seu imediato mora, então os dois precisam estar na mesma rede.
 
 Quando seu imediato mora em um PC com Windows, **+ Um computador** oferece só o link e o comando.
 
@@ -90,15 +104,34 @@ Você também pode entrar a partir do outro computador: na primeira abertura del
 ## Controlar seu imediato de outro computador {#control-your-first-mate-from-another-computer}
 
 Depois que um computador entra, abrir o Infinitary nele mostra seu imediato.
-O topo da janela diz “Controlando seu imediato em” e o nome daquele computador.
+O topo da janela mostra o nome daquele computador depois de um ponto; deixe o ponteiro sobre o ponto, ou chegue até ele com Tab, para ler “Controlando” e esse nome.
 Seus cartões, tarefas e conversa ficam no computador onde seu imediato mora.
 
 Cada computador mantém sua própria Aparência, seu Teclado e seus Painéis.
+Seus próprios temas e estilos de música são a exceção: todos os computadores mostram os mesmos, guardados no computador onde seu imediato vive, e cada computador continua escolhendo qual usa e qual toca.
+Quando você pede ao seu imediato para mudar um desses ajustes a partir de um computador, ele lê e muda nesse computador, a menos que você cite outro.
 As outras seções dos Ajustes são lidas e alteradas no computador onde seu imediato mora.
+Um painel que muda ajustes, como **Lotes**, também funciona lá: os ajustes do seu imediato mudam no computador onde ele mora, e a aparência do computador que você está usando muda nele.
+Ajustes que só o computador onde seu imediato mora tem, como abrir ao iniciar a sessão, ficam de fora lá.
 
 Para parar, abra Ajustes → **Dispositivos** nesse computador e pressione **Sair**.
 Para desligar um computador do computador onde seu imediato mora, abra o menu dele, os três pontos na linha dele, e escolha **Remover**.
 Um computador que só controla seu imediato precisa de um novo link para voltar.
+
+## Manter vários imediatos {#keep-several-first-mates}
+
+Um computador pode manter vários imediatos, como o seu e um em outro computador, e a janela mostra um de cada vez.
+Para adicionar um, abra os Ajustes → **Dispositivos** e, em **Adicionar outro imediato**, escolha **Colar o link dele** ou **Entrar pelo endereço**.
+Seus outros imediatos continuam, e um imediato mantido no computador que você está usando segue rodando.
+Na primeira abertura, quando nada foi configurado ainda, entrar substitui o imediato próprio do computador que você está usando, e a pergunta antes de entrar diz o que acontece.
+Um computador que tem seu próprio imediato, ou executa trabalho para um, só controla os imediatos que adiciona, e o trabalho deles não roda ali.
+
+Com mais de um, o canto superior esquerdo da janela mostra o nome do imediato exibido.
+Clique nele, ou use ⌘I (Ctrl+I no Linux e no Windows), para trocar: o menu lista cada imediato e se ele responde daqui, depois **Adicionar outro imediato** e **Gerenciar imediatos**.
+Cada imediato que você mantém e não está exibido envia seus cartões para cá como notificações, cada uma com o nome dele; clique em uma para exibir esse imediato e o cartão.
+
+A linha de cada imediato em Ajustes → **Dispositivos** oferece **Sair**, esteja ele exibido ou não.
+Ao sair do exibido, a janela mostra o que você exibia antes.
 
 ## Renomear um computador {#rename-a-computer}
 
@@ -108,6 +141,39 @@ Digite o nome e pressione Enter: todos os lugares do Infinitary passam a mostrá
 Deixe o nome vazio para voltar ao nome próprio dele.
 Um nome que outro dos seus dispositivos já mostra é recusado.
 
+## Escolha o que um computador pode fazer {#choose-what-a-computer-can-do}
+
+Cada computador da sua lista tem interruptores em **O que ele pode fazer**, na linha dele em Ajustes → Dispositivos.
+**Pode controlar seu imediato**: o Infinitary aberto lá mostra seu imediato e os cartões dele.
+Desative, e as janelas desse computador são cortadas na hora; ele continua na sua lista e continua executando trabalho.
+**Pode aceitar trabalho**: novas tarefas podem começar lá.
+Desative, e as tarefas que já estão lá terminam lá, nenhuma tarefa nova começa lá, e os projetos dele rodam no computador onde seu imediato mora.
+Desativar um interruptor pergunta antes, e desativar o último que restar de **Pode controlar seu imediato**, **Pode aceitar trabalho** e **Pode executar seu imediato** (abaixo) pergunta se você quer remover o computador.
+Um interruptor que um computador não pode usar fica desativado e diz por quê: um celular só controla, por exemplo.
+
+No computador onde seu imediato mora, um computador que roda trabalho tem mais dois interruptores:
+
+- **Pode executar seu imediato**: ele mantém uma cópia ao vivo do seu imediato, para poder [assumir](#take-over).
+- **Executa seu imediato**: seu imediato roda lá.
+  Só um computador o executa, e esse computador sempre pode controlá-lo e executá-lo.
+  Ative-o em outro computador para [mudar seu imediato](#move-your-first-mate) para lá.
+
+Nenhum interruptor espera por outro.
+No computador que executa seu imediato, desativar **Executa seu imediato**, **Pode executar seu imediato** ou **Pode controlar seu imediato** pergunta antes para qual computador seu imediato se muda.
+
+### Adicione um computador que só aceita trabalho {#add-a-computer-that-only-takes-work}
+
+**+ Um computador** mostra os mesmos dois interruptores em **O que ele pode fazer**, os dois ativados, acima do endereço, do link e do comando.
+Para adicionar um computador que só roda o trabalho dos seus projetos, desative **Pode controlar seu imediato** ali e depois adicione-o pelo endereço, por um link ou por um comando.
+Para adicionar um que só controla seu imediato, desative **Pode aceitar trabalho** em vez disso.
+Não dá para desativar os dois: desativar o que ainda está ativado ativa o outro.
+
+O computador entra com o que você escolheu, nada além disso.
+O link dele avisa isso onde você o cola, e **Aceitar trabalho para ele** substitui **Controlar daqui**; o comando avisa no Terminal; a Atividade avisa quando ele entra.
+Um computador que já tem um imediato próprio só pode entrar para controlar o seu, então um link que só aceita trabalho não funciona lá.
+Aqui você não escolhe se seu imediato se muda para esse computador: depois que ele entrar, você escolhe isso na linha dele.
+Você também pode pedir ao seu imediato um computador que só aceita trabalho; o cartão dele abre **+ Um computador** com esse interruptor já desativado.
+
 ## Um computador que roda trabalho {#a-computer-that-runs-work}
 
 Qualquer computador que você adicionar pode rodar o trabalho de um projeto, sem nenhuma janela aberta lá.
@@ -115,8 +181,17 @@ Ele faz login nas próprias assinaturas, e uma tarefa que roda lá usa só essas
 Faça login dele em uma assinatura em Ajustes → **Inteligência**, onde os logins de cada computador aparecem sob o nome dele.
 Depois dê um projeto a ele.
 
-Em Ajustes → **Projetos**, abra um projeto e defina **Roda em**: **Automático**, **Este computador** ou um de **Seus computadores**.
-Enquanto aquele computador estiver fora de alcance, as tarefas do projeto esperam, e nunca rodam neste computador no lugar dele.
+Em Ajustes → **Projetos**, abra um projeto e defina **Roda em**: **Automático**, **Este computador**, que é o computador onde seu imediato mora, ou um de **Seus computadores**.
+Enquanto aquele computador estiver fora de alcance, as tarefas do projeto esperam, e nunca rodam no computador onde seu imediato mora no lugar dele.
+
+Com **Automático**, suas diretrizes permanentes podem dizer qual computador pega trabalho, e quando, como “use o MacBook só das 2 às 8 da manhã” ou “não enquanto eu estiver usando”.
+O Automático as compara com o seu horário local e com se alguém está usando cada computador, e uma tarefa espera o horário de um computador quando uma diretriz mantém trabalho novo fora dele por enquanto.
+Um computador com Linux não consegue saber se alguém está usando ele.
+Uma tarefa que você começa com **Começar agora** começa mesmo assim.
+Ajustes → **Dispositivos** cita a diretriz na linha de cada computador, e a **Atividade** da tarefa diz qual diretriz ela seguiu.
+O trabalho que já está rodando também as segue: quando o horário de um computador termina, uma tarefa que o Automático começou nele passa, ao fim do seu turno, para um computador que suas diretrizes permitem, ou pausa onde está até que um possa pegá-la, e a **Atividade** dela diz por quê, citando a diretriz.
+Uma diretriz pode dizer em vez disso que esse trabalho termina onde está, muda de computador ou pausa, e uma tarefa que você colocou em um computador, manteve nele ou cuja mudança você cancelou, fica.
+Quando uma diretriz pede algo sobre seus computadores que nada consegue seguir, como quantas tarefas um deles pega, seu imediato avisa você.
 
 Um computador também pode rodar trabalho como outro usuário no computador onde seu imediato mora.
 Pressione **+ Rodando como outro usuário** para criar o comando dele.
@@ -137,6 +212,16 @@ Um computador Linux vinculado que executa o Infinitary a partir de um pacote pod
 Em Dispositivos, ele aparece como executando sua própria cópia do Infinitary.
 O pacote e o comando `infinitary` permanecem na versão instalada. Remover o computador apaga a cópia e mantém o pacote.
 Se o computador não puder manter sua própria cópia, atualizar o pacote do Ubuntu ainda exige um clique e a senha da conta.
+
+## Manter um computador acordado enquanto trabalha {#keep-a-computer-awake-while-it-works}
+
+Enquanto sua tripulação trabalha em um computador, o Infinitary impede que esse computador durma quando está ocioso, desde que esteja na tomada.
+Isso inclui um comando que sua tripulação deixou rodando em segundo plano, até ele terminar.
+Na bateria, ele dorme como sempre.
+A tela ainda pode apagar, e fechar a tampa de um notebook ainda o faz dormir.
+A linha de cada computador em Ajustes → **Dispositivos** diz o que ele faz, como **Fica acordado enquanto trabalha** ou **Dorme como sempre: na bateria**, e cita a diretriz que decidiu, se houver.
+Para mudar, diga ao seu imediato, por exemplo "Deixe meu MacBook dormir depois das 22h" ou "Mantenha o Mac mini acordado mesmo na bateria", e guarde isso como diretriz.
+Um computador Linux cuja área de trabalho não oferece um modo de impedir o sono, e que não tem `systemd-inhibit`, não pode ser mantido acordado, e a linha dele diz isso.
 
 ## Espaço em disco em um computador que executa tarefas {#disk-space-on-a-computer-that-runs-work}
 
@@ -162,9 +247,23 @@ Cada cópia acrescenta uma linha à Atividade da tarefa, com o nome do arquivo e
 
 ## Mudar seu imediato de computador {#move-your-first-mate}
 
-No menu de um computador que roda trabalho, os três pontos na linha dele, **Mudar seu imediato para cá** leva seu imediato para lá.
-Uma lista mostra antes qualquer coisa que esteja no caminho.
-Seus [Segredos](/pt-br/secrets/#when-your-first-mate-moves) vão junto quando você confirma no computador que ele deixa, e você faz login de novo nas suas assinaturas lá.
+Ative **Executa seu imediato** na linha de um computador que roda trabalho para levar seu imediato para lá.
+Uma lista mostra antes qualquer coisa que esteja no caminho, e só **Mudar agora** começa a mudança.
+A lista também verifica se seus outros dispositivos alcançariam seu imediato lá: aquele computador escuta por um momento em cada endereço que daria a eles, e o computador onde seu imediato mora o chama lá.
+Com o Tailscale integrado ligado lá, ele também escuta pelo Tailscale, e o computador onde seu imediato mora tenta esse endereço pelo próprio Tailscale integrado; quando um endereço responde, a lista o nomeia e diz se respondeu pelo Tailscale.
+Quando nenhum responde, a lista nomeia cada endereço e o motivo, e **Mudar agora** fica desligado; se o firewall daquele computador pode bloquear seus dispositivos, a lista mostra o comando que os deixa entrar.
+Se você souber outro endereço para esse computador, como uma porta encaminhada, escolha **Informar outro endereço**, digite-o e selecione **Verificar**.
+Se o novo computador responder nesse endereço, seus dispositivos o tentam primeiro após a mudança.
+Num Mac em que o macOS não deixou o Infinitary usar sua rede local, a lista diz isso e nomeia onde permitir: Ajustes do Sistema › Privacidade e Segurança › Rede Local.
+Seus outros computadores, janelas e celulares conectados também o chamam, cada um pelo próprio Tailscale integrado quando ligado, e a lista nomeia os que chegaram; um que não conseguiu aparece como aviso com cada endereço que tentou, e **Mudar agora** continua disponível, já que você talvez alcance seu imediato de outro jeito depois da mudança.
+A lista também oferece **Iniciar o imediato ao fazer login em Mac mini**, com o nome desse computador, e a opção fica ativada a menos que você a desmarque.
+Quando seu imediato chega, Atividade diz se ele inicia lá ao fazer login; você pode mudar isso depois com **Abrir ao fazer login** em Ajustes → **Geral** nesse computador.
+Quando ele roda lá, esse computador pode controlar e executar seu imediato.
+O computador que ele deixou continua aceitando trabalho, e mantém **Pode controlar seu imediato** e **Pode executar seu imediato** ativados, a menos que você tenha desativado um deles para começar a mudança.
+Ele mantém as assinaturas e os outros logins que seu imediato tinha ali, então aceita trabalho sem pedir que você entre de novo.
+Seus [Segredos](/pt-br/secrets/#when-your-first-mate-moves) vão junto quando você confirma no computador que ele deixa, e você faz login de novo lá só nas assinaturas que faltam nele.
+O que esse computador já executava para você passa a ser do seu imediato: as assinaturas, os outros logins e as tarefas dele, então ele continua sendo um só computador na sua lista.
+Se o seu imediato se mudou para lá numa versão anterior, ele faz o mesmo na primeira vez que inicia depois de uma atualização, e Atividade avisa uma vez; se não conseguir, a linha desse computador em Ajustes → **Dispositivos** diz isso, o trabalho dele continua rodando como antes e o seu imediato tenta de novo depois da próxima atualização.
 Quando falta a um computador o espaço em disco de que a mudança precisa, **Procurar espaço para liberar** abaixo dessa linha pede ao seu imediato que verifique lá; o cartão dele lista o que pode sair, e nada é apagado sem a sua escolha.
 
 ## Manter uma cópia em outro computador {#keep-a-copy-on-another-computer}
@@ -173,10 +272,10 @@ Um computador que roda trabalho pode manter uma cópia ao vivo do registro do se
 Se o computador onde seu imediato mora se perder, ou ficar fora de alcance por muito tempo, esse computador pode [assumir](#take-over).
 
 1. No computador onde seu imediato mora, abra Ajustes → **Dispositivos** e escolha o outro computador.
-2. Abra o menu dele, os três pontos na linha dele, e escolha **Manter uma cópia aqui**.
+2. Ative **Pode executar seu imediato** na linha dele.
 
 Ele faz uma cópia completa e depois recebe cada mudança que seu imediato salva.
-A linha dele diz em que ponto a cópia está, como **Cópia em dia** ou **Cópia se atualizando · 3 mudanças**, e, enquanto ele estiver fora de alcance, **Cópia das** e um horário.
+Abaixo desse interruptor, a linha dele diz em que ponto a cópia está, como **Cópia em dia** ou **Cópia se atualizando · 3 mudanças**, e, enquanto ele estiver fora de alcance, **Cópia das** e um horário.
 Você pode manter uma cópia em mais de um computador.
 
 A cópia guarda as tarefas, os cartões, a conversa, o conhecimento e as automações do seu imediato.
@@ -185,51 +284,73 @@ Sozinha, a cópia não guarda nenhum dos seus projetos, logins ou Segredos:
 
 - Quando ele assume, cada projeto é clonado de novo de onde o projeto fica.
   Um projeto guardado só no computador que se perdeu começa vazio lá.
-- **Pronto para assumir**, no menu dele, lista o que esse computador ainda precisaria, como um login próprio em cada assinatura que seu imediato usa e onde seus projetos ficam.
+- **Pronto para assumir**, abaixo do interruptor, lista o que esse computador ainda precisaria, como um login próprio em cada assinatura que seu imediato usa e onde seus projetos ficam.
   Um botão para cada um, como **Fazer login em GitHub lá**, começa esse login a partir desta janela.
 - **Guardar os Segredos lá**, na mesma lista, mantém seus Segredos com a cópia assim que você confirma nesse próprio computador.
   Veja [Segredos](/pt-br/secrets/#when-your-first-mate-moves).
 
-**Parar de manter uma cópia**, nessa lista, encerra a cópia, e esse computador a exclui assim que estiver ao alcance.
+Desativar **Pode executar seu imediato**, ou **Parar de manter uma cópia** nessa lista, encerra a cópia, e esse computador a exclui assim que estiver ao alcance.
 
 Antes de uma mesclagem, de um push ou do uso de um segredo, seu imediato espera até que cada cópia ao alcance tenha todas as mudanças até ali.
 Um computador que assume sabe então o que já foi feito, e não faz de novo.
 
 ## Assumir {#take-over}
 
-Enquanto o computador onde seu imediato mora estiver fora de alcance, um computador que mantém uma cópia pode assumir: seu imediato começa lá a partir da cópia.
+Enquanto o computador que executa seu imediato estiver fora de alcance, um computador que pode executar seu imediato pode assumir: seu imediato começa lá a partir da cópia.
 Nada assume sozinho, e nenhum cronômetro decide: só o seu clique.
 
-Abra o Infinitary em um computador que mantém uma cópia e abra Ajustes → **Dispositivos**.
+Abra o Infinitary em um computador que pode executar seu imediato e abra Ajustes → **Dispositivos**.
+Se esse computador não puder controlar seu imediato, **Assumir** aparece no meio da janela dele em vez disso.
+Se a janela dele mostrar outro imediato, **Assumir** aparece na linha do imediato que ele não pode controlar, no menu no topo da janela e em Ajustes → **Dispositivos**.
 Em **Controlando**, **Assumir** diz de quando é esta cópia, e se o computador do seu imediato avisou que ia entrar em repouso ou que o Infinitary foi encerrado lá.
 Ele lista também cada outra cópia, marcada com **pode ser mais recente** quando ela pode ter mais mudanças.
-Se uma cópia mais recente estiver ao alcance, este computador a traz primeiro.
+Se uma cópia mais recente estiver ao alcance, o computador que você está usando a traz primeiro.
 
 1. Pressione **Assumir**.
 2. Pressione **Assumir** de novo para confirmar, ou **Ficar** para deixar tudo como está.
 3. No Mac, confirme com Touch ID ou sua senha; em um PC com Windows, com o Windows Hello ou sua senha do Windows.
 
-Seu imediato então começa neste computador, que passa a ser o computador onde seu imediato mora.
+Seu imediato então começa no computador que você está usando, que agora executa seu imediato.
 Seus outros computadores e seu celular o encontram lá sozinhos, sem um novo link.
 Um cartão lá pede cada login que falta, e você adiciona seus Segredos de novo, a menos que ele os tenha guardado.
 
 Seu celular também pode pedir que um computador assuma.
-Enquanto seu computador estiver fora de alcance, toque na linha abaixo da barra superior do celular que avisa isso, ou abra Ajustes no celular e toque em **Seu computador**.
-Ali aparece **Assumir** para cada computador que mantém uma cópia, e depois é pedido Face ID ou o código.
+Enquanto o computador onde seu imediato mora estiver fora de alcance, toque na linha abaixo da barra superior do celular que avisa isso, ou abra Ajustes no celular e toque no nome desse computador.
+Ali aparece **Assumir** para cada computador que pode executar seu imediato, e depois é pedido Face ID ou o código.
 
 ### Se o computador perdido voltar {#if-the-lost-computer-comes-back}
 
-O computador que se perdeu deixa de ser o computador do seu imediato quando volta, e passa a manter uma cópia.
+Quando o computador que se perdeu volta, ele deixa de executar seu imediato e passa a manter uma cópia.
 Em **Passou o posto**, os Ajustes → **Dispositivos** dele listam o que ele salvou depois da cópia, que nunca chegou ao seu imediato.
 Ele guarda esse registro à parte, e nada o abre de novo.
 
-Se dois computadores responderem como seu imediato, Ajustes → **Dispositivos** pergunta em **Dois imediatos**: **Manter este**, ou manter o outro.
-Mesclagens, pushes e usos de um segredo esperam até você escolher, e aquele que você não mantém para e passa a manter uma cópia do outro.
+Se dois computadores disserem que executam seu imediato, Ajustes → **Dispositivos** pergunta em **Dois imediatos**: **Manter este**, ou manter o outro.
+Mesclagens, pushes e usos de um segredo esperam até você escolher, e aquele que você não mantém deixa de executar seu imediato e passa a manter uma cópia do outro.
 
 ## Como os computadores se encontram {#how-computers-find-each-other}
 
-Ajustes → **Dispositivos** mostra **Como outros dispositivos encontram este computador**: **Nesta rede** e **Na sua rede privada**.
+No computador onde seu imediato mora, Ajustes → **Dispositivos** mostra **Como outros dispositivos encontram este computador**: **Nesta rede** e **Na sua rede privada**.
 **Pela internet** diz “Nunca. O Infinitary não abre este computador para a internet.”
 Para controlar seu imediato de outro lugar, coloque os dois computadores na mesma rede privada.
+
+### Alcançar seu imediato em outro endereço {#reach-your-first-mate-at-another-address}
+
+Um computador pode passar uma de suas portas para outro, como um PC com Windows para um sistema Linux que ele executa.
+Seu imediato então responde em um endereço que o próprio computador dele não conhece.
+Em um computador que o controla, enquanto ele está fora de alcance, abra Ajustes → **Dispositivos** e pressione **Alcançar … em outro endereço** abaixo da linha dele.
+Digite o endereço, ou o endereço e a porta, e pressione **Tentar**.
+O Infinitary guarda o endereço só se seu imediato responder ali com a própria chave, e então se conecta ali.
+Seu imediato então oferece esse endereço aos seus outros dispositivos depois dos próprios, em **Endereços que seus dispositivos deram**, onde **Remover** o tira.
+
+## Tailscale integrado {#built-in-tailscale}
+
+Você também pode conectar um computador com o Infinitary diretamente à sua rede Tailscale sem instalar o app separado do Tailscale nele. Abra **Ajustes → Dispositivos**, ative **Tailscale** e entre na página do Tailscale. No computador onde seu imediato mora ou em qualquer computador de controle, você também pode ativar, entrar e sair do Tailscale integrado na linha de cada computador conectado em **Ajustes → Dispositivos**.
+Em um computador que controla seu imediato, o botão do computador que você está usando fica na linha dele em **Seus dispositivos**, com o título **Tailscale neste computador**. Ele continua ali enquanto o computador onde seu imediato mora está fora de alcance, só nessa linha.
+
+**Seus dispositivos** mostra quais dos seus dispositivos estão no Tailscale. Cada linha entre dois dispositivos diz **Sem Tailscale** em laranja quando uma das pontas está fora do Tailscale, e a barra conta quantos dos seus dispositivos estão nele. Um computador fora do Tailscale diz na linha dele que, de outra rede, não consegue alcançar o computador onde seu imediato mora. Um computador com o app separado do Tailscale conta como conectado. Um iPhone ou iPad diz se está no Tailscale, no Infinitary ou pelo app do Tailscale, e um que está fora diz na linha dele para ativar lá no Infinitary, em **Ajustes → Dispositivos**. Um telefone com uma versão mais antiga do Infinitary nunca avisa por conta própria.
+
+Enquanto o Tailscale integrado estiver ativo, o computador aparece na sua tailnet como `infinitary-<computer>`, novos links de pareamento incluem seu endereço Tailscale e um computador de controle ou de trabalho com o Tailscale integrado ativado disca diretamente pelo seu próprio dispositivo quando os endereços locais não respondem. O acesso continua exigindo o pareamento do Infinitary e as chaves fixadas; o nome no Tailscale é exibido apenas como referência.
+
+O Tailscale vê apenas que o computador está online na sua tailnet e retransmite pacotes WireGuard criptografados quando a conexão direta falha; ele nunca vê suas tarefas, mensagens, arquivos ou chaves, e o envio de logs do Tailscale é excluído na compilação.
 
 Veja também [iPhone e iPad](/pt-br/iphone-and-ipad/) e [Solução de problemas](/pt-br/troubleshooting/).

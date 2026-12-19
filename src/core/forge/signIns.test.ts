@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { KnownForgeHost } from "@shared/forge";
@@ -7,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type GitHubCli, type GitHubCliToken, readGitHubCliToken } from "./githubCli";
 import {
+  commitIdentityRevision,
   type ForgeDeviceCode,
   type ForgeDeviceResult,
   type ForgeHealthChange,
@@ -94,6 +94,44 @@ describe("the store", () => {
     expect(existsSync(join(root, "github.com"))).toBe(false);
   });
 
+  it("keeps attribution across renewal but not across accounts on the same connection address", () => {
+    const { store } = harness(scripted({}));
+    const host = "github.com";
+    const record = { token: "stub", scopes: [], createdAt: 5, login: "octo" };
+    const identity = { name: "Project Example", email: "project@example.invalid" };
+    store.write(host, record);
+    store.setCommitIdentity(host, identity, commitIdentityRevision(record));
+    store.write(host, { ...record, token: "renewed-stub" });
+    expect(store.commitIdentity(host)).toEqual(identity);
+    store.replace(host, { ...record, token: "reauthenticated-stub" });
+    expect(store.commitIdentity(host)).toEqual(identity);
+    expect(() => store.setCommitIdentity(host, null, commitIdentityRevision(record))).toThrow(
+      "connection",
+    );
+    store.replace(host, { ...record, login: "another-account" });
+    expect(() => store.setCommitIdentity(host, null, commitIdentityRevision(record))).toThrow(
+      "connection",
+    );
+    expect(store.commitIdentity(host)).toBeNull();
+  });
+
+  it("keeps an unknown login's identity through discovery but rejects edits from its old row", async () => {
+    const { store, service } = harness(scripted({}));
+    const host = "github.com";
+    const record = { token: "fixture", scopes: [], createdAt: 5, login: null };
+    store.write(host, record);
+    const signIns = service();
+    const revision = commitIdentityRevision(record);
+    const identity = { name: "Project Example", email: "project@example.invalid" };
+    signIns.setCommitIdentity(host, identity, revision);
+    await signIns.checkHealth();
+    expect(signIns.view().signIns[0]).toMatchObject({ login: "octo", commitIdentity: identity });
+    expect(() => signIns.setCommitIdentity(host, null, revision)).toThrow("connection");
+    store.replace(host, record);
+    expect(signIns.commitIdentity(host)).toBeNull();
+    expect(() => signIns.setCommitIdentity(host, identity, revision)).toThrow("connection");
+  });
+
   it("refuses anything that is not a host name, so no path escapes the store", () => {
     const { store } = harness(scripted({}));
     expect(() => store.dirFor("../accounts")).toThrow();
@@ -121,7 +159,16 @@ describe("signing in", () => {
     const view = await pushedWhere(pushed, (next) => next.signIns.length === 1);
     expect(view.flow).toBeNull();
     expect(view.signIns).toEqual([
-      { host: "github.com", name: "GitHub", login: "octo", state: "ok", projects: 2, since: 1_000 },
+      {
+        host: "github.com",
+        name: "GitHub",
+        login: "octo",
+        state: "ok",
+        commitIdentity: null,
+        identityRevision: expect.stringMatching(/^[0-9a-f]{64}$/),
+        projects: 2,
+        since: 1_000,
+      },
     ]);
     expect(store.read("github.com")).toMatchObject({ token: "gho_new", login: "octo" });
     expect(changes).toEqual([{ host: "github.com", name: "GitHub", from: "none", to: "ok" }]);
@@ -670,6 +717,11 @@ describe("a short-lived sign-in renews itself (the owner's sign-in, dead eight h
     release();
     const [first, , second] = await Promise.all(asks);
     expect([first, second]).toEqual(["gho_renewed_1", "gho_renewed_1"]);
+    // The app's git endpoint adds the renewed one to git's requests.
+    expect(await h.signIns.gitSignIn("github.com")).toEqual({
+      user: "x-access-token",
+      token: "gho_renewed_1",
+    });
     expect(h.github.refreshes).toEqual(["ghr_1"]);
     expect(h.signIns.stateOf("github.com")).toBe("ok");
   });
@@ -723,57 +775,49 @@ describe("a short-lived sign-in renews itself (the owner's sign-in, dead eight h
   });
 });
 
-describe("the app's git helper over the store's own file", () => {
-  const askpass = join(__dirname, "../../../resources/git-askpass");
-  const ask = (root: string, prompt: string) =>
-    spawnSync(askpass, [prompt], {
-      encoding: "utf8",
-      env: { PATH: process.env.PATH, INFINITARY_GIT_SIGNIN_DIR: root },
-    });
-
-  it("answers git's two questions for a host signed in here", () => {
-    const { root, store } = harness(scripted({}));
+// The sign-in the app's git endpoint adds to git's requests, read in the
+// app's own process (docs/forge.md, "Crew git through the app").
+describe("the sign-in git sends, for the app's git endpoint", () => {
+  it("gives a host signed in here GitHub's git user name and the sign-in", async () => {
+    const { store, service } = harness(scripted({}));
     store.write("github.com", { token: "gho_line", scopes: [], login: null, createdAt: 1 });
-    const user = ask(root, "Username for 'https://github.com': ");
-    expect([user.status, user.stdout]).toEqual([0, "x-access-token\n"]);
-    const pass = ask(root, "Password for 'https://x-access-token@github.com': ");
-    expect([pass.status, pass.stdout]).toEqual([0, "gho_line\n"]);
+    expect(await service().gitSignIn("github.com")).toEqual({
+      user: "x-access-token",
+      token: "gho_line",
+    });
   });
 
-  it("answers with the access token of a short-lived sign-in, never its refresh token", () => {
-    const { root, store } = harness(scripted({}));
+  it("gives the access token of a short-lived sign-in, never its refresh token", async () => {
+    const { store, service } = harness(scripted({}));
     store.write("github.com", {
       token: "gho_access",
       scopes: ["repo"],
       login: "octo",
       createdAt: 1,
       refreshToken: "ghr_refresh",
-      expiresAt: 2,
-      refreshExpiresAt: 3,
+      expiresAt: 4_000_000_000_000,
+      refreshExpiresAt: 4_000_000_000_000,
     });
-    const pass = ask(root, "Password for 'https://x-access-token@github.com': ");
-    expect([pass.status, pass.stdout]).toEqual([0, "gho_access\n"]);
+    expect(await service().gitSignIn("github.com")).toEqual({
+      user: "x-access-token",
+      token: "gho_access",
+    });
   });
 
-  it("says nothing for any other host, an address that is not https, or a signed-out host", () => {
-    const { root, store } = harness(scripted({}));
+  it("gives nothing for another host or a signed-out host, and routes only signed-in hosts", async () => {
+    const { store, service } = harness(scripted({}));
     store.write("github.com", { token: "gho_line", scopes: [], login: null, createdAt: 1 });
-    for (const prompt of [
-      "Password for 'https://gitlab.com': ",
-      "Password for 'http://github.com': ",
-      "Password for 'https://../github.com': ",
-      "Password for 'https://github.com.evil.example': ",
-    ]) {
-      const answer = ask(root, prompt);
-      expect([answer.status, answer.stdout], prompt).toEqual([1, ""]);
-    }
+    const signIns = service();
+    expect(await signIns.gitSignIn("gitlab.com")).toBeUndefined();
+    expect(await signIns.gitSignIn("github.com.evil.example")).toBeUndefined();
+    expect(signIns.routedGitHosts(["github.com", "gitlab.com"])).toEqual(["github.com"]);
     store.remove("github.com");
-    const gone = ask(root, "Password for 'https://github.com': ");
-    expect([gone.status, gone.stdout]).toEqual([1, ""]);
+    expect(await signIns.gitSignIn("github.com")).toBeUndefined();
+    expect(signIns.routedGitHosts(["github.com", "gitlab.com"])).toEqual([]);
   });
 
-  it("gives a host on the person's own server the user name its sign-in names", () => {
-    const { root, store } = harness(scripted({}));
+  it("gives a host on the person's own server the user name its sign-in names", async () => {
+    const { store, service } = harness(scripted({}));
     store.write("git.corp.example", {
       token: "glpat_line",
       scopes: [],
@@ -782,10 +826,10 @@ describe("the app's git helper over the store's own file", () => {
       kind: "gitlab",
       gitUser: "oauth2",
     });
-    const user = ask(root, "Username for 'https://git.corp.example': ");
-    expect([user.status, user.stdout]).toEqual([0, "oauth2\n"]);
-    const pass = ask(root, "Password for 'https://oauth2@git.corp.example': ");
-    expect([pass.status, pass.stdout]).toEqual([0, "glpat_line\n"]);
+    expect(await service().gitSignIn("git.corp.example")).toEqual({
+      user: "oauth2",
+      token: "glpat_line",
+    });
   });
 });
 
@@ -851,6 +895,7 @@ describe("a key sign-in to a host on the person's own server", () => {
     expect(result).toEqual({ ok: true, host: "github.corp.example" });
     expect(h.asked).toEqual([{ host: "github.corp.example", token: KEY }]);
     expect(h.store.read("github.corp.example")).toEqual({
+      generation: expect.any(String),
       token: KEY,
       scopes: ["repo"],
       login: "mona",
@@ -870,6 +915,8 @@ describe("a key sign-in to a host on the person's own server", () => {
         login: "mona",
         state: "ok",
         projects: 1,
+        commitIdentity: null,
+        identityRevision: expect.stringMatching(/^[0-9a-f]{64}$/),
         since: 5_000,
         server: { kind: "github", name: "GitHub Enterprise" },
       },
@@ -1008,6 +1055,7 @@ describe("a sign-in through GitHub CLI", () => {
       whoAmI?: (token: string) => Promise<ForgeWhoAmI>;
       answer?: () => GitHubCliToken;
       found?: () => string | undefined;
+      onFound?: GitHubCli["onFound"];
     } = {},
   ) {
     let clock = 10_000;
@@ -1018,6 +1066,7 @@ describe("a sign-in through GitHub CLI", () => {
         asked.push(`${program} ${host}`);
         return options.answer?.() ?? { token: CLI_TOKEN };
       },
+      ...(options.onFound ? { onFound: options.onFound } : {}),
     };
     const sent: string[] = [];
     const server: ForgeServer = {
@@ -1082,6 +1131,7 @@ describe("a sign-in through GitHub CLI", () => {
     const file = readFileSync(join(h.root, "github.com", "sign-in.json"), "utf8");
     expect(file).not.toContain(CLI_TOKEN);
     expect(JSON.parse(file)).toEqual({
+      generation: expect.any(String),
       scopes: ["repo", "read:org", "gist"],
       login: "octo",
       createdAt: 10_000,
@@ -1095,6 +1145,8 @@ describe("a sign-in through GitHub CLI", () => {
         login: "octo",
         state: "ok",
         projects: 1,
+        commitIdentity: null,
+        identityRevision: expect.stringMatching(/^[0-9a-f]{64}$/),
         since: 10_000,
         way: "cli",
       },
@@ -1215,6 +1267,24 @@ describe("a sign-in through GitHub CLI", () => {
     });
   });
 
+  // INF-10087's finding on the kept GitHub CLI lookup: a GitHub CLI installed while the app
+  // runs shows its sign-in line on the first visit after the lookup finds it, with no second read.
+  it("pushes the view with GitHub CLI's line when the program is found while the app runs", () => {
+    let found: string | undefined;
+    let heard: (() => void) | undefined;
+    const h = cliHarness({
+      found: () => found,
+      onFound: (listener) => {
+        heard = listener;
+      },
+    });
+    const signIns = h.service();
+    expect(signIns.view().githubCli).toBeUndefined();
+    found = PROGRAM;
+    heard?.();
+    expect(h.pushed.at(-1)?.githubCli).toBe(true);
+  });
+
   it("signs a GitHub Enterprise host in by its address, with its kind and git's user name", async () => {
     const h = cliHarness();
     const signIns = h.service();
@@ -1231,6 +1301,19 @@ describe("a sign-in through GitHub CLI", () => {
     });
     expect(signIns.knownHosts()).toContainEqual({ host: "github.corp.example", kind: "github" });
     expect(signIns.gitHosts()).toContain("github.corp.example");
+  });
+
+  it("gives the app's git endpoint GitHub CLI's token for a sign-in through it, never keeping it", async () => {
+    const h = cliHarness();
+    const signIns = h.service();
+    await signIns.signInWithCli("github.com");
+    expect(await signIns.gitSignIn("github.com")).toEqual({
+      user: "x-access-token",
+      token: CLI_TOKEN,
+    });
+    expect(readFileSync(join(h.root, "github.com", "sign-in.json"), "utf8")).not.toContain(
+      CLI_TOKEN,
+    );
   });
 
   it("forgets only the app's file when signed out; GitHub CLI is not asked to sign out", async () => {
@@ -1267,28 +1350,6 @@ describe("a sign-in through GitHub CLI", () => {
       expect(await readGitHubCliToken(join(gh, "..", "nothing"), "github.com", env)).toMatchObject({
         problem: "missing",
       });
-    });
-
-    it("lets the app's git helper answer git with GitHub CLI's token for a sign-in through it", () => {
-      const gh = program();
-      const { root, store } = harness(scripted({}));
-      store.write("github.com", {
-        token: "",
-        scopes: [],
-        login: "octo",
-        createdAt: 1,
-        way: "cli",
-        program: gh,
-      });
-      const askpass = join(__dirname, "../../../resources/git-askpass");
-      const ask = (prompt: string) =>
-        spawnSync(askpass, [prompt], {
-          encoding: "utf8",
-          env: { PATH: process.env.PATH, INFINITARY_GIT_SIGNIN_DIR: root },
-        });
-      expect(ask("Username for 'https://github.com': ").stdout).toBe("x-access-token\n");
-      const pass = ask("Password for 'https://x-access-token@github.com': ");
-      expect([pass.status, pass.stdout]).toEqual([0, `${CLI_TOKEN}\n`]);
     });
   });
 });

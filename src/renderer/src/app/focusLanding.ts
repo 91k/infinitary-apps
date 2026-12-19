@@ -1,4 +1,5 @@
 import type { KeyPress } from "@shared/keyboard";
+import { handleFrameCursorKey } from "../cards/cardVisual";
 import { isCardOverlayPage } from "../overlay/overlayPage";
 import { available, type Landing } from "./focusRecovery";
 import { typingTarget } from "./notTypingKeys";
@@ -77,6 +78,14 @@ function trackRest(): () => void {
  */
 export function offerNotTypingKey(press: KeyPress, frame?: string): void {
   restedTyping = false;
+  if (
+    frame !== undefined &&
+    document.activeElement instanceof HTMLIFrameElement &&
+    document.activeElement.name === frame &&
+    handleFrameCursorKey(document.activeElement, press)
+  ) {
+    return;
+  }
   void window.infinitary.keyboard.offer(press, frame).catch(() => {});
 }
 
@@ -89,7 +98,8 @@ export function landLostFocus(): void {
   // not; once no card is left it lands in the overlay's message box, which
   // keeps the panel up while it holds words (docs/card-overlay.md).
   const overlay = isCardOverlayPage();
-  const prompt = document.querySelector<HTMLElement>('[aria-label="Task prompt"]');
+  // By its name, never its label, which reads in the app's language.
+  const prompt = document.querySelector<HTMLElement>('[name="task-prompt"]');
   // Settings and the first-launch gate have no available main message: nothing to land on.
   if (!overlay && (!prompt || !available(prompt))) {
     waitingForCard = false;

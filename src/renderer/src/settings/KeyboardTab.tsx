@@ -110,6 +110,8 @@ export function KeyboardTab() {
   const sections = {
     devices: useShellStore((s) => s.devicesShown),
     secrets: useShellStore((s) => s.secretsShown),
+    calls: useShellStore((s) => s.callsShown),
+    browserDisabled: useShellStore((s) => s.browserDisabled),
   };
   const [query, setQuery] = useState("");
   const [recording, setRecordingState] = useState<Recording | null>(null);

@@ -795,7 +795,11 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
         gate: null,
         startPolicy: "on-request",
         parentId: taskId,
-        startNotice: JSON.stringify({ reason: "Claude is not signed in here." }),
+      });
+      // A failed start's notice keeps its reason and when it failed, and names no room for an untyped reason.
+      expect(JSON.parse(tasks.get(review.taskId)?.startNotice ?? "null")).toEqual({
+        reason: "Claude is not signed in here.",
+        at: expect.any(Number),
       });
       expect(workspace.removeTaskWorktree).not.toHaveBeenCalled();
       expect(ops.filter((line) => line.includes(`task ${review.taskId} `))).toEqual([
@@ -1706,8 +1710,16 @@ describe("the reviewed tier (delivery rigor phase 2)", () => {
       expect(opened?.prompt).toContain(`/mini/${builderId}/evidence`);
       expect(opened?.prompt).toContain("src/meter.test.ts");
       // The approved version goes with the read; a computer that answers none read from the
-      // default branch, so the brief claims no narrower scope.
-      expect(revisionArgs).toContainEqual(["mini", builderId, undefined, APPROVED, [], true]);
+      // default branch, so the brief claims no narrower scope. A first read asks for no commits since an earlier one.
+      expect(revisionArgs).toContainEqual([
+        "mini",
+        builderId,
+        undefined,
+        APPROVED,
+        [],
+        true,
+        undefined,
+      ]);
       expect(opened?.prompt).toContain(`git diff <default>...${HEAD}`);
       expect(opened?.prompt).not.toContain(APPROVED);
       expect(opened?.prompt).toContain(`/mini/${builderId}/proof-${file}`);

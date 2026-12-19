@@ -3,7 +3,7 @@ import { COMPUTER } from "./deviceNames";
 import { FEEDBACK_WORD } from "./feedback";
 import { formatNumber } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
-import { MESSAGE_PICTURES_MAX_BYTES } from "./pictureSets.ts";
+import { MESSAGE_FILES_MAX_BYTES, MESSAGE_PICTURES_MAX_BYTES } from "./pictureSets.ts";
 import type { KeySystem } from "./platform";
 
 /**
@@ -20,7 +20,9 @@ export type ComposerNotice =
   | "not-sent"
   | "away"
   | "files-max"
+  | "files-budget"
   | "file-too-big"
+  | "file-over-1gb"
   | "file-unreadable"
   | "file-folder"
   | "folder-project"
@@ -34,7 +36,18 @@ export type ComposerNotice =
 
 export const COMPOSER_NOTICE_WORDS: Record<ComposerNotice, string> = {
   "files-max": "Up to 4 files per message.",
-  "file-too-big": "That text is over 5 MB.",
+  // A message's attached files together, where paths are not typed (docs/composer.md, "Files").
+  get "files-budget"() {
+    return m.composerFilesBudget({
+      max: formatNumber(MESSAGE_FILES_MAX_BYTES / (1024 * 1024)),
+    });
+  },
+  get "file-too-big"() {
+    return m.composerTextTooBig({ max: formatNumber(PASTE_FILE_MAX_BYTES / (1024 * 1024)) });
+  },
+  get "file-over-1gb"() {
+    return m.composerFileOver1gb();
+  },
   "file-unreadable": "That file could not be read, so it was not added.",
   "file-folder": "Folders cannot be added. Drop the files inside it instead.",
   // A folder dropped on the main message box offers itself as a project
@@ -65,7 +78,11 @@ export const COMPOSER_NOTICE_WORDS: Record<ComposerNotice, string> = {
       max: formatNumber(MESSAGE_PICTURES_MAX_BYTES / (1024 * 1024)),
     });
   },
-  "picture-too-big": `That picture is over ${TURN_IMAGE_MAX_BYTES / (1024 * 1024)} MB.`,
+  // Says the picture was refused and names the cap as the limit, not as the
+  // picture's size, so nobody reads it as attached.
+  get "picture-too-big"() {
+    return m.composerPictureTooBig({ max: formatNumber(TURN_IMAGE_MAX_BYTES / (1024 * 1024)) });
+  },
   "too-long": "Too long to send. Trim it, or paste the long part so it goes as a file.",
   "not-sent": "That message did not send.",
   // A view's message past one frame, to a home that takes no message in parts (docs/connection.md).
@@ -218,6 +235,9 @@ export const FILE_WORDS = {
   },
   get ready() {
     return m.fileReady();
+  },
+  get staysOnComputer() {
+    return m.fileStaysOnComputer();
   },
   cancel: (name: string) => m.fileCancel({ name }),
   readyAnnounce: (name: string) => m.fileReadyAnnounce({ name }),

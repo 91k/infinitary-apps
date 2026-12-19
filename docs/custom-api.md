@@ -66,10 +66,10 @@ This is a transport lifetime, not the account Pause policy.
   This cannot identify every internal service or protect against a malicious approved server.
 - HTTPS explicitly uses Node's bundled normal roots with hostname/chain/expiry checks.
   Ambient extra roots and global-agent modifications do not grant approval.
-  Private HTTPS may append explicitly reviewed, locally supplied public PEM CAs to this transport only.
+  Private HTTPS may append explicitly reviewed, locally supplied public CAs to this transport only ("Organization certificates" below).
   Private keys, remote downloads and client certificates are refused.
   There is no certificate bypass.
-- The only request operations are `models` (GET), `chat/completions`, `responses` and `messages` (POST).
+- The only request operations are `models` and `model/info` (GET), `chat/completions`, `responses` and `messages` (POST).
   Callers cannot supply request headers or an alternate URL; the only extra headers are the connection's own, captured at construction ("Extra request headers" below).
   A no-key connection sends no Authorization header of its own, in any mode.
   A bearer key is printable ASCII, at most 8 KiB, without outer whitespace; shell/environment-looking values stay literal.
@@ -82,6 +82,9 @@ This is a transport lifetime, not the account Pause policy.
   A real turn's request (FI3-490) runs as long as the server keeps sending.
   It is cut off after five minutes without a reply byte (`stalled`; Pi's own HTTP idle default, which also covers the wait for headers), after one hour in all (`timeout`) or past a 64 MiB reply (`oversized`).
   Crewmates have no other time bound on a request; the first mate's own five-minute request bound (`docs/firstmate-runaway-hardening.md`) still applies on top.
+- A reply, in a check and in a real turn, ends at its end event even when the server keeps the connection open (`guardFrames`): Chat's `data: [DONE]`, or its finish reason once the usage Pi asks for has arrived, in the chunk or its choice; Messages' `message_stop`.
+  The reader then lets go of the connection, so a gateway that holds it open no longer keeps a check waiting for its bound or a turn for its five silent minutes.
+  The reply ends there only when nothing but blank lines follows the end event in what has arrived; a Chat server asked for no usage ends at `[DONE]` or the connection's close, and a Responses reply ends at the connection's close.
   A slow/abandoned reader applies backpressure and is cut off by the same limits.
   Caller abort and terminal close apply before DNS completes and during streaming.
   Stream cancellation destroys the native request.
@@ -91,6 +94,8 @@ This is a transport lifetime, not the account Pause policy.
   An overflow becomes the context refusal a rolling session already compacts and retries on, and any other wording stays a server failure.
   A 4xx among them is a refusal, and it also keeps the server's own reason, read from a JSON error's message or a plain-text body: one line, without control or direction marks, cut to `CUSTOM_API_REASON_MAX` characters, and dropped whole when it or the reason it was cut from carries the key, a token or a secret header value, raw or JSON-escaped (the transport's echo guard).
   A checked model carries the answer's HTTP `status` and that `reason` beside its `category`, never in the error's message (`custom-check-refusal-reason.md`).
+  A turn such a refusal fails records "The server refused the request (<status>).", with the status and never the reason, so the crew reads it as a refusal and three alike hold the task as stuck at its provider ([the inbox](inbox.md), "Stuck at its provider"); every other failed turn records its category's words (`customApiStream`).
+  The turn carries that reason beside its words (`customRefusalReason`, `turn_failed`'s `serverReason`): the task's timeline keeps it, the failure's feed line closes with it in the reader's language around it (`feedServerReason`), the first mate's wake quotes it, and the stuck count compares it with the words, so refusals that share a status but not a cause count apart.
   A model-list error is not read.
   Raw network/TLS errors and abort reasons are also discarded, without a raw `cause`.
   Successful replies expose only a validated JSON/SSE content type, not arbitrary headers, links or request IDs.
@@ -103,6 +108,7 @@ This is a transport lifetime, not the account Pause policy.
    There is no network question and no no-key checkbox.
    A live line under the address reads "Sends to (canonical address) · (network)" (`inf:accounts:custom:address`, DNS only, nothing sent to the server).
    Before the first answer its place is held blank and one line tall, so a one-line answer does not move the plain HTTP approval under it; after that, a changed address keeps the earlier answer's words until its own answer comes.
+   An answer that comes while a pointer press in the form is held is drawn on its release (`useHeldUnderPress`), so a refusal's sentence and its exception never move the pressed control, such as **+ Add by hand**, away before the release lands.
    On Edit at the same address the key field reads "Saved key kept · type to replace", beside **Remove saved key**; an empty key there keeps the saved one.
    Each model row has its check status, ID, context and output tokens, Reasoning profile, Cache retention and a remove button.
    A folded **Name and price** part under it takes an optional display name, four prices in US dollars per million tokens (input, output, cache read, cache write) and a **Free** switch that sets all four to zero (INF-6581's plan, piece 1); it opens on its own when the line already states one.
@@ -136,12 +142,21 @@ This is a transport lifetime, not the account Pause policy.
 4. Listing (`GET {base}/models`) runs only on Fetch from server or Save, which are approvals to send to the address.
    It is bounded and keeps each listed ID with the context and output limits the server states (FI3-412, captain: "most expose all model info via /v1/models including limits and names").
    The limit fields read are `context_length`, `context_window`, `max_context_length`, `max_model_len` and `max_input_tokens` for context, and `max_completion_tokens` and `max_output_tokens` for output.
-   They are read on the entry itself or under its `top_provider` or `metadata` object.
+   They are read on the entry itself or under its `top_provider`, `metadata` or `model_info` object (LiteLLM).
    When none of them states a size, the entry's nested `limit` object (OpenCode's list) gives it: `context`, or `input` when no `context` is stated, and `output`.
    A `{ data: [...] }` reply and a bare list are both accepted.
    A limit that is not a positive whole number is unknown, and so is an output limit that is not below the stated context.
    A bare `max_tokens` is not read; beside `max_input_tokens` (Anthropic's list) it is the output limit.
+   When the list answered and states no size for any model, as LiteLLM's `/v1/models` does, the owner asks the same approved address once for `GET {base}/model/info`, LiteLLM's model info, with the list's bounds, key and headers (outside issue #352).
+   Each `data[]` entry whose `model_name` is a listed ID gives that model the sizes its `model_info` object states, read by the same fields and rules as a list entry's own; the first entry of a name that states a size wins.
+   Only those sizes are read: `litellm_params` and every other field stay unread, and a name the list does not hold adds nothing.
+   A missing, refused or unreadable answer leaves the list as it was and never fails Fetch or Save; it neither renews a token command's token nor marks it failing.
    A model typed without limits takes the listed ones; a typed number always stands.
+   When a line has neither size, the server was asked (the draft read its list on Fetch from server or Save, or Save marked the line's sizes unknown) and stated none for it (the list, with its model info, holds no size for the line's ID), and its picked profile's catalog entry states a context window and an output limit, with the output below the context, the line offers that profile's sizes, naming the profile and both numbers (`CustomProfileSizes`).
+   That holds on every form, the connection file's Approve and the first mate's computer's Use included, since a size the file states is never blank.
+   One press of **Use these sizes** fills both fields as typed numbers the person can change, and moves focus to the context field; nothing fills without the press, and a line with either size typed, or whose ID the list sizes, gets no offer, even typed by hand after Fetch from server or with its listed sizes cleared.
+   The catalog states the model's own limits, and a gateway in front of it may cap requests lower, so the offer says the server's own limits may be lower, and Save's check is still what proves the line.
+   The profile list carries those sizes as `sizes` (`customCapabilityProfiles`); an entry stating only one, or an output that is not below the context, carries none.
    An entry typed `decision` or `embedding`, or whose `capabilities.tools.supported` is `false`, is listed as not a chat model: it shows **Not a chat model** and cannot be picked, by itself or by **Add N shown**, since every first mate and crew turn calls tools and its check could never pass.
    Typing its ID by hand still adds it, and Save's check decides.
    An entry's reasoning levels are read from five fields only: `reasoning.supported_efforts` (OpenRouter), `capabilities.reasoning.effort` (OpenCode and models.dev), each `capabilities.effort.<level>` whose `supported` is `true` (the Anthropic Models API), `capabilities.supports.reasoning_effort` (GitHub Copilot) and a flat `reasoning_levels`.
@@ -152,14 +167,18 @@ This is a transport lifetime, not the account Pause policy.
    Startup and Settings never wait for discovery.
 5. Discovery, when selected, compares the first reply with up to four short probes before the offered-level check.
    A reply cut short without visible reasoning cannot establish the baseline.
-   Probing has a separate 32-second budget, so a stalled probe cannot consume the remaining ordinary check time.
-   A way a probe finds then gets a new 60 seconds for its level checks; when none is kept and the list names levels, the listed-level check gets its own 60 seconds too ("Checked reasoning and cache settings").
-   So a Find check can run up to about 32 seconds of probing, 60 seconds for a found way's level checks, 60 more for the listed-level check when that way fails, and the reserved remainder of the ordinary check time for the fallback.
-   A model's check uses fixed synthetic instructions and the in-memory `firstmate_echo` tool only: two text requests per offered reasoning level (once with no level when none is offered) followed by an optional tool-picture request, 60 seconds total, each request first sent with at most 128 output tokens (or the smaller documented output cap).
+   Each probe has 8 seconds and probing as a whole 32 seconds, so a stalled probe cannot consume the levels' time.
+   A model's check uses fixed synthetic instructions and the in-memory `firstmate_echo` tool only: two text requests per offered reasoning level (once with no level when none is offered) followed by an optional tool-picture request, each request first sent with at most 128 output tokens (or the smaller documented output cap).
+   Each level's two requests get their own 60 seconds (`CUSTOM_CHECK_STEP_MS`), and so does the picture request, so a gateway that takes 6 seconds a request saves a five-level profile's 11 requests.
+   The whole check never runs past one step per level it may test, at least one, plus one for the picture (`customCheckBoundMs`): two minutes with no level, six with five.
+   For **Find when checking** the levels counted are the listed ones or Low, Medium and High, whichever are more; its first reply and probes come out of that total, a found way's or listed levels' checks run inside it less one step, and that step is kept for the fallback's second request.
+   A check that runs out of time at a level names it as a typed fact (`timedOutAt`: the level, which of the checked levels it was and how many there are), and the row says the model took too long at that reasoning level, such as High, level 3 of 5.
+   A bounded check runs a set profile offering none to all five of Low to Max, and Find on Chat and Messages with none to six listed levels, against a gateway silent from each request on, one that never ends its reply from each request on, one taking just under or just over a minute or three quarters of a minute a request, and one taking just under half a minute a request, alone and silent from each request on, on a fake clock (`customApiCheckBound.test.ts`).
    The two text requests must finish valid text/tool/result replay.
-   A reply that stops at that allowance having only reasoned (thinking blocks or counted reasoning tokens, with no words or tool call) is asked once more, that request alone, with room to reason: 2,048 output tokens or the smaller documented output cap, inside the same 60 seconds; a model that thinks by default spends its first 128 tokens thinking.
+   A reply that stops at that allowance having only reasoned (thinking blocks or counted reasoning tokens, with no words or tool call) is asked once more, that request alone, with room to reason: 2,048 output tokens or the smaller documented output cap, inside the same level's 60 seconds; a model that thinks by default spends its first 128 tokens thinking.
    A reply that reasoned to a request whose body carried no reasoning field (no level and no explicit off, `sendsReasoning`), the first try and the retry alike, marks that model **Reasons on its own**, saved beside the check and bound to its fingerprint like the picture result.
    The last sends a tiny synthetic picture of two digits through a tool result; only an exact answer marks that model **Reads pictures**.
+   It replays the model's own first reply from the first level that passed, its signed thinking included, so a gateway that requires signed thinking before a tool call reads the picture too; the picture request itself names no level.
    A refused, incorrect or timed-out picture answer keeps the successful text check, so Save still succeeds.
    Cancellation still prevents activation.
    The picture result is saved beside the check, bound to its fingerprint; older picture-less checks remain text-only until the next Save, with no startup request.
@@ -186,7 +205,7 @@ Every custom turn leaves a Usage record, even when the server reports no counts;
 A name or price stated on the model's line wins over the catalog, one price at a time: a price left blank takes the match's, else stays unknown.
 Four stated zeros price the model at nothing: its turns record a zero estimate from listed prices, which Usage and the cost limit count as priced (`PRICED_RECORD`), while any other zero stays a price nobody knew.
 An exact model-id match in Pi's catalog as this computer knows it (`CustomApiCatalog`: each Pi account's runtime and the custom catalog runtime, with the pi.dev catalog each last fetched, then the bundled list) supplies the model's display name and listed prices, where an entry listing every rate at zero lists none; the first match in catalog order wins if multiple providers list that id.
-Only descriptive and price metadata is borrowed: the approved destination, protocol, proven picture input and checked limits remain connection-owned.
+Only descriptive and price metadata is borrowed on its own: the approved destination, protocol, proven picture input and checked limits remain connection-owned, and a profile's catalog sizes reach a line only through the person's press of **Use these sizes** ("Setup, models and selection").
 Pi normalizes input, output, cache-read and cache-write counts and calculates each category once from its listed price.
 A presence-only observer restores missing categories to unknown after normalization and pricing; it never invents a cache count.
 When input and output are reported without a total, Pi's context-token calculation supplies the compactor's total before unknown category markers are restored.
@@ -199,7 +218,7 @@ Allowance remains unknown unless the connection has an allowance reader ("An all
 Save's checks, the first-launch gate's fresh check and the background checks after a connection file or home change check up to four models at once (`runCustomChecks` and `CUSTOM_CHECKS_AT_ONCE`, `src/shared/customCheckPool.ts`; INF-8364's plan, part 2).
 An address on this computer gets one check at a time (`customChecksAtOnce`): a server there often serves one request at a time, so a second check would only wait behind the first and spend its own time limit there.
 The owner keeps the models whose check is in flight per draft, so a draft takes several checks at once, refuses a second check of a model already checking, and refuses Save while any check runs.
-Each check keeps its own 60-second limit.
+Each check keeps its own time: 60 seconds for each reasoning level it tests and 60 for the picture request, within its own whole bound ("Setup, models and selection").
 
 - Save still goes past a model's own failure and stops every check at an address or key failure, and the gate's fresh check stops at its first failure: once a stopping failure is final no check starts, the checks in flight finish and report, and Save shows the first stopping failure.
 - A refusal for rate limits (429) drops the rest of the run to one check at a time, waits as its Retry-After says once the checks in flight end, at most 60 seconds and 60 when it names none or cannot be read, then tries that model once more; a second refusal is that model's result.
@@ -225,6 +244,7 @@ Before a request, an absent or expired token runs the command; **Refresh after (
 The command may run for ten minutes, as Claude Code’s helper does; stdout is bounded by the existing 8 KiB bearer contract plus a line ending, validated as one token, and stderr and raw child errors are discarded.
 It receives no input, so an expired corporate sign-in must be renewed outside Infinitary.
 A 401 before a successful response runs it again and retries that identical request once; a second 401 fails safely, and a 403 never triggers renewal.
+The optional `model/info` request is the exception: its 401 neither runs the command again nor retries, since the model list just took the same token ("Setup, models and selection", item 4).
 Simultaneous requests share renewal and do not renew a token another request already replaced after a refusal.
 A caller’s cancellation stops its wait, and Disconnect closes the transport, stops everything the command started (its process group on macOS and Linux, its whole tree through taskkill on Windows, `runBoundedCommand`) and clears tokens.
 It runs with no console window on Windows.
@@ -248,45 +268,67 @@ The field sits under the token command, with the same See the JSON format link, 
 The reader is kept with the connection's input (`CustomApiInput.allowanceReader`, additive) and returned in its view for Edit; it is no part of a check (`credentialOf`), so changing or removing it asks again and checks no model, while a Save that changes it is not an unchanged Save (`namedLinesOf`).
 A Save that changes it reads that connection's allowance at once (`AccountVault.onAllowanceReaderChange`, `HomeQuota.readerChanged`), on the home and on a computer that runs work alike.
 It runs, and its reading becomes the connection's row, exactly as an access account's reader does: the same runner, limits, five-minute interval and outcomes, with the connection's own provider id as the row's provider (`ownAllowance`'s `accounts` and `resolve`).
+Without a reader, the block says what the connection spent this calendar month, names a model with no price and offers **Add prices** (`docs/usage.md`, "A pay-per-use account's month").
 The connection's block in Settings, Intelligence then shows a Reader tag, the reader's windows and their age, and the reader's failure words while a run gives no reading (`CustomApiAccountsSection`, through `rowView`).
 
-With a reading, a connection on the first mate's computer has its models join the home's quota catalog (`readerCustomModels` in `src/core/quota/homeQuota.ts`, `allowanceRowProviderOf` in `src/core/quota/catalog.ts`), so routing ranks them as measured, as any subscription's; without a reader, or before its first reading lands, they stay models no allowance is read for (`docs/routing.md`).
+With a reading, a connection on the first mate's computer has its models join the home's quota catalog (`readerCustomModels` in `src/core/quota/homeQuota.ts`, `allowanceRowProviderOf` in `src/core/quota/catalog.ts`), so routing ranks them as measured, as any subscription's; without a reader, a connection with a spending budget is measured by its budget instead ("A spending budget" below), and one with neither, or before its first reading lands, stays models no allowance is read for (`docs/routing.md`).
 A computer that runs work reads its own connection's reader and tells the home the row, which Settings draws under that computer with the same Reader tag and reading (`CustomAllowance`); routing ranks that connection's models on that computer by the row, as its own catalog (`computerPool`) reads that computer's allowance rows.
 A turn the connection's server refuses with a 429, which the transport translates to a rate-limit failure (`customApiStream`, `CustomApiAccountOwner.onLimitRefused`), asks the reader at once and holds the account exactly as a refused access turn does (`OwnAllowance.limitRefused`): only a reading taken after the refusal counts, and only an account-wide window at 0% holds it.
+An enabled connection on the home with a token command and no reader appears on the first mate's allowance line (`customTokenConnectionsWithoutReader` in `src/core/quota/homeQuota.ts`), so the first mate offers once to have a crewmate write its reader, and the crewmate's card button (`reader:<account id>` with `readerCommand`) opens Edit with its Allowance reader field filled in (`docs/quota.md`, "Offering a reader").
 A home receiving a reader from a view, and a work computer, must list `custom-allowance-reader` before a connection with a reader is forwarded to it (`src/shared/contract-changes/custom-allowance-reader.md`); an older one is refused with words that ask to update it there.
 `customAllowanceReader.integration.test.ts` runs a real reader, token command and transport against a stand-in gateway; `customApiKeptChecks.test.ts` checks, over seeded edits, that a reader-only change keeps every check.
+
+## A spending budget
+
+A connection with no allowance reader can take a spending budget instead (`docs/quota.md`, "A spending budget"): US dollars per day, week or month, counted from each model's price on every computer, which routing paces the connection to as it paces a measured subscription.
+On the first mate's computer the block's **Budget** button opens the sheet under its head, and Edit holds the same field under the models, saved once the connection saves (`CustomApiForm`'s `budget`); neither shows on a computer that runs work, whose copy counts against the home connection's one budget.
+A budget needs a price or Free on every model: the sheet names each model with neither and keeps Save off, and Edit asks before anything saves, after the connection's draft names its unpriced models.
+A connection whose models are all Free has nothing to count and takes none.
+A reader, when set, wins: the block offers no Budget, Edit hides the field while the reader field holds a command, and a saved budget waits unused.
+The block then draws the budget's window as a reader's (`CustomAllowance`) and what it spent of the amount this period (`BudgetLine`).
 
 ## Checked reasoning and cache settings
 
 A new model line takes the first profile on its protocol whose model ID exactly matches, in catalog order (`customExactProfile`).
 With no match, **Find when checking** is the default for a typed line; an existing unlisted line with nothing set offers it on its next checked Save.
 An explicit profile, Model's own, or file definition is never replaced.
+Picking **Find when checking** on a line whose model has an exact profile is the person's own choice, so Save runs discovery there too.
 Model's own sends no reasoning settings, so the model reasons at its own default: some models, such as Claude Fable 5.2, always think.
 The form's option reads Model's own · nothing sent, and the hint under it says the reasoning level picked for the crew does not reach the model.
 Such a model reports `{ levels: [], fixed: "default" }` and its sessions open at `default`, so the Models board and a task's recorded reasoning read Model's own, never None (`isUnprofiledCustomModel`, `piReasoningCapabilities`, `clampThinkingLevel`).
 Cache retention starts at None, including existing connections; a model on Anthropic Messages starts at Short, Pi's own default (`customDefaultCacheRetention`), with or without a profile.
 A Messages model with no profile may choose None or Short; Long needs a profile that supports it.
 Pi puts `cache_control` on the system prompt, the last tool and the last message, and reads `cache_read_input_tokens` and `cache_creation_input_tokens`; the presence observer counts those names, so neither count is reported as unknown.
-A selected compatible Pi catalog profile supplies its reasoning capability, level mapping and protocol compatibility, never its address, key, protocol, model ID or limits.
+A selected compatible Pi catalog profile supplies its reasoning capability, level mapping and protocol compatibility, never its address, key, protocol or model ID; its limits are only offered to a line the server left unsized, and fill it only on the person's press ("Setup, models and selection").
+On Anthropic Messages the captured compatibility drops Pi's per-message effort, per-message system and mid-conversation tool flags (`supportsMidConvoEffort`, `supportsMidConvoSystemMessages`, `supportsMidConvoToolChanges`): Pi sends those fields only behind its `anthropic-beta` header, which the connection never forwards, so Anthropic and a gateway in front of it refuse them (`messages.1.output_config: Extra inputs are not permitted`); each level then goes as the top-level `output_config.effort`.
+A profile's strict-tool flag (`supportsStrictMode`) never reaches a custom address on Chat or Responses: Pi marks only the tools that prefer strict sampling (read, edit, write) strict and every other tool non-strict, so each crew request would mix both, which some routers refuse (`Cannot use strict tool with non-strict tool in the same request`) while Save's one-tool check passes; `customPiModel` turns it off at request time, so a connection saved before needs no new Save, and Save's check and every turn send tools with no `strict` field.
+On Chat, a profile whose format is OpenRouter's (`thinkingFormat: "openrouter"`, the only Claude profiles Chat lists) keeps it only for an `openrouter.ai` address; any other address captures the OpenAI format with `reasoning_effort`, which LiteLLM-style gateways map to Claude's adaptive thinking, instead of OpenRouter's own top-level `reasoning` object that strict gateways refuse.
+A connection saved before keeps its saved snapshot until it is saved again, when Save captures every line's snapshot anew.
 The profile list reads the same catalog as the name and price lookup, so a model pi.dev lists appears once a runtime fetched it, with no new release; reading it waits on no network.
 Pi fetches a provider's pi.dev catalog only while it holds a credential for it, and no account signs in to Anthropic or plain OpenAI through Pi, so a catalog-only runtime (`createCatalogRuntime`) fetches the first-party provider's catalog for each protocol: `anthropic` for Anthropic Messages, `openai` for the OpenAI formats.
 Opening the form asks for both, since its protocol is not chosen yet, and a saved connection asks for its own at launch; the form asks for the profiles again when its protocol changes, so a catalog that landed meanwhile is listed.
 The request is pi.dev's unauthenticated one, at most every 4h, and the fetched catalog is kept in `custom-catalog-store.json` beside the app's `models.json`, so a later launch reads it offline (`docs/architecture.md` §16.3).
 The form uses the same typed reader locally or on the computer that runs work.
 Only cache retentions that profile supports are offered.
+The options a line's protocol and profile do not allow stay listed but off, and one line under the field names what would turn them on (`customCacheReason`, `CustomCacheField`).
+On Chat Completions or Responses with no profile, Short and Long need a profile that caches on that protocol, and the line adds that the server may still cache on its own; on Messages with no profile, Long needs a profile with a one-hour cache; a picked profile that lacks an option says it does not offer it; a field with nothing off shows no line.
 Save captures the profile and checks a synthetic tool/result roundtrip at every level the existing reasoning selector can offer, plus the optional picture request.
 The notice names possible charges, automatic server caching and the difference between accepted options and actual reasoning/cache hits.
 A successful ordinary check proves interoperability, not that reasoning ran or a cache hit occurred.
+When a catalog profile's first check request is refused with a 4xx server answer, the check asks once more with no reasoning setting and no cache field.
+If that request is answered, the failure stays a failure but carries `settingsRefused`, and the form tells it at the line's Reasoning field, naming the profile and the server's words, with one **Find when checking** press that also sets cache retention to None, as that answered request sent none.
+The profile stays picked until the person presses; a refusal of the plain request, or of any other failure, is told as before.
 For **Find when checking**, a checked Save compares the first unprofiled reply with one short request per way: Chat tries effort, chat-template switch, top-level switch and DeepSeek switch, in that order; Responses and Messages try their native setting.
 It keeps the first way that visibly stops reasoning at None or starts it at High, and passes the check at every offered level.
 When the server's list names levels for the model, in the draft's last reading of it on Fetch from server or Save, the form says **Server lists** and those levels under the line's Reasoning setting.
 The effort, Responses and Messages ways then probe at High when it is listed, otherwise at the highest listed level, and keep a level map that sends each listed level by its own name and maps every other level to null, so Pi offers exactly those, Extra high and Max included; Off still sends `none`, which is how a probe asks a model that reasons unasked to stop.
 A switch way only turns reasoning on or off, so it keeps Low, Medium and High.
-The check then runs two requests at each listed level, Minimal included, within the found way's own 60 seconds rather than what the probing budget left.
+The check then runs two requests at each listed level, Minimal included, each level with at most 60 seconds of its own, inside what Find's whole total has left after the first reply and probing.
+On a gateway whose requests each take most of half a minute, a later listed level can run out of that total; the way then fails and the model falls back to Model's own, as any failed way does.
 A level the server refuses with a 4xx answer, or whose replies fail the check, is dropped: it maps to null, the reasoning keeps it as `refused`, and the line says **Not offered: the server refused** and the level; a timeout, rate limit, network or server failure fails the way as before.
 When every listed level is refused, the way is not kept and the model falls back to Model's own, as any failed way does.
 When no way shows a change, as on a server that hides reasoning or a model that always reasons, and the list names levels, Save checks each listed level on the protocol's own level field: Chat's `reasoning_effort` (the effort way), Responses' `reasoning.effort`, and Messages' adaptive thinking with effort.
-These checks get their own 60 seconds after probing and before the fallback; on Chat that can follow a found switch way whose own level checks failed.
+These checks give each level at most 60 seconds of its own, inside what Find's whole total has left after probing and before the fallback; on Chat that can follow a found switch way whose own level checks failed.
 Each level the server accepts is kept as on a found way, refused ones are dropped and named the same way, and the reasoning is saved with `unseen`, so the line says **Level sent · reasoning not shown** instead of **Follows your reasoning level**.
 A level counted this way is one the list named and the server accepted with a passing check; nothing showed the server reason more or less at it.
 When the level way's own probe already saw a change and its level checks then failed for any reason, a timeout included, Save does not ask again; when no listed level is accepted, the model stays at Model's own.
@@ -304,6 +346,25 @@ Pi resolves supported levels, then the first mate applies its existing visible l
 Cache retention is opt-in and independent of Responses storage consent; no-cache requests carry no retention key, though the server may cache automatically.
 A requested session cache key never becomes server-saved conversation continuation or an affinity header.
 The one routing header sent is OpenCode's: a connection whose address is `opencode.ai` or one of its subdomains sends `x-opencode-session` on every check and chat request, carrying the conversation's ID (the check's own fingerprint during Save), because OpenCode refuses generation requests without it; a header of that name the person added is sent instead, and the model list never carries it.
+
+## Organization certificates
+
+A private HTTPS connection may trust its organization's own CA certificates, for that connection alone.
+The form's **Organization certificates** field appears when Save fails on an untrusted certificate in the organization class, and stays while a file is chosen or a saved connection keeps its certificates.
+
+- The form reads the chosen file's bytes (`customCertificateText` in `src/shared/customCertificateFile.ts`): PEM text as it is, UTF-16 text by its byte order mark, and a binary DER certificate, Windows' default `.cer` export, as one PEM block.
+  A file or the text made from it over 64 KiB is refused in the form.
+- The core reviews the text locally and sends nothing (`reviewCustomApiCertificateFile` in `customApiCertificates.ts`).
+  Outside certificate blocks it ignores blank lines, OpenSSL's `Bag Attributes` with its indented lines, `subject=` and `issuer=` lines, and `#` comment lines; any other line, or any other `BEGIN` block, refuses the file.
+- In the file, a server's own certificate (not a CA), a CA that has expired or is not valid yet, and a second copy of a certificate are left out.
+  The review names each by subject and reason (`skipped`), beside the CAs shown for approval.
+- A file is refused whole only for a closed reason, `certificateRefusal` (`customCertificateRefusalSchema`): unreadable, a private key, a PKCS #7 bundle (text, or binary by its signedData identifier), only server certificates, only expired or not yet valid CAs, more than 8 CAs, a duplicate (saved material only), or over 64 KiB.
+  The review answers the reason as data with category `certificate-policy`, never a thrown sentence, and `customApiFailures.ts` words each one in the person's language under the field.
+  A computer on an older version still throws its one sentence; the form shows its own "could not be read" sentence instead.
+- The review returns the kept CAs alone as PEM (`pem`), and Save sends that with the fingerprints the person approved, never the chosen file.
+  Saved material must hold only valid CAs, in the approved order: `approvedCustomApiCertificates` refuses anything else, and a CA that later expires refuses the connection's requests until a new file is approved.
+- Trust stays per connection, private mode only and appended to Node's normal roots, with hostname, chain and expiry checks on and no bypass.
+  The integration test reads files `tests/fixtures/custom-api-certificates/make-certs.sh` writes in the shapes exports take, and checks across every file of up to four certificates that only reviewed, approved, valid CAs are trusted, on a private connection only.
 
 ## Extra request headers
 
@@ -332,6 +393,10 @@ The connection sends them on every request it makes - the model list, all check 
 
 All three protocols use text, pictures on models whose check proved picture input, ordinary function calls, plain system instructions, locally paired tool results and completed terminal replies.
 Pi builds requests directly from its transcript and reads complete assistant messages and events, including thinking signatures, tool arguments, error flags and cache usage.
+On Chat, a LiteLLM-style gateway in front of Claude sends Claude's thinking as `reasoning_content` plus `thinking_blocks`, signed thinking and redacted thinking, and Claude refuses a tool turn sent back without them ("Expected `thinking` or `redacted_thinking`, but found `tool_use`").
+Pi's Chat adapter, as this project patches it (`patches/@earendil-works__pi-ai@1.10.0.patch`), reads those blocks, streamed one entry per delta or whole in one entry, into the thinking block's saved signature, and sends them back unchanged as `thinking_blocks` on that assistant message, beside the `reasoning_content` replay.
+It merges streamed entries as LiteLLM's own stream builder does: text until a signature ends a block, a redacted block whole, thinking never signed dropped and the stream-only `index` not kept.
+Only an assistant message whose reply carried `thinking_blocks` sends them, so a server that never sends them sees no new field; a saved session keeps them, so a reopened session's next tool turn sends them too.
 The wrapper retains paired-history checks, safe names, checked input/output limits and all pictures in the current uncompacted conversation without rewriting the saved transcript.
 A tool call the app quit in the middle of reaches the paired-history check already answered as unknown, because the session answers it when the record reopens (`docs/architecture.md`, "Sessions").
 Chat requests usage and a terminal finish reason; Responses keeps the checked output cap.
@@ -340,6 +405,7 @@ The connection transport remains the only sender and ignores Pi's URL, headers a
 The first mate holds every event until a clean finish and output validation, checks all retained fields for credential echoes, then forwards Pi's events rather than reconstructing text/tool-only replies.
 A reply that uses its full output allowance and stops there is kept as a shortened answer, the same way other subscriptions keep one.
 A finished reply needs words, a tool call or reasoning: a reasoning model that ends its turn with reasoning alone, sent as words or as replay details, is kept, and a finished reply with none of the three is refused as an incompatible protocol.
+The one exception is the reply right after the turn's tool results: a model with nothing to add may end its turn there with no words, as a LiteLLM proxy in front of Vertex AI does now and then, and that reply is kept.
 A reply cut off because the reply allowance was trimmed to fit the window is not kept: it becomes the same context refusal, so a retry that cannot recover shows the refusal instead of the cut text.
 The price stays unknown when the server sends no usage.
 A reply that did not stop at its output limit keeps a zero token count, so a long chat still shortens from the character estimate.
@@ -351,16 +417,26 @@ That check, `CustomApiAccountOwner.recheck` over `inf:accounts:custom:recheck`, 
 It checks the models several at once, as Save does ("Checking several models at once" above), saves each passing model at once, starts no further check after the first failure and returns that model's reason, and gives the connection its runtime once every model passes, as a checked replacement does.
 The background checks after a connection file or home change (`applyDefinition`, then `customRecheck` with the changed models) run the same way.
 Disconnect or an applied replacement meanwhile ends it.
-A crewmate or the first mate that cannot reach its custom connection raises the usual sign-in card, which names the connection and says to press Edit and then Save in Settings → Intelligence to check it again (`CrewTurns.signInCardBody`, `FirstmateSeat.signInCardBody`).
+A crewmate or the first mate that cannot reach its custom connection raises the usual sign-in card, which names the connection and says to press Edit and then Save in Settings → Intelligence to check it again (`CrewServing.signInCardBody`, `FirstmateSeat.signInCardBody`).
 Like every sign-in card, it never quotes the failure: Pi's own text names its terminal sign-in and paths into the app's files, so the raw text stays on the task's timeline or the first mate turn's records.
 Every consumer (turns, compaction and decision/background sessions) uses this same guarded stream; custom sessions disable automatic provider retries.
-Infinitary does not estimate a request's tokens or refuse it for the documented window before it is sent.
+Infinitary does not estimate each request's tokens or refuse it for the documented window before it is sent.
+A first mate's or crewmate's prompt is the exception: it is measured with Pi's character estimate before it is sent, shortened first, and never sent past the window less the smaller of Pi's 16,384 and the session's compaction reserve (`docs/inbox.md`, "The honest retry").
 Pi sizes each request and compacts a rolling session from the server's reported count when it sends one.
 When it sends none, the token counts stay zero rather than an invalid number, and Pi compacts from its own character estimate.
 A server overflow is recognized from the error reply and raised as the context refusal Pi already compacts and retries once.
 Custom rolling sessions budget compaction at each prompt boundary in that same count, against the current model's window, bounded output, instructions and tool schemas.
 Kept turns are a quarter of the remaining history room, and never more than Pi's default of 20,000.
 The reserve is sized so the summary is that quarter, and never more than Pi's default of 16,384.
+The rolling session tries each summary with an output budget of four fifths of that reserve, rounded down to at least one token, when that budget is smaller than the output limit the summary request asks, which `guardSummaries` raises to the connection's own limit.
+If the capped attempt fails or stops at its output limit, the session discards that result and tries once at the model's normal output limit, unless the request was cancelled, ran out of time or was refused as too large: a larger limit fits no prompt the window refused and wakes no silent server, so those two end the summary (`docs/firstmate-runaway-hardening.md`, "Conversation length").
+An earlier compaction trigger for price or conversation length does not increase the first attempt's output budget; ordinary requests keep their own limits.
+On Anthropic Messages the assistant turns kept from before the summary are sent without their thinking blocks, signed and redacted alike, and keep every other block (`withoutCompactedThinking`, `src/core/pi/customCompactedThinking.ts`).
+Claude binds a thinking block to everything before it, and the summary replaced that conversation, so it would refuse each kept block as "bound to a different conversation" on every retry; Pi's own guard, `thinking.block_binding`, needs an `anthropic-beta` header the connection never forwards.
+Thinking produced after the summary is sent back as usual.
+The session's record decides which turns follow the summary, never the turns' stamps: Pi stamps the summary and each turn in whole milliseconds, and the first turn after a summary often starts in the summary's own millisecond.
+A turn keeps its thinking when it matches, by value, an assistant message the record holds after its latest compaction, and any other turn loses it, the remedy Claude's refusal names.
+Budget thinking (`type: "enabled"`, a profile without adaptive thinking) keeps the kept turns' thinking, since its final tool turn must start with it and those models bind none.
 A model whose window is larger still summarizes at the summary point chosen in Settings, by default the app's 300,000-token limit or below the first price step of the catalog entry whose prices it takes; price steps written in the file are not read (`docs/firstmate-runaway-hardening.md`, "Conversation length").
 The refusal is worded as a context overflow Pi recognizes, so a rolling session compacts and retries the refused turn once instead of failing it, and the refused attempt never reaches the captain as a failed turn.
 Only a request the server still refuses after that compaction, or a trimmed reply whose retry fails the same way, is shown.
@@ -391,7 +467,7 @@ Neither policy prevents implicit server logging/caching.
 ## Connection file
 
 A team can define its custom connections once, in a file in Pi's `models.json` format that each computer reads (`src/core/pi/customApiFile.ts`).
-Each entry under `providers` is one connection: `name`, `baseUrl`, `api` (`openai-completions`, `openai-responses` or `anthropic-messages`), visible `headers`, `compat`, and `models[]` with `id`, `name`, `contextWindow`, `maxTokens`, `input`, `cost`, `reasoning` and `thinkingLevelMap`.
+Each entry under `providers` is one connection: `name`, `baseUrl`, `api` (`openai-completions`, `openai-responses` or `anthropic-messages`), visible `headers`, `compat`, and `models[]` with `id`, `name`, `contextWindow`, `maxTokens`, `input`, `cost`, `reasoning`, `thinkingLevelMap`, `samplingParams` and `samplingParamsByThinkingLevel`.
 Infinitary's own keys sit in an `infinitary` object: on the provider, `secretHeaders` (header names each computer types a value for) and `compaction`; on a model, `cacheRetention`, `reasoningProfile` and `compaction`.
 Pi's own reader ignores that object, so one file serves both.
 Comments and trailing commas are read as Pi reads them.
@@ -408,6 +484,28 @@ A size typed here stands until the file states one.
 The key and secret values stay on this computer; each computer approves for itself.
 A model's check sends a picture only when its `input` names `image`.
 
+### Request fields
+
+A model keeps three of Pi's own request settings, saved on the model as `requestFields` (`customRequestFieldsSchema`, `src/shared/customApi.ts`):
+
+- `compat.maxTokensField`, `max_tokens` or `max_completion_tokens`, on `openai-completions` only, with or without reasoning.
+  It names the body field that carries the output limit; on Responses and Messages the key is listed as not used, since those protocols have their own field.
+  Any other value refuses the connection.
+- `samplingParams`, fields merged into every request body, on `openai-completions` and `openai-responses`.
+- `samplingParamsByThinkingLevel`, fields merged for the reasoning level the request sends, on the same two protocols.
+  Pi merges them after `samplingParams`, last of all.
+
+A LiteLLM proxy in front of Vertex AI that refuses `reasoning_effort` for a Gemini model takes the level in `thinking_config`: the entry sets `compat.supportsReasoningEffort` to `false` and gives each level its own `{ "thinking_config": { "thinking_level": "high" } }` block.
+`customPiModel` applies the fields on the Pi model, so the import check and every real request send the same body.
+They are part of the model's check fingerprint (`customModelFingerprint`) and of the line `checkedLine` compares, so changing one checks only that model again; a model with none keeps its earlier fingerprint and proof.
+A per-level field counts as reasoning sent (`sendsReasoning`, `src/core/pi/customApiPi.ts`), so a reply that reasons after one is not marked as reasoning on its own.
+On `anthropic-messages`, Pi ignores sampling settings and they stay listed as not used.
+
+A key the request policy owns is dropped and listed as not used, named with its path, such as `samplingParams.messages`: `model`, `stream`, `stream_options`, `messages`, `input`, `instructions`, `prompt`, `tools`, `tool_choice`, `max_tokens`, `max_completion_tokens`, `max_output_tokens`, `store`, `previous_response_id`, `conversation`, `background`, `service_tier`, `metadata`, `prompt_cache_key` and `prompt_cache_retention` (`CUSTOM_RESERVED_REQUEST_KEYS`).
+Pi merges sampling fields over the named request fields, so without this a file could replace the conversation or the output limit.
+`prompt_cache_options` is dropped and listed the same way, and the request policy also removes it from every request (`CUSTOM_REMOVED_REQUEST_KEYS`): the app's Responses policy never lets Pi send it, so only a sampling field could choose a cache the person did not.
+It is not refused in a saved connection, so one saved with it before still loads.
+
 The account owner (`CustomApiAccountOwner.applyDefinition`) compares each good reading with what was approved:
 
 - A new name, price or compaction applies at once, with no request to the server.
@@ -419,7 +517,7 @@ A paused connection keeps its key and its checks and offers no model to the crew
 Approving at a new address saves a separate connection, as an edit does ("Lifecycle" below).
 
 The file never supplies a credential.
-Each of these is listed as not used on the connection: `apiKey`, a header value Pi would fill from an environment variable or a command (a `$NAME` or `${NAME}` anywhere, or a leading `!`; `$$` and `$!` are a plain `$` and `!`), `oauth`, `authHeader`, `modelOverrides`, sampling settings, a model's own `baseUrl`, `api` or `headers`, cost tiers and any key Infinitary does not read.
+Each of these is listed as not used on the connection: `apiKey`, a header value Pi would fill from an environment variable or a command (a `$NAME` or `${NAME}` anywhere, or a leading `!`; `$$` and `$!` are a plain `$` and `!`), `oauth`, `authHeader`, `modelOverrides`, a model's own `baseUrl`, `api` or `headers`, cost tiers and any key Infinitary does not read.
 A provider named like one of Pi's built-in providers is refused.
 Stated compaction values replace Pi's own (20,000 tokens kept, 16,384 reserved), bounded by the model's window, with kept turns bounded by what the reserve the session gives Pi leaves of it; a model whose window cannot hold them is warned of.
 
@@ -486,3 +584,6 @@ A local HTTPS peer must verify under those normal roots; local HTTP remains expl
 Public/loopback HTTPS desktop fixtures emulate a normally trusted HTTPS peer at the connector while asserting the original strict TLS options and validated class.
 Private desktop TLS and packaged CA fixtures retain actual verification.
 No production policy is loosened or test seam exposed by the UI.
+
+A LiteLLM proxy in front of Vertex AI writes the model's signed thinking into each tool call id, as `<name>__thought__<base64>` whose signature grows with the conversation (about 700 characters in a check, over 6,600 in a long crewmate session).
+The check and the session accept such an id and send it back unchanged.

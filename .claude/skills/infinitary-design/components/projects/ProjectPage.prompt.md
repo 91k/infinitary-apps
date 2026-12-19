@@ -34,7 +34,7 @@ The strip of tabs is one Tab stop, the chosen tab: ← and → move between tabs
 Choosing a tab changes only what is inside the panel; the Project and Tags boxes above stay.
 
 Inside the panel sit the chosen repository's settings, each group under its uppercase micro label:
-- **Changes**: Where changes go with its notes, Target project, the held batch panel (it says who has the hold, tinted only while the next step is not the crew's, with Try again and Send back folded under Answer it yourself while a repair or a rule has it), When a batch starts on a batched project, Require pull request checks, Ask before merging, and Rigor.
+- **Changes**: Where changes go with its notes, Target project, the held batch panel (it says who has the hold, tinted only while the next step is not the crew's, with Try again and Send back folded under Answer it yourself while a repair or a rule has it), When a batch starts on a batched project, Require pull request checks, Ask before merging, Decision cards (Ask me, Recommend defaults or Decide automatically; not on a personal workspace), and Rigor.
 - **Tasks**: Runs on (`components/devices/RunsOn.prompt.md`) and Cost limit (`CostLimit.prompt.md`); the label shows only when one of them does.
 - **Details**: Scope, Folder, Where it lives and Save details, plus the repository's own Name in a project of several.
   Then the Move row (`MoveRepository.prompt.md`) and the Remove row, whose titles name their repository (`RemoveProject.prompt.md`).
@@ -46,6 +46,11 @@ After adding, the new repository's tab is chosen and focused, and the panel says
 
 **A newly added project.**
 A project added from Add project opens its page, with Add project's confirmation ("Added launch-site.", "Started git in it", "already added") in the panel, since the form is no longer in view.
+
+**Integrations.**
+Once any connection is limited by Use on, the Project box ends with a read-only Integrations row after its Accounts row: its description says these are the limited connections this project's work may reach and that Use on changes in Settings → Integrations, and its detail at `--text-sm` `--fg-1` lists their names ("Work notes"), or says "None.
+Its work reaches only connections on All projects."
+With every connection on All projects the row is absent.
 
 **The personal workspace.**
 Its page has Back, the heading and one box with its read-only rows, and no Project box or Repositories panel, since it takes no repository.

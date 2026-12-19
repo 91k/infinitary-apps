@@ -4,7 +4,7 @@ import { type HomeLinkConnection, HomeOutOfReachError } from "@core/devices/home
 import type { JoinedHome } from "@core/devices/joinedHome";
 import { STOPPED_RUN_WAIT_MS } from "@core/helper/lock";
 import type { KickOutcome } from "@core/helper/runAgent";
-import type { HostNotifications, HostPresence } from "@core/host";
+import type { HostNotifications, HostPanelCapture, HostPresence } from "@core/host";
 import { AskedInstall } from "@core/update/homeUpdate";
 import type { UpdateChecker } from "@core/update/updateChecker";
 import type { CommandNotice } from "@shared/commandNotice";
@@ -15,10 +15,12 @@ import {
   type InvokeResponse,
   openPageSchema,
   type PushChannel,
+  parseInvokeRequest,
   signInPageSchema,
 } from "@shared/ipc";
 import type { JoinAtOptions, LinkAtAnswer } from "@shared/joinByAddress";
 import type { SavedKeymap, SavedKeymapRead } from "@shared/keymap";
+import { removeFromOwnList } from "@shared/ownList";
 import {
   dockPresenceSchema,
   type OwnWindowAnswer,
@@ -37,10 +39,11 @@ import {
   startsOverOnStop,
 } from "./besideRun";
 import type { CommandStarter } from "./commandStarter";
+import { launchMarks } from "./launchMarks";
 import { type OwnedRun, sameRun } from "./runCommand";
 import type { RunStatus } from "./runStatus";
 import { LocalWindow, type LocalWindowOptions } from "./view/localWindow";
-import { answerOwnApp, OWN_APP } from "./view/viewBackend";
+import { answerOwnApp, OWN_APP } from "./view/ownApp";
 import { ViewLook } from "./view/viewLook";
 import { ViewNotices } from "./view/viewNotices";
 import type { PreferenceSource } from "./windowSize";
@@ -63,6 +66,8 @@ import type { PreferenceSource } from "./windowSize";
 const JOIN_BY_ADDRESS_BESIDE = contractChange("join-by-address-beside");
 /** Where a join by address could not reach (`join-by-address-reach.md`). */
 const JOIN_BY_ADDRESS_REACH = contractChange("join-by-address-reach");
+/** The one list of own styles and themes the first mate keeps (`shared-own-list.md`). */
+const SHARED_OWN_LIST = contractChange("shared-own-list");
 
 /** How often the window reads whether the command still runs while it is out of reach. */
 const BESIDE_RUN_READ_MS = 1_000;
@@ -108,6 +113,8 @@ export type BesideOptions = {
   presence: HostPresence;
   /** This program's own file picker, over its window. */
   chooseFiles: (options: { multiple: boolean }) => Promise<string[]>;
+  /** A picture of one panel as this program's window draws it (`HostPanelCapture`). */
+  capturePanel?: HostPanelCapture["capturePanel"];
   /**
    * Whether this window installs an update itself, for a first mate that
    * cannot replace the copy with no window (docs/alpha.md, "Saving work
@@ -123,6 +130,13 @@ export type BesideOptions = {
   starter?: CommandStarter;
   /** When this window started the command it opened beside, while that one has not welcomed it yet. */
   startedAt?: number;
+  /**
+   * The start the window asked of the service manager as it opened, which it
+   * did not wait for (docs/run.md, "The window starts it"): true once the
+   * service manager took the command. On false the window lets the agent go
+   * and starts again as Start it here does, running its first mate itself.
+   */
+  starting?: Promise<boolean>;
   /**
    * Stops the command's first mate and its crew cleanly, as a signal does;
    * with `only`, just that run. False when none runs, or another one does.
@@ -355,6 +369,20 @@ export class BesideWindow {
       this.release = resolve;
     });
     void this.firstWelcome();
+    void this.followStart();
+  }
+
+  /**
+   * Follows the start the window did not wait for: one the service manager
+   * could not take lets the agent go, so a start it gives later never runs
+   * beside this window's own first mate, and the app starts again with its
+   * own first mate.
+   */
+  private async followStart(): Promise<void> {
+    const { starting, starter } = this.options.beside;
+    if (!starting || (await starting) || this.closed) return;
+    await starter?.stop({ forget: false }).catch(() => {});
+    if (!this.closed) this.options.relaunch({ startHere: true });
   }
 
   /**
@@ -645,6 +673,14 @@ export class BesideWindow {
         const layout = await this.ask("inf:settings:layout:set", rawArgs);
         return this.look.followLayout(layout) as InvokeResponse<C>;
       }
+      // A first mate from before the one list keeps its own in its look, so Remove
+      // takes nothing there: the appearance save that follows carries the shorter list.
+      case "inf:settings:own-list:remove": {
+        if (this.held) await this.held;
+        if (listsChange(this.window.homeChanges(), SHARED_OWN_LIST)) break;
+        const [removal] = parseInvokeRequest("inf:settings:own-list:remove", rawArgs);
+        return removeFromOwnList(this.look.ownList(), removal) as InvokeResponse<C>;
+      }
       default:
     }
     if (OWN_APP.has(channel) && this.options.beside.installsUpdates) {
@@ -786,7 +822,9 @@ export class BesideWindow {
         if (ask.set !== undefined) login.set(ask.set);
         answer = { kind: "start-at-login", enabled: login.get() };
       } else if (ask.kind === "update")
-        answer = { kind: "update", status: await this.ownUpdate(ask.step, ask.from, ask.now) };
+        answer = { kind: "update", status: await this.ownUpdate(ask) };
+      else if (ask.kind === "capture-panel")
+        answer = { kind: "capture-panel", picture: await this.panelPicture(ask) };
       else answer = { kind: "choose-files", paths: await chooseFiles({ multiple: ask.multiple }) };
     } catch (error) {
       answer = { kind: "failed", message: (error as Error).message };
@@ -797,6 +835,23 @@ export class BesideWindow {
   }
 
   /**
+   * One panel's picture for the first mate's crewmate: only this program
+   * draws the panels, so the capture is taken here (docs/personal-panels.md,
+   * "Placed on the rail"). Its PNG goes as base64, which the answer's
+   * connection sends in parts when it is longer than a frame.
+   */
+  private async panelPicture(
+    ask: Extract<OwnWindowAsk, { kind: "capture-panel" }>,
+  ): Promise<Extract<OwnWindowAnswer, { kind: "capture-panel" }>["picture"]> {
+    const capture = this.options.beside.capturePanel;
+    if (!capture) return "no-window";
+    const shot = await capture({ panelId: ask.panelId, theme: ask.theme });
+    if (shot === null) return "no-panel";
+    if (shot === "no-window") return shot;
+    return { png: shot.png.toString("base64"), width: shot.width, height: shot.height };
+  }
+
+  /**
    * This Mac's own update, asked by its first mate for a paired view
    * (docs/view.md, "Updating the first mate's computer"): this window
    * installs it as its own Update button does, saving the crew's work first,
@@ -804,16 +859,20 @@ export class BesideWindow {
    * Update later. A window that does not install updates answers its first
    * mate's own status, which never offers one from here.
    */
-  private async ownUpdate(
-    step: "status" | "install" | "later",
-    from: string | undefined,
-    now?: true,
-  ): Promise<UpdateStatus> {
+  private async ownUpdate(ask: Extract<OwnWindowAsk, { kind: "update" }>): Promise<UpdateStatus> {
+    const { step, from } = ask;
+    const { updates } = this.options;
     if (step === "install") {
-      this.asked.start(from, now ? { now } : undefined);
+      this.asked.start(from);
       if (from) this.options.broadcast("inf:update:asked", { from });
     }
     if (step === "later") await this.asked.later();
+    if (step === "check") await updates.checkNow();
+    if (step === "channel" && ask.channel) {
+      if (!updates.setChannel)
+        throw new Error("This installation does not support changing its update channel here.");
+      await updates.setChannel(ask.channel);
+    }
     return this.withResuming(await this.asked.status());
   }
 
@@ -1047,6 +1106,7 @@ export class BesideWindow {
   /** The first mate welcomes the window: the notice goes, and the window takes what is the first mate's. */
   private back(): void {
     if (this.closed) return;
+    launchMarks.mark("firstMateConnected");
     this.stopReading();
     // A run that welcomed the window: its next end gets a direct start of its own.
     this.kick = null;

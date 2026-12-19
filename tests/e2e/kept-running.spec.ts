@@ -7,7 +7,7 @@ import { scratchDir } from "../helpers/scratchDirs";
 import { panelBody } from "./frames";
 import { launchApp } from "./launch";
 import { settingsSection } from "./settings";
-import { focusOn, pressKey, pressKeyTakingFrame } from "./windowKeys";
+import { focusOn, pressKey } from "./windowKeys";
 
 /**
  * Kept running (docs/leftover-programs.md, "Kept running"), the captain's
@@ -59,7 +59,8 @@ test("kept jobs are listed, checked and removed by keys, and a failed remove kee
   const marker = join(backup, "backup.timer");
   // e2e-fixture: input -- Author the job's own file its check reads and its remove deletes.
   writeFileSync(marker, "[Timer]\nOnCalendar=daily\n");
-  const jobs = new KeptJobs(join(kept, "jobs.json"));
+  const file = join(kept, "jobs.json");
+  const jobs = new KeptJobs(file);
   jobs.record(
     [
       {
@@ -86,6 +87,9 @@ test("kept jobs are listed, checked and removed by keys, and a failed remove kee
     ],
     { computer: null, task: "task-2", key: "INF-8" },
   );
+  // A `KeptJobs` answers from memory once it has read its file, so reading
+  // back what the app wrote takes a reader of its own each time.
+  const saved = () => new KeptJobs(file).list();
 
   const { page, close } = await launchApp({
     userDataDir,
@@ -115,7 +119,8 @@ test("kept jobs are listed, checked and removed by keys, and a failed remove kee
     const section = settingsSection(page, PANEL);
     const job = (id: string) => section.locator(`[data-kept-job="${id}"]`);
     await test.step("Enter on a row opens Settings → Automation with the keyboard on its Check", async () => {
-      await pressKeyTakingFrame(row("task-1-s1"), "Enter");
+      // The panel's frame stays, folded away behind Settings (outside request #2080).
+      await pressKey(row("task-1-s1"), "Enter");
       await expect(job("task-1-s1")).toContainText(BACKUP);
       await expect(job("task-1-s1")).toContainText(COMPUTER);
       await expect(job("task-1-s1")).toContainText("captain");
@@ -141,7 +146,7 @@ test("kept jobs are listed, checked and removed by keys, and a failed remove kee
       await pressKey(forGood, "Enter");
       await expect(job("task-1-s1")).toHaveCount(0);
       expect(existsSync(backup)).toBe(false);
-      expect(jobs.list().map((entry) => entry.label)).toEqual([STUCK]);
+      expect(saved().map((entry) => entry.label)).toEqual([STUCK]);
     });
 
     await test.step("a remove that fails keeps the job listed, with how it went", async () => {
@@ -152,12 +157,12 @@ test("kept jobs are listed, checked and removed by keys, and a failed remove kee
         "failed",
       );
       expect(existsSync(stuck)).toBe(true);
-      expect(jobs.list()[0]?.removeFailed?.outcome).toBe("failed");
+      expect(saved()[0]?.removeFailed?.outcome).toBe("failed");
     });
 
     await test.step("Remove on that row asks once, hiding Forget, and Escape or leaving it runs nothing", async () => {
       const failed = job("task-2-s1");
-      const before = jobs.list()[0]?.removeFailed;
+      const before = saved()[0]?.removeFailed;
       await pressKey(failed.locator("[data-kept-remove]"), "Enter");
       await expect(failed.locator("[data-kept-remove-for-good]")).toBeFocused();
       await expect(failed.locator("[data-kept-forget]")).toHaveCount(0);
@@ -168,7 +173,7 @@ test("kept jobs are listed, checked and removed by keys, and a failed remove kee
       await pressKey(failed.locator("[data-kept-remove-for-good]"), "Tab");
       await expect(failed.locator("[data-kept-remove]")).toBeVisible();
       await expect(failed.locator("[data-kept-forget]")).toBeVisible();
-      expect(jobs.list()[0]?.removeFailed).toEqual(before);
+      expect(saved()[0]?.removeFailed).toEqual(before);
     });
 
     await test.step("Forget, beside the remove that did not finish, takes it off the list and runs nothing", async () => {
@@ -176,7 +181,7 @@ test("kept jobs are listed, checked and removed by keys, and a failed remove kee
       await expect(forget).toContainText(COMPUTER);
       await pressKey(forget, "Enter");
       await expect(job("task-2-s1")).toHaveCount(0);
-      expect(jobs.list()).toEqual([]);
+      expect(saved()).toEqual([]);
       expect(existsSync(stuck)).toBe(true);
     });
 

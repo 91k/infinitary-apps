@@ -3,6 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { stopPlacedWorld } from "../../../tests/helpers/placedWorldStops";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   catalogRefreshesSettled,
@@ -536,14 +537,10 @@ describe("keys set on the computer", () => {
   });
 });
 
-describe("catalogRefreshesSettled", () => {
-  // A paused merge batch: the Codex sign-in test ended while its runtime's
-  // background refresh still ran, the file's cleanup removed the test's
-  // folder, and the refresh's next store write put the folder back, so the
-  // unit run failed on a leftover folder. A test that removes a runtime's
-  // folder waits here first (docs/testing.md), so this must not resolve
-  // before the refresh's last write into it.
-  it("resolves only after the background refresh's late write into the store's folder", async () => {
+describe("catalog refresh teardown", () => {
+  // INF-8962 and docs/testing.md: both placed fixture callers must wait for
+  // Pi's final write, which can recreate a directory the runner removed.
+  it("keeps placed teardown pending until the background refresh writes to the store", async () => {
     const held: (() => void)[] = [];
     let released = false;
     let asked: () => void = () => {};
@@ -569,8 +566,8 @@ describe("catalogRefreshesSettled", () => {
     await createModelRuntime({ ...store, catalogBaseUrl });
     // The refresh has read the store and waits on the catalog's answer.
     await requested;
-    const settled = catalogRefreshesSettled();
-    // A cleanup that does not wait removes the folder here, mid-refresh.
+    const settled = stopPlacedWorld();
+    // Force the same deletion the runner would do if it did not wait.
     rmSync(folder, { recursive: true, force: true });
     released = true;
     for (const answer of held.splice(0)) answer();
@@ -581,12 +578,12 @@ describe("catalogRefreshesSettled", () => {
   });
 });
 
-// INF-7139's approved plan, part 1: Pi's coding agent adds a google-ai-plan
-// provider signed in through Pi's own Google client to every runtime it
-// creates, and no Infinitary runtime may offer that sign-in.
-describe("Pi's Google AI plan sign-in", () => {
+// INF-7139's approved plan, part 1 (extended to google-ai-ultra in Pi 1.9.0):
+// Pi's coding agent adds Google AI plan providers signed in through Pi's own
+// Google client to every runtime it creates, and no Infinitary runtime may
+// offer those sign-ins.
+describe.each(["google-ai-plan", "google-ai-ultra"])("Pi's %s sign-in", (providerId) => {
   type Runtime = Awaited<ReturnType<typeof createModelRuntime>>;
-  const GOOGLE_AI_PLAN = "google-ai-plan";
 
   async function attemptGoogleSignIn(runtime: Runtime): Promise<{
     outcome: PromiseSettledResult<unknown>;
@@ -595,7 +592,7 @@ describe("Pi's Google AI plan sign-in", () => {
     const asked: string[] = [];
     const outcome = (
       await Promise.allSettled([
-        runtime.login(GOOGLE_AI_PLAN, "oauth", {
+        runtime.login(providerId, "oauth", {
           // A sign-in that did start would wait on its browser page; the
           // bound ends it after the page was asked for.
           signal: AbortSignal.timeout(3_000),

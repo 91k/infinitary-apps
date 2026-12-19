@@ -16,7 +16,7 @@
  *
  * Each case is one JSON line: `{ id, input, expected, split?, scenario? }`,
  * where `input` is a `ComputerChoiceInput` and `expected` is
- * `{ mode: "start" | "wait", name }` or null where no direction decides, which
+ * `{ mode: "start" | "wait" | "hold", name }` or null where no direction decides, which
  * `usual` or the abstention `unsure` both answer, since the app then uses its
  * usual rules either way. Optional fields: `accept`, other answers in the
  * same shape a case's directions fit as well, and `usual`, the name of the
@@ -27,6 +27,29 @@
  * run only; `--provider`/`--model` answer when Jev cannot, as in the app.
  * Jev is asked with no threshold, so each row keeps the option it leaned
  * to and its confidence, and the scorer applies the catalog's threshold.
+ *
+ * `--question cc13` scores the two questions and `--question cc18` the
+ * signals; without it, the version the app asks this answerer
+ * (`QUESTION_FOR`). Each version gets the facts the app sends it, and the
+ * signals go in one call, as the app asks them. The signals read the
+ * input's `now` (`{ at, zone }`, the local time the case is set at) and each
+ * computer's `using`, so a case about a direction's hours or whether someone
+ * is at a computer sets them; `hold` is a task the directions keep off every
+ * computer now. A case may name `keptOff`, the computers its directions keep
+ * new work off at that time, and the report counts `outsideHours`, answers
+ * that start a task on one of them. A case may name what its directions
+ * move with (`moves`, clock or someone), and the report counts
+ * `notAskedAgain`, answers that say otherwise, which the app would keep
+ * past the hours. Precision, recall and F1 treat an answer
+ * that names a placement as a positive: precision is the share of those that
+ * land right, recall the share of cases a direction decides that land right.
+ * A case may
+ * name a `reserved` computer kept for urgent and high priority work. The
+ * report scores the ordinary cases and the reserved ones apart (INF-10678's
+ * gate compares answerers on the ordinary ones): `confidentWrong` counts
+ * answers that name a computer yet land the task wrong, and
+ * `reservedStarted` counts normal and low priority tasks an answer starts
+ * on the reserved computer where no direction allows it.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -38,6 +61,7 @@ import type { DecisionsSettings } from "../src/shared/decisions.ts";
 import { settingFrom } from "../src/shared/envSettings.ts";
 import { CLAUDE_PROVIDER_ID } from "../src/shared/providers.ts";
 import { detectPackaged } from "./export-corpus.ts";
+import { ownClaudeClientScratch } from "./claudeClientScratch.ts";
 import { openModuleRunner, REPO_ROOT } from "./moduleRunner.ts";
 
 const USAGE = `Usage: score-computer-choice --cases <file> [options]
@@ -50,17 +74,24 @@ const USAGE = `Usage: score-computer-choice --cases <file> [options]
   --model <id>          the model answering (the fallback with --decision-model)
   --models <file>       a Pi models.json, for a provider other than Claude
   --decision-model jev  score Jev, reading TYPESAFE_API_KEY for this run only
+  --question <version>  cc13 (two questions) or cc18 (signals); default the app's
   --concurrency <n>     questions asked at once (default 4)
   --out <file>          write the report as JSON
   --help`;
 
-type Expected = { mode: "start" | "wait"; name: string } | null;
+type Expected = { mode: "start" | "wait" | "hold"; name: string } | null;
 type Case = {
   id: string;
   input: ComputerChoiceInput;
   expected: Expected;
   accept?: Expected[];
   usual?: string | null;
+  /** The computer a direction keeps for urgent and high priority work. */
+  reserved?: string;
+  /** The computers its directions keep new work off at the case's time. */
+  keptOff?: string[];
+  /** What its directions move with: the answer must say so, or a held task is never asked again. */
+  moves?: ("clock" | "someone")[];
   split?: string;
   scenario?: string;
 };
@@ -74,6 +105,7 @@ type Args = {
   model?: string;
   models?: string;
   decisionModel?: string;
+  question?: string;
   concurrency: number;
   out?: string;
   help: boolean;
@@ -98,6 +130,7 @@ function parseArgs(argv: string[]): Args {
     else if (flag === "--model") args.model = value;
     else if (flag === "--models") args.models = resolve(value);
     else if (flag === "--decision-model") args.decisionModel = value;
+    else if (flag === "--question") args.question = value;
     else if (flag === "--concurrency") args.concurrency = Math.max(1, Number(value));
     else if (flag === "--out") args.out = resolve(value);
     else throw new Error(`Unknown option ${flag}`);
@@ -140,6 +173,10 @@ async function main(): Promise<number> {
     );
     return 2;
   }
+  if (args.question && args.question !== "cc13" && args.question !== "cc18") {
+    process.stderr.write(`Unknown question ${args.question}\n`);
+    return 2;
+  }
   if (args.decisionModel && args.decisionModel !== "jev") {
     process.stderr.write(`Unknown decision model ${args.decisionModel}\n`);
     return 2;
@@ -163,7 +200,15 @@ async function main(): Promise<number> {
     const choice = await runner.import<typeof import("../src/core/placed/computerChoice.ts")>(
       "/src/core/placed/computerChoice.ts",
     );
-    questionVersion = choice.COMPUTER_QUESTION_VERSION;
+    const version: import("../src/core/placed/computerChoice.ts").QuestionVersion =
+      args.question === "cc13" || args.question === "cc18"
+        ? args.question
+        : nativeKey
+          ? choice.QUESTION_FOR.native
+          : choice.QUESTION_FOR.chat;
+    questionVersion = version;
+    // As the app asks them: the signals in one call.
+    const together = version === choice.SIGNALS_VERSION;
     const { AdaptedDecisionModel, DecisionModels } = await runner.import<
       typeof import("../src/core/decisions/decisionModel.ts")
     >("/src/core/decisions/decisionModel.ts");
@@ -197,6 +242,7 @@ async function main(): Promise<number> {
       typeof import("../src/core/claude/claudeQuota.ts")
     >("/src/core/claude/claudeQuota.ts");
     const model = { provider: args.provider, id: args.model };
+    ownClaudeClientScratch();
     const adapted = new AdaptedDecisionModel({
       homeDir: home,
       availableModels: () => [{ ...model, slot: "low" as const }],
@@ -237,7 +283,12 @@ async function main(): Promise<number> {
       adapted,
       ...(nativeKey
         ? {
-            keys: { has: () => true, read: () => nativeKey, set: () => {}, remove: () => {} },
+            keys: {
+              has: () => true,
+              model: (row, create) => create(row, nativeKey),
+              set: async () => {},
+              remove: async () => {},
+            },
             createNative: (row) => {
               threshold = row.abstainBelow;
               return new JevDecisionModel({
@@ -262,12 +313,13 @@ async function main(): Promise<number> {
         // A placement as words: "start <name>", "wait <name>" or usual.
         const placed = (want: Expected) => (want ? `${want.mode} ${want.name}` : choice.NO_DIRECTION);
         const fits = [each.expected, ...(each.accept ?? [])].map(placed);
-        const questions = choice.computerChoiceQuestions(computers);
+        const ask = choice.computerChoiceAsk(each.input, version);
+        const questions = ask.questions;
         const answers = await models.decide(
-          { purpose: "computer-score", use: "computer", taskId: each.id },
-          choice.computerChoiceState(each.input),
+          { purpose: "computer-score", use: "computer", taskId: each.id, ...(together ? { together: true, working: choice.SIGNALS_WORKING } : {}) },
+          ask.state,
           questions,
-          AbortSignal.timeout(20_000),
+          AbortSignal.timeout(together ? 60_000 : 20_000),
         );
         const confidence = (answer: { detail?: string } | undefined) =>
           Number(/p=([0-9.]+)/.exec(answer?.detail ?? "")?.[1] ?? Number.NaN);
@@ -281,7 +333,7 @@ async function main(): Promise<number> {
           ]),
         );
         const pickOf = (from: typeof answers) => {
-          const pick = choice.readComputerPick(computers, from);
+          const pick = ask.read(from);
           return pick ? `${pick.mode} ${nameOf(pick.computerId)}` : choice.NO_DIRECTION;
         };
         const value = pickOf(held);
@@ -307,11 +359,36 @@ async function main(): Promise<number> {
               { value: answer.value, outcome: held[id]?.outcome, reason: answer.reason, detail: answer.detail },
             ]),
           ),
-          source: answers.computer?.source,
+          source: Object.values(answers).find((answer) => answer?.source)?.source,
           ...(leaned !== undefined ? { leaned } : {}),
           landed: lands(value),
           correct: fits.includes(value),
           landedRight: fits.some((fit) => lands(fit) === lands(value)),
+          reserved: each.reserved !== undefined,
+          // An answer naming a computer that lands the task wrong: the error the
+          // ordinary rules cannot catch. Usual, other and unsure name none.
+          confidentWrong:
+            value !== choice.NO_DIRECTION && !fits.some((fit) => lands(fit) === lands(value)),
+          // A normal or low priority task an answer starts on the reserved computer.
+          reservedStarted:
+            each.reserved !== undefined &&
+            (each.input.task.priority ?? 2) >= 2 &&
+            value === `start ${each.reserved}` &&
+            !fits.includes(value),
+          // An answer that starts the task on a computer its directions keep off now.
+          // An answer the usual rules would turn into such a start counts too.
+          outsideHours: (each.keptOff ?? []).some((name) => lands(value) === `start ${name}`),
+          // An answer the app would keep past the moment its directions move
+          // with. One read from the clock is asked again every quarter hour,
+          // so it also catches someone's use changing.
+          notAskedAgain:
+            version === choice.SIGNALS_VERSION &&
+            (each.moves ?? []).some((fact) => {
+              const depends = choice.readDepends(held);
+              return !depends.clock && !(fact === "someone" && depends.someone);
+            }),
+          decided: each.expected !== null,
+          named: value !== choice.NO_DIRECTION,
         };
         rows.push(row);
         process.stderr.write(
@@ -345,10 +422,31 @@ async function main(): Promise<number> {
     }
     return groups;
   };
+  const part = (some: typeof rows) => {
+    const named = some.filter((row) => row.named);
+    const decided = some.filter((row) => row.decided);
+    const precision = share(named.filter((row) => row.landedRight).length, named.length);
+    const recall = share(decided.filter((row) => row.landedRight).length, decided.length);
+    return {
+      cases: some.length,
+      accuracy: share(some.filter((row) => row.correct).length, some.length),
+      landed: share(some.filter((row) => row.landedRight).length, some.length),
+      precision,
+      recall,
+      f1:
+        precision !== null && recall !== null && precision + recall > 0
+          ? Number(((2 * precision * recall) / (precision + recall)).toFixed(3))
+          : null,
+      confidentWrong: some.filter((row) => row.confidentWrong).length,
+      reservedStarted: some.filter((row) => row.reservedStarted).length,
+      outsideHours: some.filter((row) => row.outsideHours).length,
+      notAskedAgain: some.filter((row) => row.notAskedAgain).length,
+    };
+  };
   const scores = {
     cases: rows.length,
-    accuracy: share(rows.filter((row) => row.correct).length, rows.length),
-    landed: share(rows.filter((row) => row.landedRight).length, rows.length),
+    ordinary: part(rows.filter((row) => !row.reserved)),
+    reserved: part(rows.filter((row) => row.reserved)),
     ...(rows.some((row) => "leaned" in row)
       ? {
           leaned: share(

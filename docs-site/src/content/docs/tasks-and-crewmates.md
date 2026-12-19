@@ -15,6 +15,7 @@ Tasks, on the right of the window, lists your tasks by where they stand:
 - **Waiting on you**: a card on the task needs your decision.
 - **Working**: a crewmate is on it now.
   A task only someone else can move, such as another project's maintainers, lists last under **waiting on others**, and one you put off until you say lists under **put off by you**; neither counts as working.
+  A task you put off leaves **put off by you** once it goes back to work on its own.
 - **Queued**: it starts by itself once what it waits on is done, such as another task.
 - **Backlog**: it waits for you to start it.
   Press **Start** on its row when you want it to begin.
@@ -23,6 +24,9 @@ Tasks, on the right of the window, lists your tasks by where they stand:
 
 A row may add a word after its title, such as "blocked", "held", "checks" or "could not start".
 A task that could not start offers **Try again**.
+Its row says why.
+When the computer it runs on had no subscription with room, it starts again by itself once one there has room.
+A task you asked to keep waiting behind another task comes back to your first mate, who asks you about it, once that task closes.
 
 Click a row to open the task.
 If a card on it waits for you, that card comes forward first.
@@ -33,6 +37,7 @@ Each row in Tasks starts with a small mark.
 Its shape says where the task stands, and its color backs that up.
 
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg> **Backlog**: it waits for you to press **Start**.
+  A task a crewmate filed while working on another task says, when you rest on it or on its board tile, whether your first mate has looked at it yet, and once it has, why it waits for you.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg> **Queued**: it starts by itself when it can.
 - <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><circle class="task-mark-track" cx="8" cy="8" r="5" fill="none" stroke-width="1.5"/><path class="task-mark-ring" d="M8 3a5 5 0 1 1-5 5" fill="none" stroke-width="1.5"/></svg> **Starting**: Infinitary is getting its crewmate ready.
 - <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="currentColor" stroke="currentColor" stroke-width="1.2"/></svg> **Working**: a crewmate is working on it now.
@@ -56,6 +61,17 @@ For example, a Backlog task on that computer shows <svg class="task-mark task-ma
 A task split into parts lists its parts under it.
 Once one of its parts starts, the task lists under Working, with its open parts under it.
 A queued task keeps its Queued mark there, while a task in your backlog whose parts do the work takes the mark of its most pressing open part, such as Waiting on you while a part's card waits.
+That includes open work under a finished part, such as the builds of a plan that closed as answered.
+
+A task with parts shows how many tasks under it are finished, such as 4/9, at every depth: its parts, their parts, and so on.
+Press that count to collapse the task: a bar under its title then has one segment for each of those tasks, finished ones first, then working ones in orange, ones waiting on you in blue, and the rest as outlines.
+Rest the pointer on a segment to read that task's summary, and click it to open the task.
+
+While a task is open or working, an urgent, high or low priority adds a mark beside its status mark: <svg class="task-mark task-mark-hot" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 8.5 8 4.5 12 8.5 M4 12.5 8 8.5 12 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **Urgent**, <svg class="task-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10 8 6 12 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **High**, <svg class="task-mark task-mark-dim" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6 8 10 12 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> **Low**.
+A task at normal priority shows none.
+Its board tile and its cards show the same mark, its record names its priority, and resting the pointer on the mark shows its word.
+In each group of Tasks, more urgent tasks list first.
+**Group tasks**, in the Tasks header, can also list your tasks **By priority**: one group for each priority, with urgent and high open and normal and low folded until you open them.
 
 To read a task's status and its reason in words, rest the pointer on its row, or move to the row with the keyboard.
 
@@ -82,13 +98,20 @@ To move a task, drag its tile to another column, or use its ⋯ menu:
 A move that would start work or drop it asks once first.
 The board never merges anything: a merge happens only on the task's merge card.
 
+A crewmate can stop its own task when the project's instructions, a check or your words say to pause before its review goes on.
+The task goes back to the backlog, and its status names who stopped it and why.
+Nothing goes back to review until you press **Start**, or your first mate starts it on your words or once what it waited for has cleared.
+Its **Activity** says who started it again and on what.
+
 ## A task's card
 
 Open a task to see its card.
 Under its title is a row of tabs:
 
 - **Info**: what you asked, where it stands, its tags, and how it is delivered.
+- **Timeline**: where the task's time went, from when it was created to when it closed, or to now. Each lane - Working, Checks, Review, Waiting on you, Waiting in line, Merging and Nothing recorded - shows its stretches on one clock and its total. Lanes can overlap, so their totals can add up to more than the whole. Move between lanes with the up and down arrows to hear each one's total and see its stretches. Once a task closes, the app keeps its whole time and each lane's total, so you can ask the first mate where a week of tasks spent their time, or chart it in a panel of your own.
 - **Cards**: the cards the task has shown you, with how many.
+- **Files**: every file, picture, recording and sound clip on the task's cards, each once, with how many. Save or open the files, save them all at once, and open the pictures and recordings in the picture viewer. A file that is a PDF, a recording, a picture or a sound has **View**, which opens it in the app's own viewer.
 - **Activity**: every line the task has written, in order.
 - **Crewmate**: the crewmate's own session, line by line, as it works.
 - **Browser**: a page the crewmate opened in its own browser, when it has one.
@@ -105,6 +128,10 @@ To open a part's card, click the part, or move to it with the keyboard and press
 
 A task in your backlog whose parts do the work never asks for its own **Start**.
 The top of its **Info** tab says what its parts wait on instead, such as "Its last part waits for your Start", and the task closes by itself once its parts close.
+It also counts the open work under a finished part, such as the builds of a plan that closed as answered.
+
+When you approve a plan of two or more parts that sits under no other task, its parts are filed under the plan itself.
+The plan stays closed as answered, and pinning it keeps its open parts together under it in **Pinned**.
 
 ## Tags
 
@@ -122,7 +149,7 @@ You can find tasks by tag in three places:
   Press a tag to list only the tasks that carry it, **No tag** for the tasks that carry none, or **All tags** for every task again.
 - **Group tasks**, beside it, lists your tasks **By tag** instead of **By status**.
   Each tag is a group, folded until you open it.
-  A task waiting on you lists first in the group of each tag it carries, and stays listed even while that group is folded.
+  In each group, more urgent tasks list first; a task waiting on you stays listed even while its group is folded.
 - The task board has a row of tags of its own, and its **By tag** view counts each tag's tasks by where they stand.
 
 Tags show for one project at a time: the project in focus, or your only project with tags.
@@ -155,14 +182,76 @@ Each project has its own Rigor, in Settings → Projects.
 For one task, say how careful to be when you ask, such as "be careful with this one".
 On a merge card, **Review carefully** raises that task to Careful.
 
+A [standing direction](/knowledge/) can set Rigor from the risk drawing on a merge card, such as "a change rated high on Sensitivity gets a careful review" or "a change rated low on everything can run at Default".
+The crewmate checks its own ratings against your directions before it publishes, and your first mate changes that task's Rigor, naming the direction.
+A direction that lowers Rigor never lowers it on a task where you asked for that Rigor yourself or another direction set it.
+A rating the crewmate left out never counts as low, and with no such direction the drawing changes nothing.
+
 ### When a new review runs
 
 At Careful, the independent review and the proof cover the version they read.
 A later push keeps both when its files are the same, such as a push that only rewords, reorders or squashes commits.
 The task's **Review** fact then reads "same files as this version".
+Checks your project requires before a push, such as repeated test runs, run beside the review instead of holding it: the reviewer clears the code while they run, and the last review before the push confirms they passed at that version.
 A push that brings the task up to date with its main branch keeps the code review when the change itself reads the same, and the reviewer judges whether the proof still holds.
 A push that rebuilds the change on other approved changes merging with it keeps the code review the same way: only the change's own lines count, and files the project marks as generated are left out.
-A push that changes files gets a review of what changed, and the crewmate runs again the checks that change reaches.
+Before you approve the merge, a push that changes the work can need a review of the difference and fresh proof for the affected scenarios.
+After you approve the merge of that change, your crewmate checks later rebases and repairs without a routine reread.
+A repair that changes the approved work ends that merge approval; required checks, requested reviews and project review rules still apply.
+Each step between the review and the crewmate reads on the task's **Activity** as one line, such as "Review round 2 at 7551832 found 8 things to fix; the app sent them to the crewmate.", and the words the crewmate was sent stay in its **Crewmate** tab.
+A line from a review round also says how big the change was at that version, such as "The change at 7551832 counts +4,621 −0 lines.", with files the project marks as generated counted apart, so you can see a change grow from one round to the next.
+When a change grows well past its approved plan across review rounds, the reviewer, or the crewmate when no review is open, stops adding to the same design and asks you on one card: take a smaller step that still works, keep every guarantee with a simpler design, or go on as built. Your answer stands until the change outgrows what you accepted.
+
+### When a live check cannot run
+
+When a check in the proof cannot run, such as one that needs a second computer, the crewmate asks you on one card which checks may go on without live proof; the rest stay held.
+Your first mate can ask the same question on its own card, and your answer there counts for that task.
+The crewmate can keep fixing the work while the card waits: your answer still counts as long as the checks it names read the same and nothing newer has run them.
+
+### Which model reviews
+
+An independent review runs on a model from another provider than the one that built the change, at the same level, so a second family of models reads it.
+When no other provider you signed in to has a model at that level, the review runs on the builder's provider.
+
+Your allowance is the one exception.
+When every other provider's model at that level has 10% or less left, or is spending credits, and the builder's provider has a model there with more than 10% left, the review stays on the builder's provider.
+Another provider's model whose allowance has not been read yet still takes the review.
+
+The task's **Why this model** says which model reviews and names the one it passed over.
+
+To choose the model yourself, tell your first mate:
+
+- "Review my changes with" and the model's name: your first mate keeps it as a standing direction for later reviews, used while that model can take the review.
+- "Move" a review's key "to" a model: your first mate moves that one running review.
+
+## Switch a task's model
+
+A task that has started can switch to another model and keep going where it is.
+It keeps its key, its branch, its working copy, its record and its pull request; only the model doing the work changes.
+
+On the task's **Info** tab, press the **Model** value, or run **Switch the task's model** from command search.
+The menu lists the four Difficulty levels, Premium, Hard, Normal and Simple.
+Each level opens a list beside it:
+
+- **Auto** names the model the app would pick at that level now; choose it to let the app pick.
+- Then each model you placed at that level in Settings → **Intelligence**. The one working now says **Running**.
+
+A model that cannot take the task now stays in the list, dimmed, with why: its plan's allowance is used up, for example, or it cannot read the pictures in what you asked.
+Use the arrows to move through the menu, the right arrow to open a level, the left arrow to go back and Escape to close it.
+
+You can also ask your first mate, such as "Switch WEB-12 to" and a model's name.
+
+A crewmate in the middle of a turn finishes it first: the switch waits, and the task's record reads "Switching to" the new model "when this turn ends", with the current model still working until then.
+The **Model** value shows the current model, an arrow and the new one, and **Difficulty** shows the new level the same way when it changes.
+While it waits:
+
+- **Switch now** stops the turn and switches at once, and the new model carries the work on.
+- **Keep**, followed by the current model's name, stays on the current model.
+
+Each step gets a line in the task's **Activity**.
+
+Switching is not the same as asking for a better result.
+A retry on a stronger model starts a new task that carries the work on, with its own key; a switch keeps the same task.
 
 ## Asking before merging
 

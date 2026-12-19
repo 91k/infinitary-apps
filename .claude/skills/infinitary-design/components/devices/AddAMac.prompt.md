@@ -3,8 +3,22 @@ Every way adds the same kind of device to Your devices (`DevicesTab.prompt.md`);
 Its address is the default way (captain's pick on INF-4926): this computer then keeps it updated and reaches it by itself, so nobody goes back to it after setup.
 The link and the command stay one click away for a computer that cannot turn Remote Login on: the link when the person is at that computer or it is a Windows PC, the command when they can type in Terminal there.
 Pairing's rules - one use, ten minutes, the captain's own click, and a yes on the joining side before anything is sent - are the app's `docs/devices.md`.
-Macs, and Linux computers with an x64 chip (FI3-1432, piece 9): a Mac home or a Linux home adds either.
+Macs, and Linux computers with an x64 or ARM64 chip (FI3-1432, piece 9; INF-9050, part 3): a Mac home or a Linux home adds either.
 The examples name the computer where the first mate lives "MacBook Pro", the added computer "Mac mini", its address `sam@mini.local` and the other user "Builder"; the app always uses the real names.
+
+**What it can do.**
++ A computer opens with a "What it can do" group above the address field, the link and the command, in the same `fm-device-abilities` fieldset a device's row uses (`DevicesTab.prompt.md`): Can control your first mate, "Infinitary open there shows your first mate and its cards.", and Can take work, "New tasks can start there.", each with its switch, both on (captain's pick on INF-9920: "Yes, as today.
+  Every way of adding grants both.").
+  Turning off the only switch still on turns the other on, so the form never adds a computer that can do nothing.
+  Under them a `--text-sm --fg-2` line says "Can run your first mate is set later, on its row."
+  (captain's pick on INF-9920: no choice of where the first mate runs while adding).
+  Whatever the switches say holds for the address, the link and the command alike, and Mac mini joins with no more than that: a link made with one switch off says so wherever it is pasted or run (`JoinAnotherMac.prompt.md`).
+  Asked for a computer that only takes work, the first mate offers "Add your Mac mini to only take work": "Your first mate stays on this computer.
+  That computer runs only the projects you give it and cannot control your first mate." and "Open the form here with only that switch on, then add it by its address, a link or a command.", with a ghost "Not now" and a primary "Open the form"; one that only controls reads "Add your MacBook Air to only control your first mate" and "That computer can control it from Infinitary opened there and takes no work.".
+  Its feed line says the switch that is off: "Mac mini joined.
+  It takes work only and cannot control your first mate." or "MacBook Air joined.
+  It can control your first mate and takes no work.
+  Your first mate's tasks and conversation stay on this computer.", and a computer that only controls gets no setup card.
 
 **By its address.**
 "add my mini at sam@mini.local" yields one decision from the first mate, "Add the computer at sam@mini.local": "Your first mate stays on this computer, and the computer at sam@mini.local runs work for it.
@@ -47,7 +61,7 @@ A refusal is two feed lines with `warn` dots, never a card:
   (`docs/devices.md`, "When it could not reach the computer").
 - stopped by its thirty-minute time limit before Infinitary started there: "Preparing Infinitary for Mac mini stopped at its 30-minute time limit." and "Nothing changed there.
   Ask again.", never "Could not reach", since that computer answered all along.
-- another system, or Linux on a chip with no published build: "Infinitary cannot run on sam@mini.local's system." and "It runs work on Macs, and on Linux computers with an x64 chip.
+- another system, or Linux on a chip with no published build: "Infinitary cannot run on sam@mini.local's system." and "It runs work on Macs, and on Linux computers with an x64 or ARM64 chip.
   Nothing changed there."
 - a Linux computer that lacks what its work needs: "Studio needs xvfb, libfuse2 and libgtk-3-0 before it can run your first mate's work." and "Install them there with its software app or package manager, then ask again.", naming each of git, Xvfb, FUSE 2 and the libraries Infinitary needs to start there that it lacks, by the package its own package manager installs, before anything is sent.
 - a Linux computer where Infinitary would run without its sandbox, as on Ubuntu 24.04 and later, which keep apps from making one: "Studio would run Infinitary without its sandbox: its system keeps apps from making one." and "Install the Infinitary package for its system there, then add it with Run a command there instead.
@@ -212,8 +226,8 @@ Getting Infinitary from MacBook Pro… done.
 or "The download did not match, so getting Infinitary from MacBook Pro instead.".
 A used or expired command says so before anything is downloaded.
 Refusals:
-- run on a system Infinitary does not run on, before anything else: "Infinitary does not run on this computer's system.", "It runs on Macs, and on Linux computers with an x64 chip." and "Nothing changed on this computer."
-  Run on a Linux computer with an x64 chip, the command gets the Infinitary made for Linux, as it gets a Mac's on a Mac; a Linux computer with no curl says "This command needs curl to get Infinitary from MacBook Pro.", "Install curl, then run it again." and "Nothing changed on this computer."
+- run on a system Infinitary does not run on, before anything else: "Infinitary does not run on this computer's system.", "It runs on Macs, and on Linux computers with an x64 or ARM64 chip." and "Nothing changed on this computer."
+  Run on a Linux computer with an x64 or ARM64 chip, the command gets the Infinitary made for Linux, as it gets a Mac's on a Mac; a Linux computer with no curl says "This command needs curl to get Infinitary from MacBook Pro.", "Install curl, then run it again." and "Nothing changed on this computer."
   On Linux the command first looks for Infinitary installed there, and joins with that copy, downloading nothing; one that is not this computer's version stops with "The Infinitary installed on this computer is not version 0.13.0, which MacBook Pro runs.", the one line that updates it, and "Nothing changed on this computer."
   On Ubuntu 24.04 or 26.04 with none installed, it installs the Infinitary package after the yes, saying "Installing Infinitary, which may ask for this account's password.", and the account's password is typed in that Terminal; a wrong password says "Could not install Infinitary on this computer." and "Nothing changed on this computer.", and an account that cannot install software is told so before the yes.
   A join that stops after the install never says nothing changed and ends with "Infinitary stays installed on this computer.", and an install apt left part way says "Could not finish installing Infinitary on this computer.", "Part of it stays installed, and this line removes it:" and `sudo apt-get remove -y infinitary`, and one apt stopped after it installed only packages Infinitary needs says "Could not finish installing Infinitary on this computer." and "Packages it needs that apt installed stay installed."

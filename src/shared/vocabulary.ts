@@ -117,6 +117,15 @@ export const MERGE_ANYWAY_WORDS = "Merge anyway";
 /** The host's button on a card that merges past the branch rules (FI3-1571 piece 2). */
 export const SKIP_RULES_MERGE_WORDS = "Merge, skipping the rules";
 
+/**
+ * The host's button in its place when that merge skips no rule, only failed
+ * checks: the sign-in is exempt from every rule set holding the branch, or
+ * none holds it (docs/forge.md, "A merge past the branch rules").
+ */
+export function failedChecksMergeWords(): string {
+  return m.mergeButtonFailedChecks();
+}
+
 /** The host's button on a card that asks to send a write (FI3-1571 piece 4), naming where it goes. */
 export function sendWriteWords(place: string): string {
   return `Send it to ${place}`;
@@ -241,6 +250,25 @@ export function changeLinesWords(added: number, deleted: number): string {
  */
 export function changeLinesShortWords(added: number, deleted: number): string {
   return `+${formatNumber(added)} −${formatNumber(deleted)}`;
+}
+
+/**
+ * A change's lines at a review round as the words served to the crew say
+ * them (docs/delivery-rigor.md, "A review handoff on the record"): the
+ * written lines first, the generated ones named apart so neither hides
+ * the other.
+ */
+export function roundLinesWords(lines: {
+  added: number;
+  deleted: number;
+  generated?: { added: number; deleted: number };
+}): string {
+  // i18n-exempt: served to the crew, stays English
+  const written = `${changeLinesShortWords(lines.added, lines.deleted)} lines`;
+  return lines.generated
+    ? // i18n-exempt: served to the crew, stays English
+      `${written}, and ${changeLinesShortWords(lines.generated.added, lines.generated.deleted)} in generated files`
+    : written;
 }
 
 /**

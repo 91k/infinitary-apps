@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "intake-replay-scorer-false-failures",
+      "reason": "Developer-only outside intake replay scorer: a follow-up whose task id is all digits now counts as new, and a reader digest that names its items without a # sign, in a list or a range, now passes; nothing in the app changes."
+    }
+  ]
+}

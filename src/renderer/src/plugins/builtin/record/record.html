@@ -1,5 +1,5 @@
 <!-- The record's three tabs in one document (INF-2261), the shown one named
-     by `data-view`. Info: the window draws the attention sentence, the goal,
+     by `data-view`; on Files, which the window draws, it shows none. Info: the window draws the attention sentence, the goal,
      the shared task facts and the row of facts above this body, which ends
      the tab with one closed More row painted like the panel Disclosure
      primitive (micro label, a dim preview of what it holds, caret). Cards:
@@ -18,7 +18,9 @@
   /* Only the shown tab's part of the record (INF-2261). */
   [data-record][data-view="info"] [data-record-view]:not([data-record-view="info"]),
   [data-record][data-view="cards"] [data-record-view]:not([data-record-view="cards"]),
-  [data-record][data-view="activity"] [data-record-view]:not([data-record-view="activity"]) { display: none; }
+  [data-record][data-view="activity"] [data-record-view]:not([data-record-view="activity"]),
+  [data-record][data-view="files"] [data-record-view],
+  [data-record][data-view="timeline"] [data-record-view] { display: none; }
   /* What the closed More row holds, dim, beside its label. */
   .preview { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-3); font-size: var(--text-sm); }
   .label { font-size: var(--text-xs); font-weight: 500; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-3); margin: 0; }
@@ -46,17 +48,22 @@
   details.row > summary:hover { background: var(--bg-2); }
   details.row > summary:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
   .count { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); }
-  .caret { margin-left: auto; display: inline-flex; color: var(--fg-3); transition: transform var(--dur-fast) var(--ease-out); }
+  .caret { margin-inline-start: auto; display: inline-flex; color: var(--fg-3); transition: transform var(--dur-fast) var(--ease-out); }
   .caret svg { fill: none; }
   details.row[open] > summary .caret { transform: rotate(90deg); }
   .row-body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0; }
   .goal { color: var(--fg-1); margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .event { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: var(--space-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+  /* Activity's age column: as wide as the widest short age the window's language writes, read from
+     the ruler that holds each one (record.frame.js, `sizeAgeColumn`), and never under the 32px
+     English fits, so every age reads on one line and every line's words start at one edge. */
+  [data-record] { --record-age: max(32px, var(--record-age-ruler, 0px)); }
+  [data-record-age-ruler] { position: absolute; inset-inline-start: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; white-space: pre; pointer-events: none; }
+  .event { display: grid; grid-template-columns: var(--record-age) minmax(0, 1fr); column-gap: var(--space-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
   .mono { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); }
   /* An Activity line that opens to what folded under it and to its whole text (a report, or the answer or result that closed the task). */
   details.event { display: block; margin: 0; border: 0; border-radius: 0; padding: 0; background: none; }
   details.event > summary::before { content: none; display: none; }
-  details.event > summary { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; margin: -2px -6px; padding: 2px 6px; border-radius: var(--radius-s); cursor: pointer; list-style: none; color: inherit; font-weight: 400; }
+  details.event > summary { display: grid; grid-template-columns: var(--record-age) minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; margin: -2px -6px; padding: 2px 6px; border-radius: var(--radius-s); cursor: pointer; list-style: none; color: inherit; font-weight: 400; }
   details.event > summary::-webkit-details-marker { display: none; }
   details.event > summary::marker { content: ""; }
   details.event > summary:hover { background: var(--bg-2); }
@@ -67,24 +74,30 @@
   .event.folded { margin-top: var(--space-1); }
   .event.folded .text { color: var(--fg-3); }
   /* A line another task wrote: that task's key at the end, linked like every key here. */
-  .event.linked { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .event.linked { grid-template-columns: var(--record-age) minmax(0, 1fr) auto; }
   .event.linked-source { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; }
   .event.linked-source > details { min-width: 0; }
   .event .from { align-self: baseline; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap; }
   /* A task key the bridge linked (FI3-1271): in the words it reads as a link; in
-     Activity's lines and the Details, which are lists, it keeps their own type and
-     color, underlined, and turns accent while it is rested on. */
+     Activity's lines and the Details, which are lists, both its parts (#311) keep
+     their own type and color, underlined, and the part rested on turns accent. */
   a[data-inf-task] { text-decoration: underline; text-underline-offset: 2px; }
   a[data-inf-task]:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
   .event a[data-inf-task], .facts a[data-inf-task] { color: inherit; }
   .event a[data-inf-task]:is(:hover, :focus-visible, [data-inf-lit]), .facts a[data-inf-task]:is(:hover, :focus-visible, [data-inf-lit]) { color: var(--accent); background: none; }
-  .whole { margin: var(--space-1) 0 var(--space-1) calc(32px + var(--space-2)); color: var(--fg-2); white-space: pre-wrap; overflow-wrap: anywhere; }
-  details.source-details { margin-left: calc(32px + var(--space-2)); }
+  .event [data-inf-key][data-inf-lit] > a[data-inf-key-part="number"], .facts [data-inf-key][data-inf-lit] > a[data-inf-key-part="number"] { color: var(--accent); background: none; }
+  .whole { margin: var(--space-1) 0; margin-inline-start: calc(var(--record-age) + var(--space-2)); color: var(--fg-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+  details.source-details { margin-inline-start: calc(var(--record-age) + var(--space-2)); }
   .source-details pre { margin: var(--space-1) 0; color: var(--fg-2); font: var(--text-xs) var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .cards { display: flex; flex-direction: column; gap: var(--space-1); }
-  .card-line { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; font-size: var(--text-sm); }
+  .card-line { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: var(--space-2); align-items: baseline; font-size: var(--text-sm); }
+  /* A Cards line's kind column: as wide as the wider of the language's two kinds, which every kind
+     holds unseen under its own word (record.frame.js, `paintCards`), and never under the 64px English
+     fits, so a kind reads on one line clear of its title and every title starts at one edge. */
+  [data-record-kinds] { min-width: 64px; }
+  [data-record-kinds]::after { content: attr(data-record-kinds); display: block; height: 0; overflow: hidden; visibility: hidden; white-space: pre; }
   .card-line .how { font-size: var(--text-xs); color: var(--fg-3); white-space: nowrap; }
-  .card-link { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: var(--accent); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .card-link { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: var(--accent); text-align: start; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .card-link:hover { text-decoration: underline; text-underline-offset: 2px; }
   .card-link:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-s); }
   /* Knowledge used: what the work declared it relied on, each by the revision it used. */
@@ -92,6 +105,10 @@
   .use-line { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; font-size: var(--text-sm); }
   .use-line .how { font-size: var(--text-xs); color: var(--fg-3); }
   .use-line .why { color: var(--fg-3); overflow-wrap: anywhere; }
+  /* A closed Activity line's tint and focus ring reach 2px above and below it (details.event >
+     summary). The list holds that reach, so the last line's stays inside the body the host sizes
+     this frame to: past it, the page scrolls inside the card's own scroller, a second scroll bar. */
+  .activity { padding-block: 2px; }
   .timeline { display: flex; flex-direction: column; gap: var(--space-1); }
   details.earlier > summary { list-style: none; color: var(--accent); font-size: var(--text-sm); font-weight: 400; cursor: pointer; width: fit-content; }
   details.earlier > summary::-webkit-details-marker { display: none; }
@@ -102,7 +119,7 @@
   details.earlier > .timeline { margin-bottom: var(--space-1); }
   .facts { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3); row-gap: var(--space-1); font-size: var(--text-sm); }
   .facts dt { color: var(--fg-3); }
-  .policy-source { margin-left: var(--space-2); color: var(--fg-3); }
+  .policy-source { margin-inline-start: var(--space-2); color: var(--fg-3); }
   .policy-helper { margin: var(--space-2) 0 0; color: var(--fg-3); font-size: var(--text-sm); }
   .policy-helper:empty { display: none; }
   .facts dd { margin: 0; color: var(--fg-2); overflow-wrap: anywhere; }
@@ -110,7 +127,7 @@
   [data-record-note] { color: var(--fg-3); font-size: var(--text-sm); margin: 0; }
   /* The exact time behind an age, on rest: the app's own label (the design skill's IconButton),
      drawn in this page. A keyboard stop of its own, an age rings like the rest of the page. */
-  [data-record-age] { justify-self: start; }
+  [data-record-age] { justify-self: start; white-space: nowrap; overflow-wrap: normal; }
   [data-record-age]:focus-visible { border-radius: var(--radius-s); }
   [data-record-label] { position: fixed; left: 0; top: 0; z-index: 2000; box-sizing: border-box; width: max-content; max-width: min(360px, calc(100vw - 16px)); padding: 2px 8px; border: 1px solid var(--line-2); border-radius: var(--radius-s); background: var(--bg-3); color: var(--fg-1); font-family: var(--font-ui); font-size: var(--text-sm); line-height: 1.4; overflow-wrap: anywhere; pointer-events: none; box-shadow: var(--shadow-1); animation: record-label-in var(--dur-fast) var(--ease-out); }
   [data-record-label][hidden] { display: none; }
@@ -120,6 +137,7 @@
   <!-- Stay zero-height until the first detail read; the host reveals the
        pane only once the populated body has been measured. -->
   <p data-record-note hidden></p>
+  <span class="mono" data-record-age-ruler aria-hidden="true"></span>
   <div data-record-content hidden>
     <section class="cards" data-record-section="cards" data-record-view="cards" hidden>
       <div class="cards" data-record-cards></div>

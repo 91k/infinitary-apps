@@ -25,7 +25,10 @@ import {
   probeArrived,
   signInProbe,
 } from "../../../../../tests/helpers/googleWorld";
-import { allowIntegrationReads } from "../../../../../tests/helpers/integrationApprovals";
+import {
+  allowIntegrationReads,
+  askChanges,
+} from "../../../../../tests/helpers/integrationApprovals";
 import { serveNotesHttp } from "../../../../../tests/helpers/mcpStandIn";
 import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
 import { hostEnv } from "../../../hostEnv";
@@ -45,6 +48,13 @@ import {
   mcpIntegration,
 } from "../..";
 import { GoogleSignInStore } from "./store";
+
+/** An agent's reason, which every call to Google carries (docs/integrations.md, "The rules"). */
+const CALL_REASON = "Find the invoice the captain asked about.";
+const readAllowed = (name: string) =>
+  expect.objectContaining({ name, effect: "reads", rule: "allow" });
+const changeAllowed = (name: string) =>
+  expect.objectContaining({ name, effect: "changes", rule: "allow" });
 
 /**
  * INF-784, piece 5 of the accepted integrations plan (INF-775): "one Google
@@ -107,6 +117,7 @@ async function signedIn(): Promise<Fixture> {
   await world.integrations.signIn("google", NOTICE_ACCEPTED);
   await probeArrived(world);
   allowIntegrationReads(world.integrations);
+  askChanges(world.integrations);
   return world;
 }
 
@@ -172,32 +183,19 @@ describe("Google as an integration", () => {
         name: "Google",
         account: STAND_IN_ACCOUNT,
         health: "ok",
+        // INF-10361, the captain's answer "Reads and changes: Infinitary asks only before sends":
+        // reads and changes start at Always allowed, drawn as Google asks; only the send asks.
+        asker: "Google",
         actions: [
-          expect.objectContaining({ name: "search_mail", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "read_message", effect: "reads", rule: "ask" }),
-          // INF-2466: saving an attachment starts at Asks you, like every action.
-          expect.objectContaining({ name: "save_attachment", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "label_message", effect: "changes", rule: "ask" }),
-          expect.objectContaining({ name: "draft_message", effect: "changes", rule: "ask" }),
+          ...["search_mail", "read_message", "save_attachment"].map(readAllowed),
+          ...["label_message", "draft_message"].map(changeAllowed),
           expect.objectContaining({ name: "send_message", effect: "sends", rule: "ask" }),
-          expect.objectContaining({ name: "list_calendars", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "list_events", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "read_event", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "free_busy", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "create_event", effect: "changes", rule: "ask" }),
-          expect.objectContaining({ name: "update_event", effect: "changes", rule: "ask" }),
-          // INF-7009: Drive's actions start at Asks you too.
-          expect.objectContaining({ name: "search_files", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "read_file", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "save_file", effect: "reads", rule: "ask" }),
-          // INF-7010: Docs' and Sheets' actions start at Asks you, each change waiting for the captain.
-          expect.objectContaining({ name: "create_document", effect: "changes", rule: "ask" }),
-          expect.objectContaining({ name: "append_to_document", effect: "changes", rule: "ask" }),
-          expect.objectContaining({ name: "replace_in_document", effect: "changes", rule: "ask" }),
-          expect.objectContaining({ name: "read_sheet", effect: "reads", rule: "ask" }),
-          expect.objectContaining({ name: "create_spreadsheet", effect: "changes", rule: "ask" }),
-          expect.objectContaining({ name: "update_cells", effect: "changes", rule: "ask" }),
-          expect.objectContaining({ name: "append_rows", effect: "changes", rule: "ask" }),
+          ...["list_calendars", "list_events", "read_event", "free_busy"].map(readAllowed),
+          ...["create_event", "update_event"].map(changeAllowed),
+          ...["search_files", "read_file", "save_file"].map(readAllowed),
+          ...["create_document", "append_to_document", "replace_in_document"].map(changeAllowed),
+          readAllowed("read_sheet"),
+          ...["create_spreadsheet", "update_cells", "append_rows"].map(changeAllowed),
         ],
         events: [
           expect.objectContaining({ name: "message_received", label: "A message arrives" }),
@@ -211,7 +209,10 @@ describe("Google as an integration", () => {
         ],
       }),
     ]);
-    expect(view.addable).toEqual([]);
+    // Google stays offered for another account (INF-14501's plan, part 2), whose own client is not set up yet.
+    expect(view.addable).toEqual([
+      { kind: "google", name: "Google", client: { kept: false, runClient: true } },
+    ]);
     // Nothing is pasted, so the row has no key fields.
     expect(view.integrations[0]?.secrets).toBeUndefined();
 
@@ -710,9 +711,14 @@ describe("Google as an integration", () => {
     // The marks a sender copied into the message are broken, so none reads as the app's.
     const broken = (words: string) => words.split("[[").join("[ [");
 
-    const crew = (await integrations.forTask("task-1").call("Google", "read_message", { id })).text;
-    const seat = (await integrations.call({ kind: "firstmate" }, "Google", "read_message", { id }))
-      .text;
+    const crew = (
+      await integrations
+        .forTask("task-1")
+        .call("Google", "read_message", { id }, undefined, CALL_REASON)
+    ).text;
+    const seat = (
+      await integrations.call({ kind: "firstmate" }, "Google", "read_message", { id }, CALL_REASON)
+    ).text;
     const fences = [];
     for (const answer of [crew, seat]) {
       const spans = fencedSpans(answer);
@@ -753,66 +759,11 @@ describe("Google as an integration", () => {
     // A refusal is the app's and Google's own words, so it stays as it is.
     const refused = await integrations
       .forTask("task-1")
-      .call("Google", "read_message", { id: "18c0ffee00000000" });
+      .call("Google", "read_message", { id: "18c0ffee00000000" }, undefined, CALL_REASON);
     expect(refused).toEqual({
       text: "Gmail refused: Requested entity was not found.",
       refused: "refused",
     });
-  });
-
-  it("reads no Google content for a first mate whose model keeps its own copy, called or by a rule, while a crewmate still reads it", async () => {
-    // The captain's pick on the review of the Antigravity first mate: "Block Google content
-    // on this seat until deletion works". Antigravity keeps the first mate's conversation in
-    // its own history, which Delete Google content cannot reach.
-    const { google, clock, integrations, reads, seat, firstmateAsks } = await signedIn();
-    const start = await integrations.look("google", "message_received", null);
-    const id = google.deliver(ARRIVING);
-    clock.now += 61_000;
-    seat.undeletable = true;
-    const asked = () => google.calls("gmail").length;
-    const before = asked();
-    const notedBefore = JSON.stringify(reads);
-
-    const refused = await integrations.call({ kind: "firstmate" }, "Google", "read_message", {
-      id,
-    });
-    expect(refused.refused).toBe("refused");
-    expect(refused.text).toContain("keeps its own copy of the conversation");
-    expect(refused.text).not.toContain(ARRIVING.subject);
-    await expect(integrations.look("google", "message_received", start.cursor)).rejects.toThrow(
-      "keeps its own copy of the conversation",
-    );
-    expect(asked()).toBe(before);
-    expect(JSON.stringify(reads)).toBe(notedBefore);
-
-    const crew = await integrations.forTask("task-1").call("Google", "read_message", { id });
-    expect(parsed(crew.text)).toMatchObject({ id, subject: ARRIVING.subject });
-    expect(asked()).toBeGreaterThan(before);
-
-    seat.undeletable = false;
-    const read = await integrations.call({ kind: "firstmate" }, "Google", "read_message", { id });
-    expect(parsed(read.text)).toMatchObject({ id, subject: ARRIVING.subject });
-
-    // A read the first mate asked for before its seat moved runs nothing on the captain's
-    // click once the seat keeps its own copy.
-    integrations.setRule("google", "read_message", false);
-    const held = await integrations.call(
-      { kind: "firstmate" },
-      "Google",
-      "read_message",
-      { id },
-      "The captain asked what Lena wrote.",
-    );
-    expect(held.text).toContain("write-answered");
-    const [ask] = firstmateAsks;
-    if (!ask) throw new Error("the first mate's read was not held");
-    seat.undeletable = true;
-    const callsBefore = asked();
-    const sent = await integrations.sendTaken("host-row", { ask }, "once");
-    expect(sent).toMatchObject({ ok: false, outcome: { kind: "refused" } });
-    expect(JSON.stringify(sent)).toContain("keeps its own copy of the conversation");
-    expect(JSON.stringify(sent)).not.toContain(ARRIVING.subject);
-    expect(asked()).toBe(callsBefore);
   });
 
   it("calls a send unknown when Gmail took it and then dropped the connection or failed, and never sends it again", async () => {
@@ -958,7 +909,7 @@ describe("Google as an integration", () => {
   });
 
   it("keeps a request on the Google account it was asked for through a renewal and a new sign-in, never on another account (INF-947)", async () => {
-    const { google, clock, tasks, integrations } = await signedIn();
+    const { google, clock, tasks, integrations, dir } = await signedIn();
     const id = google.deliver(ARRIVING);
     const crew = integrations.forTask("task-1");
     const label = async () => {
@@ -991,11 +942,14 @@ describe("Google as an integration", () => {
     expect((await integrations.sendAsk("task-1", renewed)).outcome).toEqual({ kind: "ran" });
     expect(modified()).toHaveLength(1);
 
-    // Signed in as someone else under the same row, the request is not theirs to send.
+    // Signed in as someone else under the same row, the request is not theirs to send. Signing in
+    // again as a different account now offers a row of its own (INF-14501's plan, part 2), so
+    // another account's sign-in reaches the row's id as an earlier build saved it.
     const asked = await label();
-    google.knobs.account = "ada.park.studio@gmail.com";
-    await integrations.signIn("google", NOTICE_ACCEPTED);
-    allowIntegrationReads(integrations);
+    const store = new GoogleSignInStore(dir);
+    const saved = store.read();
+    if (!saved) throw new Error("the row's sign-in must be saved");
+    store.write({ ...saved, account: "ada.park.studio@gmail.com" });
     expect(integrations.view().integrations[0]).toMatchObject({
       id: "google",
       account: "ada.park.studio@gmail.com",
@@ -1206,7 +1160,12 @@ describe("Google's sign-in kept in Secrets", () => {
       now: () => Date.UTC(2026, 9, 22, 16),
       changed: () => {},
     });
-    await expect(binding.signIn?.(new AbortController().signal, () => true)).rejects.toThrow(
+    const signIn = binding.signIn?.(
+      new AbortController().signal,
+      () => true,
+      new AbortController().signal,
+    );
+    await expect(signIn).rejects.toThrow(
       "Google keeps its sign-in in Secrets, which this computer does not offer.",
     );
     expect(google.revoked).toHaveLength(1);

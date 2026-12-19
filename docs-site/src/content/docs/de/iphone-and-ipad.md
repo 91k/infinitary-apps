@@ -1,38 +1,50 @@
 ---
 source:
   start:
-    "af6a28a5aeffad70"
+    "335b5731a5818aed"
   "#getting-it":
     "bdcf9aaa5370aeb3"
   "#join-your-computer":
     "980a5ef60c911993"
   "#look-around-a-sample":
-    "713dc2a4a62d330a"
+    "1b8a8ac29e9d0ee5"
   "#more-than-one-computer":
-    "9d8c6a349f2d62d9"
+    "3a759e701433a8cc"
   "#what-it-shows":
-    "d188846b2dd4392d"
+    "d1dac04ffb8c65a6"
+  "#swipe-to-decide":
+    "e09f1059c2e57852"
   "#open-a-cards-files":
-    "0659965dec331eba"
+    "97fd70c6ffe7b5f2"
+  "#a-tasks-files-in-one-place":
+    "d9a763349f0e0c7a"
+  "#where-a-tasks-time-went":
+    "f7785ecd38503d70"
   "#your-phones-own-theme":
     "30937530742d2a87"
+  "#group-the-crew-animation":
+    "7716df78f3cf8f4c"
   "#read-a-card-on-an-open-foldable-iphone":
     "9259d8f54a0ee6a1"
   "#talk-to-your-first-mate":
-    "06967864c42e18e7"
+    "de2a4bfff31ed2f5"
   "#infinitary-on-your-home-screen":
     "b204efba7410bbd9"
   "#shortcuts-and-siri":
     "87b7285fd69ba52f"
   "#settings-on-the-phone":
-    "7ff5290fa5aced0a"
+    "554e13f8183ecd46"
   "#when-your-computer-is-out-of-reach":
-    "a7f9c33d0dd52724"
+    "1d0d31fff0d1c4de"
+  "#tailscale-in-this-app":
+    "12d0371968b9a16a"
   "#leave-or-remove":
-    "059e1311ef9c76b1"
+    "3c0511c00174cc33"
 title: iPhone und iPad
 description: Hol dir Infinitary für iPhone und iPad im App Store und verbinde dich dann mit deinem Computer, um Karten zu lesen und Nachrichten zu senden.
 ---
+
+Wenn Ihre Organisation den Fernzugriff auf dem Computer Ihres Ersten Offiziers deaktiviert, zeigt Ihr iPhone oder iPad ihn als nicht erreichbar an. Nach Aufhebung der Richtlinie können Sie sich ohne erneute Kopplung verbinden.
 
 Infinitary auf iPhone und iPad zeigt den ersten Offizier auf deinem Computer.
 Dein erster Offizier, seine Aufgaben und deren Arbeit bleiben auf deinem Computer.
@@ -71,16 +83,16 @@ Verbinde dich nur mit deinem eigenen Computer.
 Wenn du noch keinen Computer zum Verbinden hast, tipp unter den drei Wegen auf **Ein Beispiel ansehen**.
 Es öffnet einen erfundenen Computer mit ein paar Karten, Aufgaben und Aktivität, damit du eine Karte beantworten und eine Nachricht senden kannst.
 Alles bleibt auf deinem Telefon, und eine Nachricht bekommt eine Antwort, die das sagt.
-Zurück geht es mit **Beispiel verlassen** unter der oberen Leiste oder unter Einstellungen → **Dein Computer**.
+Zurück geht es mit **Beispiel verlassen** unter der oberen Leiste oder in den Einstellungen in der eigenen Zeile des Beispiels.
 Der erste Bildschirm verlinkt außerdem **Infinitary für deinen Computer laden**, denn die App arbeitet mit Infinitary auf deinem Computer.
 
 ## Mehr als ein Computer {#more-than-one-computer}
 
 Dein Telefon kann mehr als einen Computer behalten, etwa einen zu Hause und einen bei der Arbeit, und zeigt jeweils einen.
-Um einen weiteren hinzuzufügen, öffne die Einstellungen des Telefons, tipp auf **Dein Computer** und wähl **Weiteren Computer hinzufügen**, dann scann seinen Code, füg seinen Link ein oder verbinde dich über seine Adresse.
+Um einen weiteren hinzuzufügen, öffne die Einstellungen des Telefons, tipp auf den Namen deines Computers und wähl **Weiteren Computer hinzufügen**, dann scann seinen Code, füg seinen Link ein oder verbinde dich über seine Adresse.
 Der Computer, den du gerade angezeigt hast, bleibt behalten.
 
-**Dein Computer**, die erste Zeile in den Einstellungen des Telefons, nennt den angezeigten Computer, listet deine anderen Computer auf und markiert jeden, der von deinem jetzigen Ort aus antwortet, etwa wenn dein Telefon im Netzwerk oder im privaten Netzwerk dieses Computers ist.
+Die Zeile deines Computers, die erste in den Einstellungen des Telefons, nennt den angezeigten Computer und öffnet eine Liste deiner anderen Computer, die jeden markiert, der von deinem jetzigen Ort aus antwortet, etwa wenn dein Telefon im Netzwerk oder im privaten Netzwerk dieses Computers ist.
 Tipp auf einen oder drück mit einer Tastatur Return darauf, um ihn anzuzeigen.
 Das Telefon wechselt nie von selbst: Es bleibt bei deiner Wahl, bis du einen anderen wählst.
 
@@ -96,6 +108,23 @@ Ab zwei Projekten konzentriert **Filter** rechts in der oberen Leiste das Telefo
 - **Aktivität** zeigt, was passiert ist, das Neueste unten.
 
 Wenn deine Panels eingeschaltet sind, zeigt ein vierter Tab, **Panels**, sie untereinander.
+Die Tasten eines Panels funktionieren dort auch, etwa **Jetzt starten** und **Pausieren** im Panel **Bündel** oder die Taste eines Panels, die eine Aufgabe startet oder einreiht: Tippe darauf, und es geschieht auf deinem Computer.
+Vom Telefon aus kann ein Panel das eigene Aussehen deines Computers, etwa sein Design, nicht ändern.
+Solange **Filter** das Telefon auf ein Projekt konzentriert, verlässt ein Panel, das du nur in anderen Projekten zeigst, **Panels**, und **Alle Projekte** bringt es an dieselbe Stelle zurück; siehe [Ein Panel nur in manchen Projekten zeigen](/de/panels/#show-a-panel-only-in-some-projects).
+
+## Wischen zum Entscheiden {#swipe-to-decide}
+
+Aktiviere **Wischen zum Entscheiden** unter Einstellungen → **Darstellung**, um die **Übersicht** als Stapel darzustellen, den du per Wisch beantwortest.
+Es ist standardmäßig aus und wird nur auf diesem iPhone oder iPad gespeichert.
+
+- Wische eine Karte in Richtung ihrer Hauptschaltfläche, um die Standardoption zu wählen, oder den Knopf einer Notiz zu drücken.
+- Wischen funktioniert genauso, während eine Karte ihren Chatverlauf zeigt.
+- Wische in die andere Richtung, um eine Notiz beiseitezulegen, die einzige andere Schaltfläche der Karte zu drücken oder über den Pfeilen ein Menü zu öffnen, wenn die Karte mehr als eine weitere Schaltfläche oder eine rote Option hat.
+- Ein Wisch allein drückt niemals eine rote Option, eine Option, die auf deinem Computer beantwortet wird, eine Geheimnis-Aktion oder eine Standardoption mit unbeantworteter Pflichtfrage.
+- Ein Lesezeichen gleitet hinter der Karte hervor und nennt die Option, bevor du loslässt; kann ein Wischen nicht entscheiden, steht der Grund oben auf dem Bildschirm anstelle der Tabs.
+- **Rückgängig** hält eine gewischte Antwort 4 Sekunden lang auf deinem Telefon zurück, bevor sie gesendet wird.
+
+Ist **Wischen zum Entscheiden** an, wechselst du über die Pfeile unter der Karte oder das Zählermenü zwischen Karten, ohne sie zu beantworten.
 
 ## Dateien einer Karte öffnen {#open-a-cards-files}
 
@@ -104,6 +133,19 @@ Bei fünf Dateien oder mehr zeigt die Karte die ersten drei; **Alle anzeigen** l
 **Öffnen** holt die Datei von deinem Computer und zeigt, wie viel schon angekommen ist, mit **Abbrechen** zum Stoppen.
 Dann öffnet sich die Datei in der Vorschau deines Telefons, wo **Teilen** sie an eine andere App, an Dateien oder, bei einem Bild oder Video, an Fotos gibt.
 Dein Telefon behält die Datei nur, solange die Vorschau sie zeigt.
+Eine frühere Karte, die du schon beantwortet hast, behält dieselben Zeilen aus ihrer neuesten Version, damit du ihre Dateien später wieder öffnen kannst.
+Ein Panel, das dir eine Datei zeigt, etwa einen Bericht, den es geholt hat, macht es genauso: Drück seine Taste, etwa **Show**, und die Datei kommt von deinem Computer, mit **Abbrechen** unter dem Panel, und öffnet sich dann in der Vorschau deines Telefons mit **Teilen**.
+
+## Die Dateien einer Aufgabe an einem Ort {#a-tasks-files-in-one-place}
+
+Im Protokoll einer Aufgabe folgt **Dateien** auf **Karten** und sammelt jede Datei, jedes Bild, jede Aufnahme und jeden Soundclip der Karten der Aufgabe, jeweils einmal, mit ihrer Anzahl daneben.
+Sie stehen unter der Karte, von der sie stammen, die neueste Karte zuerst; tipp auf den Titel einer Karte, um diese Karte zu zeigen.
+**Öffnen** öffnet eine Datei wie auf ihrer Karte, ein Tipp auf ein Bild blättert durch alle Bilder der Aufgabe, ein Tipp auf eine Aufnahme spielt sie ab, und **Anhören** spielt einen Soundclip.
+
+## Wohin die Zeit einer Aufgabe ging {#where-a-tasks-time-went}
+
+Im Protokoll einer Aufgabe folgt **Zeitleiste** auf **Info** und zeigt, wohin die Zeit der Aufgabe ging, von ihrer Erstellung bis zu ihrem Abschluss oder bis jetzt.
+Jede Bahn - Arbeitet, Überprüfungen, Review, Wartet auf dich, Wartet in der Schlange, Zusammenführen und Nichts aufgezeichnet - zeigt ihre Abschnitte auf einer gemeinsamen Uhr mit ihrer Summe; tipp auf eine Bahn, um ihre Abschnitte aufzulisten.
 
 ## Die eigene Darstellung deines Telefons {#your-phones-own-theme}
 
@@ -113,6 +155,13 @@ Eine Wahl färbt sofort die ganze App um, Karten eingeschlossen, und bleibt auch
 Dein Computer und deine anderen Geräte behalten ihr eigenes Design.
 Designs, die du auf deinem Computer mit deinem ersten Offizier gemacht hast, stehen unter **Deine** und ändern sich dort, wenn du sie auf deinem Computer änderst.
 Mit mehreren Computern zeigt **Deine** die Designs von jedem davon, und das gewählte Design bleibt gewählt, wenn du zwischen den Computern wechselst.
+
+## Crew-Animation gruppieren {#group-the-crew-animation}
+
+Einstellungen → Erscheinungsbild → **Crew-Animation gruppieren** gilt nur für dein iPhone oder iPad.
+Wähle **Nach Computer**, **Nach Projekt** oder **Keine Gruppen**, das jedes Crewmitglied um deinen ersten Offizier setzt.
+Dein Computer und deine anderen Geräte behalten ihre eigene Wahl, und ein Crewmitglied auf einem unerreichbaren Computer bleibt bei diesem Computer.
+Es beginnt mit der Wahl deines Computers.
 
 ## Eine Karte auf einem aufgeklappten faltbaren iPhone lesen {#read-a-card-on-an-open-foldable-iphone}
 
@@ -134,7 +183,14 @@ Das Nachrichtenfeld sitzt am Fuß von **Übersicht**.
 Tipp, oder nutz das Diktieren deiner Tastatur, und hänge Fotos aus deiner Mediathek an.
 Eine Nachricht nimmt Fotos bis zu 25 MB zusammen; von einem Computer mit einer älteren Version von Infinitary nimmt sie vier.
 Im Protokoll einer Aufgabe nimmt auch das Feld am Fuß ihres Tabs **Crewmitglied** Fotos und sendet sie auch ohne Text.
+Tipp auf ein Foto, das aufs Senden wartet, um es im Vollbild zu sehen und dort durch die übrigen zu blättern.
+**Aus der Nachricht entfernen** oder das Kreuz an der Ecke des Fotos nimmt ein Foto heraus.
+Mit einer Tastatur drückst du im Feld Tab, um zu den Fotos zu kommen, Return, um eines zu öffnen, und Esc, um es zu schließen.
 Deine letzten Nachrichten und die Antworten deines ersten Offiziers erscheinen über dem Feld.
+
+Drück auf das Telefonsymbol neben dem leeren Nachrichtenfeld, um deinen ersten Offizier anzurufen und laut mit ihm zu sprechen, mit dem Live-Sprachmodell, das auf deinem Computer gewählt ist ([Deinen ersten Offizier anrufen](/de/the-first-mate/#call-your-first-mate)).
+Der Ton läuft über deinen Computer, und **Stummschalten** und **Anruf beenden** bleiben auf jedem Tab erreichbar.
+Wenn du die App verlässt oder einen anderen Computer anzeigst, endet der Anruf.
 
 ## Infinitary auf deinem Home-Bildschirm {#infinitary-on-your-home-screen}
 
@@ -168,7 +224,11 @@ Keine Aktion beantwortet eine Karte oder ändert deine Arbeit.
 
 ## Einstellungen auf dem Telefon {#settings-on-the-phone}
 
-Die Einstellungen des Telefons zeigen die **Projekte**, die **Intelligenz**, die **Leitfäden**, die **Nutzung** und die **Automatisierung** deines Computers, in den eigenen Worten deines Computers.
+Die Einstellungen des Telefons haben zwei Seiten, oben gewählt.
+**Erster Offizier** enthält die Einstellungen deines Computers: seine Zeile, dann **Projekte**, **Intelligenz**, **Leitfäden**, **Nutzung**, **Automatisierung** und **Integrationen**, in den eigenen Worten deines Computers.
+Die Seite deines Computers sagt außerdem, was dieses Telefon dort tun kann, zeigt Infinitary auf diesem Computer und enthält **Tailscale in dieser App**.
+**Dieses Telefon** (**Dieses iPad** auf einem iPad) enthält die Einstellungen des Geräts selbst: **Mitteilungen**, **Erscheinungsbild**, **Geheimnisfreigaben** und **Über**, mit der Version der App und unserer Datenschutzerklärung.
+Sobald dein Telefon einem Computer beigetreten ist, nennt das Telefon diesen Computer in seinen eigenen Worten beim Namen, etwa „Studio Mac mini ist nicht erreichbar“, statt „dein Computer“ zu sagen.
 Wenn auf deinem Computer ein Update bereitsteht, kann das Telefon es starten, nachdem es dich vorher gefragt hat.
 Siehe [Infinitary aktualisieren und entfernen](/de/update-and-remove/#your-other-computers-and-your-phone).
 
@@ -177,14 +237,24 @@ Siehe [Infinitary aktualisieren und entfernen](/de/update-and-remove/#your-other
 Das Telefon braucht deinen Computer wach und mit geöffnetem Infinitary.
 Wenn es ihn nicht erreicht, sagt es: „Dein Computer ist außer Reichweite. Prüfe, ob Infinitary geöffnet ist und beide Geräte im selben Netzwerk sind.“
 
+Wenn dein Computer jetzt unter einer anderen Adresse antwortet, etwa nachdem dein erster Offizier umgezogen ist, öffne die Einstellungen des Telefons, tipp auf den Namen deines Computers und nutze **unter einer anderen Adresse erreichen**: Gib die Adresse ein und tipp auf **Ausprobieren**.
+Das Telefon behält die Adresse nur, wenn dein Computer dort mit seinem eigenen Schlüssel antwortet, und verbindet sich dann dort.
+Bevor dein erster Offizier auf einen anderen Computer umzieht, prüft auch dein Telefon, ob es diesen Computer erreicht, wie deine anderen Geräte.
+
 Mit eingeschalteten Mitteilungen zeigt dein Telefon für jede neue Karte eine Mitteilung, auch wenn Infinitary dort geschlossen ist.
+Dein Telefon folgt nur seiner eigenen Mitteilungseinstellung: **Benachrichtigen, wenn mein erster Offizier mich braucht** in den Einstellungen deines Computers gilt nur für deine Computer.
 Während du an einem Computer bist, der deinen ersten Offizier zeigt, bleibt dein Telefon still; die Karten, die inzwischen kamen, erreichen es, sobald du gehst, nach fünf Minuten ohne Tastatur oder Maus oder sobald sich der Bildschirm sperrt, und eine Karte, die du dort schon gesehen hast, nie.
 Wenn du mehr als einen Computer behältst, sendet jeder seine eigenen, und die Mitteilung nennt den Computer, von dem sie kommt; tippst du darauf, zeigt das Telefon diesen Computer und öffnet die Karte.
 Jeder Computer sendet sie weiter, während du einen anderen anzeigst: Dein Telefon hinterlässt ihm über das Relay von Infinitary eine versiegelte Nachricht, sobald seine Mitteilungsberechtigung erneuert wird, und nur dieser Computer kann sie lesen.
 
+## Tailscale in dieser App {#tailscale-in-this-app}
+
+Wenn dein iPhone oder iPad bereits eine andere VPN-App nutzt, erlaubt iOS immer nur eine aktive VPN-App gleichzeitig. Öffne die Einstellungen in Infinitary, tipp auf den Namen deines Computers und aktiviere **Tailscale in dieser App** (standardmäßig aus), um deinem Tailscale-Netzwerk direkt in Infinitary beizutreten — ohne installierte Tailscale-App und ohne den VPN-Platz von iOS zu belegen. Schlägt der erste Beitritt per Link fehl, bevor dein Computer antwortet, und enthält der Link eine Tailscale-Adresse, während Tailscale aus ist, bietet die Fehlermeldung **Tailscale in dieser App einschalten**, damit du dich anmelden und den Link erneut versuchen kannst, sobald Tailscale läuft.
+
+Melde dich auf der Tailscale-Seite im In-App-Browser an; ein kostenloses Tailscale-Konto ist erforderlich, und Infinitary tritt als `infinitary-` plus Gerätename bei deaktiviertem Tailscale-Protokoll-Upload bei; der Koordinationsserver von Tailscale erfährt dennoch Gerätenamen, Adressen und Online-Zeiten. Infinitary versucht zuerst die gespeicherten Direktadressen deines Computers und startet die Tailscale-Adresse 1,5 Sekunden später in derselben Runde, sodass die erste offene Verbindung gewinnt, und kehrt beim nächsten Wiederverbinden wieder zu Direkt zuerst zurück. Kurzbefehle, mehrere Computer und der Beitritt per Link funktionieren darüber; **Übernehmen** bleibt direkt. Bei dieser Verbindung zeigt die Erreichbarkeitszeile **Live über Tailscale**, und ein abgelaufener Schlüssel zeigt **Erneut anmelden**.
 ## Verlassen oder entfernen {#leave-or-remove}
 
-Um deinen Computer nicht mehr anzuzeigen, öffne die Einstellungen des Telefons, tipp auf **Dein Computer** und wähl **Verlassen** mit dem Namen deines Computers.
+Um deinen Computer nicht mehr anzuzeigen, öffne die Einstellungen des Telefons, tipp auf den Namen deines Computers und wähl **Verlassen** mit dem Namen deines Computers.
 Das Telefon vergisst diesen Computer und seine Mitteilungen und hinterlässt ihm eine versiegelte Nachricht, damit er innerhalb eines Tages aufhört, sie zu senden, auch wenn er außer Reichweite ist.
 Wenn er außer Reichweite ist, macht **Vergessen** dasselbe nur auf dem Telefon.
 Deine anderen behaltenen Computer bleiben: Der zuletzt angezeigte erscheint als Nächstes, und wenn keiner übrig ist, begrüßt dich das Telefon wie beim ersten Mal.

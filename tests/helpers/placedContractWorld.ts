@@ -1,7 +1,8 @@
 import { join } from "node:path";
+import type { EffectivePolicy } from "@shared/managedPolicy";
 import { Type } from "typebox";
 import { vi } from "vitest";
-import { ANTIGRAVITY_CREW_PROFILE } from "../../src/core/antigravity/antigravitySession";
+import { ANTIGRAVITY_CONTROL_PROFILE } from "../../src/core/antigravity/antigravitySession";
 import { type HomeConnection, startConnection } from "../../src/core/connection/connection";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import type { CoreDispatch } from "../../src/core/dispatcher";
@@ -79,11 +80,16 @@ const lookUpThere = crewmateTool({
   },
 });
 
-/** The home's callbacks for a case's spec: the contract tool runs here when the computer asks. */
+/**
+ * The home's callbacks for a case's spec: the contract tool runs here when
+ * the computer asks, and so does the case's action gate, which the home's
+ * crew carries among a crewmate's callbacks (`crewToolHooks.ts`).
+ */
 function callbacksOf(spec: SessionSpec): CrewmateToolDelegate {
   const tool = spec.tools.find((each) => each.name === CONTRACT_TOOL);
   return {
     ...spec.callbacks,
+    ...(spec.actionGate ? { actionGate: spec.actionGate } : {}),
     ...(tool
       ? {
           onProgress: async () => {
@@ -109,12 +115,16 @@ export async function placedContractWorld<T extends Pick<ContractWorld, "factory
   inner: T,
   options: {
     protocolVersion?: string;
+    /** The contract changes the computer's hello lists, such as an older computer's. */
+    changes?: string[];
     /** A historical minor-boundary case runs against a matching-major home. */
     homeProtocolVersion?: string;
     now?: () => number;
     schedule?: (ms: number, run: () => void) => () => void;
     /** A native work-side case uses the production conversation composition. */
     conversations?: Parameters<typeof startHelper>[0]["conversations"];
+    /** The work computer's own administrator policy (`SessionHostOptions.policy`). */
+    policy?: () => EffectivePolicy;
   } = {},
 ) {
   const db = freshDatabase();
@@ -139,7 +149,9 @@ export async function placedContractWorld<T extends Pick<ContractWorld, "factory
     profiles: {
       pi: inner.factory.controlProfile,
       claude: inner.factory.controlProfile,
-      ...(inner.factory.backend === "antigravity" ? { antigravity: ANTIGRAVITY_CREW_PROFILE } : {}),
+      ...(inner.factory.backend === "antigravity"
+        ? { antigravity: ANTIGRAVITY_CONTROL_PROFILE }
+        : {}),
     },
     deviceName: () => "Mac mini",
     projectName: () => undefined,
@@ -153,6 +165,7 @@ export async function placedContractWorld<T extends Pick<ContractWorld, "factory
       throw new Error("Every case opens its own session.");
     },
     caughtUp: () => {},
+    settled: () => {},
     jobExit: () => {},
     reopened: () => {},
   });
@@ -206,6 +219,7 @@ export async function placedContractWorld<T extends Pick<ContractWorld, "factory
   const run = startHelper({
     dataDir,
     protocolVersion: options.protocolVersion,
+    ...(options.changes ? { changes: options.changes } : {}),
     say: () => {},
     retryMs: [20],
     conversations:
@@ -220,6 +234,7 @@ export async function placedContractWorld<T extends Pick<ContractWorld, "factory
           ...(homeVersion ? { homeVersion } : {}),
           factories: { [inner.factory.backend]: inner.factory },
           bind: async () => inner.binding,
+          ...(options.policy ? { policy: options.policy } : {}),
           tools: [lookUpThere],
           log: () => {},
         });

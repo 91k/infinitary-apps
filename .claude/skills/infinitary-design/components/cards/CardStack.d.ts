@@ -9,12 +9,19 @@ export interface CardStackProps {
   unreadAfter?: number;
   onPrev?: () => void;
   onNext?: () => void;
+  /** When the visible card is the only new one, "1 new" is a button whose press marks that card read. */
+  onSeeShown?: () => void;
   /** The arrows' key hints (IconButton `keys` and `aria-keyshortcuts`): the window's keys that page the same way. */
   prevKeys?: { keys?: string; "aria-keyshortcuts"?: string };
   nextKeys?: { keys?: string; "aria-keyshortcuts"?: string };
-  /** The quiet switch left of the pager: List, Stack, or Back to list while a card is open in front of the list. */
-  viewSwitch?: { to: "list" | "stack" | "back"; onPress: () => void; keys?: { keys?: string; "aria-keyshortcuts"?: string } };
-  /** The list rests in front: the pager shows the count in place of the arrows. */
+  /** The view switch left of the pager: a segment per view offered (List, Stack, Conversation), the one on the stage lit. */
+  viewSwitch?: {
+    current: "list" | "stack" | "conversation";
+    views: { view: "list" | "stack" | "conversation"; onPress: () => void; keys?: { keys?: string; "aria-keyshortcuts"?: string } }[];
+    /** Side by side on a wide window: the views on screen, each lit; `current` is then the column that holds the keyboard, underlined. */
+    onScreen?: ("list" | "stack" | "conversation")[];
+  };
+  /** The list rests in front, or the conversation is on the stage: the pager shows the count in place of the arrows. */
   listing?: boolean;
   width?: number | string;
   /** The currently visible card (a ResponseCard). One at a time, always. */

@@ -16,6 +16,12 @@ export const BATCH_WORDS = {
       ? said("feedBatchHeldChecks", { project, label, checks: checks.join(", ") })
       : said("feedBatchHeldUnnamed", { project, label }),
   noWay: (project: string, label: string): Said => said("feedBatchHeldNoWay", { project, label }),
+  /** Ready to merge, it waits for a member's crewmate to answer the captain's newer words. */
+  waitsForWords: (project: string, label: string, task: string): Said =>
+    said("feedBatchWaitsForWords", { project, label, task }),
+  /** That member's crewmate did not answer in time: it left, and the rest combine again. */
+  leftForWords: (project: string, label: string, task: string): Said =>
+    said("feedBatchLeftForWords", { project, label, task }),
   /** The host's own words on a refused merge, kept as it gave them. */
   refused: (project: string, label: string, detail: string): Said =>
     said("feedBatchHeldRefused", { project, label, detail }),
@@ -81,8 +87,34 @@ export const BATCH_WORDS = {
   // i18n-exempt: a task line beside the batch's other English task lines here
   trialTask: (label: string) =>
     `The checks of ${label} now run with this fix, before it is approved. Approved at this version once they pass, the batch merges as it is, with nothing combined again.`,
+  /** The fix's own task line when its confirmed story started no early run, and why. */
+  // i18n-exempt: a task line beside the batch's other English task lines here
+  trialNotStartedTask: (label: string, reason: string) =>
+    `The checks of ${label} did not start with this fix: ${reason}. Nothing was pushed, and the batch stays held at its version.`,
+  /**
+   * Why a held batch's early run did not start though its combine left nothing out, in words
+   * the fix's crewmate reads beside the combine's own reasons (`startTrial`).
+   */
+  // i18n-exempt: a reason served to the crewmate beside the combine's English left-out reasons
+  trialOffHeld: (held: string) =>
+    `the fix does not build on ${held}, the version the batch holds, so an early run cannot carry it as its own difference from that version; build the fix on ${held} and confirm its story again for the batch's checks to run with it before approval`,
+  // i18n-exempt: a reason served to the crewmate beside the combine's English left-out reasons
+  trialEarlierHeld: (base: string, held: string) =>
+    `the fix builds on ${base}, an earlier version of the held batch, and an early run carries only a fix built on ${held}, the version the batch holds now`,
+  // i18n-exempt: a reason served to the crewmate beside the combine's English left-out reasons
+  trialWaiting: (titles: readonly string[]) =>
+    `${titles.map((title) => `"${title}"`).join(", ")} would wait for the change ${titles.length === 1 ? "it was" : "each was"} built on, which is neither merged nor ahead of it in the batch, so the run would not carry every held change with the fix`,
+  // i18n-exempt: a reason served to the crewmate beside the combine's English left-out reasons
+  trialNotCarried: (held: string) => `it could not be carried with the held batch at ${held}`,
   noStory: (project: string, label: string, titles: readonly string[]): Said =>
     said("feedBatchNoStory", {
+      project,
+      label,
+      titles: formatList(titles.map((title) => `"${title}"`)),
+    }),
+  /** A story longer than the host keeps in one description or comment: the batch cannot carry it at that version. */
+  storyTooLong: (project: string, label: string, titles: readonly string[]): Said =>
+    said("feedBatchStoryTooLong", {
       project,
       label,
       titles: formatList(titles.map((title) => `"${title}"`)),
@@ -94,9 +126,9 @@ export const BATCH_WORDS = {
     said("feedBatchSentBack", { project, title, reason }),
   leftOut: (reason: string) =>
     `This change was left out of its batch because ${reason}. Bring the branch up to date and show a new version; the other changes went on.`,
-  /** Left out for a clash with a change ahead only: the default branch does not hold that change yet. */
+  /** Left out for a clash with a change ahead only: the branch work goes into does not hold that change yet. */
   leftOutAhead: (reason: string) =>
-    `This change was left out of its batch because ${reason}. Nothing can be done yet, since the default branch does not hold that change: its merge goes on once that batch merges or that change leaves it.`,
+    `This change was left out of its batch because ${reason}. Nothing can be done yet, since the branch work goes into does not hold that change: its merge goes on once that batch merges or that change leaves it.`,
   /**
    * Its crewmate was told to rebuild the change on the open batch's version
    * (docs/forge.md, "A change rebuilt on an open batch"), as a line on its task.
@@ -111,16 +143,20 @@ export const BATCH_WORDS = {
   // i18n-exempt: a task line beside the left-out lines here, which carry the batch's English reasons
   rebuildWaiting: (reason: string, head: string) =>
     `This change clashes with the changes waiting ahead of it for the next batch: ${reason}. Its crewmate was told to rebuild it now on ${head}, a practice version of the next batch, so it goes in line right behind them.`,
-  /** Its crewmate was told, while the change waited in line, to bring it up to date with the default branch. */
+  /** Its crewmate was told, while the change waited in line, to bring it up to date with the branch work goes into. */
   // i18n-exempt: a task line beside the left-out lines here, which carry the batch's English reasons
   rebuildMain: (reason: string, head: string) =>
-    `This change waits in line for the next batch, but ${reason}. Its crewmate was told to bring it up to date with the default branch at ${head} now.`,
+    `This change waits in line for the next batch, but ${reason}. Its crewmate was told to bring it up to date with the branch work goes into at ${head} now.`,
   /** The change ahead that a left-out change clashed with merged with its batch. */
   clashMerged:
-    "The change this one clashed with merged with its batch, so this change can be brought up to date with the default branch now.",
+    "The change this one clashed with merged with its batch, so this change can be brought up to date with the branch work goes into now.",
   /** The change ahead that a left-out change clashed with left its batch. */
   clashLeft:
     "The change this one clashed with left its batch, so this change goes back in line at the version approved.",
+  /** A new batch formed without a change in line that waits behind a task out of the line. */
+  // i18n-exempt: a task line beside the batch's other English task lines here
+  formedWithout: (note: string) =>
+    `A new batch formed without this change. ${note}. No batch carries this change until that task's change is back in line or that task closes.`,
   sentBackTask: (reason: string) => `This change was sent back from its batch: ${reason}`,
   superseded: (label: string, link: string | null) =>
     `This change merged as part of ${label}${link ? ` (${link})` : ""}, so this pull request is closed.`,

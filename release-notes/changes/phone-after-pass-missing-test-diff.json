@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "phone-after-pass-missing-test-diff",
+      "reason": "Internal: a phone check after a passing version reads a test file the change no longer edits from its diff since that version, so it no longer repeats every phone part; only this project's own checks change."
+    }
+  ]
+}

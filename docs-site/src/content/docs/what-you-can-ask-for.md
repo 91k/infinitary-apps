@@ -36,6 +36,8 @@ See [Cards and decisions](/cards-and-decisions/).
 A crewmate reads your project and brings the plan as a card.
 It asks only the decisions that are yours to make, and says what it decided itself.
 Before the card goes up, it checks the plan against what your project already does, work finished or under way, and your earlier choices, and folds what it found in a part named How this fits.
+Any card that recommends starting, filing or skipping a change does the same, and says in the open when the change undoes none of your earlier choices.
+A card recommending for or against a change says beside its recommendation how serious the problem is, and what you and others would notice, lose or risk if you follow it.
 **Approve and build** starts the work, and **Save and defer** keeps the plan for later.
 
 Ask for a prototype or a mock-up, and the card holds a preview you can try and adjust before anything is built.
@@ -80,8 +82,8 @@ After your first finished round, the subject gets a panel with your goal and you
 
 "Make me a small game where a cat catches falling fish."
 
-Your first mate sets it up as a project of its own, on a card where you press **Add project**.
-It proposes keeping the project on this computer and letting finished work merge without asking.
+Your first mate sets it up as a project of its own, on a card that leads with your ask and folds the suggested settings under one line until you press **Start**.
+It proposes keeping the project on the computer where your first mate lives and letting finished work merge without asking.
 The crewmate builds it as a plain web page that opens with no install.
 It plays the game first, then brings a note with a picture and an **Open** button.
 

@@ -1,5 +1,6 @@
 import * as m from "@shared/i18n/messages.generated";
 import { providerLabel } from "@shared/modelSlots";
+import type { CrewStop } from "@shared/tasks";
 import type { TaskWait } from "@shared/taskWaits";
 import type { AccountHold, WorkPosture } from "@shared/workPosture";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -32,6 +33,20 @@ export function waitedTaskWords(
   return key;
 }
 
+/**
+ * Where a crew filing stands (docs/task-graph.md, "The quiet ledger"):
+ * `unread` while the first mate has left no verdict on it, `yours` once it
+ * has, which leaves the filing to the captain's Start. Derived at every
+ * read from the record and never stored, so a verdict written or cleared
+ * moves it at once.
+ */
+export type CrewFilingState = "unread" | "yours";
+
+/** The words of a crew filing's wait, in the reader's language. */
+export function crewFilingWaitWords(state: CrewFilingState): string {
+  return state === "unread" ? m.taskQueueWaitFilingUnread() : m.taskQueueWaitFilingYours();
+}
+
 /** Pure projection of owner-held facts. No reads, command parsing or scheduling. */
 export function taskWaitsOf(input: {
   record: TaskRecord;
@@ -44,8 +59,12 @@ export function taskWaitsOf(input: {
   parts?: boolean;
   /** It was handed to the first mate, who does it with no Start. */
   handed?: boolean;
+  /** Its crew filing state (`crewFilingStateOf`), which names its wait for Start. */
+  filing?: CrewFilingState;
+  /** The stop its crew declared, which keeps it in the backlog (#357). */
+  stop?: CrewStop;
 }): TaskWait[] {
-  const { record, holding, since, posture, facts, decision, parts, handed } = input;
+  const { record, holding, since, posture, facts, decision, parts, handed, filing, stop } = input;
   if (record.status !== "open" && record.status !== "active") return [];
   const waits: TaskWait[] = holding.map((task) => ({
     id: `dependency:${task.id}`,
@@ -156,7 +175,14 @@ export function taskWaitsOf(input: {
     waits.push({
       id: "backlog",
       kind: "backlog",
-      label: "Waiting for Start",
+      // The board's tile shows this label, so a stop names who stopped it and why.
+      label: stop
+        ? stop.by === "review"
+          ? m.taskStatusStoppedByReview({ review: stop.review ?? "", why: stop.why })
+          : m.taskStatusStoppedByCrewmate({ why: stop.why })
+        : filing
+          ? crewFilingWaitWords(filing)
+          : "Waiting for Start",
       ...(record.backlogSince != null
         ? { since: record.backlogSince }
         : record.shape?.start_wait_since?.policy !== undefined

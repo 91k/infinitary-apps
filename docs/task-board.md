@@ -47,7 +47,10 @@ Each ordinary task appears once, under its own shared group (`nowGroupOf`, `src/
 - Backlog, Queued, Working and Done · 7d; Backlog also counts crew filings the captain has not opened (`· N new`) and tasks that could not start (`· N could not start`).
 - Dropped · 7d: work dropped in the board's seven days, read-only.
 
-Pinned work closed before the seven days is on the board only for the Tasks panel's Pinned (`pinnedPastWeek`, `src/shared/taskPin.ts`): it is in no lane, list or count here, and it brings no old closed parent with it.
+Work closed before the seven days is still on the board as the parent of open or recently closed work, such as a plan whose parts are still open, for a put-aside card, or for the Tasks panel's Pinned.
+It is never in Done · 7d or Dropped · 7d here, nor in the Tasks panel's done · 7d group (`closedPastWeek`, `src/shared/tasks.ts`); a put-aside card still lists it under Waiting on you, and its parts' tiles still read part of its key.
+The iPhone and iPad task list (`PhoneBoard.groups`, from the board's `at`) and the command line's lanes (`laneOf` in `src/core/axi/captainCommands.ts`) read the same rule.
+Pinned work closed before the seven days is in no lane, list or count here, and it brings no old closed parent with it (`pinnedPastWeek`, `src/shared/taskPin.ts`).
 Find still reaches it: done work of this kind lists under Earlier matches like any older done work (`boardEarlierOf`).
 
 Answered questions, decisions and operations stay off the board, as they stay off the panel.
@@ -100,9 +103,15 @@ With no answer in five seconds the list says earlier results are unavailable, ne
 Blank Find asks for nothing earlier, and Earlier matches goes away.
 
 A tile keeps the shared status mark, task key, dim word, project and two-line title.
+Open and active work at priority 0, 1 or 3 adds the priority mark between the status mark and the key: two chevrons up for urgent, one up for high, one down for low (`TaskPriorityMark`, `src/shared/taskPriority.ts`); normal, any other number and closed work draw none.
+The mark has its own place, so a blocked, held or first mate task still shows it, and urgent is no longer the dim word; the tile's accessible label and the mark's rest label name the priority's word.
+The same mark leads a Tasks row's title, sits before the key in a card list row, a card's head and a past card's strip, and the crew summary names it as the record does, a Priority cell.
+Nothing in the window sets priority, and the mark reorders nothing.
 Its existing two-line status area holds the lifecycle word, grouped wait names and the earliest recorded event; full recorded-since dates stay on the task card.
 When its one wait is another task whose line goes further, or ends in a hold, the second line names where it stops instead of the event, as `Waiting on INF-12 · INF-9 waits until 12:00 PM`, and wraps rather than widening the column (INF-5578).
 Without the optional structured waits it keeps the previous reason and recorded-since presentation.
+A crew filing's wait words wrap onto the status area's second line instead of ending in an ellipsis, so the reason reads whole on the tile.
+A crew filing the first mate has judged adds one dim line under its status, `First mate: <verdict>`, cut with an ellipsis (`crewFiling`, `docs/task-record.md`, "A task waiting to start"); the tile's description carries it, its summary and record show it whole, and a list row never shows it, so the row stays one line.
 Pressing Start, or dragging a tile to Working, shows it in Queued at once, labeled Starting, and moves it to Working when its crewmate begins.
 A Starting tile in Queued refuses Back to backlog and Start now with "It is starting.".
 Dragging a tile to Queued that nothing holds is a Start.
@@ -111,11 +120,14 @@ A task assigned to the first mate is the exception (`docs/task-graph.md`, "A tas
 The view's `firstmate` fact (`assigned` or `handed`) moves a handed one to Working, read as With your first mate, with Start and the Queued moves off (`taskMovesOf`); one not yet handed stays in Backlog, read as Your first mate does it when you press Start.
 Either way its tile and its Tasks row carry the dim word first mate, after blocked and held.
 Dragging a task that waits to Queued tells the first mate the same way and starts nothing; the ready sweep starts it when its wait ends.
+A queued task the ready sweep starts for the first time shows Starting too, while the first mate applies the standing directions that bear on it (`docs/task-graph.md`, "A queued task's go").
 A confirmed failure returns it to Backlog with Could not start, first in Backlog, and the Backlog header and the Backlog view's button count those tasks, as the collapsed Tasks header does.
 Every start that began no crewmate ends in one place (`TaskStarts.returnStart`), whoever started it: the captain's Start, the ready sweep, or the first mate.
 It leaves the task open and never started, so its record always offers Drop task: Could not start in Backlog, which Start tries again, or, when a sign-in refused it, queued behind that sign-in until it is back.
 The record says Could not start and its reason in its bar, between Drop task and Try again, never in its title row.
+Its row says the reason under its title in Backlog too, as its wait line, and whether it starts again by itself once a subscription where it runs has room (`docs/task-graph.md`, "A start that found no room").
 A start the first mate asked for - a spawn, a review or its `start_now` - keeps any working copy the start made for the retry, and the first mate hears that the task is still open (`queued-start-failed` with `open`).
+A start a spent allowance stopped is the exception: its group's one `spent-start` wake tells the first mate instead, or nothing once that wake went, and after the captain chose Wait each later one is told on its own with `spent-start` and `left` (docs/routing.md, "A start a spent allowance stops").
 A start behind the first mate's answer queues a backlog task while it starts (`TaskStarts.queueForStart`), so a quit that stops it tells nobody it failed and the next launch's ready sweep starts it, and a wait it ends in starts it when that wait ends; a failure puts it back in Backlog, and once it starts it is back on request (`TaskStarts.keepOnRequest`), as a started backlog task always was.
 
 ## A tile is a pointing gesture
@@ -157,10 +169,24 @@ The task stays active: `TaskService.starts.setQueued` records when it went (`bac
 Its running turn stops, as an interrupt does; its working copy, branch, conversation, pull request and background jobs stay.
 A kept merge approval stays (INF-2114, the captain's choice): a merge needs no turn, so it goes ahead while the task waits there, once its checks allow.
 While it waits there, the host's own rows - a job's end, a check's result, a timed wait's end, a closed dependency - wait on its lane, and the first of them in each stay wakes the first mate once (`backlog-news`, `CrewSteer.tellBacklogNews`) to start it or leave it; no rung of the idle ladder nudges, wakes or raises a card for it, a report wakes the first mate only to act on it, to close it or to triage what it filed, and a reopen does not carry its turn on.
-Words the captain or the first mate send still reach it, with a line that it waits in the backlog and stays there; that turn carries whatever waited on its lane with it.
+Words the captain or the first mate send still reach it, with a line that it waits in the backlog and stays there; that turn carries whatever waited on its lane with it, except a review handoff to a change its crew stopped (below).
+`Reviews.returnToReview` returns none of its versions to its reviewer while it waits, and the builder's report wake says so (`backlog`).
 Unless the captain moved it there, the first mate recorded that the captain asked for the wait, or the captain put off a card of it until a moment, it is begun work with no next move: the next-move check tells the first mate once and, if it still stands after that turn, shows the captain one card (`docs/report-sort.md`, "The next-move check").
-Start, from the board, the record or `start_now`, takes it out (`TaskService.starts.leaveBacklog`) and delivers what waited, with one line that it left the backlog, in the same conversation.
+Start, from the board, the record or `start_now`, takes it out (`TaskService.starts.leaveBacklog`) and delivers what waited, with one line that it left the backlog, in the same conversation; a task whose turn is crash-held delivers nothing, and its Start says the turn stays held (`docs/inbox.md`, "A turn the app stops under twice").
 The board lists it under Backlog, its status "Started", with how long it has waited; `crew_status` lists it with status `backlog`.
+
+### A stop the crew declared
+
+A crewmate whose project's instructions, a check that asks for a person or the captain's words say to pause or ask before a review handoff or repair goes on reports with `stop`, why and until (#357; INF-10347's plan, part crew-stop).
+`ReportIntake` applies it when the report is made, through `HostOps.crewStop`: the task goes to the backlog as the crew's own move, its line by its crewmate with the stop's why and until (`crewStop` on the event's data).
+A reviewer's stop moves the change it reads instead, names the review, and stops that change's running turn as any move to the backlog does; a crewmate's own stop leaves its turn to end with its report.
+While it waits, `Reviews.returnToReview` returns none of its versions to its reviewer, and every handoff the host sends it waits on its lane, a busy turn's included (`CrewSteer`).
+The stop clears what earlier sends let through, and no delivery takes a review handoff to it until a recorded start, not even a turn on the captain's or the first mate's words (`CrewFacts.deliverableRows`); the captain's choice on its reviewer's card is a review handoff too, and waits there, recorded as held, with whatever pictures or files it carries.
+A stop beside a validation record applies as on any report, and the `backlog-news` wake names the stop and the starts it takes.
+The host never infers a stop from a wait on the captain, and counts no rounds.
+The tile's status reads "Stopped by its crewmate" or "Stopped by its review" with the why, from `TaskView.backlogStop` (`TaskStarts.crewStopOf`); the record's Activity carries the stop's line, `crew_status` names who, why and until, and the next-move wake and card name the stop.
+The captain's Start takes it out at once.
+The first mate's `start_now` rests on the captain's words, this turn's or cited with `from`, or on `reason` naming what cleared, and its start line names that basis; a start with none is refused (the captain's answer "You, or the first mate citing your words or a cleared reason").
 
 A drag works as the Models board's does (`useTileDrag`): a press becomes a drag after 5 px, a ghost of the tile follows the pointer while the tile stays at 40%, Esc lets go and writes nothing, and the body scrolls while the pointer rests near one of its edges.
 While a tile is in the air, each lane that takes it is tinted, the one under the pointer has an accent hairline, and one that refuses has a warn hairline, with its reason on the live line.
@@ -170,7 +196,7 @@ Nothing is written before the confirm; Cancel or Esc puts the tile back.
 A live change to the task while it asks cancels the move, and the live line says so; the host checks the row again at write time all the same.
 Focus then goes at once to the task where the view draws it now, or else to the row now nearest where it stood, never later to its tile in a view drawn next.
 
-The ⋯ menu, on a tile's hover or focus, offers what a drag does: Open record (`point.openRecord`); Show the card while a decision waits; Continue on interrupted work; Back to backlog on started work; Queue it or Back to backlog and Start now on open work and on started work in the backlog, each with a sub-line saying what it does; Pin or Unpin, at once, which keeps the task at the top of the Tasks panel whatever its state (`tasks.pin`, INF-3127), after the moves so a move keeps its place in the menu; then Drop task, last, in danger (`boardMenuOf`).
+The ⋯ menu, on a tile's hover or focus, offers what a drag does: Open record (`point.openRecord`); Show the card while a decision waits; Continue on interrupted work, but not on a turn held after the app stopped under it twice (`docs/inbox.md`); Back to backlog on started work; Queue it or Back to backlog and Start now on open work and on started work in the backlog, each with a sub-line saying what it does; Pin or Unpin, at once, which keeps the task at the top of the Tasks panel whatever its state (`tasks.pin`, INF-3127), after the moves so a move keeps its place in the menu; then Drop task, last, in danger (`boardMenuOf`).
 An entry that cannot run stays listed, dim, with its reason under it, and each one does exactly what the matching drop does, its confirmation included.
 
 The live line under the foot (`role="status"`) says what each move did or why it was refused.

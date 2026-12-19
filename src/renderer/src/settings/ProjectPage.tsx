@@ -10,6 +10,7 @@ import {
   contributorDisclosureLine,
   DEFAULT_CONTRIBUTOR_DISCLOSURE,
 } from "@shared/contributorDisclosure";
+import { DECISION_CARDS, DECISION_CARDS_WORDS, decisionCardsOf } from "@shared/decisionCards";
 import { hasChangeRequests } from "@shared/forge";
 import * as m from "@shared/i18n/messages.generated";
 import {
@@ -31,6 +32,7 @@ import {
   RIGOR_LABELS,
   RIGOR_WORDS,
 } from "@shared/vocabulary";
+import { isWorkingBranchName } from "@shared/workingBranch";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, GroupedPills, Input, Switch } from "../design";
@@ -48,6 +50,7 @@ import {
   FileSettingValue,
   fromFile,
 } from "./ProjectFileSettings";
+import { ProjectIntegrations } from "./ProjectIntegrations";
 import { ProjectTags } from "./ProjectTags";
 import { PROJECT_COST_WORDS } from "./projectCostWords";
 import type { GroupProject, ProjectEntry } from "./projectGroups";
@@ -225,6 +228,7 @@ export function ProjectPage({
               />
             )}
             {project && <ProjectAccounts projectId={project.id} />}
+            {project && <ProjectIntegrations projectId={project.id} />}
           </Box>
           {project && (
             <>
@@ -575,6 +579,7 @@ function RepositorySettings({
   const changes = (
     <>
       {!personal && <FileSettingsWaiting repo={repo} />}
+      {!personal && <WorkingBranchField repo={repo} onPatch={onPatch} />}
       <PolicyRow
         // The personal workspace is a workspace kind, not a posture, so
         // its first row is not a Delivery at all - naming it one is the
@@ -639,7 +644,8 @@ function RepositorySettings({
         <BatchHoldPanel
           repo={repo}
           batch={{ ...held, hold: held.hold }}
-          fixes={repo.batch?.fixes}
+          fixes={repo.batch?.repairSet?.fixes.map((fix) => fix.taskId)}
+          repairSet={repo.batch?.repairSet}
         />
       )}
       {waiting && repo.batch?.open && (
@@ -720,6 +726,32 @@ function RepositorySettings({
           )
         }
       />
+      {!personal && repo.decisionCards !== undefined && (
+        <PolicyRow
+          title={DECISION_CARDS_WORDS.title}
+          wrapsBesideControl
+          description={
+            <>
+              <span style={{ display: "block" }}>
+                {DECISION_CARDS_WORDS.description(decisionCardsOf(repo.decisionCards))}
+              </span>
+              <span style={{ display: "block" }}>{DECISION_CARDS_WORDS.consents}</span>
+            </>
+          }
+          control={
+            <GroupedPills
+              name={DECISION_CARDS_WORDS.title}
+              htmlName={`decision-cards-${repo.id}`}
+              value={decisionCardsOf(repo.decisionCards)}
+              options={DECISION_CARDS.map((value) => ({
+                value,
+                label: DECISION_CARDS_WORDS.label(value),
+              }))}
+              onChange={(value) => onPatch({ decisionCards: decisionCardsOf(value) })}
+            />
+          }
+        />
+      )}
       <PolicyRow
         title={PROJECT_POLICY_WORDS.rigorTitle}
         description={
@@ -1073,6 +1105,86 @@ function BatchGapPicker({
         </option>
       ))}
     </select>
+  );
+}
+
+/**
+ * Working branch (docs/forge.md, "The working branch"): empty keeps the
+ * host's default branch. Save stores a name, or clears it; an invalid name
+ * stays in the field and is not saved. A branch the repository's own
+ * settings file sets reads as from the file, without the field.
+ */
+function WorkingBranchField({
+  repo,
+  onPatch,
+}: {
+  repo: RepoView;
+  onPatch: (changes: RepoPolicyPatch) => void;
+}) {
+  const saved = repo.workingBranch ?? "";
+  const branchFromFile = fromFile(repo, "workingBranch");
+  const [draft, setDraft] = useState(saved);
+  const [invalid, setInvalid] = useState(false);
+  useEffect(() => setDraft(saved), [saved]);
+  const next = draft.trim();
+  const changed = next !== saved;
+  const save = () => {
+    if (!changed) return;
+    if (next !== "" && !isWorkingBranchName(next)) {
+      setInvalid(true);
+      return;
+    }
+    setInvalid(false);
+    onPatch({ workingBranch: next === "" ? null : next });
+  };
+  return (
+    <>
+      <PolicyRow
+        title={m.settingsProjectsWorkingBranch()}
+        description={
+          branchFromFile ? (
+            <FileSettingLine repo={repo} setting="workingBranch" />
+          ) : (
+            m.settingsProjectsWorkingBranchDescription()
+          )
+        }
+        wrapsBesideControl
+        control={
+          branchFromFile ? (
+            <FileSettingValue>{saved}</FileSettingValue>
+          ) : (
+            <form
+              style={{ display: "flex", gap: "var(--space-2)" }}
+              onSubmit={(event) => {
+                event.preventDefault();
+                save();
+              }}
+            >
+              <Input
+                aria-label={m.settingsProjectsWorkingBranch()}
+                data-working-branch=""
+                value={draft}
+                placeholder={m.settingsProjectsWorkingBranchEmpty()}
+                maxLength={250}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setInvalid(false);
+                }}
+                style={{ width: 220 }}
+              />
+              <Button size="sm" variant="secondary" disabled={!changed} onClick={save}>
+                {m.settingsProjectsFolderSave()}
+              </Button>
+            </form>
+          )
+        }
+      />
+      {invalid && (
+        <p role="alert" style={{ color: "var(--danger)", fontSize: "var(--text-sm)", margin: 0 }}>
+          {m.settingsProjectsWorkingBranchInvalid()}
+        </p>
+      )}
+    </>
   );
 }
 

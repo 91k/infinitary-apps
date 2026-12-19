@@ -185,6 +185,7 @@ describe("the plan card's strip of when each part and step starts", () => {
         {
           id: "site",
           title: "Link the sign-in from the site",
+          kind: "implement",
           goal: "The site links it.",
           repo: site.name,
           needs: [{ on: "guard" }],
@@ -192,6 +193,7 @@ describe("the plan card's strip of when each part and step starts", () => {
         {
           id: "phone",
           title: "Show the chain on the phone",
+          kind: "implement",
           goal: "The phone draws the chain.",
           when: { question: "show-chain", values: ["draw"] },
           needs: [{ on: "guard" }],
@@ -222,6 +224,7 @@ describe("the plan card's strip of when each part and step starts", () => {
     const part = (id: string, needs: { on: string; moment?: "merged" }[]) => ({
       id,
       title: `Build the ${id} piece`,
+      kind: "implement" as const,
       goal: `The ${id} piece works.`,
       repo: meter.name,
       needs,
@@ -310,6 +313,7 @@ describe("the plan card's strip of when each part and step starts", () => {
     const part = (id: string, needs: { on: string }[]) => ({
       id,
       title: `Build the ${id} piece`,
+      kind: "implement" as const,
       goal: `The ${id} piece works.`,
       repo: meter.name,
       needs,
@@ -360,6 +364,7 @@ describe("the plan card's strip of when each part and step starts", () => {
     const piece = (id: string, needs: { on: string }[]) => ({
       id,
       title: `Build the ${id} piece`,
+      kind: "implement" as const,
       goal: `The ${id} piece works.`,
       needs,
     });
@@ -416,6 +421,7 @@ describe("the plan card's strip of when each part and step starts", () => {
         {
           id: "client",
           title: "Build the client",
+          kind: "implement",
           goal: "The client works.",
           repo: meter.name,
           needs: [{ on: api.key }, { on: docs.key }],
@@ -423,12 +429,13 @@ describe("the plan card's strip of when each part and step starts", () => {
         {
           id: "panel",
           title: "Build the panel",
+          kind: "implement",
           goal: "The panel works.",
           repo: meter.name,
           needs: [{ on: "client" }],
         },
       ],
-      required_actions: [{ ...GOOGLE_REQUEST, prerequisites: [api.key] }],
+      required_actions: [{ ...GOOGLE_REQUEST, prerequisites: [api.key], at_merge: true }],
     });
     const body = shownBody(h);
     // The third review: the part and the step share the one row of their wait on the same task.
@@ -493,6 +500,7 @@ describe("the plan card's strip of when each part and step starts", () => {
         {
           id: "models",
           title: "List the Gemini models",
+          kind: "implement",
           goal: "List them.",
           needs: [{ on: step?.key ?? "" }],
         },
@@ -521,6 +529,7 @@ describe("the plan card's strip of when each part and step starts", () => {
     const PHONE = {
       id: "phone",
       title: "Show the chain on the phone",
+      kind: "implement",
       goal: "The phone draws the chain.",
       when: { question: "show-chain", values: ["draw"] },
       review: "It changes what every phone draws.",
@@ -536,7 +545,7 @@ describe("the plan card's strip of when each part and step starts", () => {
     // The step waits on the guard's merge, so it starts later than approval: the chart.
     await h.planCard({
       ...declared,
-      required_actions: [{ ...GOOGLE_REQUEST, prerequisites: ["guard"] }],
+      required_actions: [{ ...GOOGLE_REQUEST, prerequisites: ["guard"], at_merge: true }],
     });
     const charted = sectionOf(shownBody(h));
     expect(charted).toContain('<ol class="inf-gantt-rows">');

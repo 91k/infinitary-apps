@@ -32,6 +32,7 @@ Reading rewrites nothing; the next save of the look writes it off and removes th
 `ambientPaused` stays in the look's shape so an older build's look still parses, and the panels' `ambient-music` value keeps its `paused` key, now always false.
 On a Mac or a Windows PC the group's last row is a Pause when you're away switch, on until turned off ("When nobody is at the computer" below).
 The first mate turns it on or off, sets its volume or picks its style when asked, through its `ambient-music` setting (`src/shared/ambientActions.ts`), and turns Pause when you're away on or off through `ambient-away` (`src/shared/appearanceActions.ts`), with no tool of its own.
+Each change to the music, the captain's own or the first mate's, leaves one Activity line naming the style as Settings names it, an own style by its saved name, in the reader's language (`docs/i18n.md`, "Saved facts").
 
 ## The styles
 
@@ -95,7 +96,7 @@ Every note's nodes are disconnected when it ends, so memory stays flat however l
 ## Your own styles
 
 It is INF-5541's approved plan: a person describes the music they want, and the first mate writes it as a style for the app's own instruments.
-Asked "play lofi beats to code to", the first mate saves a new style and plays it in the same reply; asked "make it slower", it saves the same style again under its name, and the music starts again from its first bar.
+Asked "play lofi beats to code to", the first mate saves a new style and plays it in the same reply, saving through its own setting and playing through the window's `ambient-music` line; asked "make it slower", it saves the same style again under its name, and the music starts again from its first bar.
 The first mate does it through its `ambient-own-style` setting (`src/shared/ambientActions.ts`), whose line teaches what the instruments can make: tones, the sea's waves, soft rain and wind, and never voices singing words, recorded instruments or sounds such as birds, so asked for those it says so and offers the nearest it can play.
 No code judges the person's words; the line is the whole of that teaching.
 The line's current value names the saved styles by id and name alone, so however many are saved they cost the first mate only their names; to change one, it reads that style whole through `app_state`'s read `ambient.own-style` (`src/core/pi/appReads.ts`) and saves it changed.
@@ -117,14 +118,15 @@ Rain is a dark, pink hush with many faint, rounded drops, some ringing as they l
 At its fullest each reads about -32.5 LUFS alone, 2 dB above the sea's waves, and the style sets how much of it plays.
 
 The styles are `ambientOwnStyles` in the look, as many as the person saves, kept in a row of their own, `ambient-own-styles`, so an older build never meets them.
+They are one list with the person's own themes, kept by the first mate's computer and shown by every window, while each computer plays its own pick (`docs/view.md`, "Your own styles and themes").
 A view from before the change, or from before the look could hold more than 12, is never sent them (`src/shared/contract-changes/ambient-own-styles.md`, `ambient-own-styles-uncapped.md`).
 Each has an id made from its name, `own-` and a few lowercase words, which `ambientStyle` names while it plays.
 Settings lists them under Yours in the Style picker, with the person's own words as the chosen style's description.
-The Your own music row below it has Describe your own, which goes home and starts the ask to the first mate in the message box, and Remove while a style of the person's own is chosen, which deletes it and plays Infinitary.
+The Your own music row below it has Describe your own, which goes home and starts the ask to the first mate in the message box, and Remove while a style of the person's own is chosen, which deletes it from every computer, so each one playing it plays Infinitary; its description then says so.
 
 ## When it goes quiet
 
-It fades to silence over 20 ms, so it is silent within 150 ms even with the audio's own delay through the window, while voice input listens, since the microphone would hear it, and while a card's sound clip or a demo recording with sound plays (`useCardSound`'s `playing` and `demo`), and comes back over about a second after.
+It fades to silence over 20 ms, so it is silent within 150 ms even with the audio's own delay through the window, while voice input listens, since the microphone would hear it, while a card's sound clip or a demo recording with sound plays (`useCardSound`'s `playing` and `demo`), and while a call with the first mate is on (`useCallStore`, `docs/live-voice.md`), and comes back over about a second after.
 It keeps playing while the window is hidden, and stops when the window closes or the app quits.
 It does not take the keyboard's media keys or show in the system's Now Playing.
 
@@ -133,6 +135,12 @@ It does not take the keyboard's media keys or show in the system's Now Playing.
 It is INF-5528's answer and the captain's choice: by default the music stops while nobody is at the computer and starts again once someone is back, and turning off the Pause when you're away switch in Settings → Appearance keeps it playing instead.
 Nobody is there while the screen is off or locked, the screen saver runs, or another person's session is in front; someone is back only once every one of those ended, so on a computer that asks for a password the music comes back at the unlock, not when the screen wakes.
 `src/main/presence.ts` hears it in the main process and tells the window over `inf:window:presence`, `{ away, watched }`; `src/main/presenceWatch.ts` combines the reasons.
+The lock and unlock arrive only as changes, so at start the app reads a lock already in place once: on a Mac from the console session's own flag (`CGSSessionScreenIsLocked` in `ioreg -n Root -d1`), because Electron's idle state reads such a lock as idle there, and elsewhere from that idle state.
+Every reason ends at its own event, and the screens' wake and the screen saver's stop also end at the first touch after they began, since either event can fail to arrive and the screen saver's is not in Apple's documents.
+While either holds, `PresenceWatch` reads the idle time every 2 seconds, and a reading lower than the one before means the keyboard or mouse was touched in between, which wakes the screens and stops the screen saver.
+Comparing two readings needs no clock of the app's own, which counts a sleep the system's idle time may not.
+An unlock ends both too, since someone just used the lit screen.
+A touch unlocks nothing and brings no other session back, so the lock and another person's session end only at their own events, and a wake from sleep alone ends nothing, since a Mac also wakes with its screens off to check for mail and updates.
 The same reasons, with the time since the keyboard or mouse was last touched (`inf:window:idle`), decide when a card counts as seen (`docs/card-authoring.md`, "Seen"); the music never reads that time, so it plays on while someone reads without touching anything.
 An isolated run reads no presence, as Linux reads none, so a journey's music and seen marks behave as on a computer that cannot tell; `INFINITARY_PRESENCE=system` reads the computer's own there.
 

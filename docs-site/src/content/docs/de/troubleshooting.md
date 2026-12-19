@@ -5,13 +5,13 @@ source:
   "#a-subscription-needs-you-to-sign-in-again":
     "f42f9260cfecf48f"
   "#your-plans-allowance-ran-out":
-    "a6055740cf71959b"
+    "80737f491e714212"
   "#your-first-mate-is-not-answering":
     "5387c94a2c8542df"
   "#a-crewmate-is-waiting":
     "cc82fce1890bbc60"
   "#the-checks-failed-on-a-pull-request":
-    "da68e82a774f3378"
+    "d463089ee3437801"
   "#another-computer-is-out-of-reach":
     "d9438a4e80f53599"
   "#a-computer-is-listed-twice":
@@ -19,9 +19,9 @@ source:
   "#the-window-stops-answering":
     "a961dd55a956a04f"
   "#infinitary-could-not-start":
-    "4fe5c8eebae5340b"
+    "82b30c6b83923d17"
   "#reset-from-a-terminal":
-    "86d79a4f756d1371"
+    "196f96bf9df428dd"
   "#macos-asks-about-other-apps-data":
     "200e1559573a7d1b"
   "#claude-code-is-missing":
@@ -56,7 +56,7 @@ Um früher weiterzumachen:
 - Drück **Kontingent erneut prüfen**, wenn du auf der Seite deines Anbieters etwas geändert hast.
 - Findet die erneute Prüfung keine Änderung, bietet die Karte auch an, es bei deinem Anbieter noch einmal zu versuchen, etwa mit **Try Claude again**: Deine Worte gehen einmal raus, und ist das Kontingent noch aufgebraucht, pausiert der erste Offizier wieder.
 - Drück **Wechseln zu** einem anderen Anbieter, wenn die Karte einen anbietet.
-- Bitte deinen ersten Offizier, die Arbeit auf ein anderes Modell zu verlegen.
+- Bitte deinen ersten Offizier, die Arbeit auf ein anderes Modell zu verlegen, oder [wechsle das Modell der Aufgabe](/de/tasks-and-crewmates/#switch-a-tasks-model) selbst.
 
 Einstellungen → **Intelligenz** zeigt, wie viel vom Kontingent jedes Tarifs übrig ist und wann es zurückgesetzt wird.
 Bei Claude und Codex lässt **Mit Guthaben weitermachen** ein Konto mit Guthaben weitermachen, das du bei deinem Anbieter eingerichtet hast.
@@ -89,6 +89,7 @@ Wenn die Überprüfungen fehlschlagen, behebt das Crewmitglied, das den Pull Req
 Eine Karte zum Zusammenführen bietet dann **Nach dem Beheben der Fehler zusammenführen** an.
 Wenn du es drückst, bleibt dein Zusammenführen vorgemerkt: „Dein Zusammenführen wartet auf eine Korrektur: Die Überprüfungen sind fehlgeschlagen.“
 Es läuft, sobald die Überprüfungen der Korrektur erfolgreich sind, oder das Crewmitglied fragt dich auf einer neuen Karte erneut, wenn die Korrektur die Arbeit verändert hat.
+Bei einer Aufgabe, die selbst zusammenführt, wird eine Korrektur, die die Arbeit verändert hat, zusammengeführt, sobald ihre Überprüfungen erfolgreich sind, ohne dich erneut zu fragen.
 
 ## Ein anderer Computer ist außer Reichweite {#another-computer-is-out-of-reach}
 
@@ -133,7 +134,7 @@ Der Bildschirm sagt: „Es wurde zweimal beendet, bevor es fertig gestartet war.
 - **Erneut versuchen** startet Infinitary noch einmal.
 - **Infinitary zurücksetzen** fängt wie frisch installiert neu an.
   Es fragt zuerst, mit **Alles behalten** zum Zurückgehen, und dein Computer bestätigt dann, dass du es bist.
-  Es löscht alles, was Infinitary auf diesem Computer aufbewahrt, während Projekte in deinen eigenen Ordnern jede Datei und jeden Commit behalten.
+  Es löscht alles, was Infinitary auf dem Computer aufbewahrt, den du gerade nutzt, während Projekte in deinen eigenen Ordnern jede Datei und jeden Commit behalten.
 - **Beenden** schließt den Bildschirm, der beim nächsten Start von Infinitary wieder erscheint.
 
 Auch die Bildschirme, die Infinitary zeigt, wenn es deine gespeicherte Arbeit nicht öffnen kann, bieten **Infinitary zurücksetzen** an.
@@ -149,7 +150,7 @@ infinitary reset
 
 Auf einem Mac tippst du `/Applications/Infinitary.app/Contents/MacOS/Infinitary` statt `infinitary`, und bei einem AppImage den Pfad der Datei.
 Dein Computer bestätigt, dass du es bist, und der Befehl antwortet: „Infinitary ist zurückgesetzt. Beim nächsten Mal öffnet es sich mit dem Willkommensbildschirm.“
-Solange Infinitary auf diesem Computer geöffnet ist oder wenn du nicht bestätigst, sagt der Befehl, dass nichts zurückgesetzt wurde.
+Solange Infinitary auf dem Computer geöffnet ist oder wenn du nicht bestätigst, sagt der Befehl, dass nichts zurückgesetzt wurde.
 
 ## macOS fragt nach Daten anderer Apps {#macos-asks-about-other-apps-data}
 

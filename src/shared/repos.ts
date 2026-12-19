@@ -3,6 +3,7 @@ import { batchRecordSchema } from "./batches";
 import { contributionDestinationSchema, contributionRouteSchema } from "./contributions";
 import { contributorDisclosureSchema } from "./contributorDisclosure";
 import { costLimitSchema } from "./costLimit";
+import { decisionCardsSchema } from "./decisionCards";
 import { HERE, PLACE_SAID } from "./deviceNames";
 import { type ForgeKind, hasChangeRequests } from "./forge";
 import { changeRequestHost, serverFactsAt } from "./forgeKinds";
@@ -10,6 +11,7 @@ import { englishOf, type Said, type SaidPart, said } from "./i18n/said";
 import { placementRequirementsSchema } from "./placement";
 import { repoFileSettingsSchema } from "./projectFiles";
 import { rigorSchema } from "./rigor";
+import { goesIntoOwnBranch, type WorkingBranchProject, workingBranchSchema } from "./workingBranch";
 
 /**
  * Managed work repos (decision D-8, fleet-root revision). Every repo is set
@@ -134,19 +136,32 @@ export function deliveryFor(input: DeliveryInput): DeliveryDecision {
   };
 }
 
+/**
+ * The delivery a task ships at: its ask over its project's. A batched
+ * change going into a branch other than its project's working branch opens
+ * its own pull request instead, since a batch lands on one branch
+ * (`goesIntoOwnBranch`). Without the project's working branch, a task's own
+ * branch reads as differing.
+ */
 export function deliveryForRecord(
   record: {
-    shape?: { delivery_ask?: RepoDelivery; policies?: { delivery?: RepoDelivery | null } } | null;
+    shape?: {
+      delivery_ask?: RepoDelivery;
+      policies?: { delivery?: RepoDelivery | null };
+      into?: string;
+    } | null;
   },
   repo?: RepoDelivery,
+  project?: WorkingBranchProject,
 ): RepoDelivery {
-  return deliveryFor({
+  const delivery = deliveryFor({
     repo,
     ask:
       record.shape?.policies?.delivery === undefined
         ? record.shape?.delivery_ask
         : (record.shape.policies.delivery ?? undefined),
   }).delivery;
+  return delivery === "queue-pr" && goesIntoOwnBranch(record, project) ? "direct-pr" : delivery;
 }
 
 /**
@@ -323,6 +338,13 @@ export const repoPolicyPatchSchema = z
     placementRequirements: placementRequirementsSchema.nullable().optional(),
     delivery: repoDeliverySchema.optional(),
     autonomy: z.boolean().optional(),
+    /**
+     * Settings → Projects' Decision cards (docs/fleet.md, "Decision cards"):
+     * who answers a crewmate's decision card in this repository. Only
+     * Settings and the first mate on the captain's exact words write it;
+     * a repository's own settings file never does (`PROJECT_FILE_GRANTS`).
+     */
+    decisionCards: decisionCardsSchema.optional(),
     rigor: rigorSchema.nullable().optional(),
     costLimit: costLimitSchema.nullable().optional(),
     scope: z.string().nullable().optional(),
@@ -355,11 +377,18 @@ export const repoPolicyPatchSchema = z
      * and the app records nothing more on its own.
      */
     reviewGate: z.boolean().optional(),
+    /**
+     * Settings → Projects' Working branch: the branch new work starts from,
+     * is brought up to date with, and is offered onto. Null clears it, and
+     * an empty setting keeps the host's default branch.
+     */
+    workingBranch: workingBranchSchema.nullable().optional(),
   })
   .strict()
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
+    // i18n-exempt: a tool answer served to the first mate
     message:
-      "pass delivery, autonomy, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, or several",
+      "pass delivery, autonomy, decisionCards, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, contributorDisclosure, reviewGate, workingBranch, or several",
   });
 export type RepoPolicyPatch = z.infer<typeof repoPolicyPatchSchema>;
 
@@ -464,6 +493,13 @@ export const repoViewSchema = z.object({
   /** On = the agent may land green finished work on this repo by itself. */
   autonomy: z.boolean(),
   /**
+   * Who answers a crewmate's decision card here (docs/fleet.md, "Decision
+   * cards"). A home with the setting always sends it; its absence means an
+   * older home, which reads `ask` and gets no Decision cards row, so no
+   * window sends it a patch it would refuse.
+   */
+  decisionCards: decisionCardsSchema.optional(),
+  /**
    * The repository's standing delivery rigor (delivery rigor phase 3), set
    * by talking or Settings → Projects; null = the host derives it per task
    * from the posture and the intelligence tier (`rigorFor` in `./rigor.ts`).
@@ -506,6 +542,11 @@ export const repoViewSchema = z.object({
    * found (`reviewGateRecordSchema`); absent while nothing says so.
    */
   reviewGate: reviewGateRecordSchema.optional(),
+  /**
+   * The branch new work starts from, is brought up to date with, and is
+   * offered onto; absent, the host's default branch.
+   */
+  workingBranch: workingBranchSchema.optional(),
   /**
    * Whether a runbook that is on at the home offers batched pull requests,
    * so the project may newly choose them (`deliveryChoices`); absent from an
@@ -584,11 +625,19 @@ export function runsOnSaid(
     : said("feedRunsOnThere", { name, where });
 }
 
+export const projectAccountRefSchema = z.strictObject({
+  accountId: z.string().min(1).max(256),
+  deviceId: z.string().min(1).max(64).optional(),
+});
+export type ProjectAccountRef = z.infer<typeof projectAccountRefSchema>;
+export const projectAccountChoicesSchema = z.array(projectAccountRefSchema);
+
 export const repoSetupResultSchema = z.object({
   repo: repoViewSchema,
   created: z.boolean(),
   initializedGit: z.boolean().optional(),
   createdInitialCommit: z.boolean().optional(),
+  accountAccessFailed: projectAccountChoicesSchema.optional(),
   /**
    * The folder a removed project left in the projects folder, linked where it
    * is instead of cloning a second copy (docs/fleet.md, "Adding a removed

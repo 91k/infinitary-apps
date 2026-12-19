@@ -25,7 +25,10 @@ import {
   Switch,
   TaskKey,
   TaskKeyWords,
+  TaskPriorityGlyph,
+  TaskPriorityMark,
   TaskStatusMark,
+  TextArea,
 } from "../index";
 
 /**
@@ -38,7 +41,7 @@ import {
  * contract"). That is the promise of "build from the app's own components".
  *
  * The stage's own furniture (CardStack, ResponseCard, SubscriptionCard,
- * VoiceInput) is deliberately absent: it is exported because the library is
+ * VoiceInput and the message boxes' WaitingPictures) is deliberately absent: it is exported because the library is
  * one barrel, it is not panel material, and it does not fit a rail.
  * `personalFixtures.test.tsx` pins that list so a NEW component cannot be
  * quietly left out of the check.
@@ -51,6 +54,7 @@ export const STAGE_ONLY_EXPORTS: readonly string[] = [
   "ResponseCard",
   "SubscriptionCard",
   "VoiceInput",
+  "WaitingPictures",
 ];
 
 /**
@@ -93,6 +97,12 @@ export const HELPER_EXPORTS: readonly string[] = [
   "WORKING_RESTS",
   "WORKING_REST_TITLES",
   "workingRestOf",
+  "workingCountsOf",
+  "workingLightOf",
+  "taskPriorityLabelPart",
+  "TASK_PRIORITY_GROUPS",
+  "taskPriorityGroupOf",
+  "taskPriorityGroupWords",
   "taskStatusLabel",
   "taskStatusOf",
   "taskWaitSummary",
@@ -111,6 +121,7 @@ export const HELPER_EXPORTS: readonly string[] = [
   "UNPIN_LABEL",
   "pinActionLabel",
   "pinnedPastWeek",
+  "closedPastWeek",
   "stepMenuFocus",
   "usePopoverPresence",
 ];
@@ -156,6 +167,12 @@ export function UiKitGallery() {
       </Item>
       <Item name="TaskStatusMark">
         <TaskStatusMark reading={{ mark: "working", word: "working", reason: "" }} />
+      </Item>
+      <Item name="TaskPriorityMark">
+        <TaskPriorityMark task={{ priority: 0, status: "active" }} />
+      </Item>
+      <Item name="TaskPriorityGlyph">
+        <TaskPriorityGlyph level="high" />
       </Item>
       <Item name="Row">
         <Row title="Refactor the auth middleware" tone="warn" trailing="FM3K-9" />
@@ -242,6 +259,9 @@ export function UiKitGallery() {
       </Item>
       <Item name="Input">
         <Input placeholder="Filter" />
+      </Item>
+      <Item name="TextArea">
+        <TextArea placeholder="Notes" />
       </Item>
       <Item name="SecretField">
         <SecretField

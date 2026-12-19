@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   factsWakeRef,
   firstmatePromptParts,
+  normalizeWording,
   readCrewRecording,
   readFirstmateRecording,
   wakeRef,
@@ -31,6 +32,17 @@ describe("framed replay inputs", () => {
     ]).text;
 
     expect(firstmatePromptParts(text).user).toBe("first request\n\nsecond request");
+  });
+});
+
+describe("a crewmate's typed line matched to its recorded input", () => {
+  // INF-10097's review: a live thread reply or Crewmate tab line now carries words marks a
+  // recording made before them lacks, and the crew matcher pairs the two by their wording.
+  it("reads a marked live line and its unmarked recording as the same wording", () => {
+    const facts: WakeFacts = { kind: "crewmate-tab-line", words: "Keep the toggle reachable" };
+    const live = renderWake({ facts });
+    expect(live).toContain("\u2064");
+    expect(normalizeWording(live)).toBe(normalizeWording(live.replaceAll("\u2064", "")));
   });
 });
 
@@ -94,6 +106,27 @@ describe("live wakes classified by their typed facts (P6)", () => {
     expect(wakeRef(receipt)).toBe(factsWakeRef(facts));
     expect(wakeRef(live)).toBe(wakeRef(receipt));
     expect(wakeRef(live)).not.toBe("other:");
+  });
+
+  it("replays an approved repair report without asking the first mate to commission routine review", () => {
+    // INF-10745: an approved repair's report still joins its recorded turn, not a review turn.
+    const old: WakeFacts = {
+      kind: "report",
+      task,
+      crewmate: "crewmate 1",
+      excerpt: "I rebased the meter fix and am checking the candidate version.",
+      filed: [],
+      cards: [],
+    };
+    const repairedHead = "4e2b9c1d7a6f5e3b2c1d0e9f8a7b6c5d4e3f2a1b";
+    const facts: WakeFacts = { ...old, repairWithoutRoutineReview: repairedHead };
+    const live = renderWake({ facts });
+    expect(factsWakeRef(facts)).toBe(wakeRef(renderWake({ facts: old })));
+    expect(wakeRef(live)).toBe(`reported:${task.id}`);
+    expect(live).toContain(
+      `At ${repairedHead.slice(0, 7)} the captain's approval history routes this work through repair`,
+    );
+    expect(live).toContain("A pending declaration or impact assessment still holds delivery");
   });
 
   it("reads an outage's first failure as the failed turn a recording of that moment named", () => {

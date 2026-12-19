@@ -4,6 +4,10 @@ import {
   checkApproval,
   type KeptValidationInput,
   type LiveValidation,
+  observationEvidence,
+  proofAwaitingReader,
+  proofReadHold,
+  runWithCarried,
   type ValidationScenario,
 } from "@shared/liveValidation";
 import { liveValidationSummary } from "@shared/liveValidationSummary";
@@ -13,7 +17,12 @@ import { noSurfaceProof } from "../../../tests/helpers/liveValidation";
 import { pipelineAttestationSection } from "../forge/pipelineAttestation";
 import { presentationMarkdownText } from "../forge/presentationText";
 import { validationCard, validationMarkdown } from "../forge/presentationValidation";
-import { decideValidation, recordValidation, validationCodeClearance } from "./liveValidation";
+import {
+  decideValidation,
+  recordValidation,
+  retiredCheckAsks,
+  validationCodeClearance,
+} from "./liveValidation";
 
 // INF-125's accepted plan: proof is exact-version, while a captain's exception covers the unchanged gap.
 const head = "a".repeat(40);
@@ -209,7 +218,7 @@ describe("Careful's accepted live-validation contract", () => {
     );
     const observed = run(planned);
     expect(missing(observed)).toBe(
-      "No independent review of run 1 at this version is recorded; the reviewer supplies it, through the first mate.",
+      "No independent review of run 1 at this version is recorded; the reviewer supplies it once your report of the run reaches it: the host returns that report to your open review, and the first mate starts a review when none is open.",
     );
     expect(acceptedValidation(observed, later).missing).toContain(
       "The latest run is at another version",
@@ -306,7 +315,7 @@ describe("Careful's accepted live-validation contract", () => {
   it("INF-3664: a review records only a verdict its run can carry, so an accepted gap's proof read stays inconclusive", () => {
     const permitted = approve(askGap(run(plan(), head, true)), "no-device");
     expect(() => review(permitted, head, { verdict: "go" })).toThrow(
-      "Live validation refused: Go requires completed live proof for every required scenario. Run 1's own record rules out go, so a review of it cannot record it either; record the verdict that run can carry. The captain's accepted gap for keyboard-close leaves that proof missing, so the run and its review stay inconclusive; the host shows the gap as Proceeding without live proof.",
+      "Live validation refused: Go requires completed live proof for every required scenario, but this run lacks live proof for 1 required scenario: keyboard-close. Record verdict inconclusive until every required scenario has completed live proof. Run 1's own record rules out go, so a review of it cannot record it either; record the verdict that run can carry. The captain's accepted gap for keyboard-close leaves that proof missing, so the run and its review stay inconclusive; the host shows the gap as Proceeding without live proof.",
     );
     const read = review(permitted);
     expect(read.reviews.at(-1)?.verdict).toBe("inconclusive");
@@ -1055,7 +1064,9 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
     });
   });
 
-  it("INF-6250 finding 2: a yes to a check counts after the crewmate commits again, and a gap's yes does not", () => {
+  // INF-11899 part G: a gap's yes counts after a commit too, while the gap it
+  // showed still stands, so a builder's fix need not wait on its gap card.
+  it("INF-6250 finding 2: a yes to a check or a standing gap counts after the crewmate commits again", () => {
     // INF-2279: the crewmate committed a repair while its check card waited,
     // and the captain's Allow click approved nothing.
     let state = observed(planned([claudeCheck, codexCheck]), head, "no-sign-ins", [
@@ -1085,7 +1096,10 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
         head: later,
         at: 5,
       });
-    expect(() => click("gap-card")).toThrow("The validation request's version changed");
+    state = click("gap-card");
+    expect(state.permissions.find((item) => item.request.id === "claude-gap")?.state).toBe(
+      "approved",
+    );
     state = click("check-card");
     expect(state.permissions.find((item) => item.request.id === "codex-run")).toMatchObject({
       state: "approved",
@@ -1093,6 +1107,173 @@ describe("INF-1824: one approval per check and one card for a version's gaps", (
     });
     state = observed(state, later, "codex-at-repair", [claudeCheck.id]);
     expect(state.runs.at(-1)?.checkApprovals).toEqual(["codex-run"]);
+  });
+
+  // INF-9366 finding 2: on INF-8992 the crewmate reworded only its check's
+  // signal while the card waited, and the captain's Allow 37 minutes later
+  // was refused over words the card never showed.
+  it("INF-9366 finding 2: a check card's yes counts through a rewording of fields it did not show", () => {
+    let state = planned([claudeCheck]);
+    state = recordValidation(
+      ask(state, {
+        kind: "request",
+        request: { kind: "check", id: "claude-run", head, scenario: claudeCheck.id },
+      }),
+      { kind: "decision", request: "claude-run", card: "check-card", action: "accept" },
+      { ...ctx, decision: { offer: "check-card-offer" } },
+    );
+    const reworded = planned(
+      [
+        {
+          ...claudeCheck,
+          signal: "The saved sheet's picture matches the copied one.",
+          expected: "The copied sheet saves as a picture.",
+        },
+      ],
+      state,
+    );
+    expect(retiredCheckAsks(state, reworded)).toEqual([]);
+    state = decideValidation(reworded, {
+      card: "check-card",
+      offer: "check-card-offer",
+      action: "accept",
+      label: "Allow the check",
+      head,
+      at: 5,
+    });
+    expect(state.permissions.find((item) => item.request.id === "claude-run")).toMatchObject({
+      state: "approved",
+      yes: "check-card",
+    });
+    expect(observed(state, head, "after-rewording").runs.at(-1)?.checkApprovals).toEqual([
+      "claude-run",
+    ]);
+  });
+
+  it("INF-9366 finding 2: a plan that changes what a waiting check card showed, or drops the check, expires its ask then", () => {
+    let state = planned([claudeCheck, codexCheck]);
+    for (const [request, check, card] of [
+      ["claude-run", claudeCheck, "claude-card"],
+      ["codex-run", codexCheck, "codex-card"],
+    ] as const)
+      state = recordValidation(
+        ask(state, {
+          kind: "request",
+          request: { kind: "check", id: request, head, scenario: check.id },
+        }),
+        { kind: "decision", request, card, action: "accept" },
+        { ...ctx, decision: { offer: `${card}-offer` } },
+      );
+    const replanned = planned(
+      [{ ...claudeCheck, action: "Run two crewmate turns on a real Claude model." }],
+      state,
+    );
+    expect(retiredCheckAsks(state, replanned)).toEqual([
+      {
+        request: "claude-run",
+        scenario: claudeCheck.id,
+        card: { id: "claude-card", offer: "claude-card-offer" },
+        changed: ["action"],
+      },
+      {
+        request: "codex-run",
+        scenario: codexCheck.id,
+        card: { id: "codex-card", offer: "codex-card-offer" },
+        changed: [],
+      },
+    ]);
+    expect(replanned.permissions.map((item) => [item.request.id, item.state, item.answer])).toEqual(
+      [
+        ["claude-run", "expired", undefined],
+        ["codex-run", "expired", undefined],
+      ],
+    );
+    // A late click on the old card approves nothing.
+    const late = decideValidation(replanned, {
+      card: "claude-card",
+      offer: "claude-card-offer",
+      action: "accept",
+      label: "Allow the check",
+      head,
+      at: 5,
+    });
+    expect(late.permissions.find((item) => item.request.id === "claude-run")?.state).toBe(
+      "expired",
+    );
+    // A cost change is a shown field too.
+    const costlier = planned(
+      [{ ...claudeCheck, cost: "Two crewmate turns of your Claude plan's allowance" }, codexCheck],
+      state,
+    );
+    expect(retiredCheckAsks(state, costlier).map((item) => [item.request, item.changed])).toEqual([
+      ["claude-run", ["cost"]],
+    ]);
+  });
+
+  // Formal verification, bounded check: every subset of five fields reworded
+  // while the card waits, three the card shows and two it does not.
+  it("INF-9366 finding 2: a waiting check card's yes counts exactly when no field it showed changed", () => {
+    const rewordings: [keyof ValidationScenario, string][] = [
+      ["action", "Run two crewmate turns on a real Claude model."],
+      ["resources", "Your Claude and Codex sign-ins, through the app"],
+      ["cost", "Two crewmate turns of your Claude plan's allowance"],
+      ["signal", "The saved transcript names the typed request."],
+      ["expected", "The crewmate records the request on its first turn."],
+    ];
+    const shown = new Set(["action", "resources", "cost"]);
+    const asked = recordValidation(
+      ask(planned([claudeCheck]), {
+        kind: "request",
+        request: { kind: "check", id: "claude-run", head, scenario: claudeCheck.id },
+      }),
+      { kind: "decision", request: "claude-run", card: "check-card", action: "accept" },
+      { ...ctx, decision: { offer: "check-card-offer" } },
+    );
+    for (let mask = 0; mask < 1 << rewordings.length; mask++) {
+      const changed = rewordings.filter((_, bit) => mask & (1 << bit));
+      const reworded = planned(
+        [{ ...claudeCheck, ...Object.fromEntries(changed) } as ValidationScenario],
+        asked,
+      );
+      const changedShown = changed.map(([key]) => key).filter((key) => shown.has(key));
+      expect(retiredCheckAsks(asked, reworded).map((item) => item.changed)).toEqual(
+        changedShown.length ? [changedShown] : [],
+      );
+      const clicked = decideValidation(reworded, {
+        card: "check-card",
+        offer: "check-card-offer",
+        action: "accept",
+        label: "Allow the check",
+        head,
+        at: 5,
+      });
+      expect(clicked.permissions[0]?.state, `rewording ${changed.map(([key]) => key)}`).toBe(
+        changedShown.length ? "expired" : "approved",
+      );
+    }
+  });
+
+  it("INF-9366 finding 2: a gap's click still compares every field of its check", () => {
+    let state = observed(planned([claudeCheck]), head, "no-sign-in", [claudeCheck.id]);
+    state = recordValidation(
+      ask(state, gapRequest(state, claudeCheck.id, "claude-gap")),
+      { kind: "decision", request: "claude-gap", card: "gap-card", action: "accept" },
+      { ...ctx, decision: { offer: "gap-card-offer" } },
+    );
+    const reworded = planned(
+      [{ ...claudeCheck, signal: "The saved sheet's picture matches the copied one." }],
+      state,
+    );
+    expect(() =>
+      decideValidation(reworded, {
+        card: "gap-card",
+        offer: "gap-card-offer",
+        action: "accept",
+        label: "Accept",
+        head,
+        at: 5,
+      }),
+    ).toThrow("The validation scenario changed");
   });
 
   it("FIRS-3: four gaps of one version share one checklist and the next round's gap takes a second card", () => {
@@ -1513,5 +1694,85 @@ describe("public validation table", () => {
     expect(summary).toMatchObject({ live: 1, total: 2 });
     expect(summary.rows[1]).toMatchObject({ supplementary: true, result: "Not run" });
     expect(validationMarkdown(summary)).toContain("(supplementary)");
+  });
+});
+
+// INF-11899 part F (the captain's approved plan): plan live proof the checks
+// can reach and judge it once. On INF-10458 seven runs, each restating all
+// seven scenarios, went to proof reads that could only say inconclusive.
+describe("reachable live proof", () => {
+  it("a run with an unobserved required scenario and no gap request starts no proof read", () => {
+    const held = run(plan(), head, true);
+    expect(proofReadHold(held)?.scenarios).toEqual([scenario.id]);
+    expect(proofReadHold(held)?.words).toContain("carriedFrom 1");
+    expect(acceptedValidation(held, head)).toMatchObject({ ready: false, by: "crewmate" });
+    expect(proofAwaitingReader(held, head)).toBeUndefined();
+    const asked = askGap(held);
+    expect(proofReadHold(asked)).toBeUndefined();
+    expect(proofAwaitingReader(asked, head)).toEqual({ run: 1, head });
+  });
+
+  it("a complete run starts one", () => {
+    const complete = run(plan());
+    expect(proofReadHold(complete)).toBeUndefined();
+    expect(proofAwaitingReader(complete, head)).toEqual({ run: 1, head });
+  });
+
+  it("a carried scenario keeps its earlier evidence", () => {
+    const first = run(plan());
+    const carry = (state: LiveValidation, from: number, id: string) =>
+      recordValidation(
+        state,
+        {
+          kind: "run",
+          id,
+          head: later,
+          scenarioRevision: state.scenarioRevision,
+          completion: "complete",
+          verdict: "go",
+          reason: "The change since reaches no scenario.",
+          observations: [{ scenario: scenario.id, carriedFrom: from }],
+          evidence: [],
+        },
+        { ...ctx, head: later },
+      );
+    const carried = carry(first, 1, "run-2");
+    const earlier = first.runs[0]!.observations[0]!;
+    const kept = carried.runs[1]!.observations[0]!;
+    expect(kept).toEqual({ ...earlier, carriedFrom: 1 });
+    expect(observationEvidence(carried, carried.runs[1], kept).map((item) => item.id)).toEqual([
+      "recording",
+    ]);
+    expect(liveValidationSummary(carried, later, false)?.rows[0]?.evidence[0]?.id).toBe(
+      "recording",
+    );
+    expect(runWithCarried(carried, carried.runs[1]).map((item) => item.revision)).toEqual([1, 2]);
+    expect(carry(carried, 2, "run-3").runs[2]!.observations[0]!.carriedFrom).toBe(1);
+    expect(() => carry(carried, 7, "run-3")).toThrow("carriedFrom 7 names no recorded run");
+    // Naming how a scenario is observed does not change what it claims.
+    const observer = recordValidation(
+      carried,
+      {
+        kind: "plan",
+        previousRevision: 1,
+        reason: "A journey observes it.",
+        scenarios: [{ ...scenario, observedBy: "The focus journey" }],
+      },
+      ctx,
+    );
+    expect(carry(observer, 1, "run-3").runs[2]!.observations[0]!.carriedFrom).toBe(1);
+    const replanned = recordValidation(
+      carried,
+      {
+        kind: "plan",
+        previousRevision: 1,
+        reason: "The captain also asks for recovery.",
+        scenarios: [{ ...scenario, expected: "Focus returns after a cancel too." }],
+      },
+      ctx,
+    );
+    expect(() => carry(replanned, 1, "run-3")).toThrow(
+      `Scenario ${scenario.id} changed since run 1`,
+    );
   });
 });

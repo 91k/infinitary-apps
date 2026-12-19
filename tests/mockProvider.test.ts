@@ -1,15 +1,18 @@
-import { frameServedInput, type ServedSegmentInput } from "@shared/servedFrame";
+import { frameServedInput, type ServedSegmentInput, servedTextBlocks } from "@shared/servedFrame";
 import { encode } from "@toon-format/toon";
 import { afterEach, describe, expect, it } from "vitest";
+import { SEAT_COMMAND_TOOL_NAME, seatCommandTool } from "../src/core/axi/seatCommands";
 import { BROWSER_COMMAND } from "../src/core/browser/commandWords";
 import { DELIVERY_CHANGES, DELIVERY_COMPLETE } from "../src/core/orchestrator/contextDelivery";
 import {
   PENDING_RESPONSES_END,
   PENDING_RESPONSES_OPENING,
 } from "../src/core/orchestrator/reportWakes";
-import { renderWake } from "../src/core/orchestrator/wakes";
+import { messageBesideSourcesRefusal } from "../src/core/orchestrator/turnSources";
+import { captainTurn, renderWake } from "../src/core/orchestrator/wakes";
 import { createEventBashTool } from "../src/core/pi/bashTool";
 import { FIRSTMATE_PERSONA } from "../src/core/pi/piResources";
+import type { BoundTool } from "../src/core/session/tools";
 import {
   MOCK_FM_CHAT_TEXT,
   MOCK_FM_DONE_TEXT,
@@ -23,15 +26,18 @@ import {
   latestServedTurn,
   providerMessages,
   scriptedResponseInput,
+  served as servedSegment,
 } from "./e2e/providerRequest";
 import { CI_REPAIR_MARKER } from "./e2e/scenarios/checkRepair";
 import { CONTEXT_OVERFLOW_PROMPT_MARKER, contextOverflow } from "./e2e/scenarios/contextOverflow";
 import { EMIT_CARDS_PROMPT_MARKER, everyCardKind } from "./e2e/scenarios/everyCardKind";
+import { KNOWLEDGE_FACT_PROMPT_MARKER, knowledgeFact } from "./e2e/scenarios/knowledgeFact";
 import {
   TASK_BROWSER_HANDOFF_MARKER,
   taskBrowserJourneys,
 } from "./e2e/scenarios/taskBrowserJourneys";
 import { workspaceInference } from "./e2e/scenarios/workspaceInference";
+import { firstmateTools } from "./helpers/firstmateTools";
 import type { ScriptedCall } from "./helpers/scriptedCalls";
 
 let server: MockProviderServer | undefined;
@@ -258,13 +264,20 @@ function cardChoice(
   });
 }
 
-async function firstmateAnswer(messages: unknown[], system = FIRSTMATE_PERSONA) {
+async function firstmateAnswer(
+  messages: unknown[],
+  system = FIRSTMATE_PERSONA,
+  offered: readonly string[] = [],
+) {
   if (!server) throw new Error("start the mock provider first");
   const response = await fetch(`http://127.0.0.1:${server.port}/v1/chat/completions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       stream: true,
+      ...(offered.length > 0
+        ? { tools: offered.map((name) => ({ type: "function", function: { name } })) }
+        : {}),
       messages: [{ role: "system", content: system }, ...messages],
     }),
   });
@@ -462,6 +475,77 @@ describe("the mock Firstmate answers a scripted turn by its whole served segment
     });
   });
 
+  // A crewmate's report can share the captain's turn, and the host then
+  // refuses a call naming no source (INF-11307): the stand-in steers again
+  // naming the message, and a journey's one-answer-per-call check reads the
+  // steer's own answer, never the refusal before it.
+  it("answers a call the host refused beside a report with its named retry's result", async () => {
+    server = await startMockProvider();
+    const words = "Ask WEBS-3 to check the menu.";
+    const typed: ServedSegmentInput = {
+      kind: "user",
+      origin: "captain",
+      body: renderWake(captainTurn(words, false)),
+    };
+    const script = server.scriptFirstmateTurn(servedSegment(typed), [STEER]);
+    // The captain's words go as their own text block, as the host sends them.
+    const reportAndWords = {
+      role: "user",
+      content: servedTextBlocks(
+        served(
+          SAME_TITLE_CREW,
+          {
+            kind: "wake",
+            origin: "crewmate-report",
+            body: "[fm-op] crewmate 1 reported on task task-new.",
+          },
+          typed,
+        ),
+      ).map((text) => ({ type: "text", text })),
+    };
+    expect((await firstmateAnswer([reportAndWords])).calls).toEqual([STEER]);
+
+    const refused = answered(
+      [STEER],
+      messageBesideSourcesRefusal(
+        ["44455d49"],
+        [
+          {
+            source: { kind: "report", stamp: "crewmate-report:task-new", relayed: false },
+            name: "WEBS-3",
+          },
+        ],
+      ),
+    );
+    const named = { ...STEER.args, ask_id: "44455d49" };
+    expect((await firstmateAnswer([reportAndWords, ...refused])).calls).toEqual([
+      { name: "steer_crewmate", args: named },
+    ]);
+    expect(script.outcome()).toMatchObject({ state: "answered", results: [] });
+
+    const retried = [
+      {
+        role: "assistant",
+        content: null,
+        tool_calls: [
+          {
+            id: "call_2",
+            type: "function",
+            function: { name: "steer_crewmate", arguments: JSON.stringify(named) },
+          },
+        ],
+      },
+      { role: "tool", tool_call_id: "call_2", content: "Steered task task-new." },
+    ];
+    const close = await firstmateAnswer([reportAndWords, ...refused, ...retried]);
+    expect(close).toEqual({ calls: [], text: MOCK_FM_DONE_TEXT });
+    expect(script.outcome()).toEqual({
+      state: "closed",
+      unmatched: [],
+      results: ["Steered task task-new."],
+    });
+  });
+
   it("never takes a same-titled card from history or the board for the one the script names", async () => {
     server = await startMockProvider();
     const script = server.scriptFirstmateTurn(captainCardChoice(NEW_CARD, RETRY), [STEER]);
@@ -562,6 +646,55 @@ describe("the mock Firstmate answers a scripted turn by its whole served segment
     expect(outcome.state).toBe("armed");
     expect(outcome.unmatched).toHaveLength(2);
     expect(outcome.unmatched.every((seen) => seen.startsWith("wake agent: "))).toBe(true);
+  });
+});
+
+// Intent: INF-10069's approved plan, part `firstmate-commands`, "nobody should notice": a journey's
+// scenario scripts the first mate's tools by name, and on a build that serves the first mate
+// commands its call has to reach the same tool with the same arguments and close its turn.
+describe("the mock Firstmate sends a scripted call the way the request offers its tool", () => {
+  const ask = { role: "user", content: turn([], KNOWLEDGE_FACT_PROMPT_MARKER) };
+  const RECORD = {
+    action: "publish",
+    request_id: "deploy-day",
+    kind: "concept",
+    title: "Deploy day",
+    text: "Deploys happen on Tuesdays.",
+  };
+
+  it("as the tool's own call where the request offers the tool", async () => {
+    server = await startMockProvider({ scenarios: [knowledgeFact] });
+    const offered = ["knowledge", "record_knowledge"];
+    expect((await firstmateAnswer([ask], FIRSTMATE_PERSONA, offered)).calls).toEqual([
+      { name: "record_knowledge", args: RECORD },
+    ]);
+  });
+
+  it("as its command where the request offers the command tool, which runs it as that call, and closes once it is answered", async () => {
+    server = await startMockProvider({ scenarios: [knowledgeFact] });
+    const offered = [SEAT_COMMAND_TOOL_NAME, "read_more"];
+    const sent = (await firstmateAnswer([ask], FIRSTMATE_PERSONA, offered)).calls;
+    expect(sent.map((call) => call.name)).toEqual([SEAT_COMMAND_TOOL_NAME]);
+
+    const ran: { tool: string; params: unknown }[] = [];
+    const held = (await firstmateTools()).map(
+      (tool): BoundTool => ({
+        ...tool,
+        run: async (params) => {
+          ran.push({ tool: tool.name, params });
+          return { text: "Published Deploy day." };
+        },
+      }),
+    );
+    const answer = await seatCommandTool(held).run(sent[0]?.args);
+    expect(ran).toEqual([{ tool: "record_knowledge", params: RECORD }]);
+
+    const close = await firstmateAnswer(
+      [ask, ...answered(sent as ScriptedCall[], answer.text)],
+      FIRSTMATE_PERSONA,
+      offered,
+    );
+    expect(close).toEqual({ calls: [], text: MOCK_FM_DONE_TEXT });
   });
 });
 

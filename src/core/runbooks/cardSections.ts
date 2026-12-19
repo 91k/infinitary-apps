@@ -7,7 +7,8 @@ import {
 } from "@shared/cardSections";
 import { inLanguage } from "@shared/i18n/current";
 import { formatNumber, pluralCategory } from "@shared/i18n/format";
-import { languageFormatTag } from "@shared/i18n/languages";
+import { isPseudoLanguage, languageFormatTag } from "@shared/i18n/languages";
+import { CATALOG_LANGUAGES } from "@shared/i18n/messages.generated";
 import type { RunbookManifest } from "@shared/runbooks";
 import {
   checkPartials,
@@ -15,6 +16,7 @@ import {
   parseSectionTemplate,
   type SectionTemplate,
 } from "@shared/sectionFill";
+import { zodRefusal } from "@shared/zodRefusal";
 import { type ZodType, z } from "zod";
 import { presentationHtmlText, presentationMarkdownText } from "../forge/presentationText";
 import { runbookPath } from "./runbookFiles";
@@ -23,7 +25,7 @@ import { runbookPath } from "./runbookFiles";
  * The languages a runbook's foot words may come in: the app's catalog
  * languages, never a pseudo-language (docs/i18n.md, "The shipped languages").
  */
-const WORD_LANGUAGES = ["en", "ar", "de", "es", "fr", "ja", "ko", "pt-BR", "zh-Hans", "zh-Hant"];
+const WORD_LANGUAGES: readonly string[] = CATALOG_LANGUAGES.filter((tag) => !isPseudoLanguage(tag));
 const PLURAL_FORMS = ["zero", "one", "two", "few", "many", "other"] as const;
 
 export type Message =
@@ -259,26 +261,6 @@ function readSections(
   });
 }
 
-function pathOf(path: readonly PropertyKey[]): string {
-  // i18n-exempt: part of a refusal served to the crewmate
-  return path.length ? path.map(String).join(".") : "the data";
-}
-
-type Issue = { path: readonly PropertyKey[]; message: string; errors?: Issue[][] };
-
-/**
- * The deepest reason zod gives: for a value that matches none of a schema's
- * alternatives, zod says only "Invalid input", so the alternative with the
- * fewest problems speaks instead.
- */
-function deepest(issue: Issue, prefix: readonly PropertyKey[] = []): Issue {
-  const at = [...prefix, ...issue.path];
-  const options = issue.errors?.filter((option) => option.length > 0) ?? [];
-  if (!options.length) return { ...issue, path: at };
-  const closest = options.reduce((best, option) => (option.length < best.length ? option : best));
-  return deepest(closest[0] as Issue, at);
-}
-
 /** A section's data checked against its schema: undefined when it matches, else what is wrong and where. */
 export function sectionDataRefusal(
   definition: CardSectionDefinition,
@@ -286,9 +268,8 @@ export function sectionDataRefusal(
 ): string | undefined {
   const read = definition.schema.safeParse(data);
   if (read.success) return undefined;
-  const issue = deepest(read.error.issues[0] as Issue);
   // i18n-exempt: served to the crewmate as a tool answer
-  return `the ${definition.declaration.title} section's data does not match ${definition.schemaFile}: at ${pathOf(issue.path)}, ${issue.message.replace(/^Invalid input: /, "")}.`;
+  return `the ${definition.declaration.title} section's data does not match ${definition.schemaFile}: ${zodRefusal(read.error, { input: data, root: "the data" })}`;
 }
 
 function lookupList(data: unknown, path: string): unknown[] | undefined {

@@ -1,4 +1,11 @@
-import { formatDate, formatDateTime, formatList, formatTime } from "@shared/i18n/format";
+import { hereAs } from "@shared/deviceNames";
+import {
+  formatDate,
+  formatDateTime,
+  formatList,
+  formatNumber,
+  formatTime,
+} from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { needsReference, secretName } from "@shared/secretNames";
 import {
@@ -10,14 +17,19 @@ import {
   SECRET_STATE_WORDS,
   SECRETS_AREAS,
   SECRETS_CREW_OFF_WORDS,
+  SECRETS_KEYRING_WORDS,
   SECRETS_RECOVERY_WORDS,
   SECRETS_WORDS,
   type SecretAction,
+  type SecretConsumer,
   type SecretEntryInput,
   type SecretsView,
   secretEntryInputSchema,
   secretsCrewOff,
+  secretsRecoveryCannotConfirm,
+  secretsRestartWords,
 } from "@shared/secrets";
+import { secretFailureWords } from "@shared/secretUseFailure";
 import {
   type FormEvent,
   useCallback,
@@ -27,11 +39,18 @@ import {
   useRef,
   useState,
 } from "react";
-import { openIntegrations, openUsageConnection } from "../app/shellCommands";
+import {
+  openDecisionModels,
+  openIntegrations,
+  openLiveVoiceModels,
+  openUsageConnection,
+  openWebSearchServices,
+} from "../app/shellCommands";
 import { useShellStore } from "../app/store";
 import { Badge, Button, Input, SecretField } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
+import { KeyringPasswordForm } from "./KeyringPasswordForm";
 import { SecretQuestion } from "./SecretQuestion";
 import { startSecretsMove } from "./secretsMove";
 import { LABEL_GAP, ROW_GAP, SECTION_GAP, SectionLabel, SettingError } from "./settingRows";
@@ -65,6 +84,11 @@ function useThere(): string | null {
 /** The note on a control only the first mate's own window offers, or undefined there. */
 function onlyThere(there: string | null): string | undefined {
   return there === null ? undefined : m.settingsSecretsOnlyThere({ mac: there });
+}
+
+/** The note on a control that needs the first mate's computer to confirm the person, which it cannot. */
+function cannotConfirmNote(there: string | null): string {
+  return there === null ? SECRETS_CREW_OFF_WORDS.note : SECRETS_CREW_OFF_WORDS.noteThere(there);
 }
 
 /** A badge only when something is wrong; a working store says nothing about itself. */
@@ -183,6 +207,8 @@ function SecretsPage() {
       if (!live.current) return;
       setView(next);
       setReadError(null);
+      // Move from another tool reads the store's, so it starts as soon as this page offers it.
+      useShellStore.setState({ secretsCrewOff: secretsCrewOff(next) });
     } catch {
       if (live.current) setReadError(SECRETS_WORDS.unavailable);
     }
@@ -201,6 +227,14 @@ function SecretsPage() {
   useEffect(() => {
     if (linkReturns > 0) void refresh();
   }, [linkReturns, refresh]);
+  // Back in the window from Windows Settings, the words about a missing password come down once there is one.
+  const noPassword = view?.noPassword === true;
+  useEffect(() => {
+    if (!noPassword) return;
+    const back = () => void refresh();
+    window.addEventListener("focus", back);
+    return () => window.removeEventListener("focus", back);
+  }, [noPassword, refresh]);
   const act: Act = async (input) => {
     setActError(null);
     setPairedCopyMessage(null);
@@ -345,8 +379,12 @@ function SecretsPage() {
     !setup;
   const notEnabled = view?.availability === "not-enabled";
   const recoveryNeeded = view?.availability === "lost" || view?.availability === "tampered";
+  // Restore and Start over need the first mate's computer's own confirmation, which no window gives.
+  const recoveryCannotConfirm = view ? secretsRecoveryCannotConfirm(view) : false;
   const problem = setup ? SETUP_PROBLEM[setup]() : view ? PROBLEM[view.availability] : undefined;
   const setupWords = setup ? SECRET_ASK_CARD_WORDS.setup(setup, false) : undefined;
+  // A GNOME Keyring there opens with its password typed in this window (docs/secrets.md, "From a window on another computer").
+  const keyringHere = there !== null && view?.keyringPassword === true;
   const entryNote = setUpThere
     ? onlyThere(there)
     : !canWrite
@@ -387,14 +425,23 @@ function SecretsPage() {
         <p role="status">{m.settingsSecretsReading()}</p>
       ) : (
         <>
-          {/* While storage is locked or unavailable, every message sits inside the notice under Unlock instead. */}
+          {/* While storage is locked or unavailable, every message sits inside the storage notice instead. */}
           {message && (canWrite || recoveryNeeded) && <p role="status">{message}</p>}
           {view.question?.handedOff && view.signedRemovalsHere && (
             <SecretQuestion question={view.question} answering={busy} onAnswer={answer} />
           )}
           {recoveryNeeded ? (
             <div className="fm-secrets-notice">
-              <p>{SECRETS_RECOVERY_WORDS.needed(there)}</p>
+              {recoveryCannotConfirm ? (
+                <p data-secrets-recovery-cannot-confirm="">
+                  {SECRETS_RECOVERY_WORDS.cannotConfirm(there)}{" "}
+                  {view.noPassword
+                    ? hereAs(SECRETS_CREW_OFF_WORDS.noPassword, there)
+                    : hereAs(SECRETS_CREW_OFF_WORDS.wayOut(view.install), there)}
+                </p>
+              ) : (
+                <p>{SECRETS_RECOVERY_WORDS.needed(there)}</p>
+              )}
               <div className="fm-secrets-actions">
                 <Button
                   variant="secondary"
@@ -407,9 +454,9 @@ function SecretsPage() {
                 <Button
                   variant="secondary"
                   pending={busy}
-                  off={there !== null}
+                  off={there !== null || recoveryCannotConfirm}
                   aria-description={SECRETS_RECOVERY_WORDS.startOverNote}
-                  note={onlyThere(there)}
+                  note={recoveryCannotConfirm ? cannotConfirmNote(there) : onlyThere(there)}
                   onClick={() => void act({ kind: "start-over" })}
                 >
                   {SECRETS_RECOVERY_WORDS.startOverButton}
@@ -418,6 +465,17 @@ function SecretsPage() {
               <p className="fm-secrets-muted fm-secrets-consequence">
                 {SECRETS_RECOVERY_WORDS.startOverNote}
               </p>
+            </div>
+          ) : view.restart ? (
+            // Only Infinitary's next start reconciles the write that stopped Secrets, so no Unlock is offered.
+            <div className="fm-secrets-notice" data-secrets-restart="">
+              <p>{secretsRestartWords(there)}</p>
+              {/* Unlock sent from an older window answers with these same words. */}
+              {view.message && view.message !== secretsRestartWords(there) && (
+                <p role="status" className="fm-secrets-locked-said">
+                  {view.message}
+                </p>
+              )}
             </div>
           ) : (
             !canWrite &&
@@ -429,20 +487,34 @@ function SecretsPage() {
                 {setupWords ? (
                   <div className="fm-secrets-setup">
                     <p className="fm-secrets-setup-title">{setupWords.title}</p>
-                    <p>{setupWords.how}</p>
+                    {/* The prompt these words name shows only on the first mate's computer. */}
+                    {!keyringHere && <p>{setupWords.how}</p>}
                   </div>
                 ) : (
                   <p>{m.settingsSecretsUnlockToUse()}</p>
                 )}
-                <Button
-                  variant="secondary"
-                  onClick={() => void act({ kind: "unlock" })}
-                  pending={busy}
-                  off={there !== null}
-                  note={onlyThere(there)}
-                >
-                  {setupWords ? setupWords.button : m.settingsSecretsUnlockAgain()}
-                </Button>
+                {keyringHere && there !== null ? (
+                  <KeyringPasswordForm
+                    there={there}
+                    create={setup === "no-keyring"}
+                    busy={busy}
+                    onSend={(password) => act({ kind: "unlock", password })}
+                  />
+                ) : (
+                  <Button
+                    variant="secondary"
+                    onClick={() => void act({ kind: "unlock" })}
+                    pending={busy}
+                    off={there !== null}
+                    note={
+                      there !== null && setup !== "no-store"
+                        ? SECRETS_KEYRING_WORDS.screenThere(there)
+                        : onlyThere(there)
+                    }
+                  >
+                    {setupWords ? setupWords.button : m.settingsSecretsUnlockAgain()}
+                  </Button>
+                )}
                 {view.message && (
                   <p role="status" className="fm-secrets-locked-said">
                     {view.message}
@@ -454,9 +526,17 @@ function SecretsPage() {
           {crewOff && (
             <div className="fm-secrets-notice" data-secrets-crew-off="">
               <div className="fm-secrets-crew-off">
-                <p className="fm-secrets-crew-off-title">{SECRETS_CREW_OFF_WORDS.title}</p>
+                <p className="fm-secrets-crew-off-title">
+                  {hereAs(SECRETS_CREW_OFF_WORDS.title, there)}
+                </p>
                 <p>
-                  {SECRETS_CREW_OFF_WORDS.body} {SECRETS_CREW_OFF_WORDS.wayOut(view.install)}
+                  {hereAs(SECRETS_CREW_OFF_WORDS.body, there)}{" "}
+                  {hereAs(
+                    view.noPassword
+                      ? `${SECRETS_CREW_OFF_WORDS.noPassword} ${SECRETS_CREW_OFF_WORDS.approver}`
+                      : SECRETS_CREW_OFF_WORDS.wayOut(view.install, view.desktop),
+                    there,
+                  )}
                 </p>
               </div>
             </div>
@@ -494,7 +574,7 @@ function SecretsPage() {
             {!problem && (
               <p className="fm-secrets-muted">
                 {crewOff
-                  ? SECRETS_CREW_OFF_WORDS.custody
+                  ? hereAs(SECRETS_CREW_OFF_WORDS.custody, there)
                   : there !== null
                     ? m.settingsSecretsCustodyThere({ mac: there })
                     : SECRETS_WORDS.custody(thisDesktop().mac)}
@@ -502,11 +582,14 @@ function SecretsPage() {
             )}
             {confirmsElsewhere && (
               <p className="fm-secrets-muted" data-secrets-confirm-elsewhere="">
-                {SECRETS_CREW_OFF_WORDS.elsewhere(
-                  formatList(
-                    view.devices.map((device) => device.label),
-                    "or",
+                {hereAs(
+                  SECRETS_CREW_OFF_WORDS.elsewhere(
+                    formatList(
+                      view.devices.map((device) => device.label),
+                      "or",
+                    ),
                   ),
+                  there,
                 )}
               </p>
             )}
@@ -531,7 +614,7 @@ function SecretsPage() {
                 data-secret-add=""
                 variant={editing ? "secondary" : "primary"}
                 off={!canWrite || editing !== null || crewOff}
-                note={crewOff && !setUpThere ? SECRETS_CREW_OFF_WORDS.note : entryNote}
+                note={crewOff && !setUpThere ? cannotConfirmNote(there) : entryNote}
                 onClick={(event) => beginEntry("new", event.currentTarget)}
               >
                 {SECRETS_WORDS.add}
@@ -540,7 +623,7 @@ function SecretsPage() {
                 variant="secondary"
                 data-secrets-move=""
                 off={!canWrite || crewOff}
-                note={!canWrite ? entryNote : crewOff ? SECRETS_CREW_OFF_WORDS.note : undefined}
+                note={!canWrite ? entryNote : crewOff ? cannotConfirmNote(there) : undefined}
                 onClick={() => startSecretsMove()}
               >
                 {m.settingsSecretsMove()}
@@ -701,8 +784,13 @@ function SecretRow({
   const reads = view.reads.filter((read) => read.secrets.includes(entry.ref));
   const allowances = (view.allowances ?? []).filter((kept) => kept.secrets.includes(entry.ref));
   const rules = view.rules.filter((rule) => rule.secret === entry.ref);
+  // The row's last use is the newest that gave the secret out, so a newer
+  // request that never ran may follow it in the history.
   const latestCopy = entry.lastCopied
-    ? view.history.findLast((item) => item.secrets.includes(entry.ref))
+    ? view.history.findLast(
+        (item) =>
+          item.copied && item.secrets.includes(entry.ref) && item.requestedAt === entry.lastRequest,
+      )
     : undefined;
   const status = uses.some((use) => use.state === "executing")
     ? SECRETS_WORDS.inUse
@@ -737,7 +825,7 @@ function SecretRow({
           {entry.kept && entry.unnamed ? (
             <LeftOver entry={entry} asking={asking} canWrite={canWrite} />
           ) : entry.kept && entry.consumer ? (
-            <KeptForConnection />
+            <KeptForConnection consumer={entry.consumer} />
           ) : entry.kept ? (
             <Kept
               forProgram={entry.forProgram === true}
@@ -772,10 +860,16 @@ function SecretRow({
       {allowances.map((kept) => (
         <div key={kept.id} className="fm-secrets-key-read">
           <span>
-            {m.settingsSecretsAllowedForTaskRow({
-              program: kept.program,
-              task: kept.task,
-            })}
+            {kept.computer
+              ? m.settingsSecretsAllowedForTaskRowOn({
+                  program: kept.program,
+                  task: kept.task,
+                  computer: kept.computer,
+                })
+              : m.settingsSecretsAllowedForTaskRow({
+                  program: kept.program,
+                  task: kept.task,
+                })}
           </span>
           <Button
             variant="secondary"
@@ -876,17 +970,27 @@ function Kept({ forProgram, copy }: { forProgram: boolean; copy: React.ReactNode
   );
 }
 
+/** What each app service's kept entry says, and where in Settings → Intelligence it is managed. */
+const KEPT_FOR: Record<SecretConsumer, { note: () => string; open: () => void }> = {
+  "usage-report": { note: m.settingsSecretsKeptUsageReport, open: openUsageConnection },
+  "web-search": { note: m.settingsSecretsKeptWebSearch, open: openWebSearchServices },
+  "decision-models": { note: m.settingsSecretsKeptDecisionModels, open: openDecisionModels },
+  "live-voice": { note: m.settingsSecretsKeptLiveVoice, open: openLiveVoiceModels },
+};
+
 /**
- * A reporting connection's header (docs/secrets.md, "App sign-ins"): saving
- * the connection in Settings → Intelligence was the consent, and it is
- * changed or removed there.
+ * A reporting connection's header, a search service's key or a decision
+ * model's key (docs/secrets.md, "App sign-ins"): saving the connection,
+ * adding the service or turning the model on with its key in Settings →
+ * Intelligence was the consent, and it is changed or removed there.
  */
-function KeptForConnection() {
+function KeptForConnection({ consumer }: { consumer: SecretConsumer }) {
+  const kept = KEPT_FOR[consumer];
   return (
-    <div className="fm-secrets-kept" data-secrets-kept="usage-report">
-      <p className="fm-secrets-kept-note">{m.settingsSecretsKeptUsageReport()}</p>
+    <div className="fm-secrets-kept" data-secrets-kept={consumer}>
+      <p className="fm-secrets-kept-note">{kept.note()}</p>
       <div className="fm-secrets-actions">
-        <Button variant="secondary" onClick={openUsageConnection}>
+        <Button variant="secondary" onClick={kept.open}>
           {m.settingsSecretsManageInIntelligence()}
         </Button>
       </div>
@@ -1068,7 +1172,7 @@ function removalRefusal(view: SecretsView, there: string | null): string | undef
       : SECRETS_CREW_OFF_WORDS.note;
   if (view.signedRemovalsHere) return undefined;
   if (view.removalMac) return onlyThere(view.removalMac);
-  return (view.allows ?? "here") === "here" ? onlyThere(there) : SECRETS_CREW_OFF_WORDS.note;
+  return (view.allows ?? "here") === "here" ? onlyThere(there) : cannotConfirmNote(there);
 }
 
 /** Saved decisions in plain sentences. Removing one asks on its own row; nothing here edits a decision. */
@@ -1344,14 +1448,33 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
         <p>{m.settingsSecretsNoHistory()}</p>
       ) : (
         [...view.history].reverse().map((item) => (
-          <div className="fm-secrets-history" data-secret-history-item="" key={item.request}>
+          <div
+            className="fm-secrets-history"
+            data-secret-history-item=""
+            data-secret-history-counted={item.counted ? "" : undefined}
+            key={item.request}
+          >
             <div className="fm-secrets-actions">
               <strong>{item.secrets.map((ref) => secretName(view.entries, ref)).join(", ")}</strong>
               <span className="fm-secrets-muted">
-                {item.copied && item.computer && item.state === "completed"
-                  ? m.settingsSecretsCopyAuthorized()
-                  : SECRET_STATE_WORDS[item.state]}{" "}
-                · {dateOf(item.requestedAt)}
+                {item.counted ? (
+                  m.settingsSecretsCountedUses({
+                    count: item.counted.uses,
+                    day: formatDate(item.requestedAt, { dateStyle: "medium" }),
+                  })
+                ) : (
+                  <>
+                    {item.copied && item.computer && item.state === "completed"
+                      ? m.settingsSecretsCopyAuthorized()
+                      : SECRET_STATE_WORDS[item.state]}{" "}
+                    {item.failure && (
+                      <span data-secret-history-failure={item.failure.reason}>
+                        · {secretFailureWords(item.failure)}{" "}
+                      </span>
+                    )}
+                    · {dateOf(item.requestedAt)}
+                  </>
+                )}
               </span>
             </div>
             {!item.copied && <p>{item.reason}</p>}
@@ -1383,11 +1506,18 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
               {item.approval ? ` · ${SECRET_APPROVAL_WORDS[item.approval]}` : ""}
               {item.signIn ? ` · ${SECRETS_WORDS.yourSignIn}` : ""}
               {item.given ? ` · ${m.settingsSecretsAddedWithProgram()}` : ""}
-              {item.forTask ? ` · ${m.settingsSecretsAllowedForItsTask()}` : ""}
+              {item.forTask
+                ? ` · ${
+                    item.computer
+                      ? m.settingsSecretsAllowedForItsTaskOn({ computer: item.computer })
+                      : m.settingsSecretsAllowedForItsTask()
+                  }`
+                : ""}
               {item.brought ? ` · ${m.settingsSecretsBroughtFrom({ tool: item.brought })}` : ""}
               {item.reconciled && !item.recoveredFrom
                 ? ` · ${SECRETS_RECOVERY_WORDS.reconciledAfterRestart}`
                 : ""}
+              {item.counted ? ` · ${countedEnds(item.counted.states)}` : ""}
             </p>
           </div>
         ))
@@ -1399,7 +1529,9 @@ function History({ asking, refresh }: { asking: Asking; refresh: () => Promise<v
 function Recovery({ view, act, busy }: { view: SecretsView; act: Act; busy: boolean }) {
   const there = useThere();
   const ready = there === null && view.recoveryAvailable && view.availability === "available";
-  const restoreReady = there === null && view.recoveryAvailable && view.availability !== "locked";
+  const cannotConfirm = secretsRecoveryCannotConfirm(view);
+  const restoreReady =
+    there === null && view.recoveryAvailable && view.availability !== "locked" && !cannotConfirm;
   const waiting = m.settingsSecretsFinishFormOrChange();
   return (
     <section className="fm-secrets-area" aria-label={SECRETS_RECOVERY_WORDS.region}>
@@ -1441,15 +1573,17 @@ function Recovery({ view, act, busy }: { view: SecretsView; act: Act; busy: bool
           variant="secondary"
           off={busy || !restoreReady}
           note={
-            there !== null
-              ? onlyThere(there)
-              : busy
-                ? waiting
-                : !view.recoveryAvailable
-                  ? SECRETS_RECOVERY_WORDS.unavailable
-                  : !restoreReady
-                    ? m.settingsSecretsUnlockBeforeRestore()
-                    : undefined
+            cannotConfirm
+              ? cannotConfirmNote(there)
+              : there !== null
+                ? onlyThere(there)
+                : busy
+                  ? waiting
+                  : !view.recoveryAvailable
+                    ? SECRETS_RECOVERY_WORDS.unavailable
+                    : !restoreReady
+                      ? m.settingsSecretsUnlockBeforeRestore()
+                      : undefined
           }
           onClick={() => void act({ kind: "restore-recovery" })}
         >
@@ -1464,7 +1598,20 @@ function Recovery({ view, act, busy }: { view: SecretsView; act: Act; busy: bool
 function historySummary(history: SecretsView["history"]): string {
   if (history.length === 0) return SECRETS_WORDS.noHistory;
   const newest = Math.max(...history.map((item) => item.requestedAt));
-  return SECRETS_WORDS.historySummary(history.length, dayOf(newest));
+  const uses = history.reduce((sum, item) => sum + (item.counted?.uses ?? 1), 0);
+  return SECRETS_WORDS.historySummary(uses, dayOf(newest));
+}
+
+/** How a counted line's uses ended, in the order the core gives them. */
+function countedEnds(states: NonNullable<SecretsView["history"][number]["counted"]>["states"]) {
+  return formatList(
+    Object.entries(states).map(([state, uses]) =>
+      m.settingsSecretsCountedEnded({
+        state: SECRET_STATE_WORDS[state as keyof typeof SECRET_STATE_WORDS],
+        uses: formatNumber(uses ?? 0),
+      }),
+    ),
+  );
 }
 
 function dayOf(at: number): string {

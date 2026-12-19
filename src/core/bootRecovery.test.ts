@@ -67,11 +67,13 @@ function boot(options: { enteredSafeMode: boolean }) {
         jobs: { recover: () => void happened.push("job ends") },
         supervisor: {
           reconcileCutOffs: () => void happened.push("cut-offs"),
+          costLimits: { clearClosed: () => void happened.push("closed tasks' cost cards") },
           watch: {
             announceCarryOn: () => void happened.push("carry-on"),
             sweepInbox: async (now) => void happened.push(`inbox sweep at ${now}`),
             reconcileIdle: (now) => void happened.push(`idle sweep at ${now}`),
           },
+          turns: { tellCrashHolds: () => void happened.push("crash holds") },
         },
         inbox,
         now: () => 5_000,
@@ -91,8 +93,10 @@ describe("recoverAtBoot", () => {
     expect(happened).toEqual([
       `line: ${PANELS_SAFE_MODE_NOTE}`,
       "job ends",
+      "closed tasks' cost cards",
       "cut-offs",
       "carry-on",
+      "crash holds",
       "inbox sweep at 5000",
       "idle sweep at 5000",
     ]);
@@ -104,8 +108,10 @@ describe("recoverAtBoot", () => {
     expect(events).toEqual([]);
     expect(happened).toEqual([
       "job ends",
+      "closed tasks' cost cards",
       "cut-offs",
       "carry-on",
+      "crash holds",
       "inbox sweep at 5000",
       "idle sweep at 5000",
     ]);

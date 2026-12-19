@@ -34,7 +34,7 @@ export type AnswerDeliveryHost = {
    * the captain took its message back. Absent, notices stay up.
    */
   withdrawNotice?: (cardId: string, reason: string) => void;
-  /** The title of a card the captain replied under, when it is still on the stack. */
+  /** The title of a card the captain replied under, when it is still on the stack, open or ended. */
   cardTitle: (cardId: string) => string | undefined;
   /**
    * The title of a closed card when its own author withdrew it before the
@@ -51,13 +51,19 @@ export type AnswerDeliveryHost = {
   observe?: boolean;
 };
 
-/** The card reads the check takes from the card stack: open titles and closed cards' endings. */
+/**
+ * The card reads the check takes from the card stack: the titles of open
+ * cards and of ended cards still on the captain's screen, and closed cards'
+ * endings.
+ */
 export function cardLookups(cards: {
   snapshot: () => readonly Pick<Card, "id" | "title">[];
+  ended: { get: (cardId: string) => Pick<Card, "id" | "title"> | undefined };
   past: (cardId: string) => PastCard | undefined;
 }): Pick<AnswerDeliveryHost, "cardTitle" | "withdrawnTitle"> {
   return {
-    cardTitle: (cardId) => cards.snapshot().find((card) => card.id === cardId)?.title,
+    cardTitle: (cardId) =>
+      (cards.snapshot().find((card) => card.id === cardId) ?? cards.ended.get(cardId))?.title,
     withdrawnTitle: (cardId) => {
       const past = cards.past(cardId);
       return past?.ending.how === "author-withdrawal" ? past.title : undefined;
@@ -90,6 +96,8 @@ export type DeliveryTurnEnd = {
  */
 export class AnswerDeliveryCheck {
   private adopted = new Set<string>();
+  /** The adopted messages whose words the batch carries: parked captain turns. */
+  private spoken = new Set<string>();
   private retryAsk: string | undefined;
   /** The running turn reads an answer a captain's message waits on. */
   private answerTurn = false;
@@ -121,6 +129,7 @@ export class AnswerDeliveryCheck {
       const facts = row.facts;
       if (facts?.kind === "captain-turn" && facts.askId) {
         this.adopted.add(facts.askId);
+        this.spoken.add(facts.askId);
       } else if (facts?.kind === "answer-missing") {
         this.adopted.add(facts.askId);
         this.retryAsk = facts.askId;
@@ -164,6 +173,21 @@ export class AnswerDeliveryCheck {
     return [...this.adopted];
   }
 
+  /**
+   * The adopted messages the captain sent into the running turn, their words
+   * served in it. A message a requested-response wake or the one retry
+   * carries back is judged and attributed here, but its words are not the
+   * turn's (docs/task-capture.md, "Mechanics").
+   */
+  spokenAsks(): string[] {
+    return [...this.spoken];
+  }
+
+  /** The captain's live words start the running turn: theirs until it ends. */
+  spoke(askId: string): void {
+    this.spoken.add(askId);
+  }
+
   /** The messages the running turn has read so far. */
   private scope(): string[] {
     return [
@@ -180,6 +204,21 @@ export class AnswerDeliveryCheck {
   // retain the capture scope when they have no session witness.
   note(entry: DeliveryNote, read: readonly string[] = this.scope()): void {
     this.save(read, entry);
+  }
+
+  /**
+   * A message the app answered by starting its work itself, outside any turn
+   * (a /feedback while the first mate cannot answer, `feedbackFromApp.ts`):
+   * the work is its fact and covers it, as a first mate spawn would.
+   */
+  coveredByApp(askId: string, entry: DeliveryNote): void {
+    if (this.host.observe) return;
+    this.save([askId], entry);
+    try {
+      this.host.tasks.capture.setAskDelivery(askId, "covered");
+    } catch (caught) {
+      console.warn("[firstmate] answer delivery could not cover a message:", caught);
+    }
   }
 
   /**
@@ -257,6 +296,7 @@ export class AnswerDeliveryCheck {
 
   clear(): void {
     this.adopted.clear();
+    this.spoken.clear();
     this.retryAsk = undefined;
     this.answerTurn = false;
   }

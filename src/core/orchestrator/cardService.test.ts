@@ -424,6 +424,8 @@ describe("CardService", () => {
       );
     const reader = emit("reader");
     const plain = emit("plain");
+    for (const taskId of ["reader", "plain"])
+      cards.closeOut({ kind: "crewmate", taskId }, "report");
     const firstmate = cards.addFirstmateCard({
       title: "The reader is reading",
       body: "<p>It reads the issues.</p>",
@@ -1076,6 +1078,46 @@ describe("CardService", () => {
     ).toHaveLength(1);
   });
 
+  // INF-10798: the first mate pointed the captain to a self-merging task's
+  // story note the stack held for its merge; a card read said only "open".
+  // Each agent's read of an open card the stack does not show says so and why.
+  it("names why the stack does not show an open card on the agents' card read (INF-10798)", () => {
+    const { tasks, make } = setup();
+    seedTask(tasks, { id: "t1", title: "Fix the meter", status: "idle" });
+    const key = tasks.get("t1")?.key || "t1";
+    const cards = make(undefined, undefined, {
+      holdsUntilMerge: (card: Card) => isStoryNote(card),
+      mergedLine: () => undefined,
+    });
+    const note = cards.emitCrewmateCard(
+      "t1",
+      {
+        title: "The meter reads on time",
+        body: `${pendingMergeLine("project")}<p>The story.</p>`,
+        actions: [],
+        risk: STORY_RISK,
+      },
+      "m",
+    );
+    const asked = cards.emitCrewmateCard("t1", decision, "m");
+    // Before its crewmate closes out, a new card waits for that close-out.
+    const beforeCloseOut = { why: "close-out", writer: { kind: "crewmate", taskId: "t1" } };
+    expect(cards.stackHold(asked)).toEqual(beforeCloseOut);
+    expect(cards.cardRead(asked)?.offStack).toContain(`the crewmate on ${key} reports`);
+
+    cards.closeOut({ kind: "crewmate", taskId: "t1" }, "idle");
+    expect(cards.stackHold(note)).toEqual({ why: "merge" });
+    expect(cards.cardRead(note)).toMatchObject({ open: true });
+    expect(cards.cardRead(note)?.offStack).toContain("shown once its merge has a result");
+    // The question the same close-out showed is on the stack, and its read says nothing more.
+    expect(cards.stackHold(asked)).toBeUndefined();
+    expect(cards.cardRead(asked)).not.toHaveProperty("offStack");
+
+    cards.setMinimized(asked, true);
+    expect(cards.stackHold(asked)).toEqual({ why: "aside" });
+    expect(cards.cardRead(asked)?.offStack).toContain("put aside by the captain");
+  });
+
   // INF-2533: a merge that keeps the task open has a result too. INF-2678:
   // the held note shows once its receipt says merged and the settle that
   // merged it has ended, with no writer of its own. A record change alone
@@ -1361,6 +1403,7 @@ describe("CardService", () => {
     expect(resolved?.data).toEqual({
       cardId: id,
       action: "right",
+      how: "chose",
       answers,
       observation: choice?.id,
     });
@@ -1443,7 +1486,12 @@ describe("CardService", () => {
     cards.resolve(cards.get(id) as Card, "left", "left");
     const resolved = tasks.timeline("t1").find((event) => event.kind === "card_resolved");
     const choice = cardStore.observations(id).find((entry) => entry.kind === "action");
-    expect(resolved?.data).toEqual({ cardId: id, action: "left", observation: choice?.id });
+    expect(resolved?.data).toEqual({
+      cardId: id,
+      action: "left",
+      how: "chose",
+      observation: choice?.id,
+    });
     expect(cards.captainResolutionsSince(0, 5)[0]).not.toHaveProperty("answers");
   });
 
@@ -1469,6 +1517,38 @@ describe("CardService", () => {
 
     cards.retireTaskCards("builder", "merged", { keepNotes: true });
     expect(cards.get(id)).toBeUndefined();
+    cards.dispose();
+  });
+
+  // INF-9094 part 4: closing an unknown card lists only the caller's own open cards.
+  it("lists only the caller's open cards when close names an unknown card", () => {
+    const { tasks, make } = setup();
+    seedTask(tasks, { id: "t1", title: "First task", status: "running" });
+    seedTask(tasks, { id: "t2", title: "Second task", status: "running" });
+    const cards = make();
+    const own = cards.emitCrewmateCard("t1", { ...decision, id: "own-q" }, "m");
+    const other = cards.emitCrewmateCard("t2", { ...decision, id: "other-q" }, "m");
+    const fm = cards.addFirstmateCard({
+      id: "fm-q",
+      title: "First mate note",
+      body: "<p>Heads up.</p>",
+      actions: [],
+    });
+
+    expect(() => cards.close("card-missing", { kind: "crewmate", taskId: "t1" })).toThrow(
+      `Unknown card "card-missing". Your open cards are "${own}".`,
+    );
+    expect(() => cards.close("card-missing", { kind: "crewmate", taskId: "t1" })).not.toThrow(
+      other,
+    );
+    expect(() => cards.close("card-missing", { kind: "firstmate" })).toThrow(
+      `Unknown card "card-missing". Your open cards are "${fm}".`,
+    );
+
+    cards.close(own, { kind: "crewmate", taskId: "t1" });
+    expect(() => cards.close("card-missing", { kind: "crewmate", taskId: "t1" })).toThrow(
+      'Unknown card "card-missing". You have no open cards.',
+    );
     cards.dispose();
   });
 });

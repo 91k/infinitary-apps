@@ -38,7 +38,7 @@ import { KnowledgeService } from "../knowledge/knowledgeService";
 import { CARRIED_OUT_ASKER_WORDS } from "../prompts/choiceCarried";
 import { seedProject } from "../workspace/seedProject";
 import { THREAD_APP_CARD_PREAMBLE } from "./captainWakes";
-import { type CardActions, CardChoiceUnavailableError } from "./cardActions";
+import { type CardActions, CardChoiceUnavailableError, forgeHostOfSignIn } from "./cardActions";
 import { STANDING_YES_ACTION_ID } from "./cardYeses";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { integrationApprovalCard } from "./integrationApprovalCard";
@@ -345,6 +345,37 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
       `${INTEGRATION_APPROVAL_WORDS.task}: your later calls of write on GitHub for adds and changes in octo/queue-proof-4ca5 run at once`,
     );
     expect(heard[0]).toContain('{"opened":"statuses"}');
+  });
+
+  // The review of INF-14373 (finding sweep-runs-once-ask), from the plan's
+  // R9: under Ask first no outside change or send goes without the
+  // captain's click on it, so an allowance given on another card leaves a
+  // call kept under Ask first waiting on its own card.
+  it("leaves a waiting call kept under Ask first on its own card when an allowance on another card covers it", async () => {
+    const send = sendTaken();
+    const { h, crewmate, taskId } = await started(send);
+    const task = { id: taskId, title: "Open the proof pull request" };
+    const kept = {
+      ...integrationAsk("statuses", "/repos/octo/queue-proof-4ca5/statuses/0be4f05"),
+      once: true as const,
+    };
+    for (const ask of [integrationAsk("pulls", "/repos/octo/queue-proof-4ca5/pulls"), kept]) {
+      h.tasks.delivery.keepWriteAsk(taskId, ask);
+      h.supervisor.cards.put(integrationApprovalCard(ask, task));
+    }
+    await endTurn(crewmate, taskId, "The proof pull request waits on the captain's click.");
+
+    h.supervisor.cardActions.act("integration-ask-pulls", "task", "chrome", undefined, {
+      id: "gesture-0001",
+      offerId: h.supervisor.cards.get("integration-ask-pulls")?.offerId,
+    });
+    await tick();
+    await tick();
+
+    expect(ran(send)).toEqual(["pulls task"]);
+    expect(
+      h.supervisor.cards.get("integration-ask-statuses")?.actions.map((action) => action.id),
+    ).toEqual(["deny", "once"]);
   });
 
   it("folds the asks that arrive while the card waits into it, and a row the captain unticks is refused while the allowed ones run", async () => {
@@ -974,5 +1005,32 @@ describe('Yes, and make it standing on a crewmate\'s kept write (docs/forge.md, 
         scope: "meter",
       }).ok,
     ).toBe(false);
+  });
+
+  // INF-9094 part 4: replying to an unknown card lists open cards.
+  it("lists open cards when replyToCard names an unknown card", async () => {
+    const h = await askedStanding(vi.fn(async () => sent()));
+    expect(() => h.supervisor.cardActions.replyToCard("card-missing", "Hello")).toThrow(
+      `Unknown card "card-missing". Open cards: "${h.card.id}".`,
+    );
+    h.supervisor.cards.close(h.card.id, { kind: "crewmate", taskId: h.taskId });
+    expect(() => h.supervisor.cardActions.replyToCard("card-missing", "Hello")).toThrow(
+      'Unknown card "card-missing". No cards are open.',
+    );
+  });
+
+  // Issue #613 / INF-9680 finding 3: kind-name signIn values map to their
+  // public forge host, while non-forge integration names are ignored.
+  it("resolves forge host names and server-integration kind names for card sign-ins", () => {
+    expect(forgeHostOfSignIn("github")).toBe("github.com");
+    expect(forgeHostOfSignIn("github.com")).toBe("github.com");
+    expect(forgeHostOfSignIn("gitlab")).toBe("gitlab.com");
+    expect(forgeHostOfSignIn("bitbucket")).toBe("bitbucket.org");
+    expect(forgeHostOfSignIn("gitlab:git.corp.example")).toBe("git.corp.example");
+    expect(forgeHostOfSignIn("github-enterprise:ghe.corp.example")).toBe("ghe.corp.example");
+    expect(forgeHostOfSignIn("ghe.corp.example")).toBe("ghe.corp.example");
+    expect(forgeHostOfSignIn("github-enterprise")).toBeUndefined();
+    expect(forgeHostOfSignIn("google")).toBeUndefined();
+    expect(forgeHostOfSignIn("inbox")).toBeUndefined();
   });
 });

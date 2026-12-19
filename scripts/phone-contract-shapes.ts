@@ -65,6 +65,14 @@ export function assertPhoneReaderShapes(contract: ReaderContract): void {
   const busy = (event?.anyOf ?? event?.oneOf)?.find((part) => part.properties?.type?.const === "firstmate_state");
   requireFields("firstmate_state", busy, { busy: "boolean" });
   requireFields("inf:conversation:state", contract.requests["inf:conversation:state"]?.response, { busy: "boolean" });
+  const firstRun = object(contract.requests["inf:app:first-run"]?.response);
+  requireFields("inf:app:first-run", firstRun, { gateOpen: "boolean" });
+  const nullableNumber = (schema: Schema | undefined) =>
+    schema?.anyOf?.some((part) => part.type === "number") && schema.anyOf.some((part) => part.type === "null");
+  if (!firstRun?.required?.includes("firstTurnAt") || !nullableNumber(firstRun.properties?.firstTurnAt))
+    throw new Error("inf:app:first-run must require firstTurnAt: number | null for the phone decoder");
+  if (firstRun.properties?.greetingState?.type !== "string")
+    throw new Error("inf:app:first-run must expose greetingState: string for the phone decoder");
   requireRows("inf:computers:presence", contract.requests["inf:computers:presence"]?.response, { id: "string", name: "string" });
   requireRows("inf:computers:presence push", contract.pushes["inf:computers:presence"]?.payload, { id: "string", name: "string" });
   const last = object(contract.requests["inf:conversation:last-turn"]?.response);
@@ -79,10 +87,27 @@ export function assertPhoneReaderShapes(contract: ReaderContract): void {
     if (variant?.properties?.card)
       requireFields("conversation card", variant.properties.card, { id: "string", title: "string", presentation: "string" });
   }
-  const crew = contract.requests["inf:tasks:crewmate"]?.response;
-  requireFields("crewmate", crew, { taskId: "string", earlier: "integer", lines: "array" });
-  const line = crew?.properties?.lines?.items;
-  for (const variant of line?.anyOf ?? line?.oneOf ?? [line]) requireFields("crew line", variant, { id: "string", kind: "string" });
+  // The answer is the whole transcript, or, to a read naming the revision it holds, that it still stands or the
+  // lines from the first one that moved.
+  const crewAnswers = contract.requests["inf:tasks:crewmate"]?.response;
+  const crew =
+    crewAnswers?.anyOf?.find((part) => part.properties?.lines && !part.properties?.from) ?? object(crewAnswers);
+  requireFields("crewmate", crew, { taskId: "string", earlier: "integer", lines: "array", revision: "string" });
+  const held = crewAnswers?.anyOf?.find((part) => part.properties?.unchanged);
+  requireFields("crewmate held", held, { revision: "string", unchanged: "boolean" });
+  const tail = crewAnswers?.anyOf?.find((part) => part.properties?.from);
+  requireFields("crewmate tail", tail, {
+    taskId: "string",
+    base: "string",
+    earlier: "integer",
+    from: "integer",
+    lines: "array",
+    revision: "string",
+  });
+  for (const answer of [crew, tail]) {
+    const line = answer?.properties?.lines?.items;
+    for (const variant of line?.anyOf ?? line?.oneOf ?? [line]) requireFields("crew line", variant, { id: "string", kind: "string" });
+  }
   requireFields("live crewmate", contract.requests["inf:tasks:crewmate:live"]?.response, { text: "string" });
   requireFields("crew result", contract.requests["inf:tasks:crewmate:result"]?.response, { text: "string", cut: "integer" });
   // INF-1109: the phone's approval names each requested secret by its label, environment, reference and version.

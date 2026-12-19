@@ -1,3 +1,4 @@
+import { appTool, seatWords } from "../axi/appToolWords";
 import type { KnowledgeService, SavedCounts } from "./knowledgeService";
 
 /**
@@ -56,13 +57,14 @@ export function contextSavedKnowledge(saved: SavedKnowledge): string | undefined
   if (saved.state === "empty") return undefined;
   if (saved.state === "unavailable")
     return `The captain's saved knowledge cannot be read: ${saved.reason}.`;
-  return `The captain's collection holds ${holdings(saved.counts)}. None of it is in this context: search it with the knowledge tool when a message may depend on the captain's situation or a source they saved.`;
+  // i18n-exempt: served to the first mate in English
+  return `The captain's collection holds ${holdings(saved.counts)}. None of it is in this context: search it with ${seatWords("the knowledge tool")} when a message may depend on the captain's situation or a source they saved.`;
 }
 
 export function renderBriefKnowledge(saved: SavedKnowledge): string | undefined {
   if (saved.state === "empty") return undefined;
   if (saved.state === "unavailable") return `Saved knowledge cannot be read now: ${saved.reason}.`;
-  return `Saved knowledge: the captain's collection holds ${holdings(saved.counts)}. Nothing from it is listed here; search it with the knowledge tool when this task may depend on the captain's situation or a source they saved.`;
+  return `Saved knowledge: the captain's collection holds ${holdings(saved.counts)}. Nothing from it is listed here; search it with the ${appTool("knowledge")} tool when this task may depend on the captain's situation or a source they saved.`;
 }
 
 /** Common saving guidance for every task, including tasks without projects. Access grants no permission. */

@@ -36,7 +36,15 @@ Ainda sem computador? Toque em Conhecer um exemplo para experimentar o app com t
 
 ## What's New
 
-A primeira versão do Infinitary para iPhone e iPad.
+- O app e o widget da Tela de Início voltam a abrir no iPhone e no iPad com iOS 18 a 25.
+- Uma tarefa agora tem a aba “Linha do tempo”, que mostra para onde foi o tempo dela: trabalho, verificações, revisão, espera por você e mais.
+- Um cartão de plano pronto para aprovar agora tem o botão “Criticar”: um revisor independente lê o plano, que é ajustado antes de você decidir.
+- Quando o seu computador está fora de alcance, “Seu computador”, nos Ajustes, permite tentar outro endereço para chegar até ele.
+- Ao focar em um projeto, a aba “Painéis” deixa de fora os painéis que você destinou a outros projetos.
+- A sua tripulação agora pode criar imagens, como ícones e ilustrações, com o seu plano pago do Codex ou a sua assinatura do Grok.
+- Deslizar o dedo pelos cartões agora vira o cartão mesmo quando o telefone está ocupado.
+
+Algumas dessas novidades precisam da versão mais recente do Infinitary no seu computador.
 
 ## URLs
 

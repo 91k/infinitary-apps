@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "crewmate-app-tool-answer-shapes",
+      "reason": "Internal foundation shaping bridged crewmate app-tool command answers to AXI TOON output rules while direct app tools keep their existing answers; commands remain switched off for crewmates until evaluation and alpha switch-on, so people using the app see no change yet."
+    }
+  ]
+}

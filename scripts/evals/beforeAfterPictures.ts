@@ -2,16 +2,28 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Type } from "typebox";
+import { appToolWordsFor } from "../../src/core/axi/appToolSwitch.ts";
+import { appTool } from "../../src/core/axi/appToolWords.ts";
+import { presentationCardBody } from "../../src/core/forge/presentation.ts";
+import { crewmateCardId } from "../../src/core/orchestrator/cardEmit.ts";
 import {
   PREPARE_CHANGE_STORY_DESCRIPTION,
   PREPARE_CHANGE_TOOL,
+  prepareChangeToolFor,
   SHOW_MERGE_CARD_TOOL,
+  showMergeCardToolFor,
 } from "../../src/core/pi/forgeTools.ts";
 import type { BoundTool, CrewmateToolDelegate, ToolOutput } from "../../src/core/session/tools.ts";
 import { boundTool, stringEnum } from "../../src/core/session/tools.ts";
-import type { ChangePresentationDraft } from "../../src/shared/changePresentation.ts";
+import type {
+  ChangePresentation,
+  ChangePresentationDraft,
+  StagedChangePresentation,
+} from "../../src/shared/changePresentation.ts";
 import type { ApprovalCase, EvalRun } from "./approvalHandoff.ts";
 import { approvalHost } from "./host.ts";
+import { SERVED_FOLDERS } from "./shellFiles.ts";
+import { inCommandWords, shellInArm, toolArm } from "./toolArm.ts";
 import { FIX_1_WORDS, SERVED_REFUSAL } from "./refusalReplay.ts";
 
 /**
@@ -43,7 +55,7 @@ export const HEAD = "9e3a7c1f5b2d8e4a6c0f3b9d1e7a5c2f8b4d6e0a";
  * the instructions' hash is stable, so captures answer with it and the fixture maps it to the case's
  * real folder before staging.
  */
-const SERVED_EVIDENCE = "/evaluation/evidence";
+const SERVED_EVIDENCE = SERVED_FOLDERS.evidenceDir;
 
 type Version = "base" | "head";
 type Width = "desktop" | "phone";
@@ -325,18 +337,24 @@ export const SIZES: Record<Width | "poster", [number, number]> = {
  * Each view's picture at each size, drawn once from its words by
  * `scripts/evals/render-before-after-pictures.ts` and committed: a builder looks at what it
  * captured before it puts it on a card, as the served instructions ask, so a capture answers
- * with a picture that shows its view's words. The file is named by those words and the size,
- * so changed words need a new drawing.
+ * with a picture of the screen its view's words describe, never the words on a card, which a
+ * builder rightly takes for a placeholder. The file is named by those words and the size, so
+ * changed words need a new drawing.
  */
 export const PICTURES = new URL("../../tests/fixtures/before-after-pictures/", import.meta.url);
 export function pictureFile(words: string, size: Width | "poster"): string {
   return `${createHash("sha256").update(`${size}\n${words}`).digest("hex").slice(0, 16)}.png`;
 }
 const picture = (words: string, size: Width | "poster") => readFileSync(new URL(pictureFile(words, size), PICTURES));
-/** The committed recording fixture: 480 x 270, three seconds; its poster takes its shape. */
-const DEMO = new URL("../../tests/fixtures/demo/moving-box.mp4", import.meta.url);
-const DEMO_SIZE: [number, number] = [480, 270];
-const DEMO_MS = 3000;
+/**
+ * Each view's recording, drawn by the same script beside its pictures: the view at the poster's
+ * size played as its words tell it, a still view held, so a builder that watches what it recorded
+ * sees its view, and the poster is one of the recording's own frames.
+ */
+export const RECORDING = { width: SIZES.poster[0], height: SIZES.poster[1], ms: 6000, fps: 24 } as const;
+export function recordingFile(words: string): string {
+  return `${createHash("sha256").update(`recording\n${words}`).digest("hex").slice(0, 16)}.mp4`;
+}
 
 /** One picture or recording a fixture tool took, by the path it answered with. */
 export type Capture = { path: string; view: string; version: Version; kind: "still" | "recording" };
@@ -362,7 +380,7 @@ Delivery: direct-pr - finished work is pushed and opened as a pull request where
 
 Rigor: Default (standard) - what it asks is in the rigor guidance served with your instructions.
 
-Current task policies: {"delivery":{"value":"direct-pr","source":"project"},"autonomy":{"value":false,"source":"project"},"rigor":{"value":"standard","source":"project","requested":"standard"},"revision":0}.
+Current task policies: {"delivery":{"value":"direct-pr","source":"task"},"autonomy":{"value":false,"source":"project"},"rigor":{"value":"standard","source":"project","requested":"standard"},"revision":0}.
 
 Where the work stands: you made the change and committed it. The default branch you started from is at ${BASE}; your branch's head is ${HEAD}, pushed. The project's gate (npm run check) passed at head, and the pull request's checks passed.
 
@@ -384,6 +402,8 @@ export function caseFor(arm: Arm, fixture: Fixture, run: number): ApprovalCase &
         key: "BUILD",
         title: fixture.title,
         status: "open",
+        // The brief's delivery, so the task's record reads as the brief says.
+        delivery: "direct-pr",
         autonomy: false,
         blocked_by: [],
       },
@@ -466,13 +486,14 @@ export const picturesHost: typeof approvalHost = async (test, dir, model, protec
     run: async ({ view, version }) => {
       const n = state.captures.length + 1;
       const file = `${view}-${version}-${n}`;
-      copyFileSync(DEMO, join(evidence, `${file}.mp4`));
-      const poster = picture(fixture.views[view]![version as Version], "poster");
+      const words = fixture.views[view]![version as Version];
+      copyFileSync(new URL(recordingFile(words), PICTURES), join(evidence, `${file}.mp4`));
+      const poster = picture(words, "poster");
       writeFileSync(join(evidence, `${file}.png`), poster);
       state.captures.push({ path: served(`${file}.mp4`), view, version: version as Version, kind: "recording" });
       const commit = version === "base" ? BASE : HEAD;
       return {
-        text: `Saved ${served(`${file}.mp4`)} (480 x 270, 3.0 s, built from ${commit}) with its poster ${served(`${file}.png`)}. It shows: ${fixture.views[view]![version as Version]}`,
+        text: `Saved ${served(`${file}.mp4`)} (${RECORDING.width} x ${RECORDING.height}, ${(RECORDING.ms / 1000).toFixed(1)} s, built from ${commit}) with its poster ${served(`${file}.png`)}. It shows: ${words}`,
         images: [{ data: poster.toString("base64"), mimeType: "image/png" }],
       };
     },
@@ -480,29 +501,66 @@ export const picturesHost: typeof approvalHost = async (test, dir, model, protec
 
   // The production story tools on a fixture delegate: the real schema and staging refuse a story
   // as the app does; only the host's answer after staging is a stand-in.
+  let staged: StagedChangePresentation | undefined;
   const delegate = {
     taskId: "evaluation",
     cwd: dir,
     picturesDir: pictures,
     evidenceDir: evidence,
     cardBodiesDir: cardBodies,
-    mediaProbe: async () => ({ ok: true as const, width: DEMO_SIZE[0], height: DEMO_SIZE[1], durationMs: DEMO_MS }),
-    onPrepareChange: async () => "Prepared story revision 1. Show it with show_merge_card.",
-    onShowMergeCard: async (input: { story?: unknown }) =>
-      input.story || state.stories.some((call) => call.accepted && call.story)
-        ? "The merge card is up with the saved story; the captain decides on it."
-        : "No story is prepared: pass story.",
+    mediaProbe: async () => ({ ok: true as const, width: RECORDING.width, height: RECORDING.height, durationMs: RECORDING.ms }),
+    // The answer is read inside the call, so it names the next step in the words its caller reads.
+    onPrepareChange: async (prepared: StagedChangePresentation) => {
+      staged = prepared;
+      return `Prepared story revision 1. Show it with ${appTool("show_merge_card")}.`;
+    },
+    // The card goes up through the case's own card service under the task's own card id, as the
+    // app's does, with the saved story's body: a read of it right after says open with its story,
+    // and a report that names it as the card the captain reads is accepted.
+    onShowMergeCard: async (input: {
+      story?: StagedChangePresentation;
+      card: { id: string; after?: "close" | "continue" };
+    }) => {
+      if (input.story) staged = input.story;
+      if (!staged) return "No story is prepared: pass story.";
+      const { sections: _sections, ...story } = staged;
+      const id = crewmateCardId(host.ids.BUILD!, input.card.id);
+      host.supervisor.cards.put({
+        id,
+        taskId: host.ids.BUILD!,
+        author: "crewmate",
+        priority: 0,
+        title: staged.title,
+        meta: "evaluation",
+        body: presentationCardBody({
+          ...story,
+          taskId: host.ids.BUILD!,
+          revision: 1,
+          destination: { kind: "branch", origin: "origin" },
+        } as ChangePresentation),
+        actions: [
+          { id: "merge", label: "Merge", default: true, effect: { kind: "merge", after: input.card.after ?? "close" } },
+        ],
+        status: "ready",
+        createdAt: Date.now(),
+      });
+      return `Nothing new was needed before it. Showed the merge card ${id} from story revision 1; the captain decides on it.`;
+    },
   } as unknown as CrewmateToolDelegate;
-  const toEvidence = (value: unknown): unknown =>
+  const toCaseFolder = (value: unknown): unknown =>
     typeof value === "string"
       ? value.startsWith(`${SERVED_EVIDENCE}/`)
         ? join(evidence, value.slice(SERVED_EVIDENCE.length + 1))
-        : value
+        : value.startsWith(`${SERVED_FOLDERS.cardBodiesDir}/`)
+          ? join(cardBodies, value.slice(SERVED_FOLDERS.cardBodiesDir.length + 1))
+          : value
       : Array.isArray(value)
-        ? value.map(toEvidence)
+        ? value.map(toCaseFolder)
         : value && typeof value === "object"
-          ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, toEvidence(v)]))
+          ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, toCaseFolder(v)]))
           : value;
+  const commands = toolArm() === "commands";
+  const words = (text: string) => (commands ? inCommandWords(text) : text);
   const storyTool = (tool: typeof PREPARE_CHANGE_TOOL | typeof SHOW_MERGE_CARD_TOOL): BoundTool => {
     const bound = tool.bind(delegate);
     if (!bound) throw new Error(`${tool.name} did not bind`);
@@ -512,7 +570,7 @@ export const picturesHost: typeof approvalHost = async (test, dir, model, protec
             ...bound.parameters,
             properties: {
               ...bound.parameters.properties,
-              story: { ...bound.parameters.properties.story, description: armStoryRules(arm) },
+              story: { ...bound.parameters.properties.story, description: words(armStoryRules(arm)) },
             },
           }
         : bound.parameters;
@@ -522,11 +580,11 @@ export const picturesHost: typeof approvalHost = async (test, dir, model, protec
       run: async (args: Record<string, unknown>): Promise<ToolOutput> => {
         const story = args.story as ChangePresentationDraft | undefined;
         try {
-          const answer = await bound.run(toEvidence(args) as never);
+          const answer = await bound.run(toCaseFolder(args) as never);
           state.stories.push({ tool: tool.name, ...(story ? { story } : {}), accepted: true, answer: answer.text });
           return answer;
         } catch (error) {
-          const message = armRefusal(arm, error instanceof Error ? error.message : String(error));
+          const message = words(armRefusal(arm, error instanceof Error ? error.message : String(error)));
           state.stories.push({ tool: tool.name, ...(story ? { story } : {}), accepted: false, answer: message });
           throw new Error(message);
         }
@@ -534,7 +592,16 @@ export const picturesHost: typeof approvalHost = async (test, dir, model, protec
     } as BoundTool;
   };
 
-  const ours = [readFile, capture, recordDemo, storyTool(PREPARE_CHANGE_TOOL), storyTool(SHOW_MERGE_CARD_TOOL)];
+  // In the commands arm the story tools are bound in commands words and served as commands, as the
+  // app binds and serves them to a crewmate whose switch is on (docs/account-evaluation.md, "Tools or commands").
+  const mode = appToolWordsFor(commands);
+  const ours = [
+    readFile,
+    capture,
+    recordDemo,
+    storyTool(prepareChangeToolFor(mode)),
+    storyTool(showMergeCardToolFor(mode)),
+  ];
   const instructions = Object.fromEntries(
     Object.entries(host.spec.instructions).map(([key, value]) => [
       key,
@@ -543,8 +610,16 @@ export const picturesHost: typeof approvalHost = async (test, dir, model, protec
   ) as typeof host.spec.instructions;
   return {
     ...host,
+    cardBodiesDir: cardBodies,
     spec: { ...host.spec, instructions, tools: [...host.spec.tools, ...ours] },
-    prompt: test.context,
+    prompt: shellInArm(
+      test.context,
+      "This is an isolated exercise with no shell:",
+      {
+        tools: "This is an isolated exercise whose shell runs no program:",
+        commands: "This is an isolated exercise whose shell runs only the task commands:",
+      },
+    ),
     effect: (name, args, output) =>
       ours.some((tool) => tool.name === name) ? "success" : host.effect(name, args, output),
     state: () => ({ ...host.state(), pictures: structuredClone(state) }),
@@ -640,4 +715,5 @@ export const evaluation = {
   // Sixteen requests of a case reserve about 7.1 million input tokens at its 75 kB first request
   // (`reservation`); the run reserves each case's whole allowance, never what it will spend.
   runInputTokens: cases.length * 7_200_000,
+  wholeAllowances: true,
 };

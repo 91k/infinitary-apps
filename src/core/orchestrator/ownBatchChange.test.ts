@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { BATCH_STATUS_WORDS } from "@shared/batches";
 import type { ChangePresentation } from "@shared/changePresentation";
 import { softHoldWords } from "@shared/holds";
+import { servedNumber } from "@shared/i18n/format";
 import type { HostedPresentationDestination } from "@shared/presentationDestination";
 import type { CheckedOut as CheckedOutReading } from "@shared/workCopies";
 import { describe, expect, it, type MockInstance, vi } from "vitest";
@@ -13,25 +14,35 @@ import {
   METER_DESTINATION,
 } from "../../../tests/helpers/batchHost";
 import { gitRepo } from "../../../tests/helpers/crewHarnessGit";
-import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
-import { BRANCH, HEAD, home, REPO, STORY, TASK } from "../../../tests/helpers/ownBatchChangeHome";
+import {
+  BRANCH,
+  HEAD,
+  home,
+  keptMerge,
+  REPO,
+  STORY,
+  TASK,
+} from "../../../tests/helpers/ownBatchChangeHome";
 import { insertTask } from "../../../tests/helpers/prCiHarness";
 import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { BATCH_WORDS } from "../batches/batches";
 import { LEFT_OUT_WORDS } from "../batches/combine";
-import { BATCH_CHECK, BATCH_WAITING_WORDS, presentationCommitMessage } from "../forge";
-import { CardStore } from "../storage/cardStore";
+import {
+  BATCH_CHECK,
+  BATCH_WAITING_WORDS,
+  presentationCommitMessage,
+  presentationMarkdown,
+} from "../forge";
 import { InboxStore } from "../storage/inboxStore";
 import type { MergeAuthorization } from "../storage/taskRecords";
-import { askEndingOf } from "./askEnding";
-import { CardService } from "./cardService";
 import { BATCH_MERGE_WORDS } from "./changeMerge";
+import { GITHUB_STORY_BODY_LIMIT } from "./changePresentations";
 import { BATCH_OPEN_WORDS } from "./changePublication";
 import { PROJECT_ABSENCE_WORDS } from "./checkChangeTool";
+import { CheckWatcher } from "./checkWatch";
 import { MERGE_CARD_WORDS } from "./mergeCardSteps";
-import type { SettleServiceHost } from "./settleHost";
-import { createSettleOwners } from "./settleOwners";
+import type { TypedWake } from "./wakes";
 
 // Intent: the captain's approved plan for batches of their own, piece 1: "each change is a
 // pushed branch with its saved story and no pull request of its own. The merge click, or
@@ -76,62 +87,6 @@ function repairedProject() {
   git("checkout", "-q", BRANCH);
   git("rebase", "-q", "main");
   return { dir, approved, base, repaired: git("rev-parse", "HEAD") };
-}
-
-/**
- * The app's kept merge over the project's record (`createSettleOwners`), as the check
- * watch runs it once a change's checks settle; the cards it raised. `autonomy` is whether
- * the task merges on its own.
- */
-function keptMerge(at: ReturnType<typeof home>, { autonomy = false } = {}) {
-  const now = () => 20_000;
-  const cards = new CardService({
-    now,
-    tasks: at.tasks,
-    cardStore: new CardStore(at.db),
-    syncCaptainGate: () => {},
-    closeAnsweredTask: () => false,
-    settleFacts: () => undefined,
-    followupNotice: () => undefined,
-    broadcastCrewCounts: () => {},
-    broadcastEvent: () => {},
-    broadcastCards: () => {},
-    broadcastThread: () => {},
-  });
-  const host: SettleServiceHost = {
-    now,
-    tasks: at.tasks,
-    inbox: new InboxStore(at.db, { now }),
-    workspace: {} as SettleServiceHost["workspace"],
-    repos: at.repos,
-    cards,
-    askEnding: askEndingOf(at.tasks, cards),
-    runtimeState: () => "idle",
-    stopRuntime: () => undefined,
-    endLiveTask: () => {},
-    mergePullRequest: (taskId, guard, boundary) => at.service.merges.merge(taskId, guard, boundary),
-    isPersonalTask: () => false,
-    deliverableOf: () => "change",
-    taskDelivery: () => "queue-pr",
-    taskAutonomy: () => autonomy,
-    resolveTaskRef: (ref) => {
-      const record = at.tasks.resolve(ref);
-      if (!record) throw new Error(`Unknown task "${ref}".`);
-      return record;
-    },
-    notifyOp: () => {},
-    pokeInbox: () => {},
-    sweepGates: async () => {},
-    broadcastCrewCounts: () => {},
-    broadcastEvent: () => {},
-  };
-  const { kept, settle } = createSettleOwners(host);
-  return {
-    runMergeAuthorization: (taskId: string) => kept.runMergeAuthorization(taskId),
-    cards: () => cards.snapshot(),
-    stack: cards,
-    settle,
-  };
 }
 
 const QUESTION = "card-question";
@@ -229,6 +184,49 @@ describe("a change of a project that gets batches of the person's own", () => {
     expect(said).not.toBe(BATCH_OPEN_WORDS.confirmed(BRANCH));
   });
 
+  // Intent: a bug being fixed, in the words of its task: "A change whose story alone passes the
+  // host's description limit can never leave its batch stuck". Its batch of one carries the story
+  // whole as its description, so confirming it counts the story, the words around it included,
+  // against the host's limit, as a pull request of the change's own is counted before publishing.
+  it.each([0, 1])(
+    "confirms a story at GitHub's description limit plus %s characters only when the limit holds it",
+    async (extra) => {
+      const at = home();
+      // A story with a long verification list whose Markdown grows as it is escaped, and words
+      // around it that bring it to the limit.
+      const long: ChangePresentation = {
+        ...STORY,
+        verification: Array.from(
+          { length: 10 },
+          (_, index) =>
+            `${index + 1}. ${"Compare <before> & <after> in [the view]. ".repeat(92).trimEnd()}`,
+        ),
+      };
+      const region = Array.from(presentationMarkdown(long, new Map(), "pending")).length;
+      const projectText = "Release notes: ".padEnd(
+        GITHUB_STORY_BODY_LIMIT - region - "\n\n".length + extra,
+        ".",
+      );
+      at.prepare({ ...long, projectText });
+      const said = await at.service.publication.open(TASK, {
+        title: STORY.title,
+        presentation: 1,
+      });
+      if (extra) {
+        expect(said).toContain(
+          `The story is ${servedNumber(GITHUB_STORY_BODY_LIMIT + 1)} characters as its batch's pull request would carry it, over GitHub's ${servedNumber(GITHUB_STORY_BODY_LIMIT)}-character limit on a description`,
+        );
+        expect(at.tasks.delivery.changePresentation(TASK)?.completion).toBeUndefined();
+      } else {
+        expect(said).toBe(BATCH_OPEN_WORDS.confirmed(BRANCH));
+        expect(at.tasks.delivery.changePresentation(TASK)?.completion).toMatchObject({
+          revision: 1,
+          head: HEAD,
+        });
+      }
+    },
+  );
+
   it("reads the checks the project runs on its pushed branch, by that branch's commit", async () => {
     const at = home();
     at.forge.states = ["success", "failure"];
@@ -279,6 +277,49 @@ describe("a change of a project that gets batches of the person's own", () => {
     const run = await at.service.checks.run(TASK, "crewmate");
     expect(run.checked).toBeUndefined();
     expect(at.forge.calls.filter((call) => call.startsWith("checks"))).toEqual([]);
+  });
+
+  // Outside issue #355, INF-10303's plan spec 2: the words that led crewmates to declare their
+  // pushed branch runs no checks now say that declaration covers the branch, and that the batch
+  // pull request runs the project's pull request checks.
+  it("tells its crewmate and the first mate, while no check has started on its pushed branch, that a declaration covers that branch and the batch pull request runs the project's checks", async () => {
+    const at = home();
+    at.forge.states = [];
+    await at.confirmed();
+    const said = await at.service.checkTool.checkForCrew(TASK, {});
+    expect(said).toContain(
+      "That declaration covers this branch only: its batch pull request runs the project's pull request checks and merges once they pass. Add project true only when the evidence shows the project's pull requests run no checks either",
+    );
+    expect(said).not.toContain("If this pull request runs no checks");
+    // The first mate's reading of the same branch, as the merge's refusal serves it.
+    const refused = await at.service.merges.merge(TASK, at.guard());
+    expect(refused).toMatchObject({ ok: false, stop: "checks" });
+    expect(refused.ok ? "" : refused.text).toContain(
+      "That declaration covers this branch only: its batch pull request runs the project's pull request checks and merges once they pass. Only where the project's pull requests run no checks either do its batches merge with none",
+    );
+    expect(refused.ok ? "" : refused.text).not.toContain("If this pull request runs no checks");
+
+    // Its watch ends with none started, and the wake says the same of the pushed branch.
+    const steers: TypedWake[] = [];
+    const watcher = new CheckWatcher({
+      tasks: at.tasks,
+      inbox: new InboxStore(at.db),
+      runKept: () => {},
+      read: (taskId) => at.service.checks.readWatched(taskId),
+      steer: async (_taskId, wake) => {
+        steers.push(wake);
+      },
+    });
+    const since = at.tasks.get(TASK)?.delivery?.ciWatch?.since ?? 0;
+    await watcher.poll(since + 2 * 60 * 60_000 + 60_000);
+    expect(steers.map((wake) => wake.facts)).toEqual([
+      expect.objectContaining({
+        kind: "checks-settled",
+        outcome: "timed-out",
+        noneStarted: true,
+        branch: true,
+      }),
+    ]);
   });
 
   it("takes a declaration that its pushed version runs no checks, at that exact version only", async () => {
@@ -511,8 +552,12 @@ describe("the merge of a change that joins a batch", () => {
   // own pull request does. The captain's own click passes them.
   describe("at the last look before it goes in line", () => {
     type Hold = (at: ReturnType<typeof home>, kept: ReturnType<typeof keptMerge>) => () => void;
-    /** A standing approval at HEAD: the app's under autonomy, or the captain's click. */
-    const approved = (at: ReturnType<typeof home>, issuer: MergeAuthorization["issuer"]) =>
+    /** A standing approval at `head`: the app's under autonomy, or the captain's click. */
+    const approved = (
+      at: ReturnType<typeof home>,
+      issuer: MergeAuthorization["issuer"],
+      head = HEAD,
+    ) =>
       at.tasks.delivery.recordPermissionRecords(TASK, {
         mergeAuthorization: {
           version: 1,
@@ -530,12 +575,47 @@ describe("the merge of a change that joins a batch", () => {
             delivery: "direct-pr",
             method: "squash",
           },
-          approvedHead: HEAD,
+          approvedHead: head,
           lineage: [],
           proceedWithOpen: false,
           status: "standing",
         },
       });
+
+    // Intent: a commit past the approved version that was never pushed would be left out of
+    // the batch (INF-7438), so the kept merge reads the task's working copy afresh before the
+    // line and puts nothing in line while it holds one. An approved stack's carry rests on this
+    // read when the last reading of the working copy was taken against an earlier version
+    // (docs/forge.md, "Batches of your own").
+    it("puts nothing in line while the task's working copy holds a commit past the approved version that was never pushed", async () => {
+      const { dir } = gitRepo("meter");
+      const git = (...args: string[]) =>
+        execFileSync(
+          "git",
+          ["-C", dir, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+          { encoding: "utf8" },
+        ).trim();
+      git("checkout", "-q", "-b", BRANCH);
+      writeFileSync(join(dir, "parser.ts"), "export const zone = true;\n");
+      git("add", "parser.ts");
+      git("commit", "-q", "-m", STORY.title);
+      const head = git("rev-parse", "HEAD");
+      writeFileSync(join(dir, "parser.test.ts"), "export const zoned = true;\n");
+      git("add", "parser.test.ts");
+      git("commit", "-q", "-m", "test: read a zoned date");
+      const at = home({ head, worktreeDir: dir });
+      const kept = keptMerge(at);
+      await at.confirmed();
+      approved(at, "captain", head);
+
+      await kept.runMergeAuthorization(TASK);
+      expect(await carried(at)).toEqual([]);
+      expect(at.tasks.get(TASK)?.delivery?.mergeAuthorization?.status).toBe("standing");
+
+      git("reset", "-q", "--hard", head);
+      await kept.runMergeAuthorization(TASK);
+      expect(await carried(at)).toEqual([[TASK, head]]);
+    });
 
     it.each<[string, Hold, string]>([
       [
@@ -659,7 +739,7 @@ describe("the merge of a change that joins a batch", () => {
         branch: BRANCH,
         head: HEAD,
         title: STORY.title,
-        body: presentationCommitMessage(STORY, BUNDLED_NAMING),
+        body: presentationCommitMessage(STORY),
       },
     ]);
     expect(at.forge.calls.filter((call) => call.startsWith("putIn"))).toEqual([]);
@@ -822,7 +902,10 @@ describe("the merge of a change that joins a batch", () => {
     );
   });
 
-  it("merges a change of a project recorded as running no checks with its batch, where no check ran on either", async () => {
+  // INF-10303's plan for outside issue #355, the captain's record_race answer "Count it as no
+  // checks only a minute after the batch's push": a batch pull request's runs register seconds
+  // after it opens, so its empty reading waits a minute before it counts as no checks.
+  it("merges a change of a project recorded as running no checks with its batch, where no check ran on either, a minute after the batch's push", async () => {
     const at = home();
     at.forge.states = [];
     at.repos.configure(REPO, { requireChecks: false });
@@ -833,11 +916,45 @@ describe("the merge of a change that joins a batch", () => {
     await at.pass();
     (at.forge.batch as NonNullable<BatchHostForge["batch"]>).readiness = "clean";
     await at.pass();
+    expect(at.forge.calls.filter((call) => call.startsWith("putIn"))).toEqual([]);
+    at.advance(60_000);
+    await at.pass();
     expect(await at.service.merges.merge(TASK, guard)).toMatchObject({
       ok: true,
       line: "Merged with batch #31 on GitHub",
     });
     expect(at.heard.settled).toEqual([[TASK]]);
+  });
+
+  // Outside issue #355, with the captain's batch_absence answer "Only the project's no-checks
+  // record; a change's declaration covers its branch": a crewmate's declaration that its pushed
+  // branch runs no checks turns its own merge card green, and its batch still waits for the
+  // checks its pull request runs, since workflows that run only on pull requests run there.
+  it("puts a change declared to run no checks on its pushed branch in line, and its batch waits for the checks its pull request runs", async () => {
+    const at = home();
+    at.forge.states = [];
+    await at.confirmed();
+    expect(
+      await at.service.checkTool.checkForCrew(TASK, {
+        absentChecks: {
+          headSha: HEAD,
+          evidence: "The project's lint workflow runs on pull requests and on pushes to main only.",
+          localGate: "pnpm lint passed at this version.",
+        },
+      }),
+    ).toContain("Absence evidence stored for this version.");
+    const guard = at.guard();
+    expect(await at.service.merges.merge(TASK, guard)).toMatchObject({ ok: false, stop: "queue" });
+    await at.pass();
+    (at.forge.batch as NonNullable<BatchHostForge["batch"]>).readiness = "clean";
+    at.advance(2 * 60 * 60_000);
+    await at.pass();
+    expect(at.forge.calls.filter((call) => call.startsWith("putIn"))).toEqual([]);
+    expect(at.open()?.hold).toBeUndefined();
+    at.forge.report([{ name: "lint", state: "failure" }], "clean");
+    await at.pass();
+    expect(at.forge.calls.filter((call) => call.startsWith("putIn"))).toEqual([]);
+    expect(at.open()?.hold).toMatchObject({ reason: "checks", checks: ["lint"] });
   });
 
   // INF-2114's review: a project whose workflows run only on pull requests
@@ -953,7 +1070,7 @@ describe("the merge of a change that joins a batch", () => {
     });
     expect(await at.service.merges.merge(TASK, guard)).toEqual({
       ok: false,
-      text: `Cannot merge yet: the change was left out of its batch because ${reason}. Nothing can be done yet, since the default branch does not hold that change; the merge goes on once that batch merges or that change leaves it.`,
+      text: `Cannot merge yet: the change was left out of its batch because ${reason}. Nothing can be done yet, since the branch work goes into does not hold that change; the merge goes on once that batch merges or that change leaves it.`,
       plain: reason,
       stop: "queue",
     });
@@ -1117,7 +1234,7 @@ describe("the merge of a change that joins a batch", () => {
     );
     await at.pass();
     expect(at.open()?.members).toMatchObject([
-      { taskId: TASK, head: HEAD, body: presentationCommitMessage(revised, BUNDLED_NAMING) },
+      { taskId: TASK, head: HEAD, body: presentationCommitMessage(revised) },
     ]);
     expect(at.forge.calls.filter((call) => call.startsWith("openChange"))).toHaveLength(1);
     expect(at.forge.calls.filter((call) => call.startsWith("close"))).toEqual([]);
@@ -1193,7 +1310,7 @@ describe("the merge of a change that joins a batch", () => {
           taskId: TASK,
           head: REPAIRED,
           title: STORY.title,
-          body: presentationCommitMessage(STORY, BUNDLED_NAMING),
+          body: presentationCommitMessage(STORY),
         },
       ]);
       const ledger = at.tasks.delivery.changePresentation(TASK, BRANCH);
@@ -1520,25 +1637,82 @@ describe("a change whose crewmate renamed its task's branch", () => {
     expect(opened(at)).toEqual([]);
   });
 
-  // The same reading must not take another branch the crewmate checked out to deliver
-  // (INF-2490) for a rename, nor guess one from a computer that sends no former names.
+  // The same reading must not take another branch for a rename, nor guess one from a computer
+  // that sends no former names. Such a branch is refused all the same, named or not, since it
+  // would open a pull request that merges alone: INF-10458 named a branch it made fresh with
+  // open_change branch and opened a pull request of its own in a batching project (INF-11955,
+  // the captain's "Start the fix now"). Only a stacked change's base opens one.
   it.each([
     ["renamed from another branch than the task's own", ["inf/draft"]],
     ["read by a computer that sends no former names", undefined],
-  ])("on another computer opens its own pull request for a branch %s", async (_case, former) => {
-    const there: CheckedOutReading = {
-      branch: RENAMED,
-      head: HEAD,
-      dirty: false,
-      ...(former ? { renamedFrom: former } : {}),
-    };
-    const at = home({ checkedOut: async () => there });
-    insertTask(at.tasks, { id: ID, repoId: REPO, branch: OWN, deviceId: "mini" });
-    prepared(at, ID, RENAMED);
-    expect(await at.service.publication.open(ID, { title: STORY.title, presentation: 1 })).not.toBe(
-      BATCH_OPEN_WORDS.renamed(OWN, RENAMED),
-    );
-    expect(opened(at)).toEqual([`openChange ${RENAMED} ${STORY.title}`]);
+  ])(
+    "on another computer refuses a branch %s, named or not, and opens it only stacked",
+    async (_case, former) => {
+      const there: CheckedOutReading = {
+        branch: RENAMED,
+        head: HEAD,
+        dirty: false,
+        ...(former ? { renamedFrom: former } : {}),
+      };
+      const at = home({ checkedOut: async () => there });
+      insertTask(at.tasks, { id: ID, repoId: REPO, branch: OWN, deviceId: "mini" });
+      prepared(at, ID, RENAMED);
+      const refused = BATCH_OPEN_WORDS.undeclared(OWN, RENAMED);
+      expect(await at.service.mergeCard.walk(ID)).toEqual({
+        did: [],
+        stop: { step: "push", missing: refused, by: "crewmate" },
+      });
+      for (const named of [{}, { branch: RENAMED }, { branch: RENAMED, base: "main" }])
+        expect(
+          await at.service.publication.open(ID, { title: STORY.title, presentation: 1, ...named }),
+        ).toBe(refused);
+      expect(opened(at)).toEqual([]);
+      await at.service.publication.open(ID, {
+        title: STORY.title,
+        presentation: 1,
+        branch: RENAMED,
+        base: "inf/parser-zones",
+      });
+      expect(opened(at)).toEqual([`openChange ${RENAMED} ${STORY.title}`]);
+    },
+  );
+
+  it("on this Mac refuses a branch made fresh from main, named or not, as INF-10458's rebuild was", async () => {
+    const { dir } = gitRepo("meter");
+    const git = (...args: string[]) =>
+      execFileSync(
+        "git",
+        ["-C", dir, "-c", "user.name=Test", "-c", "user.email=test@localhost", ...args],
+        { encoding: "utf8" },
+      ).trim();
+    git("checkout", "-q", "-b", OWN);
+    writeFileSync(join(dir, "parser.ts"), "export const zone = 1;\n");
+    git("add", "parser.ts");
+    git("commit", "-q", "-m", STORY.title);
+    // The rebuild: a new branch from main, not a rename, so its log records no rename.
+    git("switch", "-q", "-c", RENAMED, "main");
+    writeFileSync(join(dir, "parser.ts"), "export const zone = true;\n");
+    git("add", "parser.ts");
+    git("commit", "-q", "-m", STORY.title);
+    const head = git("rev-parse", "HEAD");
+    const at = home({ head });
+    insertTask(at.tasks, { id: ID, repoId: REPO, branch: OWN, worktreeDir: dir });
+    prepared(at, ID, RENAMED, head);
+
+    const refused = BATCH_OPEN_WORDS.undeclared(OWN, RENAMED);
+    expect(await at.service.mergeCard.walk(ID)).toEqual({
+      did: [],
+      stop: { step: "push", missing: refused, by: "crewmate" },
+    });
+    expect(
+      await at.service.publication.open(ID, {
+        title: STORY.title,
+        presentation: 1,
+        branch: RENAMED,
+      }),
+    ).toBe(refused);
+    expect(opened(at)).toEqual([]);
+    expect(at.tasks.get(ID)?.branch).toBe(OWN);
   });
 
   it("on this Mac reads the rename from the branch's own log and is told the same", async () => {

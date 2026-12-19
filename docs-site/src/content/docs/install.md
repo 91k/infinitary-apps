@@ -14,10 +14,15 @@ If you choose the **ZIP** instead, open it and move the extracted Infinitary app
 
 ## On Linux
 
-Choose the **.deb** package for Ubuntu or Debian, or the **.rpm** package for Fedora, and open it with your system’s software installer.
+Choose the **.deb** package for Ubuntu or Debian, or the **.rpm** package for Fedora or openSUSE, and open it with your system’s software installer.
+openSUSE asks before it installs a package that carries no signature, so there install the .rpm from a terminal with `sudo zypper install --allow-unsigned-rpm ./infinitary-*.rpm`.
 For Arch or Omarchy, use the Arch package recipe; for NixOS, use the Nix recipe.
-On other x64 Linux systems, download the **AppImage**, allow it to run as a program in its file properties, then open it.
-An AppImage cannot let your computer confirm it is you, so your crew's uses of secrets can be allowed there only from a phone or Mac that approves them; the .deb, .rpm and Arch packages confirm you on the computer itself.
+On other x64 or ARM64 Linux systems, download the **AppImage**, allow it to run as a program in its file properties, then open it.
+An AppImage cannot let your computer confirm it is you, so your crew's uses of secrets can be allowed there only from a phone, Mac or Windows PC that approves them; the .deb, .rpm and Arch packages confirm you on the computer itself.
+
+On Linux with systemd, Infinitary runs your crew's programs in a group of their own, at a lower processor priority than your desktop and under a memory limit that leaves room for the app and your desktop.
+When their programs reach that limit, your computer slows them, and stops one only if that fails; the crewmate whose program it was hears about it and decides what to do.
+Without systemd, such as in a container, there is no such limit, and when memory runs out your computer stops one of your crew's programs before Infinitary.
 
 ## On Windows
 
@@ -35,6 +40,9 @@ Please keep Smart App Control on and wait for the signed build.
 The installer installs Infinitary for you alone, adds it to the Start menu and opens it.
 If your PC has no Git for Windows, Infinitary offers to install it at its first launch, since your crew needs it.
 
+Infinitary keeps your crew's commands under a memory limit that leaves room for the app and your desktop.
+When a command asks for more memory past that limit, Windows refuses it, and the command may fail with an out-of-memory error instead of filling your PC's memory; the crewmate whose command it was hears about it and decides what to do.
+
 ## On iPhone and iPad
 
 Get Infinitary for iPhone and iPad on the [App Store](https://apps.apple.com/app/infinitary/id6838484382).
@@ -44,7 +52,7 @@ See [iPhone and iPad](/iphone-and-ipad/) for how to join your computer.
 ## What you need
 
 - **A computer.**
-  A Mac with macOS 12 or later, a Linux computer with an x64 processor, or a Windows 11 PC with an x64 processor (experimental).
+  A Mac with macOS 12 or later, a Linux computer with an x64 or ARM64 processor, or a Windows 11 PC with an x64 processor (experimental).
 - **An AI subscription.**
   Your first mate needs at least one subscription that can answer: Codex, Grok, Claude, Kimi Code, Copilot, OpenCode Go, OpenRouter with an API key, or Amazon Bedrock with your AWS sign-in.
 - **Claude Code, for Claude.**

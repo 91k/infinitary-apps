@@ -1,8 +1,10 @@
 import { themeOf } from "./colorThemes";
 import type { CostLimit } from "./costLimit";
+import type { OwnList } from "./ownList";
 import {
   type Appearance,
   ambientStyleIn,
+  crewLabelsOf,
   DEFAULT_AMBIENT_VOLUME,
   DEFAULT_APPEARANCE,
   type ShellPreferences,
@@ -32,42 +34,41 @@ export const themeChoiceValue = (c: unknown) => {
   return { theme, ...(own ? { name: own.name } : {}) };
 };
 /**
- * A person's own color themes by id and name, and the one this window wears
- * with the colors the app moved in it, so the answer to a save names them.
- * Each theme is read whole only on demand (the `theme.own-theme` read).
+ * A person's own color themes by id and name, from the one list every window
+ * shows, each with the colors the app moved in it, so the answer to a save
+ * names them. Each theme is read whole only on demand (the `theme.own-theme` read).
  */
-export const ownColorThemesValue = (c: unknown) => {
-  const own = look(c).ownColorThemes ?? [];
-  const chosen = own.find((theme) => theme.id === look(c).colorTheme);
-  const worked = chosen ? themeOf(chosen.id, own) : null;
-  return {
-    saved: own.map(({ id, name }) => ({ id, name })),
-    chosen: worked?.base === look(c).theme ? (chosen?.id ?? null) : null,
-    ...(worked?.base === look(c).theme ? { moved: worked.moved } : {}),
-  };
-};
+export const ownColorThemesValue = (c: unknown) => ({
+  saved: (c as OwnList).themes.map((own) => {
+    const moved = themeOf(own.id, [own])?.moved ?? [];
+    return { id: own.id, name: own.name, ...(moved.length > 0 ? { moved } : {}) };
+  }),
+});
 export const fontsValue = (c: unknown) => ({ fonts: look(c).fonts ?? {} });
 export const washValue = (c: unknown) => ({ strength: look(c).washStrength ?? DEFAULT_WASH });
 export const sizeValue = (c: unknown) => ({ size: look(c).size ?? DEFAULT_SIZE });
+/** Whether crew labels show at all, whatever they show: the older switch's value, kept for panels. */
 export const crewModelNamesValue = (c: unknown) => ({
-  visible: look(c).showCrewModelNames ?? true,
+  visible: crewLabelsOf(look(c)) !== "off",
 });
+export const crewLabelsValue = (c: unknown) => ({ label: crewLabelsOf(look(c)) });
 export const crewGroupingValue = (c: unknown) => ({
   grouping: look(c).crewGrouping ?? ("computer" as const),
 });
+export const sideBySideValue = (c: unknown) => ({ on: look(c).sideBySideViews ?? true });
 export const ambientMusicValue = (c: unknown) => ({
   on: look(c).ambientMusic ?? false,
   volume: look(c).ambientVolume ?? DEFAULT_AMBIENT_VOLUME,
   style: ambientStyleIn(look(c).ambientStyle, look(c).ambientOwnStyles),
 });
 /**
- * A person's own ambient styles by id and name, and which style plays: each
- * style is read whole only on demand (the `ambient.own-style` read), so
- * however many are saved they cost the first mate's context only their names.
+ * A person's own ambient styles by id and name, from the one list every
+ * window shows: each style is read whole only on demand (the
+ * `ambient.own-style` read), so however many are saved they cost the first
+ * mate's context only their names.
  */
 export const ambientOwnStylesValue = (c: unknown) => ({
-  saved: (look(c).ambientOwnStyles ?? []).map(({ id, name }) => ({ id, name })),
-  playing: ambientStyleIn(look(c).ambientStyle, look(c).ambientOwnStyles),
+  saved: (c as OwnList).styles.map(({ id, name }) => ({ id, name })),
 });
 /**
  * The music's pause, which a panel reads beside the music's own value: always

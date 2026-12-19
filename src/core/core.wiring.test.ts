@@ -1,8 +1,10 @@
+import { X509Certificate } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { ACTIONS } from "@shared/actions";
+import { parsePairingLink } from "@shared/devices";
 import type { FeedLine } from "@shared/feed";
 import { providerLabel } from "@shared/modelSlots";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -10,8 +12,11 @@ import { mockModelsJson } from "../../tests/e2e/mockModels";
 import { type MockProviderServer, startMockProvider } from "../../tests/e2e/mockProvider";
 import { latestContext } from "../../tests/e2e/providerRequest";
 import { fakeHost, quotaFixture, waitFor } from "../../tests/helpers/bootedCore";
+import { followCrewWatches } from "../../tests/helpers/crewWatches";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import { interruptedJobNote } from "./bootRecovery";
+import { createKeyIdentity } from "./devices/identity";
+import { DevicePairing } from "./devices/pairing";
 import { ForgeSignInStore } from "./forge/signIns";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
@@ -20,6 +25,7 @@ import { JobStore } from "./storage/jobStore";
 import { FIRSTMATE_USAGE_TASK_ID, UsageStore } from "./storage/usageStore";
 import { seedTask } from "./tasks/seedTask";
 import { TaskService } from "./tasks/taskService";
+import { PRESENTATION_WAIT_MS } from "./tasks/workPresentation";
 
 // The core boots real git and is not about the utility-QoS clamp, so what
 // the product spawns runs at this run's own priority (tests/helpers/unclampedQos.ts).
@@ -289,6 +295,40 @@ describe("the app wiring's own answers, through the booted core", () => {
     });
   });
 
+  // The turn-end stalls recorded in 0.8.16-alpha.135: a crewmate's turn end read every active
+  // task's posture to send the crew counts, twice, and the presentation pass after it read them
+  // all again. A crew change asks for that pass, whose counts are the ones that go out.
+  it("sends a crew change's counts from the presentation pass and reads none where the change happens", async () => {
+    // The boot hands the job the last run left running to its task, which starts a turn and ends
+    // it idle. That start moves the crew counts too, so it must be over before they are read here:
+    // otherwise it lands inside the pass's wait (PRESENTATION_WAIT_MS) and the pass counts it.
+    await waitFor(() => core.services.tasks.get("build-task")?.activity === "idle", 10_000);
+    const counts: unknown[] = [];
+    const stop = core.events.subscribe((channel, payload) => {
+      if (channel === "inf:event" && (payload as { type?: string }).type === "crew_counts")
+        counts.push(payload);
+    });
+    // The planned task adds one to the open work.
+    const before = core.services.supervisor.facts.crewCounts();
+    const read = vi.spyOn(core.services.supervisor.facts, "crewCounts");
+    try {
+      seedTask(core.services.tasks, {
+        id: "planned-task",
+        title: "Plan the release",
+        status: "queued",
+      });
+      core.services.supervisor.facts.broadcastCrewCounts();
+      expect(counts).toEqual([]);
+      await waitFor(() => counts.length > 0);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(counts).toEqual([{ type: "crew_counts", ...before, queued: before.queued + 1 }]);
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+      stop();
+    }
+  }, 15_000);
+
   it("tells the first mate each readable account's quota left in one line", async () => {
     const before = mock.requestBodies().length;
     await core.dispatch("inf:converse", ["hello there, all well?"]);
@@ -360,8 +400,8 @@ describe("the app wiring's own answers, through the booted core", () => {
 describe("the core's stop", () => {
   // The bug this guards: the core's stop left the presentation pass live, so a write landing
   // after a quit - a background job's exit, or a closed task's temporary-folder sweep finishing,
-  // whose note is written below - ran a pass whose timing line reached a test worker that had
-  // already closed, and failed that test file with every test passed.
+  // whose note is written below - ran a timed refresh over the stopped core. The stop also ends
+  // the ticker's interval, so that refresh is the one timed pass a write can still start.
   it("runs no timed pass for a task written after the core stopped", async () => {
     process.env.PI_OFFLINE = "1";
     const userDataDir = scratchDir("infinitary-core-stop-");
@@ -374,30 +414,104 @@ describe("the core's stop", () => {
     });
     db.close();
     const stopped = await startCore(fakeHost(userDataDir).host);
-    const info = vi.spyOn(console, "info");
     try {
       await stopped.dispose();
       await new Promise((resolve) => setImmediate(resolve));
-      info.mockClear();
+      const refreshes = vi
+        .spyOn(stopped.services.taskProtocol, "refreshPresentation")
+        .mockReturnValue(false);
       const reason = "its computer is out of reach";
       stopped.services.tasks.note("closed-task", `temporary files kept: ${reason}`, {
         news: false,
         data: { tempPending: reason },
       });
-      await new Promise((resolve) => setImmediate(resolve));
-      // Every pass the host times prints one `[ticker]` line (tests/e2e/main-thread-freeze.spec.ts reads them).
-      const passes = info.mock.calls
-        .map(([line]) => String(line))
-        .filter((line) => line.startsWith("[ticker] "));
-      expect(passes).toEqual([]);
+      // Node runs timers of one length in the order they were set, so this one, set after the
+      // note, fires after any refresh the note asked for.
+      await new Promise((resolve) => setTimeout(resolve, PRESENTATION_WAIT_MS));
+      expect(refreshes).not.toHaveBeenCalled();
     } finally {
-      info.mockRestore();
       await stopped.services.workspace.poolSettled();
       await stopped.services.workspace.deletionsSettled();
       await catalogRefreshesSettled();
       delete process.env.INFINITARY_QUOTA_FIXTURE_DIR;
       rmSync(userDataDir, { recursive: true, force: true });
       rmSync(quotaDir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  // INF-15013: the home's crew memory watch looks every five seconds until it
+  // is stopped, so the core's stop ends it with the rest of the home.
+  it("stops the home's crew memory watch", async () => {
+    vi.stubEnv("PI_OFFLINE", "1");
+    const userDataDir = scratchDir("infinitary-core-crew-watch-");
+    const quotaDir = quotaFixture("infinitary-core-crew-watch-quota-");
+    const watches = followCrewWatches();
+    const core = await startCore(fakeHost(userDataDir).host);
+    try {
+      expect(watches.started()).toBe(1);
+      expect(watches.running()).toBe(1);
+      await core.dispose();
+      expect(watches.running()).toBe(0);
+    } finally {
+      await core.services.workspace.poolSettled();
+      await core.services.workspace.deletionsSettled();
+      await catalogRefreshesSettled();
+      delete process.env.INFINITARY_QUOTA_FIXTURE_DIR;
+      vi.unstubAllEnvs();
+      rmSync(userDataDir, { recursive: true, force: true });
+      rmSync(quotaDir, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
+
+describe("stopping a copy outside the row", () => {
+  // The #341 plan: "A listed computer keeps at least one of control, take work or can run.
+  // Turning off the last one asks to remove it." Stopping a copy outside the row, as the
+  // first mate's or a panel's copy-stop does, holds the same rule (docs/devices.md, "What a
+  // computer can do").
+  it("keeps the copy of a computer whose copy is its last switch on, and says to remove it instead", async () => {
+    const userData = scratchDir("infinitary-core-copy-last-");
+    const seeded = new DevicePairing({
+      dir: join(userData, "devices"),
+      onProblem: () => {},
+      interfaces: () => ({}),
+      ownUid: 501,
+    });
+    const key = createKeyIdentity("Build box");
+    const joined = seeded.claim(
+      {
+        code: parsePairingLink(seeded.invite({ kind: "work" }).link).code,
+        kind: "work",
+        name: "Build box",
+        user: { name: "builder", uid: 502 },
+      },
+      {
+        headers: {},
+        socket: {
+          remoteAddress: "192.168.1.30",
+          getPeerX509Certificate: () => new X509Certificate(key.cert),
+        },
+      } as unknown as IncomingMessage,
+    );
+    if (!joined.ok) throw new Error(joined.reason);
+    const id = joined.grant.deviceId;
+    // Its Can run is on and Can take work off: its copy is its last switch on.
+    writeFileSync(
+      join(userData, "devices", "standbys.json"),
+      `${JSON.stringify({ version: 1, standbys: [{ deviceId: id, copyAt: null }], dropping: [] })}\n`,
+    );
+    expect(seeded.setAbility(id, "work", false)).toEqual({ ok: true });
+    seeded.dispose();
+    const movable = await startCore(fakeHost(userData).host, { onHomeMoved: () => {} });
+    try {
+      expect(await movable.dispatch("inf:standby:name", [id, false])).toEqual({
+        ok: false,
+        text: "Build box would have nothing left to do, so it keeps its copy. Remove it instead.",
+      });
+      const listed = await movable.dispatch("inf:standby:list", []);
+      expect(listed.standbys.map((one: { deviceId: string }) => one.deviceId)).toEqual([id]);
+    } finally {
+      await movable.dispose();
     }
   }, 60_000);
 });

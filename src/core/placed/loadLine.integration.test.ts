@@ -1,6 +1,14 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { createConnection } from "node:net";
 import { join, resolve } from "node:path";
 import { loadSnapshotSchema } from "@shared/load";
@@ -13,8 +21,8 @@ import { AxiChannel, type TaskShell } from "../axi/channel";
 import { hostEnv } from "../hostEnv";
 import { forkChildProcess } from "../sql/forkChildProcess";
 import { ComputerLoads } from "./computerLoads";
-import { LoadLine, type LoadReceipt } from "./loadLine";
-import { ProcessAttribution, readProcesses } from "./processResources";
+import { LoadLine, type LoadReceipt, MOVING_REFUSAL } from "./loadLine";
+import { ProcessAttribution, readProcesses, readProcessPass } from "./processResources";
 import { processRoots } from "./processRoots";
 import { ResourceSampler } from "./resourceSampler";
 
@@ -284,8 +292,7 @@ describe("the declared heavy-run line through its native command", () => {
     const waiting = run(
       channel.grant("timeout", {
         load: {
-          read: load.read,
-          receipt: load.receipt,
+          ...load,
           claim: (input) => {
             identities.push(input.pid);
             const work = load.claim(input);
@@ -492,7 +499,7 @@ describe("the declared heavy-run line through its native command", () => {
   // The captain's approved plan for long heavy-run line waits, part 3: a move ends a
   // run still waiting in the line it leaves, before its program starts, and a cancel
   // lets the task's runs in again.
-  it("ends a moving task's waiting command with the run-it-again words and starts nothing", async () => {
+  it("ends a moving task's waiting command with the words that it keeps its place and starts nothing", async () => {
     const dir = scratchDir("infinitary-load-moving-");
     const moving = new Set<string>();
     const line = new LoadLine({
@@ -517,11 +524,7 @@ describe("the declared heavy-run line through its native command", () => {
       moving.add("moving");
       expect(await waiting.ended).not.toBe(0);
       expect(waiting.output()).toBe("");
-      await expect
-        .poll(waiting.errors)
-        .toContain(
-          "This task is moving to another computer, so this run left the line before it started; nothing ran. End this turn and run it again once the task continues there.",
-        );
+      await expect.poll(waiting.errors).toContain(MOVING_REFUSAL);
       expect(line.snapshot().runs).toEqual([]);
       console.info("Moving refusal proof", JSON.stringify({ refused: waiting.errors() }));
 
@@ -651,10 +654,10 @@ describe("the declared heavy-run line through its native command", () => {
     }
   });
 
-  // INF-6381, the captain's 10 minutes: behind a first in line that does not fit, a
-  // run that fits the measured room starts during that run's first 10 minutes there,
+  // INF-9271, the captain's 5 minutes: behind a first in line that does not fit, a
+  // run that fits the measured room starts during that run's first 5 minutes there,
   // and after them a fitting run waits until the first in line starts.
-  it("lets a fitting run pass a blocked first in line only during its 10-minute window", async () => {
+  it("lets a fitting run pass a blocked first in line only during its 5-minute window", async () => {
     const dir = scratchDir("infinitary-load-passing-");
     let now = 0;
     const line = new LoadLine({ stateFile: join(dir, "load.json"), now: () => now });
@@ -699,18 +702,34 @@ describe("the declared heavy-run line through its native command", () => {
         ["B", "waiting", 0],
       ]);
       // A busier reading changes the room B waits for: 5.6 processors, 1.6 beside A.
-      now = 9 * 60_000;
-      line.observe({ ...reading, cpu: { ...reading.cpu, idleFraction: 0.7 } }, null);
-      const asked = claims.get("B") ?? 0;
-      await expect.poll(() => claims.get("B") ?? 0).toBeGreaterThan(asked + 1);
-      expect(line.snapshot().runs[1]?.free?.cpu).toBe(1.6);
+      // Under warning pressure within the 5-minute window, C still waits behind B.
+      now = 4 * 60_000;
+      line.observe(
+        {
+          ...reading,
+          cpu: { ...reading.cpu, idleFraction: 0.7 },
+          memory: { ...reading.memory, memoryPressure: "warning" },
+        },
+        null,
+      );
       const c = start("C", "1");
       started.push(c);
+      await expect.poll(states).toEqual([
+        ["A", "running", 0],
+        ["B", "waiting", 0],
+        ["C", "waiting", 1],
+      ]);
+      expect(c.output()).toBe("");
+      line.observe({ ...reading, cpu: { ...reading.cpu, idleFraction: 0.7 } }, null);
       await expect.poll(c.output).toContain("started");
       expect(b.output()).toBe("");
+      const asked = claims.get("B") ?? 0;
+      await expect.poll(() => claims.get("B") ?? 0).toBeGreaterThan(asked + 1);
+      // 5.6 processors available minus A (4) and C (1) leaves 0.6 for B.
+      expect(line.snapshot().runs[1]?.free?.cpu).toBe(0.6);
       // The recorded reading again: 1.16 processors beside A and C, so D fits and
-      // only the closed window holds it.
-      now = 10 * 60_000;
+      // only the closed 5-minute window holds it.
+      now = 5 * 60_000;
       line.observe(reading, null);
       const d = start("D", "1");
       started.push(d);
@@ -731,6 +750,95 @@ describe("the declared heavy-run line through its native command", () => {
       await expect.poll(d.output).toContain("started");
       // B's room changed while it waited; its crewmate was shown the wait once.
       expect(b.errors().match(/state: waiting/g)).toHaveLength(1);
+    } finally {
+      for (const each of started) each.child.stdin.end();
+      channel.close();
+      await Promise.all(started.map((each) => each.ended));
+    }
+  });
+
+  // INF-10591, the captain's plan and passing answer: waiting runs start by their task's
+  // priority, then join time; only runs of the first run's own priority pass it.
+  it("starts a more urgent waiting run first, names its priority to its crewmate, and lets no less urgent run pass", async () => {
+    const dir = scratchDir("infinitary-load-priority-");
+    const priorities = new Map([
+      ["C", 0],
+      ["D", 3],
+    ]);
+    const line = new LoadLine({
+      stateFile: join(dir, "load.json"),
+      now: stillClock,
+      priority: (taskId) => priorities.get(taskId),
+    });
+    lines.push(line);
+    // The recorded reading gives 6.16 processors: A takes 4, so neither B's nor C's 4 fits.
+    line.observe(reading, null);
+    const channel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: bin,
+      version: "9.9.9-test",
+      keysDir: join(dir, "keys"),
+    });
+    channels.push(channel);
+    const program = `console.log('started');process.stdin.resume();process.stdin.on('end',()=>{})`;
+    const start = (task: string, processors: string) =>
+      run(
+        channel.grant(task, { load: line.forTask(task) }),
+        dir,
+        [process.execPath, "-e", program],
+        {
+          processors,
+          memoryMiB: "64",
+        },
+      );
+    const states = () => line.snapshot().runs.map((row) => [row.taskId, row.state, row.ahead]);
+    const started: ReturnType<typeof run>[] = [];
+    try {
+      const a = start("A", "4");
+      started.push(a);
+      await expect.poll(a.output).toContain("started");
+      const b = start("B", "4");
+      started.push(b);
+      await expect.poll(states).toEqual([
+        ["A", "running", 0],
+        ["B", "waiting", 0],
+      ]);
+      // C is urgent and joins later: it waits first in line, and its crewmate is told its priority.
+      const c = start("C", "4");
+      started.push(c);
+      await expect.poll(states).toEqual([
+        ["A", "running", 0],
+        ["B", "waiting", 1],
+        ["C", "waiting", 0],
+      ]);
+      await expect.poll(c.errors).toContain("priority: 0");
+      // D is low and fits the 2.16 processors beside A, but never passes C.
+      const d = start("D", "1");
+      started.push(d);
+      await expect.poll(states).toEqual([
+        ["A", "running", 0],
+        ["B", "waiting", 1],
+        ["C", "waiting", 0],
+        ["D", "waiting", 2],
+      ]);
+      await expect.poll(d.errors).toContain("priority: 3");
+      expect(b.errors()).not.toContain("priority:");
+      // A finishes: C starts before B, which joined first; D, less urgent, still waits behind B.
+      a.child.stdin.end();
+      expect(await a.ended).toBe(0);
+      await expect.poll(c.output).toContain("started");
+      await expect.poll(states).toEqual([
+        ["B", "waiting", 0],
+        ["C", "running", 0],
+        ["D", "waiting", 1],
+      ]);
+      expect(b.output()).toBe("");
+      expect(d.output()).toBe("");
+      // C finishes: B starts alone, then D fits beside it.
+      c.child.stdin.end();
+      expect(await c.ended).toBe(0);
+      await expect.poll(b.output).toContain("started");
+      await expect.poll(d.output).toContain("started");
     } finally {
       for (const each of started) each.child.stdin.end();
       channel.close();
@@ -802,11 +910,68 @@ describe("the declared heavy-run line through its native command", () => {
       expect(await a.ended).toBe(0);
       await expect.poll(b.output).toContain("started");
       // INF-8949 fix 5: a run that waited says it started and how long it waited;
-      // a run that never waited prints nothing of the line's.
+      // a run that never waited prints no start line. Its only line is the end line
+      // (INF-10486, run-peak-line), unmeasured since this file gives no process readings.
       expect(b.errors().slice(told.length)).toBe(
         "waitedMinutes: 76\nstate: running after 76 minutes in line; the program starts now\n",
       );
+      expect(a.errors()).toBe(
+        "peak memory not measured: the run ended before the line's first reading of it (one every 2 seconds); 64 MiB declared\n",
+      );
+    } finally {
+      for (const each of started) each.child.stdin.end();
+      channel.close();
+      await Promise.all(started.map((each) => each.ended));
+    }
+  });
+
+  // INF-10863, the captain's pick: "the line warns a run whose ask fits only a nearly
+  // empty computer, so its crewmate can ask less". On the recorded 10-processor reading an
+  // empty computer gives one run 8 processors, so an ask of 6 is warned and one of 4 is not.
+  it("prints a warning to a waiting run whose ask only a nearly empty computer gives", async () => {
+    const dir = scratchDir("infinitary-load-large-");
+    const line = new LoadLine({ stateFile: join(dir, "load.json"), now: stillClock });
+    lines.push(line);
+    line.observe(reading, null);
+    const channel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: bin,
+      version: "9.9.9-test",
+      keysDir: join(dir, "keys"),
+    });
+    channels.push(channel);
+    const program = `console.log('started');process.stdin.resume();process.stdin.on('end',()=>{})`;
+    const start = (task: string, processors: string) =>
+      run(
+        channel.grant(task, { load: line.forTask(task) }),
+        dir,
+        [process.execPath, "-e", program],
+        { processors, memoryMiB: "64" },
+      );
+    const started: ReturnType<typeof run>[] = [];
+    try {
+      const a = start("A", "4");
+      started.push(a);
+      await expect.poll(a.output).toContain("started");
+      const b = start("B", "6");
+      started.push(b);
+      // B must join before C, or C's claim can reach the line first and stand ahead of it.
+      await expect.poll(b.errors).toContain("state: waiting");
+      const c = start("C", "4");
+      started.push(c);
+      await expect.poll(c.errors).toContain("reason: line");
+      const hold = line.snapshot().runs.find((row) => row.taskId === "B")?.id;
+      expect(hold).toBeDefined();
+      // The words are loadLineOrder.test.ts's; here the wrapper prints them to its crewmate.
+      await expect.poll(b.errors).toMatch(/\nwarning: .*6 of the 8 processors.*\n/);
+      expect(b.errors()).toContain(`infinitary-load-axi cancel ${hold}`);
+      expect(c.errors()).not.toContain("warning");
       expect(a.errors()).toBe("");
+      // The warning only informs: B still starts once A ends.
+      a.child.stdin.end();
+      expect(await a.ended).toBe(0);
+      await expect.poll(b.output).toContain("started");
+      expect(b.errors().match(/warning:/g)).toHaveLength(1);
     } finally {
       for (const each of started) each.child.stdin.end();
       channel.close();
@@ -897,7 +1062,7 @@ describe("the declared heavy-run line through its native command", () => {
       expect(reader.read(null)).toEqual({ ...before, status: "unknown" });
       const sampler = new ResourceSampler({
         memory: () => reading.memory,
-        processes: readProcesses,
+        processes: readProcessPass,
         observed: (observation, processes, started, window, cpuWindow) =>
           line.observe(observation, processes, started, window, cpuWindow),
       });
@@ -937,7 +1102,7 @@ describe("the declared heavy-run line through its native command", () => {
     const first = run(
       channel.grant("receipt", {
         load: {
-          read: load.read,
+          ...load,
           claim: async (input) => {
             claims++;
             const answer = await load.claim(input);
@@ -1211,5 +1376,218 @@ describe("the declared heavy-run line through its native command", () => {
       channel.close();
       await first.ended;
     }
+  });
+
+  /**
+   * INF-12524: the app's sampler reads its process table, then working folders and memory, and
+   * only then gives the line that reading, so its table can predate a wrapper admitted meanwhile.
+   * Fixture: real native wrappers through the task channel and real process tables; the late
+   * reading is a table read before the outer run started, given after its admission.
+   * Failure: the outer hold leaves the line on that table, and the program's nested run is
+   * refused with "The inherited hold does not belong to this running process group.", as the
+   * local Mac journey launcher's setup was after its build.
+   */
+  it("keeps an outer hold through a reading older than its admission, so its nested run rides it", async () => {
+    const dir = scratchDir("infinitary-load-late-reading-");
+    const line = new LoadLine({ stateFile: join(dir, "load.json") });
+    lines.push(line);
+    const channel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: bin,
+      version: "9.9.9-test",
+      keysDir: join(dir, "keys"),
+    });
+    channels.push(channel);
+    const began = performance.now();
+    const before = await readProcesses();
+    line.observe(reading, before, began);
+    const nested = join(bin, "infinitary-load-axi");
+    const program = `const {spawnSync}=require('node:child_process');let seen='',asked=false;process.stdin.setEncoding('utf8');process.stdin.on('data',data=>{seen+=data;if(!asked&&seen.includes('go\\n')){asked=true;const r=spawnSync(${JSON.stringify(nested)},['run','--processors','2','--memory-mib','1024','--',process.execPath,'-e','console.log("nested admitted")'],{encoding:'utf8'});console.log(JSON.stringify({nested:{status:r.status,stdout:r.stdout,stderr:r.stderr}}))}if(seen.includes('finish'))process.stdin.pause()});`;
+    const outer = run(
+      channel.grant("late-reading", { load: line.forTask("late-reading") }),
+      dir,
+      [process.execPath, "-e", program],
+      { processors: "2", memoryMiB: "1024" },
+    );
+    try {
+      await expect.poll(() => line.snapshot().runs.map((run) => run.state)).toEqual(["running"]);
+      line.observe(reading, before, began);
+      outer.child.stdin.write("go\n");
+      await expect.poll(outer.output).toContain('"nested"');
+      expect(JSON.parse(outer.output().trim())).toEqual({
+        nested: { status: 0, stdout: "nested admitted\n", stderr: "" },
+      });
+      expect(line.snapshot().runs.map((run) => [run.taskId, run.state])).toEqual([
+        ["late-reading", "running"],
+      ]);
+      outer.child.stdin.end("finish\n");
+      expect(await outer.ended).toBe(0);
+      await expect.poll(() => line.snapshot().runs).toEqual([]);
+    } finally {
+      outer.child.stdin.end("finish\n");
+      channel.close();
+      await outer.ended;
+    }
+  });
+});
+
+/**
+ * The real wrapper and native supervisor laid out as the app packages them, behind a launcher
+ * stand-in whose claim runs `claim`, a shell command that prints the line's answer.
+ */
+function standInWrapper(dir: string, claim: string): string {
+  const packagedBin = join(dir, "resources/axi-bin");
+  mkdirSync(packagedBin, { recursive: true });
+  cpSync(join(bin, "infinitary-load-run"), join(packagedBin, "infinitary-load-run"));
+  writeFileSync(
+    join(packagedBin, "infinitary-load-axi"),
+    `#!/bin/sh\ncase $1 in claim) ${claim} ;; esac\n`,
+    { mode: 0o755 },
+  );
+  mkdirSync(join(dir, "resources/load-bin"));
+  cpSync(
+    resolve(bin, "../../vendor/load-bin/infinitary-load-supervisor"),
+    join(dir, "resources/load-bin/infinitary-load-supervisor"),
+  );
+  return join(packagedBin, "infinitary-load-run");
+}
+
+/**
+ * INF-10643: job control moves the wrapper's waiting child into a group of its own from both
+ * sides of the fork, and on macOS the child's side can lose that race, about one run in 75 on
+ * a Mac mini, so bash printed "child setpgid (N to N): Operation not permitted" on the caller's
+ * error output. Fixture: the real wrapper and native supervisor, behind a launcher stand-in
+ * that admits every claim at once, since the race is in the fork before any claim. At that
+ * rate 400 runs let the old fork pass about once in 190 runs of this test on a Mac.
+ * The program ends at once, so a run whose started signal is still pending as bash reaps it,
+ * which would end 255 or 127 (INF-10840), fails here too.
+ * Failure: any run whose error output is not the program's own, whose program loses the
+ * caller's descriptor 3 or gains the wrapper's spare descriptor 4, or whose exit status is not
+ * the program's own 0.
+ */
+describe("the load wrapper's fork into a group of its own", () => {
+  it("leaves the caller's error output and descriptors to the program, run after run", async () => {
+    const dir = scratchDir("infinitary-load-fork-");
+    const wrapper = standInWrapper(dir, "printf 'state: running\\nhold: stand-in\\n'");
+    const program = "echo said >&2; echo three >&3; if (: >&4) 2>/dev/null; then echo four >&3; fi";
+    const runOnce = () =>
+      new Promise<{ code: number | null; output: string; errors: string; extra: string }>(
+        (done, fail) => {
+          const child = spawn(
+            "/bin/bash",
+            [
+              wrapper,
+              ...["run", "--processors", "1", "--memory-mib", "64", "--", "/bin/sh", "-c", program],
+            ],
+            {
+              cwd: dir,
+              env: hostEnv({ INFINITARY_LOAD_HOLD: "" }),
+              stdio: ["ignore", "pipe", "pipe", "pipe"],
+            },
+          );
+          const [, output, errors, extra] = child.stdio;
+          if (!output || !errors || !extra) throw new Error("spawn opened fewer pipes than asked");
+          const read = { output: "", errors: "", extra: "" };
+          output.on("data", (chunk) => {
+            read.output += chunk;
+          });
+          errors.on("data", (chunk) => {
+            read.errors += chunk;
+          });
+          extra.on("data", (chunk) => {
+            read.extra += chunk;
+          });
+          child.once("error", fail);
+          child.once("close", (code) => done({ code, ...read }));
+        },
+      );
+    const runs: Awaited<ReturnType<typeof runOnce>>[] = [];
+    let started = 0;
+    // Eight at a time: on a Mac the race came about as often in parallel as one run at a time.
+    await Promise.all(
+      Array.from({ length: 8 }, async () => {
+        while (started < 400) {
+          started += 1;
+          runs.push(await runOnce());
+        }
+      }),
+    );
+    expect(runs).toHaveLength(400);
+    // Every differing run, not only the first, so a failure says how often the race came.
+    expect(
+      runs.filter(
+        (run) =>
+          !(
+            run.code === 0 &&
+            run.output === "" &&
+            run.errors === "said\n" &&
+            run.extra === "three\n"
+          ),
+      ),
+    ).toEqual([]);
+  });
+});
+
+/**
+ * INF-10840: the outer wrapper takes its group's started signal in bash's wait builtin, which
+ * runs a trap by jumping out of its child bookkeeping, so a signal still pending as that wait
+ * reaps a quick run lost the program's status: one of 400 runs on a hosted Linux runner ended
+ * 255. So the group starts its program only once the outer wrapper has answered the signal.
+ * Fixture: the real wrapper and native supervisor behind a launcher stand-in whose claim waits
+ * for the test, which stops the outer wrapper before admission, as a busy computer leaves it
+ * unscheduled, and continues it two seconds after the claim's answer.
+ * Failure: the program starts while the outer wrapper is stopped, or the run ends with any
+ * status or error output but the program's own.
+ */
+describe("the load wrapper's started signal", () => {
+  it("starts the program only once the outer wrapper has taken the signal", async () => {
+    const dir = scratchDir("infinitary-load-started-");
+    const marks = {
+      STAND_IN_ASKED: join(dir, "asked"),
+      STAND_IN_GO: join(dir, "go"),
+      STAND_IN_ANSWERED: join(dir, "answered"),
+      STAND_IN_STARTED: join(dir, "started"),
+    };
+    const wrapper = standInWrapper(
+      dir,
+      `: > "$STAND_IN_ASKED"; while [ ! -e "$STAND_IN_GO" ]; do sleep 0.05; done; : > "$STAND_IN_ANSWERED"; printf 'state: running\\nhold: stand-in\\n'`,
+    );
+    const child = spawn(
+      "/bin/bash",
+      [
+        wrapper,
+        ...["run", "--processors", "1", "--memory-mib", "64", "--", "/bin/sh", "-c"],
+        ': > "$STAND_IN_STARTED"; echo said >&2; exit 7',
+      ],
+      { cwd: dir, env: hostEnv({ INFINITARY_LOAD_HOLD: "", ...marks }), stdio: "pipe" },
+    );
+    let errors = "";
+    child.stderr.on("data", (chunk) => {
+      errors += chunk;
+    });
+    const ended = once(child, "exit").then(([code]) => code as number | null);
+    const pid = child.pid;
+    if (pid === undefined) throw new Error("the wrapper did not start");
+    let stopped = false;
+    try {
+      await vi.waitFor(() => expect(existsSync(marks.STAND_IN_ASKED)).toBe(true), {
+        timeout: 10_000,
+      });
+      process.kill(pid, "SIGSTOP");
+      stopped = true;
+      writeFileSync(marks.STAND_IN_GO, "");
+      await vi.waitFor(() => expect(existsSync(marks.STAND_IN_ANSWERED)).toBe(true), {
+        timeout: 10_000,
+      });
+      await new Promise((settle) => setTimeout(settle, 2_000));
+      expect(existsSync(marks.STAND_IN_STARTED)).toBe(false);
+    } finally {
+      // A failed step still lets the run end rather than leave its claim waiting for the test.
+      writeFileSync(marks.STAND_IN_GO, "");
+      if (stopped) process.kill(pid, "SIGCONT");
+    }
+    expect(await ended).toBe(7);
+    expect(existsSync(marks.STAND_IN_STARTED)).toBe(true);
+    expect(errors).toBe("said\n");
   });
 });

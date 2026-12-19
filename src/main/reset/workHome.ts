@@ -2,7 +2,6 @@ import { dialHome } from "@core/devices/dial";
 import { HomeLink } from "@core/devices/homeLink";
 import { JoinedHome } from "@core/devices/joinedHome";
 import type { BackgroundContext } from "@core/helper/background";
-import { cleanUp } from "@core/helper/cleanUp";
 import { homePlace } from "@core/helper/homePlace";
 import { STOPPED_RUN_WAIT_MS, takeFolderWithin } from "@core/helper/lock";
 import { homeDialOptions } from "@core/helper/route";
@@ -11,7 +10,7 @@ import type { DeviceGrant } from "@shared/devices";
 
 /** The part of a link to the home a leave uses. */
 export type LeavingLink = {
-  start(): void;
+  start(signal?: AbortSignal): void;
   connection(): unknown;
   leave(timeoutMs?: number): Promise<boolean>;
 };
@@ -48,8 +47,8 @@ export const WORK_HOME_SEAMS: Omit<WorkHomeSeams, "link"> = {
  * there.
  */
 export async function leaveWorkHome(
-  input: { dataDir: string; background: BackgroundContext | null },
-  seams: WorkHomeSeams = { ...WORK_HOME_SEAMS, link: workLink(input.dataDir) },
+  input: { dataDir: string; background: BackgroundContext | null; signal?: AbortSignal },
+  seams: WorkHomeSeams = { ...WORK_HOME_SEAMS, link: workLink(input.dataDir, input.signal) },
 ): Promise<boolean> {
   const joinedHome = new JoinedHome(input.dataDir, () => {});
   const joined = joinedHome.read();
@@ -58,11 +57,14 @@ export async function leaveWorkHome(
   if (!release) return false;
   try {
     if (joined) {
-      const link = seams.link(joined.grant, joinedHome.homeNumber());
-      link.start();
-      const until = seams.now() + seams.reachMs;
-      while (!link.connection() && seams.now() < until) await seams.wait(LOOK_MS);
-      await link.leave().catch(() => false);
+      if (!input.signal?.aborted) {
+        const link = seams.link(joined.grant, joinedHome.homeNumber());
+        link.start(input.signal);
+        const until = seams.now() + seams.reachMs;
+        while (!input.signal?.aborted && !link.connection() && seams.now() < until)
+          await seams.wait(LOOK_MS);
+        if (!input.signal?.aborted) await link.leave().catch(() => false);
+      }
       joinedHome.leave(
         {
           name: homeLabel(homePlace(joined.grant), joined.name),
@@ -72,6 +74,8 @@ export async function leaveWorkHome(
         [],
       );
     }
+    // Loaded at a reset alone: it reaches the work's own code, which a window never runs otherwise.
+    const { cleanUp } = await import("@core/helper/cleanUp");
     const { unremoved } = await cleanUp({ dataDir: input.dataDir, background: input.background });
     return !unremoved?.length;
   } finally {
@@ -79,7 +83,7 @@ export async function leaveWorkHome(
   }
 }
 
-function workLink(dataDir: string): WorkHomeSeams["link"] {
+function workLink(dataDir: string, signal?: AbortSignal): WorkHomeSeams["link"] {
   return (grant, homeNumber) =>
     new HomeLink({
       grant,
@@ -88,6 +92,10 @@ function workLink(dataDir: string): WorkHomeSeams["link"] {
       // A link that only leaves listens to nothing the home sends.
       onPush: () => {},
       dial: (dialing, reached) =>
-        dialHome(dialing, { ...homeDialOptions(dataDir, dialing), reached }),
+        dialHome(dialing, {
+          ...homeDialOptions(dataDir, dialing),
+          reached,
+          ...(signal ? { signal } : {}),
+        }),
     });
 }

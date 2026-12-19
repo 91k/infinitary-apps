@@ -11,7 +11,6 @@ import {
   writeChecksTableRunbook,
   writeShortValidationRunbook,
 } from "../../../tests/helpers/cardSectionRunbook";
-import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
 import { readCardSections } from "../runbooks/cardSections";
 import {
   messageWithoutPresentation,
@@ -153,7 +152,11 @@ describe("the layout GitHub can actually display", () => {
         "Preserve underscore_names.",
       ];
       selected.projectText = "BREAKING CHANGE: The batch owns merges.";
-      expect(presentationCommitMessage(selected, BUNDLED_NAMING)).toBe(
+      selected.squash = {
+        subject: selected.title,
+        body: `${selected.whatChanged.join("\n\n")}\n\n${selected.projectText}`,
+      };
+      expect(presentationCommitMessage(selected)).toBe(
         `${selected.whatChanged.join("\n\n")}\n\n${selected.projectText}`,
       );
     }
@@ -167,18 +170,25 @@ describe("the layout GitHub can actually display", () => {
     ];
     selected.projectText =
       "Closes #24\n\nBREAKING CHANGE: update the work computer.\nOlder computers cannot prepare this story.\n\nOther project text.";
+    selected.squash = {
+      subject: "APP-42 Keep upload receipts",
+      body: `${selected.whatChanged.join("\n\n")}\n\nBREAKING CHANGE: update the work computer.\nOlder computers cannot prepare this story.`,
+    };
     const body = presentationMarkdown(selected, urls, "passed");
     // INF-7476: the story carries no hidden lines naming the app.
     expect(body).not.toContain("<!--");
     expect(body).toContain("### Risk");
-    const message = presentationCommitMessage(selected, BUNDLED_NAMING);
+    const message = presentationCommitMessage(selected);
     expect(message).toBe(
       "Keep upload_receipts on restart, with paths like work/tasks.\n\nStack recordings; keep picture pairs.\n\nBREAKING CHANGE: update the work computer.\nOlder computers cannot prepare this story.",
     );
     expect(message).not.toMatch(/<!--|<table|user-attachments|\\|Dimension|Other project text/);
-    expect(presentationCommitMessage({ ...selected, projectText: "" }, BUNDLED_NAMING)).toBe(
-      selected.whatChanged.join("\n\n"),
-    );
+    expect(
+      presentationCommitMessage({
+        ...selected,
+        squash: { subject: selected.title, body: selected.whatChanged.join("\n\n") },
+      }),
+    ).toBe(selected.whatChanged.join("\n\n"));
   });
   it.each(["public", "private"] as const)(
     "stacks recording and mixed pairs as bare native URLs for %s projects",
@@ -249,6 +259,23 @@ it("supplies the recording's measured duration and poster dimensions to the card
   expect(
     images.map((image) => [Number(image.attribs.width), Number(image.attribs.height)]),
   ).toEqual(Array(4).fill([DEMO_POSTER.width, DEMO_POSTER.height]));
+});
+
+// INF-14580: the app says its note on a moved story once, and an older story's reader still sees it.
+it("draws the app's one note on a moved version-one story once, after its After pictures", () => {
+  const note = `The accepted repair from ${head} to 5ca2d466ee21f9733827383f23df81f3874e0d10 leaves every view unchanged.`;
+  const moved = { ...story(["picture", "picture"], "public"), afterApplicability: note };
+  const markdown = presentationMarkdown(moved, urls, "passed");
+  const card = presentationCardBody(moved);
+  for (const [rendered, after, verified] of [
+    [markdown, "## After", "### Verified"],
+    [card, "<h3>After</h3>", "<h4>Verified</h4>"],
+  ] as const) {
+    const [, notes] = rendered.split(after);
+    expect(notes?.split(verified)[0]?.split("Evidence applicability: ")).toHaveLength(2);
+    expect(rendered.split("Evidence applicability: ")).toHaveLength(2);
+  }
+  expect(card).toContain(`<p>Evidence applicability: ${note}</p>`);
 });
 
 // INF-223 / accepted INF-132: gitlab.com plays an image link to an MP4 in its own player,
@@ -327,6 +354,29 @@ describe("the layout GitLab can actually display", () => {
         "\\/assign @octo",
       ]),
     );
+  });
+
+  // Outside issue #399: a step's command keeps its lines in the story, and none runs as a quick action.
+  it("shows a terminal step's command line by line, never as a quick action", () => {
+    const selected = onGitLab(story(["picture"], "private"));
+    selected.requiredActions = [
+      {
+        id: "rebuild",
+        target: "This Mac",
+        title: "Rebuild this Mac's system",
+        consequence: "The new setting stays off until the system is rebuilt.",
+        whyOnlyYou: "It needs an administrator's password.",
+        instructions: ["Press Run in Terminal and then Return."],
+        criterion: "The rebuild exits with status 0.",
+        prerequisites: [],
+        completion: { kind: "terminal" },
+        terminal: { command: "/merge\nsudo darwin-rebuild switch", on: ["this-mac"] },
+      },
+    ];
+    const markdown = presentationMarkdown(selected, gitlabUrls, "pending");
+    expect(markdown.split("\n").filter((line) => line.startsWith("/"))).toEqual([]);
+    expect(markdown).toContain("Command: \\/merge\\\nsudo darwin\\-rebuild switch");
+    expect(markdown).toContain("Completes when its command exits with status 0");
   });
 
   it("never renders one host's receipt in the other host's story", () => {

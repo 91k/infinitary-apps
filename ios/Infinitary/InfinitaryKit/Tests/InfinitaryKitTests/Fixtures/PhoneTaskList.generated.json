@@ -8,6 +8,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -589,6 +590,10 @@
             "closedAt": null,
             "startNotice": {
               "reason": "No crewmate could start"
+            },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
             }
           },
           {
@@ -1033,7 +1038,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -1135,6 +1140,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -1185,6 +1268,21 @@
           "count": 8,
           "rows": [
             {
+              "key": "INF-2905",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "queued",
+              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
+              "priority": "high",
+              "home": "queued",
+              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
+            },
+            {
               "key": "INF-2909",
               "depth": 0,
               "word": "held",
@@ -1221,6 +1319,7 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
+              "priority": "high",
               "home": "working"
             },
             {
@@ -1263,20 +1362,6 @@
               "home": "landed"
             },
             {
-              "key": "INF-2905",
-              "depth": 0,
-              "word": "",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "queued",
-              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
-              "home": "queued",
-              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
-            },
-            {
               "key": "INF-2921",
               "depth": 0,
               "word": "",
@@ -1307,6 +1392,7 @@
               },
               "mark": "waiting",
               "reason": "A decision card is ready",
+              "priority": "high",
               "home": "waiting"
             },
             {
@@ -1327,7 +1413,7 @@
         {
           "section": "working",
           "folds": false,
-          "count": 7,
+          "count": 8,
           "rows": [
             {
               "key": "INF-2903",
@@ -1340,6 +1426,7 @@
               },
               "mark": "working",
               "reason": "Waiting for checks",
+              "priority": "urgent",
               "home": "working"
             },
             {
@@ -1419,6 +1506,19 @@
               "mark": "working",
               "reason": "Waiting for the batch check",
               "home": "working"
+            },
+            {
+              "key": "INF-2933",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
             }
           ]
         },
@@ -1438,6 +1538,7 @@
               },
               "mark": "starting",
               "reason": "",
+              "priority": "high",
               "home": "queued"
             },
             {
@@ -1451,6 +1552,7 @@
               },
               "mark": "queued",
               "reason": "Studio is connecting",
+              "priority": "low",
               "home": "queued"
             },
             {
@@ -1464,6 +1566,7 @@
               },
               "mark": "queued",
               "reason": "Studio is updating",
+              "priority": "low",
               "home": "queued"
             }
           ]
@@ -1486,7 +1589,8 @@
               },
               "mark": "backlog",
               "reason": "Could not start",
-              "home": "backlog"
+              "home": "backlog",
+              "wait": "Could not start. No crewmate could start · since Nov 6, 8:10 AM"
             },
             {
               "key": "INF-2910",
@@ -1499,6 +1603,7 @@
               },
               "mark": "backlog",
               "reason": "Blocked by another task",
+              "priority": "urgent",
               "home": "backlog"
             },
             {
@@ -1585,6 +1690,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -2166,6 +2272,10 @@
             "closedAt": null,
             "startNotice": {
               "reason": "No crewmate could start"
+            },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
             }
           },
           {
@@ -2610,7 +2720,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -2712,6 +2822,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -2758,6 +2946,21 @@
           "count": 8,
           "rows": [
             {
+              "key": "INF-2905",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "queued",
+              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
+              "priority": "high",
+              "home": "queued",
+              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
+            },
+            {
               "key": "INF-2909",
               "depth": 0,
               "word": "held",
@@ -2794,6 +2997,7 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
+              "priority": "high",
               "home": "working"
             },
             {
@@ -2836,20 +3040,6 @@
               "home": "landed"
             },
             {
-              "key": "INF-2905",
-              "depth": 0,
-              "word": "",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "queued",
-              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
-              "home": "queued",
-              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
-            },
-            {
               "key": "INF-2921",
               "depth": 0,
               "word": "",
@@ -2880,6 +3070,7 @@
               },
               "mark": "waiting",
               "reason": "A decision card is ready",
+              "priority": "high",
               "home": "waiting"
             },
             {
@@ -2900,7 +3091,7 @@
         {
           "section": "working",
           "folds": false,
-          "count": 7,
+          "count": 8,
           "rows": [
             {
               "key": "INF-2903",
@@ -2913,6 +3104,7 @@
               },
               "mark": "working",
               "reason": "Waiting for checks",
+              "priority": "urgent",
               "home": "working"
             },
             {
@@ -2992,6 +3184,19 @@
               "mark": "working",
               "reason": "Waiting for the batch check",
               "home": "working"
+            },
+            {
+              "key": "INF-2933",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
             }
           ]
         },
@@ -3011,6 +3216,7 @@
               },
               "mark": "starting",
               "reason": "",
+              "priority": "high",
               "home": "queued"
             },
             {
@@ -3024,6 +3230,7 @@
               },
               "mark": "queued",
               "reason": "Studio is connecting",
+              "priority": "low",
               "home": "queued"
             },
             {
@@ -3037,6 +3244,7 @@
               },
               "mark": "queued",
               "reason": "Studio is updating",
+              "priority": "low",
               "home": "queued"
             }
           ]
@@ -3059,7 +3267,8 @@
               },
               "mark": "backlog",
               "reason": "Could not start",
-              "home": "backlog"
+              "home": "backlog",
+              "wait": "Could not start. No crewmate could start · since Nov 6, 8:10 AM"
             },
             {
               "key": "INF-2910",
@@ -3072,6 +3281,7 @@
               },
               "mark": "backlog",
               "reason": "Blocked by another task",
+              "priority": "urgent",
               "home": "backlog"
             },
             {
@@ -3158,6 +3368,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2950",
@@ -3876,6 +4087,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -4457,6 +4669,10 @@
             "closedAt": null,
             "startNotice": {
               "reason": "No crewmate could start"
+            },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
             }
           },
           {
@@ -4901,7 +5117,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -5003,6 +5219,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -5166,6 +5460,21 @@
           "count": 4,
           "rows": [
             {
+              "key": "INF-2905",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "queued",
+              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
+              "priority": "high",
+              "home": "queued",
+              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
+            },
+            {
               "key": "INF-2923",
               "depth": 0,
               "word": "",
@@ -5190,20 +5499,6 @@
               "mark": "done",
               "reason": "",
               "home": "landed"
-            },
-            {
-              "key": "INF-2905",
-              "depth": 0,
-              "word": "",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "queued",
-              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
-              "home": "queued",
-              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
             },
             {
               "key": "INF-2921",
@@ -5236,7 +5531,28 @@
               },
               "mark": "waiting",
               "reason": "A decision card is ready",
+              "priority": "high",
               "home": "waiting"
+            }
+          ]
+        },
+        {
+          "section": "working",
+          "folds": false,
+          "count": 1,
+          "rows": [
+            {
+              "key": "INF-2933",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
             }
           ]
         },
@@ -5256,6 +5572,7 @@
               },
               "mark": "queued",
               "reason": "Studio is updating",
+              "priority": "low",
               "home": "queued"
             }
           ]
@@ -5322,6 +5639,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -5925,6 +6243,10 @@
             "startNotice": {
               "reason": "No crewmate could start"
             },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
+            },
             "tags": [
               {
                 "id": "tag-bug",
@@ -6387,7 +6709,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -6496,6 +6818,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -6585,7 +6985,7 @@
         {
           "id": "none",
           "name": "No tag",
-          "count": 17
+          "count": 18
         }
       ],
       "sections": [
@@ -6594,6 +6994,21 @@
           "folds": false,
           "count": 8,
           "rows": [
+            {
+              "key": "INF-2905",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "queued",
+              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
+              "priority": "high",
+              "home": "queued",
+              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
+            },
             {
               "key": "INF-2909",
               "depth": 0,
@@ -6631,6 +7046,7 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
+              "priority": "high",
               "home": "working"
             },
             {
@@ -6673,20 +7089,6 @@
               "home": "landed"
             },
             {
-              "key": "INF-2905",
-              "depth": 0,
-              "word": "",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "queued",
-              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
-              "home": "queued",
-              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
-            },
-            {
               "key": "INF-2921",
               "depth": 0,
               "word": "",
@@ -6717,6 +7119,7 @@
               },
               "mark": "waiting",
               "reason": "A decision card is ready",
+              "priority": "high",
               "home": "waiting"
             },
             {
@@ -6737,7 +7140,7 @@
         {
           "section": "working",
           "folds": false,
-          "count": 7,
+          "count": 8,
           "rows": [
             {
               "key": "INF-2903",
@@ -6750,6 +7153,7 @@
               },
               "mark": "working",
               "reason": "Waiting for checks",
+              "priority": "urgent",
               "home": "working"
             },
             {
@@ -6829,6 +7233,19 @@
               "mark": "working",
               "reason": "Waiting for the batch check",
               "home": "working"
+            },
+            {
+              "key": "INF-2933",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
             }
           ]
         },
@@ -6848,6 +7265,7 @@
               },
               "mark": "starting",
               "reason": "",
+              "priority": "high",
               "home": "queued"
             },
             {
@@ -6861,6 +7279,7 @@
               },
               "mark": "queued",
               "reason": "Studio is connecting",
+              "priority": "low",
               "home": "queued"
             },
             {
@@ -6874,6 +7293,7 @@
               },
               "mark": "queued",
               "reason": "Studio is updating",
+              "priority": "low",
               "home": "queued"
             }
           ]
@@ -6896,7 +7316,8 @@
               },
               "mark": "backlog",
               "reason": "Could not start",
-              "home": "backlog"
+              "home": "backlog",
+              "wait": "Could not start. No crewmate could start · since Nov 6, 8:10 AM"
             },
             {
               "key": "INF-2910",
@@ -6909,6 +7330,7 @@
               },
               "mark": "backlog",
               "reason": "Blocked by another task",
+              "priority": "urgent",
               "home": "backlog"
             },
             {
@@ -6995,6 +7417,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -7598,6 +8021,10 @@
             "startNotice": {
               "reason": "No crewmate could start"
             },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
+            },
             "tags": [
               {
                 "id": "tag-bug",
@@ -8060,7 +8487,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -8169,6 +8596,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -8258,7 +8763,7 @@
         {
           "id": "none",
           "name": "No tag",
-          "count": 17
+          "count": 18
         }
       ],
       "sections": [
@@ -8278,6 +8783,7 @@
               },
               "mark": "queued",
               "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
+              "priority": "high",
               "home": "queued",
               "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
             }
@@ -8300,7 +8806,8 @@
               },
               "mark": "backlog",
               "reason": "Could not start",
-              "home": "backlog"
+              "home": "backlog",
+              "wait": "Could not start. No crewmate could start · since Nov 6, 8:10 AM"
             }
           ]
         }
@@ -8314,6 +8821,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -8917,6 +9425,10 @@
             "startNotice": {
               "reason": "No crewmate could start"
             },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
+            },
             "tags": [
               {
                 "id": "tag-bug",
@@ -9379,7 +9891,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -9488,6 +10000,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -9577,7 +10167,7 @@
         {
           "id": "none",
           "name": "No tag",
-          "count": 17
+          "count": 18
         }
       ],
       "sections": [
@@ -9610,6 +10200,7 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
+              "priority": "high",
               "home": "working"
             },
             {
@@ -9682,6 +10273,7 @@
               },
               "mark": "waiting",
               "reason": "A decision card is ready",
+              "priority": "high",
               "home": "waiting"
             },
             {
@@ -9702,7 +10294,7 @@
         {
           "section": "working",
           "folds": false,
-          "count": 6,
+          "count": 7,
           "rows": [
             {
               "key": "INF-2903",
@@ -9715,6 +10307,7 @@
               },
               "mark": "working",
               "reason": "Waiting for checks",
+              "priority": "urgent",
               "home": "working"
             },
             {
@@ -9781,6 +10374,19 @@
               "mark": "working",
               "reason": "Waiting for the batch check",
               "home": "working"
+            },
+            {
+              "key": "INF-2933",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
             }
           ]
         },
@@ -9800,6 +10406,7 @@
               },
               "mark": "starting",
               "reason": "",
+              "priority": "high",
               "home": "queued"
             },
             {
@@ -9813,6 +10420,7 @@
               },
               "mark": "queued",
               "reason": "Studio is connecting",
+              "priority": "low",
               "home": "queued"
             },
             {
@@ -9826,6 +10434,7 @@
               },
               "mark": "queued",
               "reason": "Studio is updating",
+              "priority": "low",
               "home": "queued"
             }
           ]
@@ -9846,6 +10455,7 @@
               },
               "mark": "backlog",
               "reason": "Blocked by another task",
+              "priority": "urgent",
               "home": "backlog"
             },
             {
@@ -9906,6 +10516,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -10509,6 +11120,10 @@
             "startNotice": {
               "reason": "No crewmate could start"
             },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
+            },
             "tags": [
               {
                 "id": "tag-bug",
@@ -10971,7 +11586,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -11080,6 +11695,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -11289,7 +11982,7 @@
         {
           "id": "none",
           "name": "No tag",
-          "count": 3
+          "count": 4
         }
       ],
       "sections": [
@@ -11309,6 +12002,7 @@
               },
               "mark": "queued",
               "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
+              "priority": "high",
               "home": "queued",
               "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
             }
@@ -11343,6 +12037,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -11946,6 +12641,10 @@
             "startNotice": {
               "reason": "No crewmate could start"
             },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
+            },
             "tags": [
               {
                 "id": "tag-bug",
@@ -12408,7 +13107,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -12517,6 +13216,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -12599,6 +13376,21 @@
           "count": 8,
           "rows": [
             {
+              "key": "INF-2905",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "queued",
+              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
+              "priority": "high",
+              "home": "queued",
+              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
+            },
+            {
               "key": "INF-2909",
               "depth": 0,
               "word": "held",
@@ -12635,6 +13427,7 @@
               },
               "mark": "backlog",
               "reason": "Starts when you press Start",
+              "priority": "high",
               "home": "working"
             },
             {
@@ -12677,20 +13470,6 @@
               "home": "landed"
             },
             {
-              "key": "INF-2905",
-              "depth": 0,
-              "word": "",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "queued",
-              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
-              "home": "queued",
-              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
-            },
-            {
               "key": "INF-2921",
               "depth": 0,
               "word": "",
@@ -12721,6 +13500,7 @@
               },
               "mark": "waiting",
               "reason": "A decision card is ready",
+              "priority": "high",
               "home": "waiting"
             },
             {
@@ -12741,7 +13521,7 @@
         {
           "section": "working",
           "folds": false,
-          "count": 7,
+          "count": 8,
           "rows": [
             {
               "key": "INF-2903",
@@ -12754,6 +13534,7 @@
               },
               "mark": "working",
               "reason": "Waiting for checks",
+              "priority": "urgent",
               "home": "working"
             },
             {
@@ -12833,6 +13614,19 @@
               "mark": "working",
               "reason": "Waiting for the batch check",
               "home": "working"
+            },
+            {
+              "key": "INF-2933",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
             }
           ]
         },
@@ -12852,6 +13646,7 @@
               },
               "mark": "starting",
               "reason": "",
+              "priority": "high",
               "home": "queued"
             },
             {
@@ -12865,6 +13660,7 @@
               },
               "mark": "queued",
               "reason": "Studio is connecting",
+              "priority": "low",
               "home": "queued"
             },
             {
@@ -12878,6 +13674,7 @@
               },
               "mark": "queued",
               "reason": "Studio is updating",
+              "priority": "low",
               "home": "queued"
             }
           ]
@@ -12900,7 +13697,8 @@
               },
               "mark": "backlog",
               "reason": "Could not start",
-              "home": "backlog"
+              "home": "backlog",
+              "wait": "Could not start. No crewmate could start · since Nov 6, 8:10 AM"
             },
             {
               "key": "INF-2910",
@@ -12913,6 +13711,7 @@
               },
               "mark": "backlog",
               "reason": "Blocked by another task",
+              "priority": "urgent",
               "home": "backlog"
             },
             {
@@ -12999,6 +13798,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -13580,6 +14380,10 @@
             "closedAt": null,
             "startNotice": {
               "reason": "No crewmate could start"
+            },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
             }
           },
           {
@@ -14024,7 +14828,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -14126,6 +14930,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -14186,6 +15068,7 @@
               },
               "mark": "working",
               "reason": "Waiting for checks",
+              "priority": "urgent",
               "home": "working"
             },
             {
@@ -14219,6 +15102,7 @@
               },
               "mark": "queued",
               "reason": "Studio is connecting",
+              "priority": "low",
               "home": "queued"
             },
             {
@@ -14232,6 +15116,7 @@
               },
               "mark": "queued",
               "reason": "Studio is updating",
+              "priority": "low",
               "home": "queued"
             }
           ]
@@ -14246,6 +15131,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -14827,6 +15713,10 @@
             "closedAt": null,
             "startNotice": {
               "reason": "No crewmate could start"
+            },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
             }
           },
           {
@@ -15271,7 +16161,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -15373,6 +16263,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -15536,6 +16504,21 @@
           "count": 4,
           "rows": [
             {
+              "key": "INF-2905",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "queued",
+              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
+              "priority": "high",
+              "home": "queued",
+              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
+            },
+            {
               "key": "INF-2923",
               "depth": 0,
               "word": "",
@@ -15560,20 +16543,6 @@
               "mark": "done",
               "reason": "",
               "home": "landed"
-            },
-            {
-              "key": "INF-2905",
-              "depth": 0,
-              "word": "",
-              "trailing": {
-                "outOfReach": false,
-                "connecting": false,
-                "reach": "out of reach"
-              },
-              "mark": "queued",
-              "reason": "Waiting for a free crewmate · since Nov 6, 8:40 AM",
-              "home": "queued",
-              "wait": "Waiting for a free crewmate · since Nov 6, 8:40 AM"
             },
             {
               "key": "INF-2921",
@@ -15606,7 +16575,28 @@
               },
               "mark": "waiting",
               "reason": "A decision card is ready",
+              "priority": "high",
               "home": "waiting"
+            }
+          ]
+        },
+        {
+          "section": "working",
+          "folds": false,
+          "count": 1,
+          "rows": [
+            {
+              "key": "INF-2933",
+              "depth": 0,
+              "word": "",
+              "trailing": {
+                "outOfReach": false,
+                "connecting": false,
+                "reach": "out of reach"
+              },
+              "mark": "working",
+              "reason": "",
+              "home": "working"
             }
           ]
         },
@@ -15672,6 +16662,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -16275,6 +17266,10 @@
             "startNotice": {
               "reason": "No crewmate could start"
             },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
+            },
             "tags": [
               {
                 "id": "tag-bug",
@@ -16737,7 +17732,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -16846,6 +17841,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -16947,6 +18020,7 @@
       "now": 1793984400000,
       "board": {
         "seq": 1,
+        "at": 1793984400000,
         "tasks": [
           {
             "id": "t-2901",
@@ -17550,6 +18624,10 @@
             "startNotice": {
               "reason": "No crewmate could start"
             },
+            "queueWait": {
+              "line": "Could not start. No crewmate could start · since Nov 6, 8:10 AM",
+              "since": 1793981400000
+            },
             "tags": [
               {
                 "id": "tag-bug",
@@ -18012,7 +19090,7 @@
             "kind": "work",
             "title": "Log the tides",
             "goal": "Log the tides",
-            "priority": 2,
+            "priority": 0,
             "status": "done",
             "activity": null,
             "closedReason": "landed",
@@ -18121,6 +19199,84 @@
             "updatedAt": 1793984340000,
             "startedAt": null,
             "closedAt": 1793984100000
+          },
+          {
+            "id": "t-2932",
+            "key": "INF-2932",
+            "projectId": "p-inf",
+            "parentId": null,
+            "kind": "work",
+            "title": "Plan the harbour lights",
+            "goal": "Plan the harbour lights",
+            "priority": 2,
+            "status": "done",
+            "activity": null,
+            "closedReason": "answered",
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": null,
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980320000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1792544400000,
+            "closedAt": 1793264400000
+          },
+          {
+            "id": "t-2933",
+            "key": "INF-2933",
+            "projectId": "p-inf",
+            "parentId": "t-2932",
+            "kind": "work",
+            "title": "Fit the harbour lights",
+            "goal": "Fit the harbour lights",
+            "priority": 2,
+            "status": "active",
+            "activity": "running",
+            "closedReason": null,
+            "startPolicy": "when-ready",
+            "flags": {
+              "blocked": false,
+              "held": false,
+              "needsYou": false,
+              "ready": false
+            },
+            "blockedBy": [],
+            "blocks": [],
+            "children": {
+              "total": 0,
+              "closed": 0
+            },
+            "assignee": "crewmate",
+            "model": null,
+            "tier": null,
+            "repo": null,
+            "delivery": null,
+            "outcomeSummary": null,
+            "waitingCardId": null,
+            "createdAt": 1793980380000,
+            "updatedAt": 1793984340000,
+            "startedAt": 1793983920000,
+            "closedAt": null,
+            "workPosture": {
+              "state": "active",
+              "reason": "turn"
+            }
           }
         ],
         "projects": [
@@ -18204,6 +19360,7 @@
               },
               "mark": "working",
               "reason": "Waiting for checks",
+              "priority": "urgent",
               "home": "working"
             },
             {
@@ -18237,6 +19394,7 @@
               },
               "mark": "queued",
               "reason": "Studio is connecting",
+              "priority": "low",
               "home": "queued"
             },
             {
@@ -18250,6 +19408,7 @@
               },
               "mark": "queued",
               "reason": "Studio is updating",
+              "priority": "low",
               "home": "queued"
             }
           ]

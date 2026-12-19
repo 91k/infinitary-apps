@@ -97,6 +97,8 @@ async function stuckRun(
     helper?: boolean;
     sibling?: boolean;
     every?: number;
+    /** Reads on its clock alone, as a run whose system tells it of no change, so its readings come late. */
+    clockOnly?: boolean;
     program?: string;
     path?: string;
   } = {},
@@ -115,7 +117,7 @@ async function stuckRun(
     fs.mkdirSync(process.env.DIR, { recursive: true });
     new Worker(process.env.WATCH, {
       eval: true,
-      workerData: { dir: process.env.DIR, startedAt: process.env.STARTED, every: Number(process.env.EVERY) },
+      workerData: { dir: process.env.DIR, startedAt: process.env.STARTED, every: Number(process.env.EVERY), follow: process.env.FOLLOW !== "0" },
     });
     let helperReady = false;
     let say = (fn) => setTimeout(fn, 300);
@@ -151,6 +153,7 @@ async function stuckRun(
       DIR: join(dataDir, RUN_FORCE_DIR),
       STARTED: startedAt,
       EVERY: String(options.every ?? 50),
+      ...(options.clockOnly ? { FOLLOW: "0" } : {}),
       ...(POSIX
         ? { PIPE: runForceWakeFile(0, startedAt), LIFE: runForceLifeFile(0, startedAt) }
         : {}),
@@ -199,8 +202,33 @@ function left(dataDir: string): string[] {
   }
 }
 
-/** Whether a POSIX process is stopped, by its state as `ps` reads it. */
+/**
+ * Whether every thread of a POSIX process is stopped. On Linux a SIGSTOP stops a process only once
+ * the kernel next runs the thread it chose to take it, and each other thread goes on until then,
+ * so `kill` returns while a run's reading thread may still read its folder; `ps` reads only the
+ * main thread's state, so each thread's own state is read there instead.
+ */
 function stopped(pid: number): boolean {
+  if (process.platform === "linux") {
+    let threads: string[];
+    try {
+      threads = readdirSync(`/proc/${pid}/task`);
+    } catch {
+      return false;
+    }
+    return (
+      threads.length > 0 &&
+      threads.every((thread) => {
+        try {
+          const stat = readFileSync(`/proc/${pid}/task/${thread}/stat`, "utf8");
+          // The state follows the command's name, which may itself hold ") ".
+          return stat.slice(stat.lastIndexOf(")") + 2).startsWith("T");
+        } catch {
+          return false;
+        }
+      })
+    );
+  }
   return spawnSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" })
     .stdout.trim()
     .startsWith("T");
@@ -284,7 +312,12 @@ describe("a run's reading of force stops", () => {
 async function watchingRun(
   dataDir: string,
   startedAt: string,
-  options: { removeFails?: boolean; every?: number; holdAfterStop?: boolean } = {},
+  options: {
+    removeFails?: boolean;
+    every?: number;
+    clockOnly?: boolean;
+    holdAfterStop?: boolean;
+  } = {},
 ): Promise<{ run: ChildProcess; pid: number; words: string[]; logged: () => string }> {
   const program = `
     const { pathToFileURL } = await import("node:url");
@@ -292,7 +325,7 @@ async function watchingRun(
     const { syncBuiltinESMExports } = await import("node:module");
     const { watchRunForce } = await import(pathToFileURL(process.env.SOURCE).href);
     const say = (word) => process.stdout.write(word + "\\n");
-    const stop = watchRunForce(process.env.DATA, process.env.STARTED, Number(process.env.EVERY), (can) => say(can ? "ready" : "unready"));
+    const stop = watchRunForce(process.env.DATA, process.env.STARTED, Number(process.env.EVERY), (can) => say(can ? "ready" : "unready"), process.env.FOLLOW !== "0");
     say("started");
     process.on("SIGTERM", () => {
       if (process.env.REMOVE_FAILS) {
@@ -331,6 +364,7 @@ async function watchingRun(
         DATA: dataDir,
         STARTED: startedAt,
         EVERY: String(options.every ?? 50),
+        ...(options.clockOnly ? { FOLLOW: "0" } : {}),
         ...(options.removeFails ? { REMOVE_FAILS: "1" } : {}),
         ...(options.holdAfterStop ? { HOLD_AFTER_STOP: "1" } : {}),
       },
@@ -392,13 +426,20 @@ describe.skipIf(!POSIX)("a run's reading and helper, as a command starts them", 
   it("says it can be ended by force again after a failed reading, never after its folder was made again", async () => {
     const dataDir = scratchDir("run-force-");
     const dir = join(dataDir, RUN_FORCE_DIR);
-    const { run, pid, words } = await watchingRun(dataDir, STARTED);
+    const { run, pid, words, logged } = await watchingRun(dataDir, STARTED);
     await expect.poll(() => words, { timeout: 10_000 }).toEqual(["started", "ready"]);
     // The same folder, out of its place a moment with a file there instead, so reading it fails for
     // any account, then back.
     renameSync(dir, `${dir}-aside`);
     writeFileSync(dir, "");
     await expect.poll(() => words).toEqual(["started", "ready", "unready"]);
+    // The unready comes from whichever of the run's two watchers hears the change first, its pipe
+    // look or its reading. The folder goes back only once the reading's own failure has reached the
+    // run: a failure still on its way would land after the look said ready again, and say unready
+    // and ready once more.
+    await expect
+      .poll(logged, { timeout: 10_000 })
+      .toContain("cannot read the folder of force stops");
     rmSync(dir);
     renameSync(`${dir}-aside`, dir);
     await expect.poll(() => words).toEqual(["started", "ready", "unready", "ready"]);
@@ -439,6 +480,7 @@ describe.skipIf(!POSIX)("a run's reading and helper, as a command starts them", 
     // asked of it is never acted on.
     const { run, pid, words } = await watchingRun(dataDir, STARTED, {
       every: 60_000,
+      clockOnly: true,
       holdAfterStop: true,
     });
     await expect.poll(() => words, { timeout: 10_000 }).toEqual(["started", "ready"]);
@@ -476,6 +518,19 @@ describe("a run that does not answer, ended by force", () => {
     expect(left(dataDir)).toEqual([]);
   });
 
+  // INF-10094: a run at rest reads its folder only when the system tells it of a change there, and a
+  // force stop still ends it within a second.
+  it("ends the stuck run within a second of its stop with no clock of its own", async () => {
+    const dataDir = scratchDir("run-force-");
+    const { run, pid } = await stuckRun(dataDir, STARTED, { every: 60 * 60_000 });
+    const gone = exited(run);
+    const askedAt = Date.now();
+    expect(await endRunByForce(dataDir, { pid, startedAt: STARTED })).toBe("ended");
+    expect(Date.now() - askedAt).toBeLessThan(1_000);
+    await endedByForce(gone, pid);
+    expect(left(dataDir)).toEqual([]);
+  });
+
   // A program that took the named run's process number knows another start. On a Mac or Linux it
   // holds no pipe of the named run's, so nothing is asked of it; on Windows, which keeps no pipe, it
   // reads the stop as another's and keeps going, and the stop is reported as withdrawn, never as
@@ -497,7 +552,7 @@ describe("a run that does not answer, ended by force", () => {
   it("keeps overlapping attempts apart", async () => {
     const dataDir = scratchDir("run-force-");
     const run = await stuckRun(dataDir, STARTED);
-    const holder = await stuckRun(dataDir, OTHER_START, { every: 60_000 });
+    const holder = await stuckRun(dataDir, OTHER_START, { every: 60_000, clockOnly: true });
     const [ended, withdrawn] = await Promise.all([
       endRunByForce(dataDir, { pid: run.pid, startedAt: STARTED }, processAlive, 2_000),
       endRunByForce(dataDir, { pid: holder.pid, startedAt: OTHER_START }, processAlive, 300),
@@ -757,6 +812,9 @@ describe("a run that does not answer, ended by force", () => {
       const dataDir = scratchDir("run-force-");
       const { run, pid } = await stuckRun(dataDir, STARTED);
       process.kill(pid, "SIGSTOP");
+      // Asked only once the run is stopped: its reading, still going until then, would read the
+      // stop within its time and end the run, as asked.
+      await expect.poll(() => stopped(pid)).toBe(true);
       // Less than a second of its time is left from the start, so nothing is ever woken for it.
       let woken = 0;
       try {
@@ -767,7 +825,9 @@ describe("a run that does not answer, ended by force", () => {
         ).toBe("withdrawn");
         expect(woken).toBe(0);
       } finally {
-        process.kill(pid, "SIGCONT");
+        // Only a run not yet reaped is let go on: its number is this test's until then, and a run
+        // gone already leaves the failed expectation above as the test's failure.
+        if (run.exitCode === null && run.signalCode === null) process.kill(pid, "SIGCONT");
       }
       await pause(500);
       expect(run.exitCode).toBeNull();
@@ -1016,7 +1076,7 @@ describe("a run that does not answer, ended by force", () => {
   // by that stop: the stop answers that it is gone, never that it ended it.
   it("answers gone for a run that ended on its own before claiming its stop", async () => {
     const dataDir = scratchDir("run-force-");
-    const { run, pid } = await stuckRun(dataDir, STARTED, { every: 10_000 });
+    const { run, pid } = await stuckRun(dataDir, STARTED, { every: 10_000, clockOnly: true });
     const asked = endRunByForce(dataDir, { pid, startedAt: STARTED }, processAlive, 5_000);
     await expect.poll(() => left(dataDir).some((name) => name.endsWith(".json"))).toBe(true);
     const gone = exited(run);
@@ -1030,7 +1090,7 @@ describe("a run that does not answer, ended by force", () => {
   // after its time, as a reading held up past it, is declined: the run goes on.
   it("declines a stop the run claims only once its time is over", async () => {
     const dataDir = scratchDir("run-force-");
-    const { run, pid } = await stuckRun(dataDir, STARTED, { every: 800 });
+    const { run, pid } = await stuckRun(dataDir, STARTED, { every: 800, clockOnly: true });
     writeStop(dataDir, "late", { pid, startedAt: STARTED, until: Date.now() + 100 });
     await expect.poll(() => left(dataDir), { timeout: 5_000 }).toEqual(["late.declined"]);
     await pause(200);

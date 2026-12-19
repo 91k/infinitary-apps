@@ -121,6 +121,7 @@
   "nowPanelBoardTileActions": "Aktionen für {key}",
   "nowPanelBoardTileFoundOn": "gefunden bei {key}",
   "nowPanelBoardTilePartOf": "Teil von {key}",
+  "nowPanelBoardTileVerdict": "Erster Offizier: {verdict}",
   "nowPanelBoardUnpinDetail": "Listet sie in Aufgaben wieder unter ihrem Stand · sofort",
   "nowPanelBoardUnqueueLabel": "Zurück ins Backlog",
   "nowPanelBoardViewBacklog": "Backlog",
@@ -133,6 +134,7 @@
   "nowPanelCloseSearch": "Suche schließen",
   "nowPanelFilterLabel": "Aufgaben filtern",
   "nowPanelFilterPlaceholder": "Schlüssel oder Titel",
+  "nowPanelGroupByPriority": "Nach Priorität",
   "nowPanelGroupByStatus": "Nach Status",
   "nowPanelGroupByTag": "Nach Tag",
   "nowPanelGroupEarlier": "früher",
@@ -173,6 +175,11 @@
     "plural": "count",
     "one": "{count} Start gescheitert",
     "other": "{count} Starts gescheitert"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "{count} im Leerlauf",
+    "other": "{count} im Leerlauf"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

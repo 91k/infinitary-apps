@@ -3,6 +3,7 @@ import { escapeHtml } from "./cardBodyMarkup";
 import { ELEMENT_TYPES, NON_COPY } from "./cardHeadings";
 import { hasHook, hookValue } from "./codeNames";
 import * as m from "./i18n/messages.generated.ts";
+import { formatRefusalList } from "./refusalList";
 
 /**
  * The tradeoff chart (docs/card-authoring.md, "The tradeoff chart"; INF-5510's
@@ -126,10 +127,22 @@ function rowsOf(table: Node): Node[] {
   return rows;
 }
 
-/** The question a table weighs: its nearest fieldset, or the whole body. */
+/**
+ * The question a table weighs: the fieldset holding it, else the nearest
+ * fieldset that ends before it, else the whole body. Authors often put the
+ * table just after its question, and the whole body would let two questions
+ * offering one value (such as as-built) draw one question's chart in another
+ * (INF-9666).
+ */
 function questionOf(table: Node, root: Node): Node {
   for (let at = table.parent; at; at = at.parent) if (tagOf(at) === "fieldset") return at;
-  return root;
+  const starts = table.startIndex ?? 0;
+  let nearest: Node | undefined;
+  for (const each of descendants(root, (node) => tagOf(node) === "fieldset")) {
+    const ends = each.endIndex ?? Number.POSITIVE_INFINITY;
+    if (ends < starts && ends > (nearest?.endIndex ?? -1)) nearest = each;
+  }
+  return nearest ?? root;
 }
 
 function choicesIn(question: Node): Node[] {
@@ -169,6 +182,21 @@ function readTable(table: Node, root: Node, html: string): Read {
   }
   const question = questionOf(table, root);
   const choices = choicesIn(question);
+  const validOptions = [
+    ...new Set(
+      choices
+        .filter((each) => !hasHook(each.attribs, "write-in"))
+        .map((each) => each.attribs?.value ?? "on"),
+    ),
+  ];
+  // i18n-exempt: a card check refusal served to the author model, never shown
+  const optionList =
+    validOptions.length > 0
+      ? ` This question's option values are ${formatRefusalList(
+          validOptions.map((value) => `"${value}"`),
+          "read the question's inputs for the rest",
+        )}.`
+      : " This question offers no radio or checkbox options.";
   const rows: TradeoffRow[] = [];
   const labels: Node[] = [];
   /** The row that named each option first, by its words. */
@@ -184,7 +212,7 @@ function readTable(table: Node, root: Node, html: string): Read {
     if (!option) {
       return {
         // i18n-exempt: a card check refusal served to the author model, never shown
-        problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's own radio or checkbox it stands for; a bare data-inf-option names none.`,
+        problem: `the tradeoff row "${name}" names no option: put data-inf-option="<value>" on its <tr>, the value of the question's own radio or checkbox it stands for; a bare data-inf-option names none.${optionList}`,
       };
     }
     const offering = choices.filter((each) => (each.attribs?.value ?? "on") === option);
@@ -192,13 +220,13 @@ function readTable(table: Node, root: Node, html: string): Read {
     if (!choice) {
       return {
         // i18n-exempt: a card check refusal served to the author model, never shown
-        problem: `the tradeoff row "${name}" names the option "${option}", which its question does not offer; data-inf-option holds the value of one of the question's own radios or checkboxes.`,
+        problem: `the tradeoff row "${name}" names the option "${option}", which its question does not offer; data-inf-option holds the value of one of the question's own radios or checkboxes.${optionList}`,
       };
     }
     if (offering.some((each) => hasHook(each.attribs, "write-in"))) {
       return {
         // i18n-exempt: a card check refusal served to the author model, never shown
-        problem: `the tradeoff row "${name}" names the option "${option}", the question's write-in; give a row only to each option the question offers as written, and leave the write-in out of the table.`,
+        problem: `the tradeoff row "${name}" names the option "${option}", the question's write-in; give a row only to each option the question offers as written, and leave the write-in out of the table.${optionList}`,
       };
     }
     const earlier = named.get(option);

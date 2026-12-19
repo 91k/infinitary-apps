@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { ComputerReach } from "@shared/devices";
 import { devicePlace } from "@shared/signIns";
 import type { EnabledClaudePlugins } from "../../src/core/claude/claudePlugins";
+import { signInsNowOf } from "../../src/core/computers/deviceComputer";
 import { type HomeConnection, startConnection } from "../../src/core/connection/connection";
 import { DeviceSetup } from "../../src/core/devices/deviceSetup";
 import { DeviceSignIns } from "../../src/core/devices/deviceSignIns";
@@ -18,6 +19,7 @@ import type {
   ReadWorkflowInput,
 } from "../../src/core/forge";
 import { GitHubForge } from "../../src/core/forge/providers/github/githubForge";
+import { HomeImages } from "../../src/core/image/homeImages";
 import {
   FIRSTMATE_READER,
   githubIntegration,
@@ -53,10 +55,11 @@ import type { PiModelRef } from "../../src/core/routing/routingEngine";
 import type { Runbooks } from "../../src/core/runbooks/runbooks";
 import type { SecretsCommand } from "../../src/core/secrets/requests";
 import { homePersonalSetOver } from "../../src/core/session/homePersonalSet";
-import type {
-  ControlProfile,
-  SessionBinding,
-  SessionFactory,
+import {
+  type ControlProfile,
+  LOCAL_MACHINE_ID,
+  type SessionBinding,
+  type SessionFactory,
 } from "../../src/core/session/session";
 import type { SecretUsesElsewhere } from "../../src/core/session/tools";
 import { CardStore } from "../../src/core/storage/cardStore";
@@ -77,7 +80,7 @@ import {
   PROTOCOL_VERSION,
   parseInvokeRequest,
 } from "../../src/shared/ipc";
-import { type CatalogModelView, servedProviderOf } from "../../src/shared/quota";
+import type { CatalogModelView } from "../../src/shared/quota";
 import { computerSelectors } from "./accountSelectors";
 import { STAND_IN_CLIENT_ID, STAND_IN_CLIENT_SECRET } from "./googleStandIn";
 import { integrationKeys } from "./integrationKeys";
@@ -218,6 +221,12 @@ export function startPlacedHome(options: {
     elsewhere?: (taskId: string) => SecretUsesElsewhere;
   };
   runbooks?: Runbooks;
+  /** A project's working branch, where its new work starts (docs/forge.md, "The working branch"); absent, none. */
+  workingBranch?: import("../../src/core/placed/placedCopies").PlacedCopiesOptions["workingBranch"];
+  /** The administrator's policy each task's crew reads for its computer; absent, none. */
+  policyOf?: import("../../src/core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["policyOf"];
+  /** The crew's approval where a task runs (docs/managed-policy.md, "Approval modes"); absent, Full access. */
+  crewApproval?: import("../../src/core/orchestrator/crewSupervisorOptions").CrewSupervisorOptions["crewApproval"];
   /**
    * This Mac's own subscriptions, for a home that routes as `createServices`
    * composes it: the models its own sign-ins serve, their allowance as read
@@ -249,6 +258,12 @@ export function startPlacedHome(options: {
    * the setting of which Claude Code plugins are on there; absent, none is sent.
    */
   personal?: { home: string; plugins?: () => Promise<EnabledClaudePlugins | undefined> };
+  /**
+   * The crew's pictures, as `createServices` composes them (docs/image-generation.md):
+   * the Image generation switches in this Mac's settings, and each computer's
+   * accounts as it last said them. Absent, no crewmate is served `generate_image`.
+   */
+  pictures?: boolean;
   log?: (line: string) => void;
 }): PlacedHome {
   const { now } = options;
@@ -294,17 +309,14 @@ export function startPlacedHome(options: {
   const latestModels = () =>
     routing && { generatedAt: new Date(now()).toISOString(), models: routing.catalog };
   // The slot record over this Mac's own models and each computer's models
-  // this Mac's catalog does not list, as `createServices` keeps it.
+  // no account on this Mac offers, as `createServices` keeps it.
   const slots = routing
     ? new ModelSlots({
         settings,
-        accounts: () => [
-          ...homeAccounts(routing.available),
-          ...computerBoardModels(
-            signIns.view(),
-            new Set(routing.catalog.map((model) => servedProviderOf(model.provider))),
-          ),
-        ],
+        accounts: () => {
+          const here = homeAccounts(routing.available);
+          return [...here, ...computerBoardModels(signIns.view(), here)];
+        },
         quotaModels: latestModels,
       })
     : undefined;
@@ -357,6 +369,7 @@ export function startPlacedHome(options: {
     folderMissing: (repoId, taskId): string =>
       supervisor.inPlaceWork.folderMissing(repoId, "branch-home", tasks.get(taskId)),
     projectOrigin: (repoId) => repos.get(repoId)?.origin,
+    ...(options.workingBranch ? { workingBranch: options.workingBranch } : {}),
     projects: () => repos.list().map((repo) => repo.id),
     signIns: (deviceId) => signIns.signInsOf(deviceId),
     saidSignIns: (deviceId) => signIns.lastSaid(deviceId),
@@ -366,6 +379,7 @@ export function startPlacedHome(options: {
       ? { runsForAnotherFirstmate: options.runsForAnotherFirstmate }
       : {}),
     ...(options.reachOf ? { reachOf: options.reachOf } : {}),
+    ...(options.policyOf ? { policyOf: options.policyOf } : {}),
     ...(options.updatingOf ? { updatingOf: options.updatingOf } : {}),
     ...(options.browsers ? { browsers: options.browsers } : {}),
     broadcastEvent: (event) => events.push(event),
@@ -392,6 +406,7 @@ export function startPlacedHome(options: {
         forgeFor,
         bringBranchHome: (taskId, strict, branch) => placed.bringBranchHome(taskId, strict, branch),
         checkedOut: (taskId) => placed.checkedOut(taskId),
+        adoptBranch: (taskId, from, to, restore) => placed.adoptBranch(taskId, from, to, restore),
         presentations: new ChangePresentations({
           tasks,
           mediaDir: (taskId) => crewmateCardPicturesDir(paths, taskId),
@@ -546,6 +561,7 @@ export function startPlacedHome(options: {
     recallUpdateCard: (deviceId) => updateCards.push(deviceId),
     ...(knowledge ? { knowledge } : {}),
     ...(options.reachOf ? { reachOf: options.reachOf } : {}),
+    ...(options.policyOf ? { policyOf: options.policyOf } : {}),
     ...(options.updatingOf ? { updatingOf: options.updatingOf } : {}),
     ...(files ? { files } : {}),
     ...(options.programProcess ? { programProcess: options.programProcess } : {}),
@@ -559,6 +575,24 @@ export function startPlacedHome(options: {
       : {}),
     ...(options.secrets ? { secrets: options.secrets } : {}),
     ...(options.runbooks ? { runbooks: options.runbooks } : {}),
+    ...(options.crewApproval ? { crewApproval: options.crewApproval } : {}),
+    ...(options.pictures
+      ? {
+          images: new HomeImages({
+            choice: () => settings.getImageGeneration(),
+            signIns: (machineId) => {
+              const said = machineId === LOCAL_MACHINE_ID ? null : signIns.lastSaid(machineId);
+              return said ? signInsNowOf(said, now()) : null;
+            },
+            workComputers: () => signIns.deviceIds(),
+            sessions: {},
+            bindAccount: async () => options.binding,
+            availableModels: () => [],
+            catalog: () => [],
+            recordUsage: () => {},
+          }),
+        }
+      : {}),
     bind: async () => options.binding,
     ...(router ? { router } : {}),
     workspace,
@@ -575,7 +609,8 @@ export function startPlacedHome(options: {
             taskId: string,
             input: import("@shared/changePresentation").OpenChangeInput,
           ) => delivery.publication.open(taskId, input),
-          checkChange: (taskId: string) => delivery.checkTool.checkForCrew(taskId),
+          checkChange: (taskId: string, input?: import("@shared/checkRepair").CheckChangeInput) =>
+            delivery.checkTool.checkForCrew(taskId, input),
         }
       : {}),
     ...(evidence
@@ -666,6 +701,7 @@ export function startPlacedHome(options: {
   placed.serve({
     adopt: (taskId) => supervisor.adoptPlaced(taskId),
     caughtUp: (taskIds) => supervisor.placedCaughtUp(taskIds),
+    settled: (taskId) => supervisor.placedSettled(taskId),
     jobExit: (taskId, exit) =>
       supervisor.watch.deliverJobResult(taskId, jobExitWake(exit, "crewmate")),
     reopened: (taskId) => supervisor.placedReopened(taskId),
@@ -675,6 +711,7 @@ export function startPlacedHome(options: {
     letGo: (taskId, now) =>
       now ? supervisor.placedLetGo(taskId, undefined, now) : supervisor.placedLetGo(taskId),
     awayCopyKept: (taskId) => supervisor.moves.tellAwayCopies(taskId),
+    workHome: () => supervisor.placedWorkHome(),
     letGoUpdate: (deviceId) =>
       supervisor.updates.letGoReturned(deviceId, saveThereFor(devices, deviceId)),
   });

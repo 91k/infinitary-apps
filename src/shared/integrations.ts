@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { useOnSchema } from "./accountUseOn";
 import {
   hostOfServerIntegration,
   isServerIntegration,
@@ -9,8 +10,14 @@ import { forgeSignInStateSchema, isForgeHostName } from "./forges";
 import { inLanguage } from "./i18n/current.ts";
 import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { placeOf } from "./placeFacts.ts";
 import type { KeptOutsideData } from "./savedOutsideData";
-import { BUILD_ROW_ALWAYS_FIELD, BUILD_ROW_ALWAYS_VALUE, BUILD_ROW_FIELD } from "./writeAsk";
+import {
+  BUILD_ROW_ALWAYS_FIELD,
+  BUILD_ROW_ALWAYS_VALUE,
+  BUILD_ROW_FIELD,
+  type SavedPlace,
+} from "./writeAsk";
 
 /**
  * Integrations (docs/integrations.md): a connection to something outside
@@ -67,6 +74,13 @@ export const INTEGRATION_KIND_NAMES: Record<IntegrationKind, string> = {
 export const integrationEffectSchema = z.enum(["reads", "changes", "sends"]);
 export type IntegrationEffect = z.infer<typeof integrationEffectSchema>;
 
+/**
+ * The effects a group press may set to Always allowed: a send reaches
+ * other people and cannot be taken back, so its group offers Asks you only.
+ */
+export const integrationGroupEffectSchema = z.enum(["reads", "changes"]);
+export type IntegrationGroupEffect = z.infer<typeof integrationGroupEffectSchema>;
+
 /** A connection action asks until the captain chooses Always allow (INF-950). */
 export const integrationRuleSchema = z.enum(["allow", "ask", "never"]);
 export type IntegrationRule = z.infer<typeof integrationRuleSchema>;
@@ -109,6 +123,16 @@ export const integrationActionViewSchema = z
      * the choice's label as the place worded it, and when it was sent.
      */
     placeKept: z.strictObject({ asker: z.string(), label: z.string(), at: z.number() }).optional(),
+    /**
+     * The administrator's `deniedMcpTools` denies the MCP tool it calls
+     * (docs/managed-policy.md): every call is refused. Absent otherwise.
+     */
+    blocked: z.literal(true).optional(),
+    /**
+     * The place marks it destructive (MCP's `destructiveHint`): no group
+     * press sets it and no group rule covers it. Absent otherwise.
+     */
+    destructive: z.literal(true).optional(),
   })
   .strict();
 export type IntegrationActionView = z.infer<typeof integrationActionViewSchema>;
@@ -342,6 +366,14 @@ export function googleMcpEnablePage(
  */
 export const GOOGLE_FOLLOW_UP_WAITS_MS = [5_000, 15_000, 30_000, 60_000, 120_000] as const;
 
+/**
+ * How long a sign-in waits for the person's browser to come back before it
+ * ends on its own. `integrationsSignInTimedOut` names the 15 minutes in
+ * every language, so the two change together; the phone stops waiting with
+ * it (docs/android.md, "Google in Settings").
+ */
+export const SIGN_IN_WAIT_MS = 15 * 60_000;
+
 /** A client file as the person drops or pastes it: Google's JSON is a few hundred bytes. */
 export const integrationClientFileSchema = z
   .string()
@@ -371,6 +403,18 @@ export const integrationViewSchema = z
      */
     runs: z.string().max(2048).optional(),
     runsRevision: z.string().length(64).optional(),
+    /**
+     * Where an MCP server's row runs, as a typed fact its line names without
+     * reading the command: a program starts on the first mate's computer, and
+     * a server at an address is reached at its host. Absent on every other
+     * kind, and from a home older than the `integration-runs-at` change.
+     */
+    runsAt: z
+      .discriminatedUnion("kind", [
+        z.strictObject({ kind: z.literal("program") }),
+        z.strictObject({ kind: z.literal("address"), host: z.string().min(1).max(255) }),
+      ])
+      .optional(),
     /** An MCP server lists every tool it has, so a row may carry many. */
     actions: z.array(integrationActionViewSchema),
     /** What it can tell a listening rule; absent where it tells of nothing. */
@@ -384,11 +428,75 @@ export const integrationViewSchema = z
      * its row (an MCP server that asked for a sign-in); absent otherwise.
      */
     signIn: z.literal(true).optional(),
+    /**
+     * Listed but never started, and why: `loopback-policy`, an MCP server on
+     * this computer at an address the administrator's `restrictLoopbackMcp`
+     * refuses (docs/managed-policy.md). Absent on a row that may start.
+     */
+    held: z.enum(["loopback-policy"]).optional(),
+    /**
+     * Listed but never started: an MCP server the administrator's
+     * `allowedMcpServers` does not allow, or Google while it allows none of
+     * the services its sign-in reaches (docs/managed-policy.md, "MCP
+     * servers"). Its own field, since `held` is a closed set an older view
+     * reads strictly; such a view shows the row by its health alone.
+     */
+    blocked: z.literal(true).optional(),
     /** The client it signs in as, for a kind that signs in as the person's own (Google). */
     client: integrationClientViewSchema.optional(),
+    /**
+     * The place that asks the person itself before what it judges needs a
+     * question (Google): Settings draws Always allowed as that place asking.
+     * Absent where nobody but Infinitary asks.
+     */
+    asker: z.string().min(1).max(64).optional(),
+    /**
+     * X refused its last call for spent credits: Settings names X's billing
+     * page on the row until a call goes through (`x-integration` change).
+     */
+    outOfCredits: z.literal(true).optional(),
+    /**
+     * The effects whose group line the captain set to Always allowed, so a
+     * tool the place adds later takes that rule (docs/integrations.md,
+     * "Group rules"). Present, even empty, only from a home that takes the
+     * group press (`integration-group-rules` change); a view draws group
+     * lines only where it is.
+     */
+    groupRules: z.array(integrationGroupEffectSchema).optional(),
+    /**
+     * The row takes Use on, so Settings offers it; a code host's row and a
+     * row from a home older than the `integration-use-on` change never do,
+     * and such a home refuses the setting.
+     */
+    takesUseOn: z.literal(true).optional(),
+    /**
+     * Use on (docs/integrations.md, "Use on"): the projects whose work may
+     * reach it, by id; absent is All projects. A code host's row never has
+     * one (`integrationTakesUseOn`). Absent from a home older than the
+     * `integration-use-on` change.
+     */
+    useOn: useOnSchema.optional(),
+    /**
+     * The app could not read which projects may use it, so it serves no
+     * work until Use on is saved again; absent otherwise.
+     */
+    useOnUnread: z.literal(true).optional(),
+    /** Another row reaches the same service (docs/integrations.md, "Several accounts"). */
+    several: z.literal(true).optional(),
   })
   .strict();
 export type IntegrationView = z.infer<typeof integrationViewSchema>;
+
+/**
+ * Whether a connection of this kind takes Use on: every kind but a code
+ * host's, whose sign-in is where its projects live, so a limit would cut a
+ * project off from its own repository, and the inbox, whose rule has no
+ * project and which the plan leaves untouched (INF-14501's approved plan,
+ * part 4).
+ */
+export function integrationTakesUseOn(kind: IntegrationKind): boolean {
+  return kind !== "github" && kind !== "inbox" && !isServerIntegration(kind);
+}
 
 export const integrationsViewSchema = z
   .object({
@@ -432,16 +540,32 @@ export const integrationsViewSchema = z
       .optional(),
     /**
      * A sign-in waiting for the person's browser that said which page it
-     * opened (an MCP server's): the name it is for, its attempt and the
-     * page's address. An older home names no attempt.
+     * opened (an MCP server's): the name it is for, its attempt, the page's
+     * address, and the host the person's own app's code and secret go to
+     * when it is not the page's (`mcp-own-app-token-host`). An older home
+     * names no attempt and no such host.
      */
     signingIn: z
       .object({
         name: integrationNameSchema,
         attempt: integrationSignInAttemptSchema.optional(),
         page: z.string().min(1).max(8192),
+        tokenHost: z.string().min(1).max(8192).optional(),
       })
       .strict()
+      .optional(),
+    /**
+     * A sign-in on a row that came back as another account (Google's): the
+     * row stays as it was, and the person adds `account` as a row of its
+     * own or lets it go (`inf:integrations:other-account`). Left out for a
+     * view that does not list `google-accounts`.
+     */
+    otherAccount: z
+      .strictObject({
+        kind: integrationKindSchema,
+        connection: integrationIdSchema,
+        account: z.string().min(1).max(320),
+      })
       .optional(),
   })
   .strict();
@@ -454,7 +578,7 @@ export type IntegrationsView = z.infer<typeof integrationsViewSchema>;
  */
 export const PLACE_TEXT_MAX = 65_536;
 
-/** A forge change's place as typed facts (`ForgePlace`, `writeAsk.ts`). */
+/** A yes's place facts as saved yeses and Settings keep them (`SavedPlace`, `writeAsk.ts`). */
 export const forgePlaceViewSchema = z
   .object({
     size: z.enum(["changes", "removals", "project", "outside"]),
@@ -510,6 +634,24 @@ export const integrationPlacesViewSchema = z
           .strict(),
       )
       .max(1024),
+    /**
+     * Each project whose directions heard from the captain can let a
+     * crewmate's outside write go when it names one, and `everywhere` for
+     * those said for every project, with how many (INF-8232 part 3). Absent
+     * from a home without them (`integration-places-directions.md`).
+     */
+    directions: z
+      .array(
+        z
+          .object({
+            scope: z.string().min(1).max(64),
+            name: z.string().max(1024),
+            count: z.number().int().positive(),
+          })
+          .strict(),
+      )
+      .max(1024)
+      .optional(),
   })
   .strict();
 export type IntegrationPlacesView = z.infer<typeof integrationPlacesViewSchema>;
@@ -526,6 +668,8 @@ export const integrationSettingsPatchSchema = z
     name: integrationNameSchema.nullable().optional(),
     paused: z.boolean().optional(),
     actions: z.record(integrationActionNameSchema, z.boolean()).optional(),
+    /** Use on: the projects whose work may reach it, or null for All projects. */
+    useOn: useOnSchema.nullable().optional(),
   })
   .strict();
 export type IntegrationSettingsPatch = z.infer<typeof integrationSettingsPatchSchema>;
@@ -556,13 +700,60 @@ export const integrationMcpAddSchema = z
 export type IntegrationMcpAdd = z.infer<typeof integrationMcpAddSchema>;
 
 /**
+ * The fixed port on this computer that the person's own app returns to
+ * (docs/integrations.md, "An app of your own"): the address they register
+ * with the app names it, so it never changes.
+ */
+export const MCP_OWN_APP_PORT = 47613;
+
+/**
+ * The address the person's own app returns to, which they register with the
+ * app. `localhost`, not 127.0.0.1: some sign-ins (Slack's) take only
+ * `localhost` as a desktop app's return.
+ */
+export function mcpOwnAppReturn(port: number = MCP_OWN_APP_PORT): string {
+  return `http://localhost:${port}/callback`;
+}
+
+/**
+ * An app the person registered at a sign-in that lets no app register
+ * itself: its id, and its secret when it has one, which the home keeps in
+ * Secrets (the `mcp-own-app` contract change).
+ */
+export const integrationOwnAppSchema = z
+  .object({
+    // The saved sign-in's own bound on an app's id (`McpSavedSignIn.clientId`).
+    clientId: z.string().trim().min(1).max(1024),
+    clientSecret: z.string().min(1).max(4096).optional(),
+  })
+  .strict();
+export type IntegrationOwnApp = z.infer<typeof integrationOwnAppSchema>;
+
+/**
+ * The app another row of the same server already signed in with, named by
+ * that row's id, whose ID and kept secret a new sign-in uses again, so a
+ * second account needs no app pasted again (the `x-integration` contract
+ * change).
+ */
+export const integrationKeptAppSchema = z.object({ keptFrom: integrationIdSchema }).strict();
+export type IntegrationKeptApp = z.infer<typeof integrationKeptAppSchema>;
+
+/** The app a sign-in uses: one the person typed, or one another row already keeps. */
+export type IntegrationAppChoice = IntegrationOwnApp | IntegrationKeptApp;
+
+/**
  * How Settings adds an MCP server: `signIn` lets a server that asks for a
  * sign-in open it in the person's browser, under the window's own
  * `attempt` when it names one (the `integration-sign-in-attempts` contract
- * change). The first mate's addition never passes it.
+ * change), with the person's own `app` when they gave one. The first mate's
+ * addition never passes it.
  */
 export const integrationAddHowSchema = z
-  .object({ signIn: z.literal(true), attempt: integrationSignInAttemptSchema.optional() })
+  .object({
+    signIn: z.literal(true),
+    attempt: integrationSignInAttemptSchema.optional(),
+    app: z.union([integrationOwnAppSchema, integrationKeptAppSchema]).optional(),
+  })
   .strict();
 export type IntegrationAddHow = z.infer<typeof integrationAddHowSchema>;
 
@@ -617,8 +808,9 @@ export const INTEGRATIONS_MCP_WORDS = {
   namePlaceholder: "Example",
   runs: "Runs",
   runsPlaceholder: "npx -y @example/mcp-server, or https://example.com/mcp",
-  runsHint:
-    "A program and its arguments, started on this computer when someone uses it, or the server's https address.",
+  get runsHint() {
+    return m.integrationsMcpRunsHint();
+  },
   connect: "Connect",
   connecting: "Connecting…",
   cancel: "Cancel",
@@ -864,7 +1056,7 @@ const GOOGLE_NOTICE: IntegrationNotice = {
         {
           // i18n-exempt: a product name
           name: "Gmail",
-          text: "The senders, recipients, subjects, dates, labels and text of your messages, and the names, types and sizes of attachments. A crewmate can save an attachment you approve into its task's folder.",
+          text: "The senders, recipients, subjects, dates, labels and text of your messages, and the names, types and sizes of attachments. A crewmate can save an attachment into its task's folder.",
         },
         {
           // i18n-exempt: a product name
@@ -874,10 +1066,10 @@ const GOOGLE_NOTICE: IntegrationNotice = {
         {
           // i18n-exempt: a product name
           name: "Drive",
-          text: "The names, types, owners, sizes and links of your files, and the content of each file the crew reads. A crewmate can save a file you approve into its task's folder, and make Google Docs and Sheets and change their text and cells after you approve each change. Infinitary asks for all of Drive, which could also move, share or delete files; no action of Infinitary's does any of that.",
+          text: "The names, types, owners, sizes and links of your files, and the content of each file the crew reads. A crewmate can save a file into its task's folder, and make Google Docs and Sheets and change their text and cells. Infinitary asks for all of Drive, which could also move, share or delete files; no action of Infinitary's does any of that.",
         },
         {
-          text: "Infinitary uses them only to do what you ask and to run the rules you turn on. Each label, draft, sent message and change to an event, doc or sheet waits for your approval.",
+          text: "Infinitary uses them only to do what you ask and to run the rules you turn on. Each message it sends waits for your approval. Google asks you itself before Infinitary reads or changes what others own or see; labels, drafts and changes to your own events, docs and sheets go with no question, unless you set that action to Asks you in Settings → Integrations.",
         },
       ],
     },
@@ -931,6 +1123,19 @@ export const integrationSignInConsentSchema = z
   .object({ noticeAccepted: z.literal(true) })
   .strict();
 export type IntegrationSignInConsent = z.infer<typeof integrationSignInConsentSchema>;
+
+/**
+ * Which account a sign-in or a client file is for, on a kind that takes
+ * several (Google's; the `google-accounts` contract change): a signed-in
+ * row's own, by its id, or a new account. Without one, the kind's first
+ * account while it is signed in, otherwise a new one: what a view from
+ * before several accounts means.
+ */
+export const integrationSignInTargetSchema = z.union([
+  z.strictObject({ connection: integrationIdSchema }),
+  z.strictObject({ add: z.literal(true) }),
+]);
+export type IntegrationSignInTarget = z.infer<typeof integrationSignInTargetSchema>;
 
 /** What the notice's accept sends with the sign-in. */
 export const NOTICE_ACCEPTED: IntegrationSignInConsent = { noticeAccepted: true };
@@ -1040,22 +1245,24 @@ export const INTEGRATION_ASK_WORDS = {
   get stillScreened() {
     return m.integrationsAskStillScreened();
   },
+  /** Why a card asked under Ask first offers Only this time alone (`IntegrationAsk.once`). */
+  get askFirst() {
+    return m.integrationsAskFirstLine();
+  },
 };
 
 /**
- * A yes's place in the reader's language: a forge's adds and changes in one
- * project by the project's name, any other by the scope's English words, as
- * the task's line names them.
+ * A yes's place in the reader's language: adds and changes, or removals, in
+ * one container by the container's name, any other by the scope's English
+ * words, as the task's line names them. It reads the place facts a saved yes
+ * keeps (`placeOf`), whichever kind declared them.
  */
-export function placeWords(scope: {
-  words: string;
-  forge?: { size: string; project?: string };
-}): string {
-  const forge = scope.forge;
-  if (forge?.project && forge.size === "changes")
-    return m.integrationsPlaceChanges({ project: forge.project });
-  if (forge?.project && forge.size === "removals")
-    return m.integrationsPlaceRemovals({ project: forge.project });
+export function placeWords(scope: { words: string; forge?: SavedPlace }): string {
+  const place = placeOf(scope);
+  if (place?.container && place.size === "changes")
+    return m.integrationsPlaceChanges({ project: place.container });
+  if (place?.container && place.size === "removals")
+    return m.integrationsPlaceRemovals({ project: place.container });
   return INTEGRATION_ASK_WORDS.taskFor(scope.words);
 }
 
@@ -1179,7 +1386,7 @@ export function integrationApprovalsButtonLines(
       : [
           {
             choice: "task" as const,
-            words: `The same, and later calls for ${covers} run without asking until the task closes.`,
+            words: `The same, and later calls for ${covers} run without asking for this task and any task that takes over its work.`,
           },
         ]),
     {

@@ -1,4 +1,4 @@
-import type { BatchHoldState } from "@shared/batches";
+import type { BatchHold, BatchHoldState } from "@shared/batches";
 import { shortCommit } from "@shared/buildIdentity";
 import { formatDate, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
@@ -121,6 +121,12 @@ export const BATCH_OWN_WORDS = {
 };
 
 /**
+ * Where the early run with a held batch's declared fix stands: its checks running, still
+ * running after one failed, failed or passed.
+ */
+export type BatchFixRunPhase = "running" | "running-failed" | "failed" | "passed";
+
+/**
  * A held batch of this person's own approved changes in Settings
  * (docs/forge.md, "A held batch"): why it holds, its pull request, and the
  * by-hand answers - Try again, or Send back the chosen changes, each with
@@ -134,12 +140,38 @@ export const BATCH_HOLD_WORDS = {
     checks.length
       ? m.settingsProjectsBatchHeldChecks({ since, checks: formatList(checks), count: changes })
       : m.settingsProjectsBatchHeldChecksUnnamed({ since, count: changes }),
+  notCarried: (since: string, changes: number) =>
+    m.settingsProjectsBatchHeldNotCarried({ since, count: changes }),
   noWay: (since: string) => m.settingsProjectsBatchHeldNoWay({ since }),
   refused: (since: string, detail: string) => m.settingsProjectsBatchHeldRefused({ since, detail }),
   rules: (since: string) => m.settingsProjectsBatchHeldRules({ since }),
+  /**
+   * Why it holds, and since when. An unconfirmed hold carries `detail` too, so it is read
+   * first: the host never refused that merge.
+   */
+  summary: (hold: BatchHold, since: string, changes: number): string => {
+    if (hold.reason === "checks")
+      return hold.checks.length === 0 && hold.detail
+        ? BATCH_HOLD_WORDS.notCarried(since, changes)
+        : BATCH_HOLD_WORDS.checks(since, hold.checks, changes);
+    if (hold.reason === "rules") return BATCH_HOLD_WORDS.rules(since);
+    if (hold.unconfirmed) return m.settingsProjectsBatchHeldUnconfirmed({ since });
+    return hold.detail
+      ? BATCH_HOLD_WORDS.refused(since, hold.detail)
+      : BATCH_HOLD_WORDS.noWay(since);
+  },
   open: (label: string) => m.settingsProjectsBatchOpen({ label }),
   get tryAgain() {
     return m.settingsProjectsBatchTryAgain();
+  },
+  get tryAgainEffect() {
+    return m.settingsProjectsBatchTryAgainEffect();
+  },
+  get reviewFix() {
+    return m.settingsProjectsBatchReviewFix();
+  },
+  get openCard() {
+    return m.settingsProjectsBatchOpenCard();
   },
   get changes() {
     return m.settingsProjectsBatchChanges();
@@ -161,8 +193,12 @@ export const BATCH_HOLD_WORDS = {
     return m.settingsProjectsBatchRetried();
   },
   sentBack: (changes: number) => m.settingsProjectsBatchSentBack({ count: changes }),
-  /** The box's title: held, and who has its next step (`batchHoldState`). */
-  heldTitle: (state: BatchHoldState) => {
+  /**
+   * The box's title: held, and who has its next step (`batchHoldState`). A merge the host never
+   * confirmed is the captain's step as a setting is, but no setting blocked it.
+   */
+  heldTitle: (state: BatchHoldState, unconfirmed = false) => {
+    if (unconfirmed) return m.settingsProjectsBatchHeldTitleUnconfirmed();
     switch (state) {
       case "repairing":
       case "fixing":
@@ -182,6 +218,8 @@ export const BATCH_HOLD_WORDS = {
         return m.settingsProjectsBatchHeldTitleRule();
       case "none":
         return m.settingsProjectsBatchHeldTitleNone();
+      case "stalled":
+        return m.settingsProjectsBatchHeldTitleStalled();
     }
   },
   /**
@@ -189,7 +227,11 @@ export const BATCH_HOLD_WORDS = {
    * key; null where the summary already says it (a setting, a rule) or while
    * the board has not named the repair yet.
    */
-  who: (state: BatchHoldState, key: string | null): string | null => {
+  who: (
+    state: BatchHoldState,
+    key: string | null,
+    run: BatchFixRunPhase | null = null,
+  ): string | null => {
     if (state === "none") return m.settingsProjectsBatchHeldWhoNone();
     if (state === "passed")
       return key
@@ -202,19 +244,45 @@ export const BATCH_HOLD_WORDS = {
       case "own":
         return m.settingsProjectsBatchHeldWhoOwn({ key });
       case "fixing":
-        return m.settingsProjectsBatchHeldWhoFixing({ key });
+        switch (run) {
+          case "running":
+            return m.settingsProjectsBatchHeldWhoFixRunning({ key });
+          case "running-failed":
+            return m.settingsProjectsBatchHeldWhoFixRunningFailed({ key });
+          case "failed":
+            return m.settingsProjectsBatchHeldWhoFixFailed({ key });
+          case "passed":
+            return m.settingsProjectsBatchHeldWhoFixPassed({ key });
+          default:
+            return m.settingsProjectsBatchHeldWhoFixing({ key });
+        }
       case "sent-back":
         return m.settingsProjectsBatchHeldWhoSentBack({ key });
       case "approve":
         return m.settingsProjectsBatchHeldWhoApprove({ key });
       case "card":
         return m.settingsProjectsBatchHeldWhoCard({ key });
+      case "stalled":
+        return m.settingsProjectsBatchHeldWhoStalled({ key });
       default:
         return null;
     }
   },
-  /** The declared fix its checks run with before approval (`OpenBatch.trial`), by key or title. */
-  checkingFix: (key: string) => m.settingsProjectsBatchCheckingFix({ key }),
+  /**
+   * The early run with a declared fix before its approval (`repairSet.fixes[].trial`), by its
+   * fix's key or title, as the run stands.
+   */
+  checkingFix: (key: string, run: BatchFixRunPhase) =>
+    run === "failed" || run === "running-failed"
+      ? m.settingsProjectsBatchCheckingFixFailed({ key })
+      : run === "passed"
+        ? m.settingsProjectsBatchCheckingFixPassed({ key })
+        : m.settingsProjectsBatchCheckingFix({ key }),
+  /** A held batch's declared fix could not be carried (INF-5323), naming the fix and combine's words. */
+  fixRefused: (key: string, reason: string) => m.settingsProjectsBatchFixRefused({ key, reason }),
+  /** A held batch's member could not be carried (INF-5323), naming the member and reason. */
+  memberRefused: (key: string, reason: string) =>
+    m.settingsProjectsBatchMemberRefused({ key, reason }),
   latestReport: (report: string) => m.settingsProjectsBatchLatestReport({ report }),
   openTask: (key: string) => m.settingsProjectsBatchOpenTask({ key }),
   get answerYourself() {
@@ -266,6 +334,12 @@ export const PROJECT_ROW_WORDS = {
     return m.settingsProjectsRowCare({ care: RIGOR_WORDS.reviewed });
   },
   runs: (where: string) => m.settingsProjectsRowRuns({ where }),
+  get chooses() {
+    return m.settingsProjectsRowChooses();
+  },
+  get recommends() {
+    return m.settingsProjectsRowRecommends();
+  },
   get noChecks() {
     return m.settingsProjectsRowNoChecks();
   },
@@ -286,7 +360,16 @@ export function inProjectsFolder(path: string, folder: string): boolean {
 export function projectRowWords(
   repo: Pick<
     RepoView,
-    "kind" | "path" | "delivery" | "autonomy" | "rigor" | "runsOn" | "noChecks" | "origin" | "host"
+    | "kind"
+    | "path"
+    | "delivery"
+    | "autonomy"
+    | "rigor"
+    | "runsOn"
+    | "noChecks"
+    | "origin"
+    | "host"
+    | "decisionCards"
   >,
   folder: string | null,
   runsWhere: string | null,
@@ -298,6 +381,8 @@ export function projectRowWords(
   if (repo.autonomy) words.push(PROJECT_ROW_WORDS.mergesOnItsOwn);
   if (repo.rigor === "quick") words.push(PROJECT_ROW_WORDS.quick);
   if (repo.rigor === "reviewed") words.push(PROJECT_ROW_WORDS.careful);
+  if (repo.decisionCards === "recommend") words.push(PROJECT_ROW_WORDS.recommends);
+  if (repo.decisionCards === "choose") words.push(PROJECT_ROW_WORDS.chooses);
   if (repo.noChecks && readsPullRequestChecks(repo)) words.push(PROJECT_ROW_WORDS.noChecks);
   if (runsWhere && repo.runsOn && repo.runsOn !== AUTOMATIC_COMPUTER)
     words.push(PROJECT_ROW_WORDS.runs(runsWhere));

@@ -46,6 +46,19 @@ function forgeAnswering(answer: (method: string, path: string, init?: RequestIni
 }
 
 describe("GitLabForge", () => {
+  it("reads requested GitLab users, not eligible approvers, after a review-only send", async () => {
+    const { forge } = forgeAnswering(() =>
+      Response.json(
+        request({
+          detailed_merge_status: "mergeable",
+          reviewers: [{ username: "alice", name: "Alice Smith" }, { name: "No login" }],
+        }),
+      ),
+    );
+    expect((await forge.pull(4, { recipients: true })).requestedReviewers).toEqual([
+      { name: "alice" },
+    ]);
+  });
   it("INF-203 F5: removes only the prerequisite draft prefix, at the reviewed version", async () => {
     let draft = true;
     const { forge, fetcher } = forgeAnswering((method) => {
@@ -267,7 +280,11 @@ describe("GitLabForge", () => {
       title: "fix: the meter",
       body: "Why",
     };
-    expect(await forge.putIn(change, change.headSha, "squash")).toEqual({ sha: "b".repeat(40) });
+    // A confirmed merge must bind receipts to its source version, not just its merge commit.
+    expect(await forge.putIn(change, change.headSha, "squash")).toEqual({
+      sha: "b".repeat(40),
+      mergedHead: "a".repeat(40),
+    });
     after = "locked";
     // Still merging is no verdict: a transient failure the merge reads back.
     await expect(forge.putIn(change, change.headSha, "squash")).rejects.toMatchObject({

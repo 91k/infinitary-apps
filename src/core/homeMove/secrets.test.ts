@@ -12,8 +12,10 @@ import {
   destination,
   filesUnder,
   finished,
+  listensEverywhere,
   move,
   oldHome,
+  ROOMY,
   VERSION,
 } from "../../../tests/helpers/homeMoveHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -168,7 +170,9 @@ async function secretsMove(
     claudeDir: null,
     appVersion: VERSION,
     addresses: () => ["192.168.1.30:47213"],
+    reach: listensEverywhere(() => ["192.168.1.30:47213"]),
     background: true,
+    free: () => ROOMY,
     startHome: startHome ?? (async () => true),
     lock,
     log: () => {},
@@ -313,7 +317,12 @@ describe("Secrets crossing in a move", () => {
       text: HOME_MOVE_WORDS.secretsRefused,
     });
     expect(progress).toEqual([]);
-    expect(orders).toEqual(["inf:home:ready", "inf:home:lock", "inf:home:abandon"]);
+    expect(orders).toEqual([
+      "inf:home:ready",
+      "inf:home:reach",
+      "inf:home:lock",
+      "inf:home:abandon",
+    ]);
     expect(await readStandbyLock(lock)).toBeUndefined();
     expect(filesUnder(join(to.homeData, "work", HOME_ARRIVING_DIR))).toEqual([]);
     expect(readSealedSecrets(old.userData)).toBeUndefined();
@@ -478,6 +487,8 @@ describe("Secrets crossing in a move", () => {
         stage: "moved",
         text: HOME_MOVE_WORDS.movedSecretsStayed("Mac mini"),
       });
+      // The move panel says so on every push, not only beside the first and last words.
+      for (const push of progress) expect(push.move?.secretsStay).toBe(true);
       expect(oldSecrets.confirmation.reasons).toEqual([]);
       expect(sealedFor(old.userData, "mini")).toBe(false);
     }
@@ -653,6 +664,41 @@ describe("approving devices crossing in a move", () => {
       broker: "calendar",
       input: { calendar: "primary" },
     });
+
+  // Review of #341 part 3: only computers with Can control on answer
+  // requests, so a move that turns it off on the computer it leaves does not
+  // name that computer among the approving devices, nor say it does.
+  it("leaves the old computer out of the approving devices when the move turns its Can control off", async () => {
+    const { old, oldSecrets, lock, to } = await secretsMove();
+    const approver = disposableCustody();
+    const { outgoing, progress } = move(old, to, {
+      secretsKept: () => true,
+      secretsGoTo: () => false,
+      moveSecrets: moveSecretsHost(old.userData, oldSecrets.settings, () => true, approver),
+    });
+    const phone = phoneKey();
+    await oldSecrets.settings.enroll({ device: PHONE, label: "Pocket phone", key: phone.key });
+    await oldSecrets.press(
+      SECRET_DEVICE_WORDS.enrollTitle("Pocket phone"),
+      SECRET_DEVICE_WORDS.confirm,
+    );
+    const leave = { control: false, run: true };
+
+    expect(
+      (await outgoing.ready("mini", leave)).gaps.find((gap) => gap.id === "secrets")?.text,
+    ).toBe(HOME_MOVE_WORDS.secretsMove("Mac mini", false, "devices"));
+    expect((await outgoing.start("mini", leave)).ok).toBe(true);
+    expect(await finished(progress)).toMatchObject({ stage: "moved" });
+    expect(await readApproverKey(approver)).toBeNull();
+
+    const newSecrets = secretsAt(join(to.homeData, "secrets"), disposableCustody());
+    const taken = takingOver(to.homeData, newSecrets, lock);
+    await taken.adopt();
+    expect((await newSecrets.settings.view()).devices).toEqual([
+      { device: PHONE, label: "Pocket phone", generation: 1, code: approvalCode(phone.key) },
+    ]);
+    taken.dispose();
+  });
 
   it("lets a phone enrolled on the old home and the old computer itself approve on the new home, and nobody else", async () => {
     const { old, oldSecrets, lock, to } = await secretsMove();

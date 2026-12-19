@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { openDatabase } from "../../src/core/storage/db";
+import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { seedTask } from "../../src/core/tasks/seedTask";
 import { TaskService } from "../../src/core/tasks/taskService";
 import { seedProject } from "../../src/core/workspace/seedProject";
@@ -46,10 +47,15 @@ function union(boxes: Rect[]): Rect {
 
 test("actual task placement groups work computers, and keyboard inspection opens the same records behind the stage", async () => {
   const peers: DeviceGrant[] = [];
-  const app = await launchApp({
-    userDataDir: clusterFixture([4, 6, 2], peers),
-    withMockProvider: true,
-  });
+  const userDataDir = clusterFixture([4, 6, 2], peers);
+  // With crew labels off each crewmate's target is a box on its glyph, which
+  // this test reads as where the crewmate sits; a label stands above its
+  // glyph and is as wide as its words (docs/crew-orbits.md, "Crew labels").
+  const db = openDatabase(userDataDir);
+  const settings = new SettingsStore(db);
+  settings.setAppearance({ ...settings.getAppearance(), crewLabels: "off" });
+  db.close();
+  const app = await launchApp({ userDataDir, withMockProvider: true });
   try {
     const { page } = app;
     const board = await page.evaluate(() => window.infinitary.tasks.board());
@@ -359,12 +365,15 @@ test("a crewmate's open summary lights its project's crew on another computer", 
   }
 });
 
-// INF-6955, the captain's approved plan: Settings → Appearance's Group crew
-// animation by project seats each project's crew together, whichever
-// computer runs them, and command search turns it too; a project group's
-// crewmate opens its record by keys, and a computer out of reach keeps its
-// own frozen group.
-test("grouping the crew animation by project seats each project's crew together across computers, and back", async () => {
+// INF-6955, the captain's approved plan: Group crew animation By project
+// seats each project's crew together, whichever computer runs them, and
+// command search sets it too; a project group's crewmate opens its record by
+// keys, and a computer out of reach keeps its own frozen group. INF-14053, the
+// captain's approved plan: No grouping seats every crewmate in reach on the
+// first mate's one ring, chosen in Settings → Appearance with the arrow keys
+// or from command search, as By computer is, while a computer out of reach
+// keeps its own group.
+test("grouping the crew animation by project or not at all, and back by computer", async () => {
   const peers: DeviceGrant[] = [];
   const app = await launchApp({ userDataDir: twoProjectFixture(peers), withMockProvider: true });
   try {
@@ -379,7 +388,7 @@ test("grouping the crew animation by project seats each project's crew together 
       const projectGroups = page.locator('[data-computer-cluster^="project:"]');
       await expect(projectGroups).toHaveCount(0);
 
-      await runFromSearch(app.app, page, "crew-grouping.toggle");
+      await runFromSearch(app.app, page, "crew-grouping.project");
       await expect
         .poll(async () => (await projectGroups.allTextContents()).sort())
         .toEqual(["shop", "website"]);
@@ -412,6 +421,38 @@ test("grouping the crew animation by project seats each project's crew together 
       await hideRecord(page).click();
       await expect(recordCard(page)).toHaveCount(0);
 
+      // Each of the three commands from search sets its choice.
+      await runFromSearch(app.app, page, "crew-grouping.none");
+      await expect(page.locator("[data-computer-cluster]")).toHaveCount(0);
+      await runFromSearch(app.app, page, "crew-grouping.computer");
+      await expect(studio).toHaveAttribute("data-computer-reachable", "true");
+      await expect(projectGroups).toHaveCount(0);
+      await runFromSearch(app.app, page, "crew-grouping.project");
+      await expect
+        .poll(async () => (await projectGroups.allTextContents()).sort())
+        .toEqual(["shop", "website"]);
+
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+      const row = settingRow(page, "crew-grouping");
+      const choice = (name: string) => row.getByRole("radio", { name, exact: true });
+      await expect(choice("By project")).toBeChecked();
+      await pressKey(choice("By project"), "ArrowRight");
+      await expect(choice("No grouping")).toBeChecked();
+      await page.keyboard.press("Escape");
+      await expect(row).toHaveCount(0);
+      // One ring draws no clusters and every crewmate on it, none naming a computer. With
+      // crew labels off, one ring draws no name buttons, so the orbit's own count says who is on it.
+      await expect(page.locator("[data-computer-cluster]")).toHaveCount(0);
+      await expect(page.locator("[data-crew-computer]")).toHaveCount(0);
+      await expect
+        .poll(async () => {
+          const label =
+            (await page.locator('[data-crew-layer="near"]').getAttribute("aria-label")) ?? "";
+          return [...label.matchAll(/\d+/g)].reduce((sum, [n]) => sum + Number(n), 0);
+        })
+        .toBe(4);
+
       await connection.close();
       connected = false;
       await expect(studio).toHaveAttribute("data-computer-reachable", "false");
@@ -420,19 +461,22 @@ test("grouping the crew animation by project seats each project's crew together 
           "data-crew-computer",
           peer.deviceId,
         );
-      await expect
-        .poll(async () => (await projectGroups.allTextContents()).sort())
-        .toEqual(["shop", "website"]);
+      for (const id of ["web-home", "shop-home"])
+        await expect(page.locator(`[data-crew-model-name="${id}"]`)).toHaveAttribute(
+          "data-crew-computer",
+          "home",
+        );
+      await expect(projectGroups).toHaveCount(0);
 
       await page.getByRole("button", { name: "Settings", exact: true }).click();
       await page.getByRole("tab", { name: "Appearance", exact: true }).click();
-      const toggle = settingRow(page, "crew-grouping").getByRole("switch");
-      await expect(toggle).toBeChecked();
-      await toggle.click();
-      await expect(toggle).not.toBeChecked();
+      await expect(choice("No grouping")).toBeChecked();
+      await pressKey(choice("No grouping"), "ArrowRight");
+      await expect(choice("By computer")).toBeChecked();
       await page.keyboard.press("Escape");
-      await expect(toggle).toHaveCount(0);
+      await expect(row).toHaveCount(0);
       await expect(projectGroups).toHaveCount(0);
+      await expect(page.locator("[data-computer-cluster]")).toHaveCount(2);
       await expect(studio).toHaveAttribute("data-computer-reachable", "false");
     } finally {
       if (connected) await connection.close();

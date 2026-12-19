@@ -1,3 +1,4 @@
+import type { ServedRunbook } from "@shared/runbooks";
 import type { PlacedRosterTask, PlacedSpec } from "@shared/work";
 import { type AppPaths, crewmatePlacedDir, crewmateSessionsDir } from "../paths";
 import { errorText } from "../personal/errorText";
@@ -30,6 +31,7 @@ export type Roster = {
   tasks: Map<string, PlacedRosterTask>;
   /** It keeps its tasks' own browsers (docs/task-browser.md, "On another computer"). */
   browsers: boolean;
+  taskCommands: boolean;
 };
 
 export type Device = {
@@ -60,6 +62,20 @@ export type Placed = {
   readonly deviceId: string;
   /** The newest event taken in. */
   through: number;
+  /**
+   * Where the place came from: `disk`, read from `state.json`, which may be
+   * an earlier conversation's (INF-14979); `count`, taken up from that
+   * computer's count (`PlacedSessions.takeCount`) with no event taken
+   * since, across a restart too (`PlacedLedger.keepCounted`); `events`, an
+   * event taken here since either.
+   */
+  placeFrom: "disk" | "count" | "events";
+  /**
+   * Completions that conversation counted before the place was taken up from
+   * its count were lost with their events: the next one is taken as its
+   * stream's next (`PlacedLedger.keepObservationsLost`).
+   */
+  observationsLost: boolean;
   /** The newest event kept for good, at a model turn's end. */
   kept: number;
   /** The newest turn's end kept. */
@@ -82,6 +98,8 @@ export type Placed = {
   calling: Map<string, Promise<unknown>>;
   /** One events request at a time, in order. */
   chain: Promise<unknown>;
+  /** Events requests from that computer here, answered or not yet (`chain`). */
+  batches: number;
   /** Reports answered since the last kept turn's end, given again to an adopting turn. */
   replays: CallLine[];
   /** The existing event lane waits for adopting report callbacks to commit. */
@@ -101,15 +119,59 @@ export type Placed = {
    * The computer's newest answer about this conversation (INF-2332): whether
    * its live session works, and how many events it had counted then. It is
    * compared once the home has taken exactly that many, then dropped.
+   * `earlier` marks an answer that found the home's place an earlier
+   * conversation's, with when this Mac asked for it (`nextMark`).
    */
-  said: { seq: number; working: boolean } | undefined;
+  said: { seq: number; working: boolean; earlier?: { asked: number } } | undefined;
   /**
    * An open asked there while its conversation worked: that computer kept
    * the conversation as it was, so the home asks again once the turn ends
    * here (INF-2332).
    */
   reopenOwed: boolean;
+  /**
+   * The computer's own account the conversation was bound to there when this
+   * Mac let it go, read over this contact's roster row until that computer's
+   * roster is read again: the row, read once at the contact's start, can
+   * name an account the conversation left since, such as one a run-out
+   * switch moved it off (`accountOf`).
+   */
+  letGoAccount: string | undefined;
+  /** Every runbook the home serves this session, which a reopen names again by what the computer reads then. */
+  runbooks?: ServedRunbook[] | undefined;
 };
+
+/** A prompt waits for its session's accepted reopen, not for the adoption attempt to end. */
+export function trackPlacedReopen(
+  placed: Placed,
+  reopening: Promise<boolean>,
+  now: number,
+  onSettled: () => void,
+): Promise<void> {
+  placed.adoptingSince = now;
+  const clear = () => {
+    if (placed.reopening === settled) placed.reopening = undefined;
+  };
+  const settled = reopening
+    .then(
+      (open) => {
+        if (open) clear();
+        return open;
+      },
+      (error: unknown) => {
+        clear();
+        throw error;
+      },
+    )
+    .finally(() => {
+      placed.adopting = undefined;
+      placed.adoptingSince = undefined;
+    });
+  placed.reopening = settled;
+  const result = settled.then(onSettled);
+  placed.adopting = result.catch(() => undefined);
+  return result;
+}
 
 /** A computer first heard of: out of reach since `startedAt`, its first roster awaited. */
 export function newDevice(deviceId: string, startedAt: number): Device {
@@ -161,6 +223,8 @@ export function loadPlaced(
     task,
     deviceId,
     through: kept.kept,
+    placeFrom: ledger.counted() ? "count" : "disk",
+    observationsLost: ledger.observationsLost(),
     kept: kept.kept,
     ended: kept.ended,
     session: undefined,
@@ -171,9 +235,11 @@ export function loadPlaced(
     reopening: undefined,
     said: undefined,
     reopenOwed: false,
+    letGoAccount: undefined,
     ledger,
     calling: new Map(),
     chain: Promise.resolve(),
+    batches: 0,
     replays: [],
     released: false,
     closed: false,
@@ -209,6 +275,18 @@ export function loadPlaced(
     log(`could not read ${task}'s kept answers: ${errorText(caught)}`);
   }
   return placed;
+}
+
+let marks = 0;
+
+/**
+ * The order things happened in on this Mac, counted up: a roster answer
+ * says a prompt's turn is over only when it was asked after that prompt's
+ * answer came (`PlacedSession.endedThere`).
+ */
+export function nextMark(): number {
+  marks += 1;
+  return marks;
 }
 
 export function heldSession(placed: Placed): PlacedSession | undefined {

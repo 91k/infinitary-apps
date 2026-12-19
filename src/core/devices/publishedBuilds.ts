@@ -24,8 +24,9 @@ import { LINUX_APP_FILE } from "./farSystems";
 /**
  * The Firstmate published for another system, at this computer's own
  * version (docs/devices.md, "Infinitary for another system"): a Mac's
- * universal zip, or Linux's AppImage on x64, from this version's release on
- * the public tap. Its SHA-256 is the one the tap's builds file names for this
+ * universal zip, a Windows x64 app zip, or Linux's AppImage or Ubuntu
+ * package on x64 or arm64, from this version's release on the public tap.
+ * Its SHA-256 is the one the tap's builds file names for this
  * version (`infinitary-builds.json`), written after the release fetched
  * every file back and checked it; a version the file no longer names is
  * checked against the `.sha256` its release publishes beside the file. The
@@ -39,14 +40,17 @@ import { LINUX_APP_FILE } from "./farSystems";
 export type PublishedKind = "zip" | "appimage" | "deb";
 
 /**
- * What is looked up: a kind kept here, or a Linux system package whose
- * download only the builds file names (`downloadFor`), with no file of its own here.
+ * What is looked up: a kind kept here, or a download only looked up
+ * (`downloadFor`), with no file of its own here: a Linux system package, or
+ * the Windows installer a window following its home's version runs.
  */
-export type PublishedWant = {
-  system: "macos" | "linux";
-  chip: DeviceChip;
-  kind: PublishedKind | SystemPackageKind;
-};
+export type PublishedWant =
+  | {
+      system: "macos" | "linux" | "windows";
+      chip: DeviceChip;
+      kind: PublishedKind | SystemPackageKind;
+    }
+  | { system: "windows"; chip: DeviceChip; kind: "exe" };
 
 /** A published build kept here, its bytes checked against `sha256`. */
 export type PublishedBuild = { path: string; sha256: string };
@@ -81,13 +85,34 @@ const SHA256 = /^[0-9a-f]{64}$/;
 const MAX_BYTES = 2 * 1024 * 1024 * 1024;
 const HEADERS = { "User-Agent": "infinitary" };
 
-/** The name each kind's file has on a release (`electron-builder.yml`, `electron-builder.linux.yml`). */
+const LINUX_ASSET_NAMES: Record<
+  "x64" | "arm64",
+  Record<"appimage" | "deb", (version: string) => string>
+> = {
+  x64: {
+    appimage: (version) => `infinitary-${version}-linux-x86_64.AppImage`,
+    deb: (version) => `infinitary-${version}-linux-amd64.deb`,
+  },
+  arm64: {
+    appimage: (version) => `infinitary-${version}-linux-arm64.AppImage`,
+    deb: (version) => `infinitary-${version}-linux-arm64.deb`,
+  },
+};
+
+/** The name each kind's file has on a release (`electron-builder.yml`, `electron-builder.linux.yml`, `electron-builder.win.yml`). */
 export function publishedAssetName(version: string, want: PublishedWant): string | null {
   if (want.kind === "zip" && want.system === "macos") return `Infinitary-${version}-universal.zip`;
-  if (want.kind === "appimage" && want.system === "linux" && want.chip === "x64")
-    return `infinitary-${version}-linux-x86_64.AppImage`;
-  if (want.kind === "deb" && want.system === "linux" && want.chip === "x64")
-    return `infinitary-${version}-linux-amd64.deb`;
+  if (want.kind === "zip" && want.system === "windows" && want.chip === "x64")
+    return `Infinitary-${version}-windows-x64.zip`;
+  if (want.kind === "exe" && want.chip === "x64")
+    return `Infinitary-${version}-windows-x64-setup.exe`;
+  if (
+    want.system === "linux" &&
+    (want.chip === "x64" || want.chip === "arm64") &&
+    (want.kind === "appimage" || want.kind === "deb")
+  ) {
+    return LINUX_ASSET_NAMES[want.chip][want.kind](version);
+  }
   return null;
 }
 
@@ -95,6 +120,7 @@ export function publishedAssetName(version: string, want: PublishedWant): string
 function keptName(want: PublishedWant): string {
   if (want.kind === "appimage") return LINUX_APP_FILE;
   if (want.kind === "deb") return "infinitary.deb";
+  if (want.kind === "exe") return "Infinitary-setup.exe";
   return "Infinitary.zip";
 }
 

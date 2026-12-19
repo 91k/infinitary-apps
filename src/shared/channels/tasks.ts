@@ -3,10 +3,11 @@ import {
   crewLiveSchema,
   crewPictureSchema,
   crewResultTextSchema,
-  crewTranscriptSchema,
+  crewTranscriptReadSchema,
 } from "../crewTranscript";
 import { crewCountsSchema } from "../events";
 import { feedLineSchema } from "../feed";
+import { panelReadSchema } from "../panelSignIns";
 import {
   privateSiteChangeSchema,
   privateSiteSchema,
@@ -35,11 +36,13 @@ import { type ChannelDeclaration, okSchema } from "./common";
 export const TASK_KEYS_PER_READ = 500;
 
 export const taskChannels = {
+  // `{ panel: true }` reads it as a panel or a card is handed it, each
+  // Claude sign-in email written as its account's name (`panel-read-names.md`).
   "inf:feed:recent": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([panelReadSchema.optional()]),
     response: z.array(feedLineSchema),
   },
   "inf:crew:counts": {
@@ -74,23 +77,28 @@ export const taskChannels = {
     request: z.tuple([z.string().trim().min(1).max(64)]),
     response: z.object({ id: z.string(), key: z.string(), title: z.string() }),
   },
+  // `{ panel: true }` reads the record as a panel or a card is handed it, as
+  // `inf:feed:recent` does.
   "inf:tasks:detail": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(64)]),
+    request: z.tuple([z.string().min(1).max(64), panelReadSchema.optional()]),
     response: taskDetailSchema,
   },
   // The task card's Crewmate tab (docs/task-card-tabs.md, "The Crewmate
   // tab"): the crewmate's sessions read as a transcript, its running turn's
   // words that its session does not hold yet, and one call's whole result
   // or one picture it holds, read when the tab opens or shows it.
+  // The second argument is the revision the reader holds, as long as its
+  // sessions make it; when the transcript has not moved since, the answer
+  // carries no lines (`crewmate-transcript-held.md`).
   "inf:tasks:crewmate": {
     effect: "read",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1).max(64)]),
-    response: crewTranscriptSchema,
+    request: z.tuple([z.string().min(1).max(64), z.string().optional()]),
+    response: crewTranscriptReadSchema,
   },
   "inf:tasks:crewmate:live": {
     effect: "read",

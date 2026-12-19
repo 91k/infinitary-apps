@@ -1,5 +1,6 @@
 import { afterAll, beforeAll } from "vitest";
 import type { StubApi } from "../../../tests/helpers/anthropicDialect";
+import { keepCrewGroupsOff } from "../../../tests/helpers/crewGroupsOff";
 import { PI_CONTRACT_MODEL, piContractWorld } from "../../../tests/helpers/piContractWorld";
 import { piStubRuntime } from "../../../tests/helpers/piStubRuntime";
 import {
@@ -7,6 +8,8 @@ import {
   placedContractWorld,
 } from "../../../tests/helpers/placedContractWorld";
 import { describeSessionContract, startContractApi } from "../../../tests/helpers/sessionContract";
+
+keepCrewGroupsOff();
 
 /**
  * The session contract for a crewmate's conversation held on a computer that
@@ -30,7 +33,9 @@ describeSessionContract({
   name: "Pi, real, held on a computer that runs work",
   backend: "pi",
   roles: ["crewmate"],
+  shell: "bash",
   stopsSafely: false,
+  steersFirst: true,
   world: async () =>
     placedContractWorld(
       await piContractWorld(api, await piStubRuntime(api.url, PI_CONTRACT_MODEL)),

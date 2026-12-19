@@ -5,24 +5,29 @@ import type { CutOff } from "@shared/authFailure";
 import type { CrewSpeed } from "@shared/crewSpeed";
 import type { ProviderView } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
+import type { AntigravityMoved, LimitRefusal } from "@shared/signIns";
 import { createOwnAccounts } from "../accounts/ownAccounts";
 import { providerViewsOf } from "../accounts/providerViews";
 import type { AntigravityHome } from "../antigravity/antigravityHome";
 import { readClaudeBedrockSetup } from "../claude/claudeAccess";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
+import type { ClaudeRateLimit } from "../claude/claudeEvents";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { servedLists } from "../computers/signInsReport";
 import { absentKeychain, type HostKeychain } from "../host";
 import { type AccountStoreOptions, CATALOG_REFRESH_EVERY_MS } from "../models/accountStore";
+import { servedStartersFile } from "../models/servedStarters";
 import { appPathsFor } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
 import { PiAccountBackend } from "../pi/piAccountBackend";
 import { PiAuthService } from "../pi/piAuth";
+import { standInProviders } from "../pi/providerAddress";
 import { quotaEntryForPiProvider } from "../quota/auth";
 import { stampSnapshot } from "../quota/creditsSwitch";
 import { createQuotaHttp, type QuotaHttp } from "../quota/http";
 import { PushedQuotaStore, pushedProviderViews } from "../quota/pushedQuota";
 import { mergeStaleProviders } from "../quota/quotaService";
+import { readStandIns } from "../standIns";
 
 /**
  * A computer that runs work's own sign-ins (docs/helper.md, "Its own
@@ -58,8 +63,12 @@ const MODEL_LISTS_EVERY_MS = 24 * 60 * 60 * 1000;
 export type ComputerAccounts = {
   vault: AccountVault;
   antigravitySessions?: ReturnType<AntigravityHome["sessions"]>;
+  /** What this start's move onto one Antigravity account did (`AntigravityHome.moved`). */
+  antigravityMoved?: () => AntigravityMoved | undefined;
   speedCapabilities?: (accountId: string, id: string) => readonly CrewSpeed[] | undefined;
   speedExpiresAt?: (accountId: string, id: string) => number | undefined;
+  /** Keeps a faster crew reply's served speed for the sign-ins report (`ServedModels.noteServedSpeed`). */
+  noteServedSpeed?: (accountId: string, id: string, speed: CrewSpeed) => void;
   /** What this computer can sign in to, with why it cannot (Claude Code not installed). */
   providers: () => ProviderView[];
   /**
@@ -85,6 +94,8 @@ export type ComputerAccounts = {
    * (`OwnAllowance.noteCutOff`), against this computer's latest reading.
    */
   noteCutOff: (accountId: string, cutOff: CutOff) => void;
+  /** A Claude session's rate-limit event here (`OwnPushedWords.rateLimit`), read again when it moves a window. */
+  recordClaudeRateLimit: (accountId: string, reading: ClaudeRateLimit) => void;
   /**
    * A turn here on Claude Code access failed with a 429 and no typed
    * cut-off: the account's allowance reader here is asked at once
@@ -102,6 +113,14 @@ export type ComputerAccounts = {
    * account (`signInsReport`).
    */
   accountList?: (accountId: string) => readonly string[] | undefined;
+  /** Whether an account's list here is one a departure may read (`listRead`), said in its served row. */
+  listRead?: (accountId: string, providerId: string) => boolean;
+  /**
+   * Each account a turn here was refused for its limit on while this run
+   * lasts (`OwnAllowance.refusedForLimit`), said so the home's allowance line
+   * names it.
+   */
+  refusedForLimit?: () => readonly LimitRefusal[];
   /** Stops the clock that reads the allowance and renews what is expiring. */
   close: () => void;
 };
@@ -141,6 +160,9 @@ export async function startComputerAccounts(
   const now = options.now ?? Date.now;
   const accountsDir = join(options.dataDir, "accounts");
   const baseDir = join(options.dataDir, "pi-base");
+  const standIns = readStandIns(options.packaged ?? false, process.env);
+  // Before the first Pi runtime here, as the home does (`createServices`).
+  standInProviders(standIns.providerOrigin);
   const base = await PiAuthService.create({
     authDir: baseDir,
     authPath: join(baseDir, "auth.json"),
@@ -176,6 +198,7 @@ export async function startComputerAccounts(
   // passwords locked - is said in the row at the home, in words for a
   // computer (`KEYCHAIN_VALUE_FAILURE_THERE`), and the next read tries
   // again: with no Retry here, a refusal is never held.
+  const startersFile = servedStartersFile(join(options.dataDir, "served-starters.json"));
   const own = createOwnAccounts({
     paths: { accountsDir },
     ...(options.clientVersion ? { clientVersion: options.clientVersion } : {}),
@@ -193,6 +216,13 @@ export async function startComputerAccounts(
       ...(options.log ? { log: options.log } : {}),
     },
     claude: { access: () => claude.access(), keychain, mayAsk: false },
+    // The served Codex client version reaches this computer's own Codex list
+    // reads as the home's do; the starting levels stay the home's.
+    servedStarters: {
+      store: () => startersFile,
+      url: readStandIns(options.packaged ?? false, process.env).startersUrl,
+      starters: false,
+    },
     now,
   });
   const {
@@ -204,12 +234,29 @@ export async function startComputerAccounts(
     health,
     allowance: sensor,
     antigravity,
+    servedStarters,
   } = own;
   const providers = () => providerViewsOf(vault, base, [claude, antigravity.backend]);
   const pushed = new PushedQuotaStore();
+  // What sessions here said of each account's windows, laid over every
+  // reading here as the home lays its own (`OwnAllowance.pushedWords`), so
+  // the reading the home hears already holds a refusal, extra usage and
+  // the Keep going switch.
+  const words = sensor.pushedWords(pushed);
   const fetch = sensor.reading(
     sensor.sensor({
-      http: options.http ?? createQuotaHttp(),
+      // The stand-in allowance addresses an unpackaged run names, as the
+      // home's own (`startHomeQuota`), for the real transport alone: a test
+      // that stands in its own `http` already holds every request, at the
+      // providers' own addresses.
+      ...(options.http
+        ? { http: options.http }
+        : {
+            http: createQuotaHttp(),
+            ...(standIns.quotaEndpoints ? { endpoints: standIns.quotaEndpoints } : {}),
+          }),
+      overlay: words.overlay,
+      refusalEnded: words.refusalEnded,
       pushed: (at) =>
         pushedProviderViews(
           vault.list(ANTIGRAVITY_PROVIDER_ID).flatMap((account) => {
@@ -281,7 +328,12 @@ export async function startComputerAccounts(
   });
 
   const noteCutOff: ComputerAccounts["noteCutOff"] = (id, cutOff) =>
-    sensor.noteCutOff(id, cutOff, stamped());
+    sensor.noteCutOff(
+      id,
+      cutOff,
+      stamped(),
+      words.refusal(() => void readAllowance("pushed")),
+    );
   antigravity.connect(
     vault,
     pushed,
@@ -292,6 +344,10 @@ export async function startComputerAccounts(
     noteCutOff,
     { served, accountsDir },
   );
+  // A move is news to the home, which raises its one card about it.
+  void antigravity.settled().then((settled) => {
+    if (settled) options.onModels?.();
+  });
   const readAntigravity = async (reason: string) => {
     if (reason !== "pushed") {
       void antigravity.checkOffers({ staleOnly: true });
@@ -301,11 +357,14 @@ export async function startComputerAccounts(
   };
   let timers: NodeJS.Timeout[] = [];
   if (options.clock !== false) {
+    void servedStarters.refresh();
     timers = [
       setInterval(() => void readAntigravity("interval"), ALLOWANCE_EVERY_MS),
       setInterval(() => void health.tick().catch(() => undefined), 60_000),
       // As the home's own: a model published since reaches these lists too.
       setInterval(() => void refreshCatalogs(), CATALOG_REFRESH_EVERY_MS),
+      // Hourly, as the home's ticker asks: the reader itself asks the feed once a day.
+      setInterval(() => void servedStarters.refresh(), 60 * 60 * 1000),
     ];
     for (const timer of timers) timer.unref();
   }
@@ -314,15 +373,19 @@ export async function startComputerAccounts(
   return {
     vault,
     antigravitySessions: antigravity.sessions(options.clientVersion ?? "0.0.0", served),
+    antigravityMoved: () => antigravity.moved(),
     readModels: readAccount,
     setKeepGoingOnCredits: (accountId, on) =>
       sensor.setKeepGoingOnCredits(accountId, on, stamped()),
     noteCutOff,
+    recordClaudeRateLimit: (accountId, reading) =>
+      words.rateLimit(accountId, reading, () => void readAllowance("pushed")),
     limitRefused: async (accountId) => {
       await sensor.limitRefused(accountId, stamped);
       await readAllowance("pushed");
     },
     checkReader: (command) => sensor.checkReader(command),
+    refusedForLimit: () => sensor.refusedForLimit(),
     setAllowanceReader: (accountId, command) => {
       vault.setAllowanceReader(accountId, command);
       sensor.forget(accountId);

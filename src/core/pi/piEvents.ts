@@ -8,9 +8,11 @@ import {
   USAGE_MEASURED_COUNTS,
   type UsageRequest,
 } from "@shared/events";
+import { isMessageTooBig } from "@shared/plainProblem";
 import { BEDROCK_PROVIDER_ID } from "@shared/providers";
 import type { SessionEvent } from "../session/session";
 import { bedrockCode } from "./bedrock";
+import { customRefusalReason } from "./customApiStream";
 import { reportedCountsOf } from "./usagePresence";
 
 const [COMPACTION_TOOL, RETRY_TOOL] = PROGRESS_TOOL_NAMES;
@@ -59,6 +61,9 @@ export function fmEventsFromPiEvent(event: unknown, taskId: string, provider?: s
       ];
     }
     case "tool_execution_end": {
+      // A tool whose work is a model request of its own (`web_search`,
+      // codexSearch.ts) reports that request's usage on its result.
+      const usage = usageFromMessage(typed.result);
       return [
         {
           type: "tool_end",
@@ -66,6 +71,7 @@ export function fmEventsFromPiEvent(event: unknown, taskId: string, provider?: s
           callId: String(typed.toolCallId),
           toolName: String(typed.toolName),
           isError: Boolean(typed.isError),
+          ...(usage ? { usage } : {}),
         },
       ];
     }
@@ -85,10 +91,13 @@ export function fmEventsFromPiEvent(event: unknown, taskId: string, provider?: s
           ...(provider === BEDROCK_PROVIDER_ID
             ? classifyBedrockCode(bedrockCode(typed.message as AssistantMessage))
             : { error }),
+          ...serverReasonOf(typed.message),
           ...(isOutOfCreditsRefusal(provider, error)
             ? { cutOff: { class: "no_headroom" as const } }
             : {}),
-          ...(isContextOverflow(typed.message as AssistantMessage)
+          // Pi's overflow reading misses a request too big for the Codex
+          // client's connection (`isMessageTooBig`), which is the same limit.
+          ...(isContextOverflow(typed.message as AssistantMessage) || isMessageTooBig(error)
             ? { contextOverflow: true as const }
             : {}),
         });
@@ -117,7 +126,24 @@ export function fmEventsFromPiEvent(event: unknown, taskId: string, provider?: s
     }
     case "auto_retry_start": {
       const attempt = Number(typed.attempt);
+      // Pi numbers a run of retries from 1 and sends one auto_retry_end for
+      // the whole run, naming its last attempt. A later attempt starting is
+      // the earlier one's failure, so it ends that attempt's call here, or the
+      // call would stay open for the rest of the turn.
+      const earlier: FmEvent[] =
+        attempt > 1
+          ? [
+              {
+                type: "tool_end",
+                taskId,
+                callId: `${taskId}:retry:${attempt - 1}`,
+                toolName: RETRY_TOOL,
+                isError: true,
+              },
+            ]
+          : [];
       return [
+        ...earlier,
         { type: "tool_start", taskId, callId: `${taskId}:retry:${attempt}`, toolName: RETRY_TOOL },
       ];
     }
@@ -197,6 +223,12 @@ function closingText(message: unknown): string | undefined {
     .join("\n")
     .trim();
   return text || undefined;
+}
+
+function serverReasonOf(message: unknown): { serverReason?: string } {
+  if (!message || typeof message !== "object") return {};
+  const reason = customRefusalReason(message as AssistantMessage);
+  return reason ? { serverReason: reason } : {};
 }
 
 function errorFromMessage(message: unknown): string | undefined {
@@ -369,6 +401,17 @@ export type ObservedRequest = {
   lifetimeMs: number | "off" | undefined;
   /** Set on a call a summary made, as opposed to a turn or a cache warm. */
   summary?: true;
+  /**
+   * Set when Pi's output clamp sent it less output than it asked, for lack of
+   * room in the context window: a length stop on it is the context limit.
+   */
+  trimmed?: true;
+  /** The output allowance it asked for, before Pi's clamp. */
+  maxTokens?: number;
+  /** Set when it failed once the provider timeout it was sent with had passed. */
+  timedOut?: true;
+  /** Set when it failed as too large for the model's context window. */
+  overflowed?: true;
   /** When it ended (epoch ms), once it did. */
   endedAt?: number;
   /** Its final message, once it ended; what its provider reported is `reportedCountsOf` it. */

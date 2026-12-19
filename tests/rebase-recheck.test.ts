@@ -117,8 +117,11 @@ describe("check:changed after a rebase", () => {
       'export const rebuildLimit = 6;\n\nexport function practice() {\n  return "batch";\n}\n',
     );
     repo.git("add", "--all");
-    execFileSync("git", ["-c", "core.editor=true", "rebase", "--continue"], {
+    // GIT_EDITOR outranks core.editor, so a shell that sets GIT_EDITOR=false
+    // would fail the commit message step `rebase --continue` opens.
+    execFileSync("git", ["rebase", "--continue"], {
       cwd: repo.dir,
+      env: { ...process.env, GIT_EDITOR: "true" },
       stdio: "ignore",
     });
     expect(rebaseRecheck(main, workingTree(repo.dir), repo.dir)).toMatchObject({ kind: "full" });

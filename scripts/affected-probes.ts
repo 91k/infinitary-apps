@@ -49,6 +49,8 @@ export const PROBES = [
     why: "work on another Mac: SSH, Remote Login and dns-sd stand-ins, the relay and the connection listener",
     files: [
       "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/computerUpdateDownload.test.ts",
+      "src/core/devices/computerUpdateTrial.test.ts",
       "src/core/devices/packageWorkerUpdate.test.ts",
       "src/core/devices/computerUpdateLimit.test.ts",
       "src/core/devices/dnsSd.test.ts",
@@ -69,19 +71,27 @@ export const PROBES = [
       "src/core/helper/connect.test.ts",
       "src/core/helper/fromHome.test.ts",
       "src/core/helper/workingCopies.test.ts",
+      "src/main/shell.signIn.test.ts",
     ],
     paths: [
       "src/core/devices/",
       "src/core/helper/",
       "src/core/connection/",
       "src/core/placed/workDevices.ts",
+      "src/main/shell.ts",
+      "src/main/shellHome.ts",
+      "src/main/shellJoin.ts",
+      "src/main/shellOptions.ts",
       "src/shared/connection.ts",
       "src/shared/devices.ts",
+      "src/shared/homeAddresses.ts",
       "src/shared/nearbyMacs.ts",
       "src/shared/remoteLogin.ts",
       "src/shared/sshConnection.ts",
+      "src/shared/thisMac.ts",
       "src/shared/work.ts",
       "src/shared/workBrowsers.ts",
+      "src/shared/workCopyOrders.ts",
       "src/shared/workUpdate.ts",
       "tests/helpers/computerClaude.ts",
       "tests/helpers/connectionClient.ts",
@@ -90,6 +100,7 @@ export const PROBES = [
       "tests/helpers/socketForward.ts",
       "tests/helpers/sshServer.ts",
       "tests/helpers/standInFirstmate.ts",
+      "tests/helpers/viewShell.ts",
     ],
   },
   {
@@ -156,6 +167,10 @@ export const PROBES = [
     files: [
       "tests/account-eval.test.ts",
       "tests/account-eval-claude-account.test.ts",
+      "tests/account-eval-claude-client.test.ts",
+      "tests/account-eval-claude-usage.test.ts",
+      "tests/account-eval-answer-ownership.test.ts",
+      "tests/account-eval-accepted-plan.test.ts",
       "tests/task-restart-run.test.ts",
       "tests/bench-attempt.test.ts",
     ],
@@ -192,7 +207,26 @@ export const PROBES = [
   {
     why: "Secrets custody on a real Linux Secret Service: a private session bus and gnome-keyring, which the probe installs on a throwaway GitHub-hosted runner",
     files: ["src/main/host/linuxSecretCustody.test.ts"],
-    paths: ["src/core/secrets/", "src/main/host/linuxSecretCustody.ts"],
+    paths: [
+      "src/core/secrets/",
+      "src/main/host/linuxSecretCustody.ts",
+      "tests/helpers/linuxSession.ts",
+    ],
+  },
+  {
+    why: "Chromium's password store chosen on a real Linux Secret Service: a private session bus and gnome-keyring, which the probe installs on a throwaway GitHub-hosted runner",
+    files: ["src/main/host/linuxPasswordStore.test.ts"],
+    paths: ["src/main/host/linuxPasswordStore.ts", "tests/helpers/linuxSession.ts"],
+  },
+  {
+    why: "staying awake on real Linux services: GNOME's session manager and Xfce's power service, which the probe installs on a throwaway GitHub-hosted runner, and the machine's own systemd",
+    files: ["src/main/host/desktopSleepInhibit.linux.integration.test.ts"],
+    paths: [
+      "src/main/host/desktopSleepInhibit.ts",
+      "src/main/linuxAwakeHold.ts",
+      "src/main/awakeHold.ts",
+      "tests/helpers/linuxSession.ts",
+    ],
   },
   {
     why: "the Claude client against a stand-in API, under the Firstmate's seat",
@@ -208,7 +242,10 @@ export const PROBES = [
   },
   {
     why: "the installed Google Chrome as the task browser's second engine, which updates itself",
-    files: ["src/main/host/chrome/chromeEngine.integration.test.ts"],
+    files: [
+      "src/main/host/chrome/chromeEngine.integration.test.ts",
+      "src/main/host/chrome/installedBrowserPolicy.integration.test.ts",
+    ],
     paths: ["src/main/host/chrome/", "src/main/host/pageProtocol.ts", "src/core/browser/connectionGuard.ts"],
   },
 ] as const;

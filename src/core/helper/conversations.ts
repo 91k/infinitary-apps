@@ -7,9 +7,11 @@ import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import type { WorkInvokeChannel } from "@shared/ipc";
-import { CLAUDE_PROVIDER_ID } from "@shared/providers";
+import { CLAUDE_PROVIDER_ID, CODEX_PROVIDER_ID, GROK_PROVIDER_ID } from "@shared/providers";
 import type { PlacedSpec } from "@shared/work";
+import { checkMissingLogin } from "../accounts/loginMissing";
 import { ANTIGRAVITY_CONTROL_PROFILE } from "../antigravity/session";
+import { computerSizeStandIn } from "../browser/browserLimit";
 import {
   accessFlagSettings,
   readClaudeAccess,
@@ -21,6 +23,7 @@ import { createClaudeSessionFactory } from "../claude/session";
 import { protectedPlaces } from "../files/fileReach";
 import { ForgeSignInStore } from "../forge";
 import { captureLoginPath, hostEnv } from "../hostEnv";
+import { PlanRefusals } from "../image/imageService";
 import { JobManager } from "../jobs/jobManager";
 import { Ticker } from "../orchestrator/ticker";
 import type { AccountVault } from "../pi/accountVault";
@@ -28,17 +31,17 @@ import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { diskPausesAt } from "../placed/diskPauses";
 import { type AccountPool, AccountSelector } from "../routing/accountRouter";
-import type { SessionBinding } from "../session/session";
+import { exaFreeUrl } from "../search/exaSearch";
+import type { SessionBinding, SessionFactories } from "../session/session";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
-import { resolveCommitName } from "../workspace/commitName";
+import { sessionCommitName } from "../workspace/commitName";
 import type { ComputerAccounts } from "./accounts";
 import { ComputerBrowsers, type ComputerBrowsersOptions } from "./browsers";
 import { claudeFoldersHere } from "./claudeFolders";
 import { computerForgesDir, computerKnownHosts } from "./forges";
 import type { OwnAccounts } from "./ownAccounts";
 import { PersonalCopy } from "./personalCopy";
-import { PlacedTasks } from "./placedTasks";
-import { readOnRefusal } from "./readOnRefusal";
+import type { PlacedTasks } from "./placedTasks";
 import { SessionHost } from "./sessionHost";
 import { PLACED_TOOL_WAIT_MS } from "./toolWait";
 import { WorkingCopies } from "./workingCopies";
@@ -244,15 +247,26 @@ export type Conversations = {
  */
 export type ComputerBrowserParts = Pick<
   ComputerBrowsersOptions,
-  "host" | "spawner" | "binDir" | "version" | "lookup"
+  "host" | "spawner" | "binDir" | "version" | "lookup" | "installedOnly" | "homeDevice"
 >;
 
 export async function startConversations(options: {
   source?: import("../selfSource/resolve").SelfSourceReader;
   dataDir: string;
+  /** Infinitary's own command folders here, which a protected run may never name. */
+  commandFolders?: string[];
+  /**
+   * The run's own task folders' writer, whose open tasks the resource sample
+   * reads, so a close saved here leaves that list.
+   */
+  tasks: PlacedTasks;
   /** A disposable policy payload, supplied only by unpackaged work helpers. */
   placedClaudePolicy?: string;
+  /** This computer's own session factories, each failed turn heard (`OrgTelemetry.factories`). */
+  watchFactories?: (factories: Partial<SessionFactories>) => Partial<SessionFactories>;
   load?: import("../placed/loadLine").LoadLine;
+  /** Where the crew's shells here are kept (`ShellGroups`), which the yes door refuses. */
+  shellGroups?: import("../placed/shellGroups").ShellGroups;
   /** What this computer's finished tasks left, which a cleanup look acts on (docs/leftover-programs.md). */
   leftBehind?: import("../tasks/leftBehind").LeftBehindHere;
   ask: (channel: WorkInvokeChannel, args: unknown, signal?: AbortSignal) => Promise<unknown>;
@@ -260,8 +274,14 @@ export async function startConversations(options: {
   tell?: (channel: WorkInvokeChannel, args: unknown) => Promise<unknown>;
   /** This computer's browser engine and command process; absent, it keeps no task browsers. */
   browser?: ComputerBrowserParts;
+  policy?: ComputerBrowsersOptions["policy"];
   /** This computer's own sign-ins, which a Pi conversation binds to. */
   accounts?: () => Promise<ComputerAccounts>;
+  /**
+   * This computer's git endpoint (`openGitRoute`), awaited before any work
+   * starts so no git runs outside it; it reads each task's branch here.
+   */
+  gitRoute?: Promise<import("../forge/gitEndpoint/openGitRoute").GitRouteHandle>;
   /**
    * Those sign-ins when this computer keeps or is making any, without loading
    * them: a Claude conversation runs on this user's login either way, and
@@ -276,11 +296,17 @@ export async function startConversations(options: {
   homeVersion?: () => string | null;
   /** The contract changes its home listed, while known (`handover-files.md`). */
   homeChanges?: () => readonly string[] | null;
+  /** This computer's sender of the organization's audit events (`ComputerBrowsersOptions.audit`). */
+  audit?: ComputerBrowsersOptions["audit"];
+  /** The last run of the work here ended without its stop (src/core/runNote.ts). */
+  lastRunEndedUnexpectedly?: true;
   /**
    * Whether a crewmate's builds and tests here stay below the UI: on the
    * home's own Mac, whose window draws the character (`separateMac`).
    */
   belowUi: boolean;
+  /** Whether it runs from a packaged app: an unpackaged one may name its own Exa Free (`exaFreeUrl`). */
+  packaged?: boolean;
   log?: (line: string) => void;
 }): Promise<Conversations> {
   // The person's search path for the crewmate's shell and the Claude client.
@@ -303,14 +329,25 @@ export async function startConversations(options: {
   const ticker = new Ticker();
   ticker.start();
   // Its clones and pushes answer where a project lives with this
-  // computer's own sign-in there, when it has one (`configureComputerGit`).
+  // computer's own sign-in there, when it has one, through its git endpoint.
   const copies = new WorkingCopies(options.dataDir, {
     signedInTo: (host) =>
       new ForgeSignInStore(computerForgesDir(options.dataDir)).hosts().includes(host),
     knownHosts: () => computerKnownHosts(options.dataDir),
   });
+  // Here a task owns the branch the home named for its working copy, and a
+  // project's working branch is the one the home named with it, both kept
+  // in this computer's own data: the repository's branch mark is the crew's
+  // to write.
+  (await options.gitRoute?.catch(() => undefined))?.attach({
+    ownedBranches: async (task) => {
+      const branch = await copies.branchOf(task).catch(() => null);
+      return branch ? [branch] : [];
+    },
+    workingBranches: (forgeHost, repository) => copies.workingBranchesOf(forgeHost, repository),
+  });
   copies.sweep();
-  const tasks = new PlacedTasks(options.dataDir, copies.worktreesDir);
+  const tasks = options.tasks;
   let host: SessionHost | undefined;
   const jobs = new JobManager({
     // Each job's row in its task's folder, so the next start can tell the
@@ -319,6 +356,7 @@ export async function startConversations(options: {
     onChange: () => host?.jobsChanged(),
     onExit: (exit) => host?.jobExit(exit),
     now: ticker.now,
+    ...(options.shellGroups ? { shellGroups: options.shellGroups } : {}),
     // Below the UI on the home's own Mac, where its window draws the
     // character; on a separate Mac, at the run's own priority.
     belowUi: options.belowUi,
@@ -327,14 +365,20 @@ export async function startConversations(options: {
   // "On another computer"); with no channel, no crewmate here has one.
   const parts = options.browser;
   const tell = options.tell;
+  const sizeStandIn = computerSizeStandIn(process.env, options.packaged ?? false);
   const browsers =
     parts && tell
       ? await ComputerBrowsers.open({
           ...parts,
           keysDir: join(options.dataDir, "task-channel"),
+          ...(options.policy ? { policy: options.policy } : {}),
           // The signed-in sites this computer keeps for this home (docs/task-browser.md, "Signed-in sites").
           signInsDir: join(options.dataDir, "web-sign-ins"),
+          // The home's last disableBuiltInBrowserEngine and browser keys answer, kept for when it is out of reach.
+          homeKeyFile: join(options.dataDir, "home-browser-engine.json"),
           ...(options.load ? { load: options.load } : {}),
+          // Its crewmate stops its own background job here with its load command's cancel.
+          stopJob: (task, jobId) => jobs.stopOwned(task, jobId),
           ...(options.leftBehind ? { leftBehind: options.leftBehind } : {}),
           evidenceDir: (task) => tasks.folders(task).evidence,
           taskFolder: (task) => tasks.folders(task).root,
@@ -342,10 +386,13 @@ export async function startConversations(options: {
           workingCopy: (task) => tasks.folders(task).work,
           // A command that reached this computer keeps its shell waiting for its answer.
           answering: (shell) => jobs.answering(shell),
+          ...(options.shellGroups ? { shellGroups: options.shellGroups } : {}),
           tell,
           ask: options.ask,
           log: (line) => log(`browser: ${line}`),
           ...(options.homeChanges ? { homeChanges: options.homeChanges } : {}),
+          ...(options.audit ? { audit: options.audit } : {}),
+          ...(sizeStandIn ? { size: sizeStandIn } : {}),
         }).catch((error: unknown) => {
           log(`no task channel, so no crewmate here has a browser: ${messageOf(error)}`);
           return undefined;
@@ -358,15 +405,18 @@ export async function startConversations(options: {
     log(`could not remove the Secrets runs an earlier start left: ${messageOf(error)}`),
   );
   const claudeFolders = claudeFoldersHere(options.dataDir, defaultClaudeConfigDir);
+  const forgeStore = new ForgeSignInStore(computerForgesDir(options.dataDir));
   host = new SessionHost({
     tasks,
     copies,
-    commitName: resolveCommitName,
+    commitName: (cwd, taskId) =>
+      sessionCommitName(cwd, { taskId }, (host) => forgeStore.commitIdentity(host)),
     secretRunsDir,
+    ...(options.commandFolders ? { commandFolders: options.commandFolders } : {}),
     personal: new PersonalCopy(join(options.dataDir, "personal")),
     ...(options.source ? { source: options.source } : {}),
     ask: options.ask,
-    factories: {
+    factories: (options.watchFactories ?? ((factories) => factories))({
       antigravity: {
         backend: "antigravity",
         controlProfile: ANTIGRAVITY_CONTROL_PROFILE,
@@ -383,6 +433,12 @@ export async function startConversations(options: {
           const accounts = await options.signedIn?.();
           return accountId ? accounts?.speedCapabilities?.(accountId, id) : undefined;
         },
+        onServedSpeed: (accountId, id, speed) =>
+          void options
+            .signedIn?.()
+            ?.then((accounts) => accounts?.noteServedSpeed?.(accountId, id, speed))
+            // A served speed is a display fact; losing one never fails the request.
+            .catch(() => undefined),
       }),
       claude: createClaudeSessionFactory({
         configDir: defaultClaudeConfigDir(),
@@ -399,12 +455,28 @@ export async function startConversations(options: {
               log(`a served login on ${accountId} was not recorded: ${messageOf(error)}`),
             );
         },
-        onRateLimit: readOnRefusal((reason) => {
-          void options.signedIn?.()?.then((accounts) => accounts.readAllowance(reason));
-        }),
+        onRateLimit: (accountId, reading) => {
+          void options
+            .signedIn?.()
+            ?.then((accounts) => accounts.recordClaudeRateLimit(accountId, reading));
+        },
         // A 429 on Claude Code access asks this computer's allowance reader for the account.
         onLimitRefused: (accountId) => {
           void options.signedIn?.()?.then((accounts) => accounts.limitRefused?.(accountId));
+        },
+        onLoginMissing: (accountId) => {
+          const loaded = options.signedIn?.();
+          if (!loaded) return;
+          void loaded
+            .then((accounts) =>
+              checkMissingLogin(accounts.vault, accountId, (id, cutOff) =>
+                accounts.noteCutOff(id, cutOff),
+              ),
+            )
+            .catch((error: unknown) =>
+              // i18n-exempt: a line in this computer's own log, read in English like its others
+              log(`a missing login on ${accountId} was not checked: ${messageOf(error)}`),
+            );
         },
         log: (line) => log(`claude: ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),
@@ -413,7 +485,7 @@ export async function startConversations(options: {
           : {}),
         ...claudeReportingDeps(),
       }),
-    },
+    }),
     bind: async (binding, model) =>
       bindHere(
         binding,
@@ -422,6 +494,21 @@ export async function startConversations(options: {
       ),
     // Bound to an account of its own, a conversation's sign-ins are loaded.
     accounts: ownAccounts(async () => options.signedIn?.(), log),
+    // A crewmate's routed searches run here, on this computer's own accounts (docs/web-search.md).
+    webSearch: {
+      accounts: async (providerId) => (await options.signedIn?.())?.vault.list(providerId) ?? [],
+      claudeLoginHere: CLAUDE_LOGIN_HERE,
+      exaUrl: exaFreeUrl(options.packaged ?? false),
+    },
+    // A crewmate's pictures are made here, on this computer's own Codex and Grok accounts (docs/image-generation.md).
+    images: {
+      accounts: async () => {
+        const vault = (await options.signedIn?.())?.vault;
+        return vault ? [...vault.list(CODEX_PROVIDER_ID), ...vault.list(GROK_PROVIDER_ID)] : [];
+      },
+      allowance: async () => (await options.signedIn?.())?.allowance?.() ?? undefined,
+      refusals: new PlanRefusals(),
+    },
     runningJobCount: (task) => jobs.runningJobCount(task),
     oldestRunningJob: (task) => jobs.oldestRunningJob(task),
     killJobs: (task) => jobs.killForOwner(task),
@@ -435,10 +522,15 @@ export async function startConversations(options: {
     ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
     ...(options.homeVersion ? { homeVersion: options.homeVersion } : {}),
     ...(options.homeChanges ? { homeChanges: options.homeChanges } : {}),
+    ...(options.policy ? { policy: () => options.policy?.current().effective } : {}),
+    ...(options.lastRunEndedUnexpectedly ? { lastRunEndedUnexpectedly: true as const } : {}),
     ...(browsers
       ? {
           commands: {
+            keepsBrowserEngine: browsers.keepsBrowserEngine(),
             grant: (task, tools) => browsers.grant(task, tools),
+            grantAppTools: (task, appTools, appHome) =>
+              browsers.grantAppTools(task, appTools, appHome),
             close: (task) => browsers.close(task),
           },
         }

@@ -1,9 +1,16 @@
-import { type FmModelUsage, type FmUsage, usageCostSourceSchema } from "@shared/events";
+import {
+  CACHE_LIFETIMES,
+  type CacheLifetime,
+  type FmModelUsage,
+  type FmUsage,
+  usageCostSourceSchema,
+} from "@shared/events";
 import {
   OBSERVE_REREADS_SHOWN,
   type ObserveRequests,
   type ObserveUsageModel,
 } from "@shared/observe";
+import type { AccountSpend } from "@shared/quota";
 import {
   addUsageAmounts,
   COST_WINDOW_DAYS,
@@ -29,6 +36,7 @@ import {
 } from "@shared/usage";
 import type { UsageWrappedQuery } from "@shared/usageWrapped";
 import type { AppDatabase } from "./db";
+import { prepared } from "./statements";
 import { taskReadTable } from "./taskRecordFields";
 import { foldUsageDays, PRICED_RECORD, USAGE_DAY_SUMS } from "./usageDays";
 
@@ -59,6 +67,31 @@ export type UsageInput = {
    * kept in `usage_requests` for Observe alone, never in the ledger.
    */
   observed?: true;
+  /**
+   * When this home heard the request this reading closes begin
+   * (`TaskRuntime.lastRequestStartedAt`): the prompt cache's hour counts
+   * from a request's start.
+   */
+  requestStartedAt?: number;
+  /** The lane row of the quiet look whose turn made the request (`TaskRuntime.quietLook`). */
+  quietLook?: number;
+  at: number;
+};
+
+/**
+ * One ledger row as the quiet look reads it (`UsageStore.cacheReadings`):
+ * which provider served it, its counts, the lifetime of the conversation's
+ * newest cache write as of it, when its request began, and the quiet look
+ * that made it, each null where the record has none.
+ */
+export type CacheReading = {
+  provider: string | null;
+  input: number | null;
+  cacheRead: number | null;
+  cacheWrite: number | null;
+  cacheLifetime: CacheLifetime | null;
+  requestStartedAt: number | null;
+  quietLook: number | null;
   at: number;
 };
 
@@ -242,6 +275,72 @@ export type UsageRollup = {
   models: ObserveUsageModel[];
 };
 
+/**
+ * Each account's month spend as folded through one ledger row
+ * (`UsageStore.monthlySpend`): the sums over the rows up to `through` dated
+ * from `first` to `until`.
+ */
+type MonthFold = {
+  first: number;
+  through: number;
+  until: number;
+  accounts: ReadonlyMap<string, AccountSpend>;
+};
+
+const UNCOUNTED = ["input", "output", "cache_read", "cache_write"]
+  .map((column) => `${column} IS NULL`)
+  .join(" AND ");
+
+function spendOf(rows: string): string {
+  // i18n-exempt: SQL, never shown to a person
+  return `SELECT account_id AS accountId, SUM(CASE WHEN ${PRICED_RECORD} THEN cost END) AS cost,
+    COUNT(*) AS records,
+    SUM(CASE WHEN NOT COALESCE(${PRICED_RECORD}, 0) AND NOT (${UNCOUNTED}) THEN 1 ELSE 0 END) AS unpriced,
+    SUM(CASE WHEN NOT COALESCE(${PRICED_RECORD}, 0) AND ${UNCOUNTED} THEN 1 ELSE 0 END) AS uncounted
+  FROM usage_events WHERE ${rows}
+  GROUP BY account_id`;
+}
+
+/** The month up to `now`, through ledger row `through`. */
+const MONTH_ROWS = spendOf(
+  // i18n-exempt: SQL, never shown to a person
+  "id <= @through AND account_id IS NOT NULL AND at >= @first AND at <= @now",
+);
+/** The month's rows written since the last read, whatever their date. */
+const NEW_ROWS = spendOf(
+  // i18n-exempt: SQL, never shown to a person
+  "id > @after AND id <= @through AND account_id IS NOT NULL AND at >= @first AND at <= @now",
+);
+/** The rows the last read held, dated after its moment, that have come due since. */
+const DUE_ROWS = spendOf(
+  // i18n-exempt: SQL, never shown to a person
+  "id <= @after AND account_id IS NOT NULL AND at > @until AND at <= @now",
+);
+/** A spending budget's period up to `now`. */
+const PERIOD_ROWS = spendOf(
+  // i18n-exempt: SQL, never shown to a person
+  "account_id IS NOT NULL AND at >= @first AND at <= @now",
+);
+// i18n-exempt: SQL, never shown to a person
+const NEWEST_ROW = "SELECT COALESCE(MAX(id), 0) AS newest FROM usage_events";
+
+function addSpend(accounts: Map<string, AccountSpend>, part: AccountSpend): void {
+  const held = accounts.get(part.accountId);
+  const cost = part.cost ?? null;
+  accounts.set(
+    part.accountId,
+    held
+      ? {
+          accountId: part.accountId,
+          cost: held.cost === null ? cost : cost === null ? held.cost : held.cost + cost,
+          records: held.records + part.records,
+          unpriced: held.unpriced + part.unpriced,
+          uncounted: held.uncounted + part.uncounted,
+        }
+      : { ...part, cost },
+  );
+}
+
 export class UsageStore {
   /**
    * `folds: false` is the read-only record process's store
@@ -263,21 +362,61 @@ export class UsageStore {
     if (this.options.folds) foldUsageDays(this.db);
   }
 
-  /** This calendar month's estimate from this account alone; missing prices are not free. */
-  monthlyAccountEstimate(
-    accountId: string,
-    provider: string,
-    now: number,
-  ): { cost: number | null; partial: boolean } {
+  /** The month spend as `monthlySpend` last read it, which the next read adds to. */
+  private month: MonthFold | undefined;
+
+  /**
+   * Each account's spend this calendar month, local time, up to `now`
+   * (`AccountSpend`): the priced records' sum (`PRICED_RECORD`, as Usage
+   * reads it), null when none is priced, and how many records had no price or
+   * no token counts, never read as free.
+   *
+   * The quota stamp reads it on every allowance refresh, and a whole month's
+   * read holds the main thread for as long as the month's rows take to read
+   * from disk (docs/usage.md, "A pay-per-use account's month"). So a read
+   * adds to the last one only the rows written since and the rows it held
+   * that have come due since, and reads the whole month again only when the
+   * month's first moment moved (a new month or another time zone), the clock
+   * went back or the ledger lost rows. Each row counts once because `record` is
+   * the ledger's one writer and never changes or deletes a row, and
+   * `AUTOINCREMENT` ids only rise.
+   */
+  monthlySpend(now: number): AccountSpend[] {
     const date = new Date(now);
     const first = new Date(date.getFullYear(), date.getMonth(), 1).getTime();
-    const row = this.db
-      .prepare(`
-      SELECT SUM(cost) AS cost, COUNT(*) > COUNT(cost) AS incomplete
-      FROM usage_events WHERE account_id = ? AND at >= ? AND at <= ? AND provider = ?
-    `)
-      .get(accountId, first, now, provider) as { cost: number | null; incomplete: number };
-    return { cost: row.cost, partial: row.incomplete === 1 };
+    const { newest } = prepared(this.db, NEWEST_ROW).get() as { newest: number };
+    const kept = this.month;
+    const accounts = new Map<string, AccountSpend>();
+    if (kept && kept.first === first && kept.until <= now && kept.through <= newest) {
+      for (const [account, spend] of kept.accounts) accounts.set(account, spend);
+      const since = { after: kept.through, through: newest, first, until: kept.until, now };
+      for (const part of prepared(this.db, NEW_ROWS).all(since) as AccountSpend[])
+        addSpend(accounts, part);
+      for (const part of prepared(this.db, DUE_ROWS).all(since) as AccountSpend[])
+        addSpend(accounts, part);
+    } else {
+      const month = { through: newest, first, now };
+      for (const part of prepared(this.db, MONTH_ROWS).all(month) as AccountSpend[])
+        addSpend(accounts, part);
+    }
+    // A read inside a transaction can see rows a rollback takes back, and a
+    // later write takes their ids again: a fold kept from that read would
+    // hold rows the ledger lost and pass over the rows that took their ids.
+    if (!this.db.inTransaction) this.month = { first, through: newest, until: now, accounts };
+    return [...accounts.values()]
+      .sort((a, b) => (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0))
+      .map((spend) => ({ ...spend }));
+  }
+
+  /**
+   * Each account's spend from `first` to `now`, both included, counted as
+   * `monthlySpend` counts its month: a spending budget's period
+   * (docs/quota.md, "A spending budget").
+   */
+  spendBetween(first: number, now: number): AccountSpend[] {
+    return (prepared(this.db, PERIOD_ROWS).all({ first, now }) as AccountSpend[])
+      .map((row) => ({ ...row, cost: row.cost ?? null }))
+      .sort((a, b) => (a.accountId < b.accountId ? -1 : a.accountId > b.accountId ? 1 : 0));
   }
 
   /** Writes one response's usage and answers the rows it wrote, one per served model. */
@@ -291,8 +430,8 @@ export class UsageStore {
          input, output, cache_read, cache_write, cost, cost_source,
          cost_input, cost_output, cost_cache_read, cost_cache_write, reasoning,
          request_kind, pause_ms, reread, assumed_lifetime, woken_by, measured_counts,
-         request_calls, at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         request_calls, cache_lifetime, request_started_at, quiet_look, at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ));
     const request = input.usage.request;
     const turn = request?.kind === "turn" ? request : undefined;
@@ -340,6 +479,9 @@ export class UsageStore {
         input.wokenBy ?? null,
         measured ? measured.join(",") : null,
         calls ?? null,
+        input.usage.cacheLifetime ?? null,
+        input.requestStartedAt ?? null,
+        input.quietLook ?? null,
         input.at,
       );
     };
@@ -639,10 +781,9 @@ export class UsageStore {
 
   /**
    * Settings → Usage's recent tasks (docs/usage.md): every task with
-   * recorded usage in the period and work, newest created first, the first
-   * `limit` of them with their usage in the period and how much of each
-   * category was reported. Ties on the moment break by task id, so a longer
-   * read lists a shorter one's tasks first, in the same order.
+   * recorded usage in the period and work, ordered before the limit by creation
+   * time or known estimated cost. Creation time and task id break cost ties so
+   * a longer read keeps a shorter one's tasks in the same order.
    */
   tasks(query: UsageTasksQuery, options: { now: number }): UsageTasks {
     if (query.scope !== "all" && query.scope !== "task") return { query, tasks: [], matching: 0 };
@@ -664,6 +805,7 @@ export class UsageStore {
       .get(params) as { matching: number };
     const rows = this.db
       .prepare(
+        // i18n-exempt: SQL, never shown to a person
         `WITH ${recorded},
          summed AS (
            SELECT task_id,
@@ -675,7 +817,7 @@ export class UsageStore {
          FROM summed
          JOIN tasks t ON t.id = summed.task_id
          LEFT JOIN projects p ON p.id = t.project_id
-         ORDER BY t.created_at DESC, t.id DESC
+         ORDER BY ${query.sort === "highest-cost" ? "summed.cost DESC, " : ""}t.created_at DESC, t.id DESC
          LIMIT @limit`,
       )
       .all(params) as (AmountRow & {
@@ -835,6 +977,30 @@ export class UsageStore {
       FROM usage_events WHERE task_id = ? AND at >= ? ORDER BY at, id`)
         .all(taskId, since) as ReturnType<UsageStore["readingsSince"]>
     );
+  }
+
+  /**
+   * One task's newest ledger rows, newest first, as the quiet look reads
+   * them (`quietLook.ts`): the newest is the conversation's last request,
+   * and the run of quiet looks before any other turn's row lies among them.
+   */
+  cacheReadings(taskId: string, limit: number): CacheReading[] {
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT provider, input, cache_read AS cacheRead, cache_write AS cacheWrite,
+              cache_lifetime AS cacheLifetime, request_started_at AS requestStartedAt,
+              quiet_look AS quietLook, at
+         FROM usage_events WHERE task_id = ? ORDER BY at DESC, id DESC LIMIT ?`,
+    ).all(taskId, limit) as (Omit<CacheReading, "cacheLifetime"> & {
+      cacheLifetime: string | null;
+    })[];
+    return rows.map((row) => ({
+      ...row,
+      cacheLifetime: (CACHE_LIFETIMES as readonly string[]).includes(row.cacheLifetime ?? "")
+        ? (row.cacheLifetime as CacheLifetime)
+        : null,
+    }));
   }
 
   /** One task's newest reading: when its last request ended and which provider served it. */

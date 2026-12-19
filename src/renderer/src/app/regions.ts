@@ -2,6 +2,7 @@ import { focusWithRing } from "../design/focus";
 import { giveFocusBack } from "../plugins/frames/frameFocus";
 import { railStore } from "../plugins/railStore";
 import { available } from "./focusRecovery";
+import { columnStart } from "./stage/columnFocus";
 import { useShellStore } from "./store";
 
 /**
@@ -11,14 +12,21 @@ import { useShellStore } from "./store";
  * code that draws it, so this module reads the window as it stands and
  * never keeps a list of its own.
  *
- * Home: each side panel on the left rail, the shown card, each side panel
- * on the right rail, then the main message. Settings: its tabs, then the
+ * Home: each side panel on the left rail, the shown card - side by side,
+ * the list's column, the card's and the conversation's, each a part of its
+ * own - each side panel on the right rail, then the main message. Settings: its tabs, then the
  * open section. A part that is hidden, inert, held transparent or not
  * drawn yet is skipped.
  */
 
 /** The kinds of part, as `data-window-region` names them. */
-export type WindowRegion = "panel" | "card" | "main-message" | "settings-tabs" | "settings-section";
+export type WindowRegion =
+  | "panel"
+  | "card"
+  | "column"
+  | "main-message"
+  | "settings-tabs"
+  | "settings-section";
 
 export const REGION_ATTRIBUTE = "data-window-region";
 
@@ -38,7 +46,8 @@ export function lastTabbable(root: HTMLElement): HTMLElement | null {
 }
 
 function mainMessageField(root: HTMLElement): HTMLElement | null {
-  const field = root.querySelector<HTMLElement>('[aria-label="Task prompt"]');
+  // By its name, never its label, which reads in the app's language.
+  const field = root.querySelector<HTMLElement>('[name="task-prompt"]');
   return field && available(field) ? field : null;
 }
 
@@ -62,6 +71,14 @@ function enter(kind: WindowRegion, root: HTMLElement): boolean {
     case "card":
       enterCard(root);
       return true;
+    case "column": {
+      // A side-by-side column of the list or the conversation: where it
+      // starts, or the column itself, unringed, while it holds nothing to start on.
+      const start = columnStart(root);
+      if (start === root) root.focus({ preventScroll: true });
+      else land(start, false);
+      return true;
+    }
     case "panel": {
       const id = root.getAttribute("data-side-panel");
       // A collapsed panel keeps its body running out of sight: that body is not where F6 lands.
@@ -110,6 +127,7 @@ function kindOf(root: Element): WindowRegion | null {
   const kind = root.getAttribute(REGION_ATTRIBUTE);
   return kind === "panel" ||
     kind === "card" ||
+    kind === "column" ||
     kind === "main-message" ||
     kind === "settings-tabs" ||
     kind === "settings-section"

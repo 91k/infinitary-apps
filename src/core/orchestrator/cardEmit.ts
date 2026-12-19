@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { cardAnswerLines } from "@shared/cardAnswerLines";
+import { withAppDecline } from "@shared/cardDecline";
 import { NOTE_DONE_ACTION_ID } from "@shared/cardLeave";
 import {
   CARD_REPLY_MAX_CHARS,
@@ -17,19 +18,22 @@ import { readyPresentation } from "@shared/changePresentation";
 import { mergeActionsOf, withoutHeldMark } from "@shared/mergeHeld";
 import { PANEL_READ_NAMES } from "@shared/personal/manifest";
 import { isPublishedView } from "@shared/sql";
-import { revisedLineWords } from "@shared/threadLines";
+import { appTool, seatTool } from "../axi/appToolWords";
 import { parseStableCardId, resolveFirstmateCardId } from "../pi/cardTool";
 import { decidedCardWidth } from "../pi/cardWidth";
+import type { WritingModel } from "../session/session";
 import type { EmittedCardInput } from "../session/tools";
 import { TaskService } from "../tasks/taskService";
 import { answeredQuestionRefusal } from "./answeredQuestion";
+import { withRevisionWriter } from "./cardEvidence";
 import { FIRSTMATE_CARD_PREFIX } from "./cardIds";
 import { revisionLinks } from "./cardNavigation";
 import type { CardServiceHost, CardStack } from "./cardStackTypes";
 import type { CardThreads } from "./cardThreads";
 import { waitingCardWords } from "./idleWakes";
 import type { PutOffs } from "./putOffs";
-import { emittedSettleFacts } from "./settleCardFacts";
+import { revisionLineWords } from "./revisionLine";
+import { emittedSettleFacts, settleFactsTargetOf } from "./settleCardFacts";
 
 /**
  * A card an agent emits (docs/card-threads.md): the first mate's through its
@@ -70,6 +74,7 @@ type EmitContext = {
   author: "crewmate" | "firstmate";
   meta: string;
   model?: string;
+  modelEffort?: WritingModel["modelEffort"];
   place?: string;
   /**
    * False when the author's computer cannot send `asks_again`
@@ -154,12 +159,13 @@ export class CardEmits {
    * channel (report section 4a). Decision answers route back to the agent
    * as [fm-op] messages through `CardActions.act`.
    */
-  addFirstmateCard(input: EmittedCardInput, written?: OwnCardWrite): string {
+  addFirstmateCard(input: EmittedCardInput, written?: OwnCardWrite, writer?: WritingModel): string {
     return this.upsertEmitted(
       input,
       {
         ...(input.taskId ? { taskId: input.taskId } : {}),
         author: "firstmate",
+        ...writer,
         // The first mate's card is its own (INF-2714): its head names no
         // task. The app's own note about a task heads with that task.
         meta:
@@ -372,8 +378,9 @@ export class CardEmits {
     // merge card what the crew filed under its name (`emittedSettleFacts`).
     const taskId = context.factsOf ?? context.taskId;
     if (taskId) {
+      const target = settleFactsTargetOf(input, this.host.tasks.get(taskId));
       input = emittedSettleFacts(input, {
-        facts: (part) => this.host.settleFacts(taskId, part),
+        facts: (part) => this.host.settleFacts(taskId, part, target),
         othersOpen: () => this.stack.othersOpen(taskId, input.id),
         followups: () => this.host.followupNotice(taskId),
       });
@@ -441,7 +448,11 @@ export class CardEmits {
         return existing.id;
       }
       throw new Error(
-        "This required-action card keeps its app-owned instructions and confirmation. To answer here, emit_card with this same id and reply; the host keeps the body and controls unchanged. Use update_task drop with a reason to cancel, or revise the declaration on its source card.",
+        `This required-action card keeps its app-owned instructions and confirmation. To answer here, ${appTool("emit_card")} with this same id and reply; the host keeps the body and controls unchanged. ${
+          context.author === "firstmate"
+            ? `To change the step's words, such as naming a wait its thread revealed, use ${seatTool("update_task")} revise_required_action; record that wait itself with ${seatTool("link_tasks")} blocks from the task that does or watches the work, or ${seatTool("update_task")} hold with on_event for an outside event still to come. Use ${seatTool("update_task")} drop with a reason to cancel.`
+            : `To change the step's words, use ${appTool("revise_required_action")}; a wait it needs goes in your report.`
+        }`,
       );
     }
     if (!existing && resolved) this.refuseAnsweredRevision(resolved, input);
@@ -453,7 +464,7 @@ export class CardEmits {
       const waiting = this.host.cardStore.awaitingAuthor(resolved);
       if (waiting && !answer) {
         throw new Error(
-          `Card refused: the captain's reply under card "${resolved}" waits on your answer, and a revision alone does not give it. Call emit_card again with the same id and the same card plus reply: one to three sentences answering them and saying what you changed on the card and under which heading, with answers_message naming their message when it answers it. The card and its thread are unchanged.`,
+          `Card refused: the captain's reply under card "${resolved}" waits on your answer, and a revision alone does not give it. Call ${appTool("emit_card")} again with the same id and the same card plus reply: one to three sentences answering them and saying what you changed on the card and under which heading, with answers_message naming their message when it answers it. The card and its thread are unchanged.`,
         );
       }
       if (answer && answer.length > CARD_REPLY_MAX_CHARS) {
@@ -480,7 +491,7 @@ export class CardEmits {
         named.facts.answersMessage !== asked.id
       ) {
         throw new Error(
-          `Card refused: the captain's message ${asked.id} under card "${resolved}" waits on your answer, and this reply does not name it, so the card would keep showing them the version they replied under. Call emit_card again with the same id and the same card plus answers_message ${asked.id} when the reply answers them, or interim true when it is a progress note and you answer later. The card and its thread are unchanged.`,
+          `Card refused: the captain's message ${asked.id} under card "${resolved}" waits on your answer, and this reply does not name it, so the card would keep showing them the version they replied under. Call ${appTool("emit_card")} again with the same id and the same card plus answers_message ${asked.id} when the reply answers them, or interim true when it is a progress note and you answer later. The card and its thread are unchanged.`,
         );
       }
       const revised = buildEmittedCard(resolved, input, context, existing.createdAt);
@@ -497,7 +508,7 @@ export class CardEmits {
       // answer would otherwise follow it with no word on what it changed.
       if (changed && !answer && this.stack.stage.of(existing).answering) {
         throw new Error(
-          `Card refused: you answered the captain's reply under card "${resolved}" in this turn, and this revision changes the card again without saying how. Call emit_card again with the same id and the same card plus reply: one to three sentences saying what you changed on the card and under which heading. The card and its thread are unchanged.`,
+          `Card refused: you answered the captain's reply under card "${resolved}" in this turn, and this revision changes the card again without saying how. Call ${appTool("emit_card")} again with the same id and the same card plus reply: one to three sentences saying what you changed on the card and under which heading. The card and its thread are unchanged.`,
         );
       }
       // A card off the stage stays off it; one on it keeps showing what it
@@ -505,13 +516,21 @@ export class CardEmits {
       // does one still waiting on its author after the captain's reply,
       // whoever its author is. The Firstmate's own revision of any other
       // card on the stage redraws at once. One the captain put aside stays
-      // aside while its reply leaves their question waiting (INF-1623).
+      // aside while its reply leaves their question waiting (INF-1623), and
+      // through a revision that asks what the stage last showed, with no
+      // answer (INF-11335). A write that changes nothing is its author
+      // showing the card again, so it brings it back.
       const stillAsked =
         waiting &&
         named.facts.answersMessage !== this.host.cardStore.newestCaptainMessage(resolved)?.id;
-      const aside = existing.minimized === true && stillAsked;
+      const quiet =
+        changed &&
+        !answer &&
+        existing.lifecycleId !== undefined &&
+        this.host.cardStore.quiet.next(resolved, existing.lifecycleId, withAppDecline(revised));
+      const aside = existing.minimized === true && (stillAsked || quiet);
       const stamped = this.stack.evidence.stamp({
-        ...revised,
+        ...(context.author === "firstmate" ? withRevisionWriter(existing, revised) : revised),
         ...(aside ? { minimized: true as const } : {}),
         ...(existing.awaiting ? { awaiting: existing.awaiting } : {}),
         ...(existing.sentBackAt !== undefined ? { sentBackAt: existing.sentBackAt } : {}),
@@ -547,7 +566,7 @@ export class CardEmits {
         this.stack.addMessage(
           resolved,
           "host",
-          revisedLineWords(updated.title),
+          revisionLineWords(existing, updated),
           undefined,
           undefined,
           revisionLinks(existing, updated),
@@ -654,11 +673,12 @@ export class CardEmits {
   }
 
   /**
-   * A decision asking a question the captain already answered on another
-   * closed card (INF-6523 part 4, `answeredQuestionRefusal`): read on the
-   * emitting task's cards and, for a reviewer, on every review of the same
-   * builder, since each round's Review finding card asks about one work.
-   * `asks_again` names the earlier card the author re-asks on purpose.
+   * A decision asking a question the captain already answered or declined on
+   * another closed card (INF-6523 part 4, INF-9684 part 3,
+   * `answeredQuestionRefusal`): read on the emitting task's cards and, for a
+   * builder or any independent review of it, across the builder and every
+   * review in that chain, matching `asksAbout`. `asks_again` names the
+   * earlier card the author re-asks on purpose.
    */
   private refuseAnsweredQuestion(
     resolved: string | undefined,
@@ -667,16 +687,14 @@ export class CardEmits {
   ): void {
     if (input.actions.length === 0 || !context.taskId || context.asksAgain === false) return;
     const scope = new Set([context.taskId]);
-    const builder = context.factsOf ?? (input.reviewTaskId ? context.taskId : undefined);
-    if (builder) {
-      scope.add(builder);
-      for (const child of this.host.tasks.graph.children(builder))
-        if (child.shape?.kind === "review") scope.add(child.id);
-    }
+    const builder = context.factsOf ?? context.taskId;
+    scope.add(builder);
+    for (const child of this.host.tasks.graph.children(builder))
+      if (child.shape?.kind === "review") scope.add(child.id);
     const store = this.host.cardStore;
     const earlier = () =>
       [...scope].flatMap((id) =>
-        store.closedByCaptain(id).flatMap((card) => store.past(card.id) ?? []),
+        store.closedByCaptain(id, true).flatMap((card) => store.past(card.id) ?? []),
       );
     const refusal = answeredQuestionRefusal(
       input.body,
@@ -712,7 +730,7 @@ export class CardEmits {
     if (read && past.actions.length === 0 && (past.ending.by ?? "captain") === "captain") {
       if (this.renewingValidationQuestion(past)) return;
       throw new Error(
-        `Card refused: the captain closed your note "${id}" ("${past.title}"), so it stays closed and nothing was shown. Their close is their read of it, and a closed note is never raised again. When nothing is left, report finished. Only something new that they must see goes on a new card, with an id and title of its own.`,
+        `Card refused: the captain closed your note "${id}" ("${past.title}"), so it stays closed and nothing was shown. Their close is their read of it, and a closed note is never raised again. When nothing is left, ${appTool("report")} finished. Only something new that they must see goes on a new card, with an id and title of its own.`,
       );
     }
     if (!chosenByCaptain(past)) return;
@@ -748,6 +766,7 @@ export function buildEmittedCard(
     author: "crewmate" | "firstmate";
     meta: string;
     model?: string;
+    modelEffort?: WritingModel["modelEffort"];
     place?: string;
   },
   createdAt: number,
@@ -777,6 +796,7 @@ export function buildEmittedCard(
         ...(danger ? { danger: true } : {}),
         ...(action.declines ? { declines: true as const } : {}),
         ...(action.care ? { care: action.care } : {}),
+        ...(action.critique ? { critique: true as const } : {}),
         ...(action.until ? { until: action.until } : {}),
       };
     });
@@ -790,6 +810,7 @@ export function buildEmittedCard(
     title: input.title,
     meta: context.meta,
     ...(context.model ? { model: context.model } : {}),
+    ...(context.modelEffort ? { modelEffort: context.modelEffort } : {}),
     ...(context.place ? { place: context.place } : {}),
     body: input.body,
     actions: declared,
@@ -830,6 +851,27 @@ export function buildEmittedCard(
  */
 export function crewmateCardId(taskId: string, stableId: string): string {
   return stableId.startsWith(`card-${taskId}-`) ? stableId : `card-${taskId}-${stableId}`;
+}
+
+/**
+ * The id a write of a task's own card names, such as its merge card's
+ * (`CrewmateCards.showMergeCard`). `targetOf` reads an unused id starting
+ * card- as another task's card, so such a stable id goes as its full own id.
+ * Any other goes as it is: a full id past 64 characters parses as no card id
+ * (`parseStableCardId`), and the card would go up under a minted one.
+ */
+export function ownCardId(taskId: string, stableId: string): string {
+  return stableId.startsWith("card-") ? crewmateCardId(taskId, stableId) : stableId;
+}
+
+/**
+ * The answer of a write of a task's own card under `ownCardId`. A typed
+ * contribution result put no card of the task's up, so it is thrown as its
+ * refusal, never read as a card shown.
+ */
+export function ownCardShown(shown: string | CardMutation): string {
+  if (typeof shown === "string") return shown;
+  throw new Error(`Card refused: ${shown.refusal ?? `card ${shown.cardId} is not this task's.`}`);
 }
 
 /**

@@ -65,6 +65,7 @@ const WAKES: WakeFacts[] = [
     cards: [],
   },
   { kind: "captain-start", task: { ...BUILDER, key: "FI3-8" }, move: "start", at: 0 },
+  { kind: "ready-start", task: { ...BUILDER, key: "FI3-8" }, at: 0 },
   { kind: "ci-cap", task: BUILDER, rounds: 3, cap: 3, head: "0123456789ab" },
 ];
 
@@ -77,7 +78,7 @@ async function servedTexts(): Promise<Served[]> {
     for (const kind of KINDS) {
       served.push({
         surface: `crewmate prompt (${runtime ?? "unplaced"}, ${kind ? `${kind.delivery}/${kind.rigor}` : "unknown"})`,
-        text: buildCrewmateSystemPrompt(runtime, undefined, undefined, undefined, undefined, kind),
+        text: buildCrewmateSystemPrompt(runtime, undefined, undefined, undefined, kind),
       });
     }
   }

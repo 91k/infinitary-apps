@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { sinceDiff } from "../scripts/affected-phone";
+import { type PartTable, partReach, sinceDiff, withPassDiffs } from "../scripts/affected-phone";
 import { AFFECTED_REQUEST_TITLE, lastPass, type PhoneRun } from "../scripts/phone-last-pass";
 
 // Fix 4 of the daily velocity review, the captain's "After a pass, let a phone request find its last pass itself and
@@ -98,8 +98,87 @@ describe("a phone request finding its last pass", () => {
   it("takes no run of named parts, one device or a failure as a pass", () => {
     const others = [
       run(46991078644, "30cb6fda0c11c28207e3beb90cedfb5760a757f8", "success", "phone"),
-      runs[2]!,
+      ...runs.slice(2, 3),
     ];
     expect(lastPass(others, 47020608648)).toBeUndefined();
+  });
+});
+
+describe("a phone request after a pass whose change no longer edits a test file", () => {
+  // Fix 6 of the Dec 5 daily velocity review, the captain's "Stop a phone request after a pass from repeating every
+  // part when a changed UI test file is missing from its test diff", restoring docs/testing.md's "checks only the
+  // parts the change's own edits since that version reach". Request 47457320437 checked 3e85a1bc against its pass at
+  // 39e76c91. Between them the branch was rebuilt on a batch version that already carried its edits to the cards-form
+  // and fold tests, so the change no longer edits those two files and its test diff holds no section for them. The
+  // fixture keeps the test diff that request read, both files' diffs from the pass to now as git read them (empty: the
+  // files are as they passed), and the test files it read at 3e85a1bc.
+  const fixture = JSON.parse(
+    readFileSync("tests/fixtures/phone-changes/inf-9365-since-pass.json", "utf8"),
+  ) as { testDiff: string; passDiffs: Record<string, string>; testFiles: Record<string, string> };
+  const tests = "ios/Infinitary/InfinitaryUITests/";
+  const form = `${tests}PhoneJourney+CardsForm.swift`;
+  const fold = `${tests}PhoneJourney+Fold.swift`;
+  // The rows of scripts/phone-test-plan.ts's PHONE_PARTS at 3e85a1bc whose tests these files declare, the rest part last.
+  const parts: PartTable = [
+    { name: "cards-form", test: "testCardForm" },
+    { name: "cards-media", test: "testCardMediaAndBody" },
+    { name: "card-questions", test: "testCardQuestionSteps" },
+    { name: "fold", test: "testLayoutFollowsTheFold" },
+    { name: "rest", test: "testCharacterAndPastChoices" },
+  ];
+  // The request's changed UI test files, as its placement recorded them.
+  const reasons = [
+    `${tests}PhoneJourney+CardQuestions.swift`,
+    form,
+    `${tests}PhoneJourney+CardsMedia.swift`,
+    fold,
+    `${tests}PhoneWaits.swift`,
+  ];
+  const repeated = (testDiff: string, files = fixture.testFiles) =>
+    partReach(reasons, testDiff, Object.keys(files), (path) => files[path], parts)
+      .filter((each) => each.repeat)
+      .map((each) => each.part)
+      .sort();
+
+  it("repeats only the parts the edits since the pass reach", () => {
+    expect(repeated(fixture.testDiff)).toEqual([
+      "card-questions",
+      "cards-form",
+      "cards-media",
+      "fold",
+      "rest",
+    ]);
+    const read = withPassDiffs(fixture.testDiff, reasons, (path) => fixture.passDiffs[path] ?? "");
+    expect(repeated(read)).toEqual(["card-questions", "cards-media"]);
+  });
+
+  it("repeats the parts a test file's own diff since the pass reaches", () => {
+    // Had the batch not carried the fold test's edit, the file would stand as before the change: its line 261 reads the
+    // answered form directly again, the opposite of the edit the pass proved.
+    const proved = "        let answered = answeredPhoneForm(in: app)";
+    const undone =
+      '        let answered = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", phoneAnsweredFormPattern)).firstMatch';
+    const files = {
+      ...fixture.testFiles,
+      [fold]: (fixture.testFiles[fold] ?? "").replace(proved, undone),
+    };
+    expect(files[fold]?.split("\n")[260]).toBe(undone);
+    const sincePass = (path: string) =>
+      path === fold
+        ? [
+            `diff --git a/${fold} b/${fold}`,
+            `--- a/${fold}`,
+            `+++ b/${fold}`,
+            "@@ -261 +261 @@ extension PhoneJourney {",
+            `-${proved}`,
+            `+${undone}`,
+            "",
+          ].join("\n")
+        : (fixture.passDiffs[path] ?? "");
+    expect(repeated(withPassDiffs(fixture.testDiff, reasons, sincePass), files)).toEqual([
+      "card-questions",
+      "cards-media",
+      "fold",
+    ]);
   });
 });

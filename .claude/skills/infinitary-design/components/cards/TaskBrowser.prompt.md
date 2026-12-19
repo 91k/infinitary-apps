@@ -126,8 +126,20 @@ It reads `127.0.0.1:52011 asks to use your camera.`, `… your microphone.`, `�
 A passkey the site asks for in Chrome, with the captain's window on the computer Chrome runs on, takes the same row with `Use passkey` (primary) and `Not now` (secondary), and the words `site asks for a passkey. Using it brings Chrome's window onto your screen.`; Use passkey brings Chrome's window to the front for the system's own prompt, and the row then reads `site asks for a passkey. Chrome shows its prompt in its own window.` with one primary Button, `Show Chrome window`.
 Chrome's window goes back when the site has its answer.
 Anywhere else, a passkey request ends at once and one line under the chrome tells the captain why, in the 32 px notice style of "From a card": `site asked for a passkey. This browser has no passkeys, so it told the site none is available. Look on the page for a password or a code.`, or, away from Chrome's computer, `… Chrome shows a passkey only on the computer it runs on, so it told the site none is available. …`.
+The same line tells the captain holding the page that the browser refused a page's move to another app, such as a sign-in's desktop authenticator: `site tried to open another app, which this browser never does. Sign in another way, such as a code.` It shows while that site is on the page, gives way to the next ask, and goes at Return control.
 That line goes when control changes hands.
 While the crewmate drives, nothing shows: every ask is answered no.
+
+**A page's dialog.**
+While the captain has control, a page's `alert`, `confirm` or `prompt` waits over the page's picture for the captain's answer, as in a person's browser (the app's `docs/task-browser.md`, "A page's dialog").
+A scrim of `--bg-0` at 60% covers the page's area, which takes no press while it shows, and keeps the picture in sight under it; Return control stays usable and answers the dialog Cancel.
+On it, `--space-4` from the top, sits a panel `5 × --space-9` wide at most: `--bg-2`, a `--line-2` hairline, `--radius-l`, `--shadow-2`, `--space-5` inside and `--space-3` between its parts.
+It reads `127.0.0.1:52011 says` in `--text-md` at weight 500, then the page's message in `--text-sm --fg-1` with its own line breaks, scrolling inside the panel when long; a prompt adds an Input labelled `Your answer` holding the page's own filled-in answer.
+Its foot, at the end, holds `Cancel` (ghost, with its `Esc` key) and `OK` (primary), `--space-2` apart; an alert has `OK` alone.
+Enter is OK and Escape is Cancel; the panel takes focus from the page (the prompt's field, else OK) and gives it back to the page when it goes.
+An answer the page no longer waits for says why in one `--text-sm --fg-2` status line above the buttons (`The page no longer shows that dialog.`).
+While a dialog waits, a press on the picture does nothing, and a key or input the page cannot take is refused in words (`Answer the page's dialog first.`).
+While the crewmate drives, nothing shows: the page's dialog is answered Cancel and the crewmate is told.
 
 **A move the browser refused.**
 The browser never sends a form twice, so Reload on a page that answers a form that was sent - a payment's confirmation or its error - is refused rather than sent again.

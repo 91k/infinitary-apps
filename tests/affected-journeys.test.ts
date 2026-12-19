@@ -1099,15 +1099,20 @@ describe("complete journey selection", () => {
       "tests/e2e/agents-reach.spec.ts",
     );
     expect(pick(["tests/e2e/secrets.spec.ts"])).toEqual(["tests/e2e/secrets.spec.ts"]);
-    // A journey selected only by a word, a hook or a fallback row waits for the swept batch.
+    // A journey selected only by a word or an unmarked fallback row waits for the swept batch.
+    // INF-9437: rule 4 (changed data-* hook) is now kept in requests for every journey.
     const reasons = new Map([
       [
         "tests/e2e/request-merge.spec.ts",
         ["reads data-inf-merge, which the change adds or removes"],
       ],
+      [
+        "tests/e2e/card-threads.spec.ts",
+        ['holds "Start a new conversation", which the change adds or removes'],
+      ],
       ["tests/e2e/devices.spec.ts", ["targeted fallback for src/core/devices/remoteLogin.ts"]],
     ]);
-    expect([...requested(reasons).keys()]).toEqual([]);
+    expect([...requested(reasons).keys()]).toEqual(["tests/e2e/request-merge.spec.ts"]);
   });
 
   // INF-6259's weekly audit (the captain's choice "Wider journey selection"):
@@ -1129,9 +1134,9 @@ describe("complete journey selection", () => {
       "tests/e2e/bedrock-provider.spec.ts",
       "tests/e2e/follow-along-owner.spec.ts",
     ])
-      expect(firstRun.get(spec)).toEqual([
+      expect(firstRun.get(spec)).toContain(
         "targeted fallback a request runs for src/renderer/src/app/FirstRunGate.tsx",
-      ]);
+      );
     // INF-6123 edited the repetition store, which the migrations module
     // imports; automatic-placement imports the migrations module.
     expect(
@@ -1155,13 +1160,15 @@ describe("complete journey selection", () => {
     expect(pick([page]).get("tests/e2e/project-page-keys.spec.ts")).toEqual([
       `reads data-project-back, which ${page} draws`,
     ]);
-    // A journey that is not a keyboard one, reading the same page's hook, waits for the swept batch.
+    // INF-9437: hook rule 6 (drawn data-* hook) is kept in requests for every journey, not only *-keys.spec.ts.
     expect(
       select({ changed: [page], sourceDiff: "", specs: actualSpecs, read: actualRead }).get(
         "tests/e2e/remove-project.spec.ts",
       ),
     ).toEqual([`reads data-project, which ${page} draws`]);
-    expect(pick([page]).has("tests/e2e/remove-project.spec.ts")).toBe(false);
+    expect(pick([page]).get("tests/e2e/remove-project.spec.ts")).toEqual([
+      `reads data-project, which ${page} draws`,
+    ]);
     expect(pick(["src/core/devices/hostKey.ts"]).get("tests/e2e/view.spec.ts")).toEqual([
       "imports stand-in tests/e2e/deviceFixtures.ts for src/core/devices/, which the change edits (src/core/devices/hostKey.ts)",
     ]);
@@ -1199,6 +1206,77 @@ describe("complete journey selection", () => {
       expect(pick([file]).get("tests/e2e/continued-merge.spec.ts")).toEqual([
         `targeted fallback a request runs for ${file}`,
       ]);
+  });
+
+  // The weekly audit of Nov 30 to Dec 7 (INF-10224, the captain's choice "Five
+  // journey request rows for flows no import reaches"): each journey broke in
+  // the swept batch on the file named here, and no request had run it.
+  it("requests the journeys the week's late failures broke through flows no import reaches", () => {
+    const pick = (changed: string[]) =>
+      requested(select({ changed, sourceDiff: "", specs: actualSpecs, read: actualRead }));
+    const cases: [string, string[]][] = [
+      // INF-7731 added this revision, batch #194.
+      [
+        "src/core/prompts/contract-revisions/automation-work-is-the-crews.md",
+        ["agents-reach.spec.ts"],
+      ],
+      // INF-8202 added "Claude Code sign-in" to these words, batch #282.
+      ["src/shared/i18n/messages/en/accounts.json", ["phase5-quota.spec.ts"]],
+      ["src/shared/i18n/messages/en/settings.json", ["phase5-quota.spec.ts"]],
+      // INF-9174, batch #573.
+      ...["src/core/pi/taskTools.ts", "src/core/tasks/taskQuery.ts"].map(
+        (file): [string, string[]] => [
+          file,
+          ["sequences.spec.ts", "filed-task-model.spec.ts", "sequences-claude.spec.ts"],
+        ],
+      ),
+      // INF-9996, sent back from batch #752.
+      ["src/core/orchestrator/heldWords.ts", ["claude-account-switch.spec.ts"]],
+      ["src/core/orchestrator/crewSteer.ts", ["claude-account-switch.spec.ts"]],
+      // INF-8911's Pi upgrade renamed this patch, batch #348.
+      [
+        "patches/@earendil-works__pi-ai@1.10.0.patch",
+        ["decision-models.spec.ts", "bedrock-provider.spec.ts"],
+      ],
+    ];
+    for (const [file, specs] of cases) {
+      const chosen = pick([file]);
+      for (const spec of specs)
+        expect(chosen.get(`tests/e2e/${spec}`)).toContain(
+          `targeted fallback a request runs for ${file}`,
+        );
+    }
+    // A name prefix stops at its own names: another revision, another
+    // language's words and package.json alone request none of these journeys.
+    const unmatched: [string, string][] = [
+      ["src/core/prompts/contract-revisions/automatic-placement.md", "agents-reach.spec.ts"],
+      ["src/shared/i18n/messages/de/accounts.json", "phase5-quota.spec.ts"],
+      ["package.json", "decision-models.spec.ts"],
+    ];
+    for (const [file, spec] of unmatched) expect(pick([file]).has(`tests/e2e/${spec}`)).toBe(false);
+  });
+
+  it.each([
+    ["INF-10101", "src/core/orchestrator/sourceFactsRead.ts", "bedrock-provider.spec.ts"],
+    ["INF-10422", "src/core/integrations/service.ts", "reader-integrations.spec.ts"],
+    ["INF-10419", "src/core/orchestrator/firstmateTools.ts", "custom-context-compaction.spec.ts"],
+    [
+      "INF-10419",
+      "src/core/orchestrator/firstmateTaskTools.ts",
+      "custom-context-compaction.spec.ts",
+    ],
+    ["INF-10609", "src/core/orchestrator/promptContext.ts", "dependency-wait.spec.ts"],
+    ["INF-11732", "src/core/tasks/taskDetail.ts", "card-action-feedback.spec.ts"],
+    ["INF-10092", "src/renderer/src/app/language.ts", "knowledge-directions.spec.ts"],
+    ["INF-10092", "src/shared/i18n/start.ts", "knowledge-directions.spec.ts"],
+    ["INF-10092", "src/shared/i18n/load.ts", "knowledge-directions.spec.ts"],
+  ])("requests the Dec 14 audit's late journey for %s when %s changes", (_fault, file, spec) => {
+    const chosen = requested(
+      select({ changed: [file], sourceDiff: "", specs: actualSpecs, read: actualRead }),
+    );
+    expect(chosen.get(`tests/e2e/${spec}`)).toContain(
+      `targeted fallback a request runs for ${file}`,
+    );
   });
 
   it("does not request the journeys one import further from a module more journeys than the cap reach", () => {

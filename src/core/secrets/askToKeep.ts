@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type Card, FIRSTMATE_CARD_META } from "@shared/cards";
+import { HOME } from "@shared/deviceNames";
 import {
   SECRET_ASK_CARD_WORDS,
   type SecretKeep,
@@ -16,6 +17,7 @@ import {
   SecretAskBook,
   type SecretAskEnded,
   type SecretAskInput,
+  type SecretAskStatus,
   validSecretAsk,
   type WaitingSecretAsk,
 } from "./asks";
@@ -58,7 +60,7 @@ async function standing(owner: AskOwner | undefined): Promise<Standing | undefin
 type Pass = {
   group: string;
   run: () => Promise<void>;
-  place: "card" | "settings" | "keep";
+  place: "card" | "settings" | "keep" | "controller";
   ask?: string;
 };
 
@@ -68,6 +70,8 @@ export type AskHost = {
   options: {
     open?: (initialize: boolean) => Promise<ProtectedSecrets>;
     unlock?: () => Promise<boolean>;
+    screen?: () => Promise<boolean>;
+    homeName?: () => string | undefined;
     raise: (card: Omit<Card, "author" | "priority" | "status" | "createdAt">) => void;
     withdraw: (id: string, reason: string) => void;
     changed: () => void;
@@ -96,6 +100,14 @@ export type AskHost = {
 export class SecretAsks {
   /** The asks waiting for the captain to keep a secret, by the asker and its id. */
   private readonly asks: SecretAskBook;
+  /** Each ask's latest raise, so one that waited on the screen reading yields to a newer one. */
+  private readonly raises = new Map<string, number>();
+  /**
+   * How each ask ended since this process started, so `status <ask>` reads it
+   * after its card went; an outcome already reached the asker's inbox once,
+   * so none is kept across a restart.
+   */
+  private readonly ended = new Map<string, SecretAskEnded>();
 
   constructor(private readonly host: AskHost) {
     this.asks = new SecretAskBook(host.options.asksFile);
@@ -158,7 +170,11 @@ export class SecretAsks {
       if (kept) already.push({ ref: kept.ref, name, place, version: kept.version });
       else fields.push({ id: `s${fields.length + 1}`, name, place });
     }
-    if (fields.length === 0) return { ask: copied.id, state: "kept", secrets: already };
+    if (fields.length === 0) {
+      const kept = { ask: copied.id, state: "kept" as const, secrets: already };
+      this.ended.set(key, kept);
+      return kept;
+    }
     // Checked by `validSecretAsk` above; the card draws it again from its parsed elements.
     const how = copied.how === undefined ? undefined : secretAskHow(copied.how);
     const ask: WaitingSecretAsk = {
@@ -171,10 +187,18 @@ export class SecretAsks {
       fields,
       already,
     };
+    this.ended.delete(key);
     this.asks.put(ask);
-    this.raiseAsk(ask, await standing(owner ?? undefined));
+    await this.raiseAsk(ask, await standing(owner ?? undefined));
     this.host.options.changed();
     return { ask: copied.id, state: "waiting" };
+  }
+
+  /** One asker's ask by its id: waiting, or how it ended; none for an id it never asked with. */
+  askStatus(task: string | null, id: string): SecretAskStatus | undefined {
+    const key = SecretAskBook.key(task, id);
+    if (this.asks.get(key)) return { ask: id, state: "waiting" };
+    return this.ended.get(key);
   }
 
   /** The asker withdrew its waiting ask: its card goes, and nothing is kept. */
@@ -219,7 +243,7 @@ export class SecretAsks {
     const owner = await this.host.ready().catch(() => undefined);
     const now = await standing(owner);
     const current = this.asks.get(ask.key);
-    if (current) this.raiseAsk(current, now);
+    if (current) await this.raiseAsk(current, now);
   }
 
   /**
@@ -237,7 +261,18 @@ export class SecretAsks {
    * a Save's own is `answered`: Save's answer already says it in the window
    * or phone that pressed it, so the body does not say it again.
    */
-  private raiseAsk(ask: WaitingSecretAsk, trouble?: Trouble, answered = false) {
+  private async raiseAsk(ask: WaitingSecretAsk, trouble?: Trouble, answered = false) {
+    const raise = (this.raises.get(ask.key) ?? 0) + 1;
+    this.raises.set(ask.key, raise);
+    const setup = setupOf(trouble);
+    const locked = trouble === "locked" || trouble === "stillLocked";
+    // Where the store's prompt has no screen, the card opens none: it says so instead.
+    // The reading waits on systemctl, so it comes before the passes change, and
+    // a raise that a newer one overtook meanwhile, or an ask that ended, raises nothing.
+    const screen = this.host.options.screen;
+    const noScreen =
+      (locked || setup === "no-keyring") && screen !== undefined && !(await screen());
+    if (this.raises.get(ask.key) !== raise || !this.asks.get(ask.key)) return;
     const group = `ask-${ask.key}`;
     for (const [id, offer] of this.host.offers)
       if (offer.group === group) this.host.offers.delete(id);
@@ -249,9 +284,8 @@ export class SecretAsks {
       place: "card",
       run: async () => this.endAsk(ask.key, { ask: ask.id, state: "not-kept" }),
     });
-    const setup = setupOf(trouble);
-    const locked = trouble === "locked" || trouble === "stillLocked";
-    const unlock = (locked || setup) && this.host.options.unlock ? randomUUID() : undefined;
+    const unlock =
+      (locked || setup) && this.host.options.unlock && !noScreen ? randomUUID() : undefined;
     if (unlock)
       this.host.offers.set(unlock, {
         group,
@@ -273,7 +307,7 @@ export class SecretAsks {
               : now && now === setup
                 ? (`still-${now}` as const)
                 : now;
-          this.raiseAsk(current, still);
+          await this.raiseAsk(current, still);
         },
       });
     const keep = unlock ? undefined : randomUUID();
@@ -300,6 +334,7 @@ export class SecretAsks {
       if (!unlock && !answered) notice = lock.title;
     } else if (trouble && !answered)
       notice = words[trouble as "recovery" | "unavailable" | "stale"];
+    if (noScreen) notice = words.noScreen(this.host.options.homeName?.() ?? HOME.The);
     const taskTitle = ask.task ? (this.host.options.taskTitle?.(ask.task) ?? null) : null;
     // Whoever asked answers a reply under the card, and its head names them:
     // a crewmate's ask heads with its task, the first mate's with the first mate.
@@ -352,6 +387,7 @@ export class SecretAsks {
   private endAsk(key: string, ended: SecretAskEnded, tell = true): void {
     const ask = this.asks.drop(key);
     if (!ask) return;
+    this.ended.set(key, ended);
     const group = `ask-${key}`;
     for (const [id, offer] of this.host.offers)
       if (offer.group === group) this.host.offers.delete(id);
@@ -386,7 +422,7 @@ export class SecretAsks {
     }
     const next = { ...ask, fields };
     this.asks.put(next);
-    this.raiseAsk(next, fields.length === ask.fields.length ? undefined : "stale");
+    await this.raiseAsk(next, fields.length === ask.fields.length ? undefined : "stale");
   }
 
   /**
@@ -522,7 +558,7 @@ export class SecretAsks {
       already: [...ask.already, ...kept],
     };
     this.asks.put(next);
-    this.raiseAsk(next, trouble, true);
+    await this.raiseAsk(next, trouble, true);
     this.host.options.changed();
     return {
       kept: false,

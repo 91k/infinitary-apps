@@ -177,8 +177,8 @@ export const activityChannels = {
     request: z.tuple([usageQuerySchema]),
     response: usageSummarySchema,
   },
-  // Usage's recent tasks: the newest tasks with recorded usage in a period
-  // and kind of work, as many as asked, and how many there are.
+  // Usage's recent tasks: recorded usage in a period and kind of work,
+  // ordered by creation time or estimated cost before the limit.
   "inf:usage:tasks": {
     effect: "read",
     surface: "core",

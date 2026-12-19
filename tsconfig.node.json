@@ -49,6 +49,7 @@
     "src/panels/activity/feedRows.ts",
     "src/renderer/src/cards/recordFooter.ts",
     "src/renderer/src/cards/cardFileWords.ts",
+    "src/renderer/src/cards/taskTimeWords.ts",
     "src/renderer/src/plugins/reads/executor.ts",
     "src/renderer/src/cards/cardGeometry.ts",
     "src/renderer/src/cards/cardKeys.ts",
@@ -82,13 +83,16 @@
     "src/renderer/src/settings/reasoningWords.ts",
     "src/renderer/src/settings/levelDrops.ts",
     "src/renderer/src/character/crew/orbitalPlanes.ts",
+    "src/renderer/src/character/crew/largeFleet.ts",
     "src/renderer/src/character/crew/fixedStars.ts",
     // The native scene generator consumes desktop geometry and motion without React.
     "src/renderer/src/character/targets.ts",
     "src/renderer/src/character/flicker.ts",
+    "src/renderer/src/character/requests.ts",
     "src/renderer/src/character/crew/crewmate.ts",
     "src/renderer/src/character/crew/constellation.ts",
     "src/renderer/src/character/crew/orbit.ts",
+    "src/renderer/src/character/crew/orbitFrame.ts",
     "src/renderer/src/character/crew/orbitPaths.ts",
     "src/renderer/src/character/crew/companions.ts",
     "src/renderer/src/character/crew/programs.ts",
@@ -158,6 +162,7 @@
     "src/renderer/src/app/draftSync.ts",
     "src/renderer/src/plugins/frames/frameLink.ts",
     "src/renderer/src/plugins/frames/frameSubscriptions.ts",
+    "src/renderer/src/plugins/frames/storeSeen.ts",
     "src/panels/knowledge/graph.ts"
   ],
   // Extension code, not app code. The e2e fixtures are renderer-shaped

@@ -70,6 +70,7 @@ const speedSchema = z.object({
  */
 const stepSchema = z.object({
   running: z.string().optional(),
+  triggers: z.array(z.string()).optional(),
   unsettled: z.array(z.string()).optional(),
   // The steps that ran in a completed stall, by name: their runs, and their
   // own time and processor time less that of steps inside them, most first.
@@ -81,9 +82,31 @@ const stepSchema = z.object({
         runs: z.number().int().positive(),
         ms: z.number().nonnegative(),
         cpuMs: z.number().nonnegative(),
+        triggers: z.array(z.string()).optional(),
       }),
     )
     .optional(),
+});
+
+/** macOS QoS band derived from the core's Mach scheduling priority. */
+export const qosClassSchema = z.enum([
+  "user-interactive",
+  "user-initiated",
+  "default",
+  "utility",
+  "background",
+  "maintenance",
+]);
+
+/** System load average, process scheduling priority/QoS, and on-CPU share for a stall. */
+const schedulingSchema = z.object({
+  loadAvg: z
+    .tuple([z.number().nonnegative(), z.number().nonnegative(), z.number().nonnegative()])
+    .optional(),
+  priority: z.number().int().optional(),
+  nice: z.number().int().optional(),
+  qos: qosClassSchema.optional(),
+  cpuShare: z.number().nonnegative().optional(),
 });
 
 /**
@@ -108,6 +131,25 @@ const pagingSchema = z.object({
   minorFaults: z.number().int().nonnegative(),
   rssBeforeBytes: z.number().int().nonnegative(),
   rssAfterBytes: z.number().int().nonnegative(),
+});
+
+/**
+ * The whole process's file system reads and voluntary context switches
+ * between the heartbeat before a stall and the one that ended it, as the
+ * operating system counts them for every thread, the watchdog's own included.
+ * Each system counts them differently. On Linux, `fileReads` are block reads
+ * from storage, so a read the file cache serves adds none, and
+ * `voluntarySwitches` are every time a thread gave up the processor to wait.
+ * On macOS, `fileReads` count only file system bookkeeping read through the
+ * buffer cache, never a file's contents, and `voluntarySwitches` count only
+ * waits in the kernel's file and pipe layer, such as on a read from the disk
+ * or a pipe, never on a lock, a timer or `Atomics.wait`: there many switches
+ * in a stall mostly off the processor is a wait on the disk or a pipe, and
+ * few is a wait on something else.
+ */
+const waitsSchema = z.object({
+  fileReads: z.number().int().nonnegative(),
+  voluntarySwitches: z.number().int().nonnegative(),
 });
 
 /**
@@ -161,10 +203,16 @@ export const freezeLineSchema = z.object({
   sleep: sleepSchema.optional(),
   // Optional for old records.
   paging: pagingSchema.optional(),
+  // Optional for old records.
+  waits: waitsSchema.optional(),
   // Optional for old records and stalls with no collection in them.
   gc: gcSchema.optional(),
   // Optional for old records, hosts the watchdog cannot read, and stalls before its first reading.
   system: systemMemorySchema.optional(),
+  // Optional for old records and hosts where scheduling/load readings are unavailable.
+  scheduling: schedulingSchema.optional(),
+  // Optional for old records and recorders without a task-write counter.
+  taskWrites: z.number().int().nonnegative().optional(),
 });
 export type FreezeLine = z.infer<typeof freezeLineSchema>;
 
@@ -184,6 +232,7 @@ export const freezeIncidentSchema = z.union([
     step: stepSchema.optional(),
     sleep: sleepSchema.optional(),
     system: systemMemorySchema.optional(),
+    scheduling: schedulingSchema.optional(),
   }),
 ]);
 export type FreezeIncident = z.infer<typeof freezeIncidentSchema>;
@@ -237,8 +286,10 @@ export type TallyKeeper = {
   startRun(): void;
   ran(ms: number): void;
   add(line: FreezeIncident): void;
-  takeEarlier(): VersionSummary[];
+  takeEarlier(): Promise<VersionSummary[]>;
   flush(): void;
+  /** Writes what is left; nothing counts after it. */
+  stop(): void;
 };
 
 /** How often the recorder adds the run's awake time to the tally and writes it. */
@@ -249,7 +300,7 @@ export const TALLY_WRITE_MS = 60_000;
  * which the app's entry armed before the app's code loaded, hands it the
  * record, beats every `HEARTBEAT_MS` with the main thread's own processor
  * time, and hands each recorded line to `onFreeze`. With `tally`, it counts
- * this run and each stall in the per-version tally, writes it every
+ * this run and each stall in the per-version tally, has its thread write it every
  * `TALLY_WRITE_MS` and on stop, and once the watchdog has recovered the
  * previous runs' unfinished stalls hands every earlier version's summary
  * to `onVersionsEnded` (INF-3044). A watchdog that fails
@@ -293,6 +344,8 @@ export class FreezeRecorder {
       memory?: { recordPath: string; footprint?: () => Promise<number | null> };
       /** The environment of the watchdog's system memory reading (`hostEnv()`). */
       childEnv?: NodeJS.ProcessEnv;
+      /** Monotonic counter of committed task writes, read on each heartbeat to count writes per stall. */
+      taskWrites?: () => number;
     },
   ) {
     this.memory = options.memory
@@ -310,9 +363,9 @@ export class FreezeRecorder {
     if (this.worker) return;
     const tally = this.options.tally;
     const versionsEnded = () => {
-      if (!tally) return;
-      const ended = tally.takeEarlier();
-      if (ended.length) this.options.onVersionsEnded?.(ended);
+      void tally?.takeEarlier().then((ended) => {
+        if (ended.length) this.options.onVersionsEnded?.(ended);
+      });
     };
     if (tally && !this.write) {
       tally.startRun();
@@ -382,6 +435,7 @@ export class FreezeRecorder {
     // WINDOW_READ_BEATS; the watchdog notes them at a pause. The stamp is
     // taken first, so a stall's length is the gap between two beats' starts.
     const windowState = this.options.windowState;
+    const taskWrites = this.options.taskWrites;
     let beats = 0;
     let shown: WindowState | undefined;
     this.collections = new GCProfiler();
@@ -396,11 +450,13 @@ export class FreezeRecorder {
         const now = windowState();
         if (now !== shown) window = shown = now;
       }
+      const writes = taskWrites ? taskWrites() : undefined;
       worker.postMessage({
         at,
         probeNs,
         ...(window ? { window } : {}),
         ...(gc ? { gc } : {}),
+        ...(writes !== undefined ? { taskWrites: writes } : {}),
         cpu: process.threadCpuUsage(),
       });
     };
@@ -473,7 +529,7 @@ export class FreezeRecorder {
       this.addRunning();
     }
     this.write = undefined;
-    this.options.tally?.flush();
+    this.options.tally?.stop();
     const worker = this.worker;
     this.worker = undefined;
     void worker?.terminate();

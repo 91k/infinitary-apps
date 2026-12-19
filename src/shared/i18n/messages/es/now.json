@@ -126,6 +126,7 @@
   "nowPanelBoardTileActions": "Acciones de {key}",
   "nowPanelBoardTileFoundOn": "encontrada en {key}",
   "nowPanelBoardTilePartOf": "parte de {key}",
+  "nowPanelBoardTileVerdict": "Primer oficial: {verdict}",
   "nowPanelBoardUnpinDetail": "Vuelve a listarla según su estado en Tareas · al instante",
   "nowPanelBoardUnqueueLabel": "Volver a pendientes",
   "nowPanelBoardViewBacklog": "Pendientes",
@@ -138,6 +139,7 @@
   "nowPanelCloseSearch": "Cerrar búsqueda",
   "nowPanelFilterLabel": "Filtrar tareas",
   "nowPanelFilterPlaceholder": "clave o título",
+  "nowPanelGroupByPriority": "Por prioridad",
   "nowPanelGroupByStatus": "Por estado",
   "nowPanelGroupByTag": "Por etiqueta",
   "nowPanelGroupEarlier": "anteriores",
@@ -181,6 +183,12 @@
     "one": "inicio fallido: {count}",
     "many": "inicios fallidos: {count}",
     "other": "inicios fallidos: {count}"
+  },
+  "nowPanelSummaryIdle": {
+    "plural": "count",
+    "one": "en reposo: {count}",
+    "many": "en reposo: {count}",
+    "other": "en reposo: {count}"
   },
   "nowPanelSummaryWaiting": {
     "plural": "count",

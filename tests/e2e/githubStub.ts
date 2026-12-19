@@ -237,6 +237,28 @@ export async function startGitHubStub(
     }
   };
 
+  // External merges keep a distinct endpoint so receipt checks cannot pass on the source head.
+  const mergedShaOf = (pull: StubPull) => pull.mergedSha ?? `squash-${headOfPull(pull)}`;
+
+  /**
+   * Puts a pull request in at this version, or answers why the default branch did not take it.
+   * The branch moves first: a pull request already marked merged when git refused the move
+   * read merged to the app while main never held its commit.
+   */
+  const land = (pull: StubPull, sha: string): string | undefined => {
+    try {
+      onPutIn(sha);
+    } catch (caught) {
+      const refusal = `The default branch did not move: ${caught instanceof Error ? caught.message : String(caught)}`;
+      console.warn(`[github stand-in] #${pull.number} stays open. ${refusal}`);
+      return refusal;
+    }
+    pull.merged = true;
+    pull.mergedSha = sha;
+    pull.headSha = sha;
+    return undefined;
+  };
+
   const pullJson = (pull: StubPull, owner: string, name: string) => ({
     number: pull.number,
     title: pull.title,
@@ -940,7 +962,7 @@ export async function startGitHubStub(
             ...pullJson(pull, owner, name),
             state: pull.merged || pull.closed ? "closed" : "open",
             merged: pull.merged === true,
-            merge_commit_sha: pull.merged ? `squash-${headOfPull(pull)}` : null,
+            merge_commit_sha: pull.merged ? mergedShaOf(pull) : null,
             draft: pull.draft === true,
             node_id: `PR_${number}`,
             user: { login: "octo-crew" },
@@ -968,6 +990,17 @@ export async function startGitHubStub(
             send(404, { message: "Not Found" });
             return;
           }
+          const review = reviewsHeld.get(number) ?? { decision: null };
+          const requested = review.requested ?? [];
+          reviewsHeld.set(number, {
+            ...review,
+            requested: [
+              ...requested,
+              ...reviewers
+                .filter((login) => !requested.some((who) => who.login === login))
+                .map((login) => ({ login })),
+            ],
+          });
           send(201, pullJson(pull, owner, name));
           return;
         }
@@ -1174,7 +1207,7 @@ export async function startGitHubStub(
           if (pull.merged || (ordinary && hostQueue.has(number))) {
             send(200, {
               status: pull.merged ? "merged" : "enqueued",
-              details: pull.merged ? { sha: `squash-${headOfPull(pull)}` } : {},
+              details: pull.merged ? { sha: mergedShaOf(pull) } : {},
             });
             return;
           }
@@ -1210,31 +1243,32 @@ export async function startGitHubStub(
             // The stand-in's own words: GitHub's for a branch with no queue were never read.
             failed("the stand-in has no merge queue on this branch");
           } else {
-            const merged = {
-              number,
-              sha: body.sha,
-              method: body.merge_method ?? "merge",
-              title: body.commit_title ?? pull.title,
-              message: body.commit_message ?? "",
-            };
-            if (ordinary) merges.push(merged);
-            else
-              asyncMerges.push({
-                ...merged,
-                action: body.merge_action ?? "default",
-                bypass: true,
+            const refusal = land(pull, body.sha);
+            if (refusal) failed(refusal);
+            else {
+              const merged = {
+                number,
+                sha: body.sha,
+                method: body.merge_method ?? "merge",
+                title: body.commit_title ?? pull.title,
+                message: body.commit_message ?? "",
+              };
+              if (ordinary) merges.push(merged);
+              else
+                asyncMerges.push({
+                  ...merged,
+                  action: body.merge_action ?? "default",
+                  bypass: true,
+                });
+              asyncResults.set(uuid, {
+                status: "merged",
+                details: {
+                  uuid,
+                  sha: body.sha,
+                  message: "Pull request merged",
+                },
               });
-            pull.merged = true;
-            if (ordinary) pull.headSha = body.sha;
-            onPutIn(body.sha);
-            asyncResults.set(uuid, {
-              status: "merged",
-              details: {
-                uuid,
-                sha: ordinary ? body.sha : `squash-${body.sha}`,
-                message: "Pull request merged",
-              },
-            });
+            }
           }
           // Accepted to run in the background: the result is read by its id.
           send(202, {
@@ -1290,6 +1324,11 @@ export async function startGitHubStub(
             send(405, { message: STUB_REVIEW_REFUSAL });
             return;
           }
+          const refusal = land(pull, body.sha);
+          if (refusal) {
+            send(405, { message: refusal });
+            return;
+          }
           merges.push({
             number,
             sha: body.sha,
@@ -1297,9 +1336,6 @@ export async function startGitHubStub(
             title: body.commit_title ?? pull.title,
             message: body.commit_message ?? "",
           });
-          pull.merged = true;
-          pull.headSha = body.sha;
-          onPutIn(body.sha);
           send(200, { merged: true, sha: body.sha });
           return;
         }
@@ -1368,11 +1404,9 @@ export async function startGitHubStub(
       if (!pull || !hostQueue.delete(number))
         throw new Error(`the merge queue does not hold pull request #${number}`);
       const head = headOfPull(pull);
-      pull.merged = true;
-      if (head) {
-        pull.headSha = head;
-        onPutIn(head);
-      }
+      if (!head) throw new Error(`pull request #${number} has no version to merge`);
+      const refusal = land(pull, head);
+      if (refusal) throw new Error(refusal);
     },
     queueRemoves: (number) => {
       if (!hostQueue.delete(number))
@@ -1582,4 +1616,37 @@ export function seedRepo(userDataDir: string): {
     repoDir,
     branchHead: (branch: string) => git("-C", repoDir, "rev-parse", `refs/heads/${branch}`).trim(),
   };
+}
+
+/**
+ * Give the stand-in a repository of its own for a project's folder, as GitHub has: a bare copy
+ * the folder's origin reaches through git's `insteadOf`, whose branches the stand-in reads,
+ * merges into and deletes. A folder that stands in for its own origin refuses a merge whenever
+ * the app's git holds its index lock, such as the folder refresh after the merge before
+ * (`WorkspaceService.refreshManagedCheckout`); a bare repository has no index. Answers git in it.
+ */
+export function hostRepo(
+  github: GitHubStub,
+  repoDir: string,
+  origin: string,
+): (...args: string[]) => string {
+  const hosted = `${repoDir}-on-github.git`;
+  const run = (dir: string, ...args: string[]) =>
+    execFileSync("git", ["-C", dir, ...args], { stdio: "pipe" })
+      .toString()
+      .trim();
+  run(repoDir, "clone", "--quiet", "--bare", ".", hosted);
+  run(repoDir, "remote", "add", "origin", origin);
+  run(repoDir, "config", `url.${hosted}.insteadOf`, origin);
+  run(repoDir, "fetch", "--quiet", "origin");
+  run(repoDir, "remote", "set-head", "origin", "--auto");
+  github.headOf((branch) => run(hosted, "rev-parse", `refs/heads/${branch}`));
+  // A push git was not told to force takes only a version main can fast-forward to.
+  github.onPutIn((sha) => {
+    run(hosted, "push", "--quiet", ".", `${sha}:refs/heads/main`);
+  });
+  github.onBranchDelete((branch) => {
+    run(hosted, "update-ref", "-d", `refs/heads/${branch}`);
+  });
+  return (...args) => run(hosted, ...args);
 }

@@ -231,6 +231,8 @@ describe("the integrations command on a computer that runs work", () => {
     });
     expect(github.seen.filter((request) => request.method === "POST")).toHaveLength(1);
 
+    // The writer can rename an outbox file between the scan's directory listing and read.
+    await at.stopComputer();
     // Nothing of the sign-in is on that computer, while the answer it read is in its record there.
     expect(filesHolding(at.dataDir, GITHUB_TOKEN)).toEqual([]);
     expect(filesHolding(at.dataDir, "The Octocat")).toContainEqual(
@@ -462,7 +464,8 @@ describe("the files command between this Mac and a computer that runs work", () 
       `${FILES_COMMAND} get home:${join(home.paths.accountsDir, "registry.json")}`,
       `${FILES_COMMAND} get home:~/Documents/letter.txt`,
     ]);
-    expect(systemOf(api.requests[requests])).toContain(
+    // The computers paragraph rides the first turn, never the stamped prompt (INF-13309 finding 6).
+    expect(firstTurnOf(api.requests[requests])).toContain(
       `To read a file on another of these computers, copy it with ${FILES_COMMAND} in your shell`,
     );
     expect(computers?.output).toContain("MacBook Pro");
@@ -721,6 +724,7 @@ describe("the Secrets command on a computer that runs work", () => {
       .map((line) => (JSON.parse(line) as { channel: string }).channel);
     expect(calls).toEqual(["inf:work:secrets", "inf:work:secrets"]);
 
+    await at.stopComputer();
     expect(filesHolding(at.dataDir, value)).toEqual([]);
     expect(custody.slots.size).toBeGreaterThan(0);
     for (const bytes of custody.slots.values()) expect(filesHolding(at.dataDir, bytes)).toEqual([]);
@@ -831,6 +835,7 @@ describe("asking to keep a secret from a computer that runs work", () => {
         },
       },
     ]);
+    await at.stopComputer();
     expect(filesHolding(at.dataDir, value)).toEqual([]);
   });
 
@@ -974,6 +979,7 @@ describe("bringing secrets from a tool on a computer that runs work", () => {
     await brings.bringInto({ pass: offer.pass, picked: [offer.rows[0]?.id ?? ""] });
     await expect.poll(() => heard.at(-1)?.ended.state).toBe("kept");
     expect((await owner.metadata()).map((secret) => secret.label)).toEqual(["DEPLOY_TOKEN"]);
+    await at.stopComputer();
     expect(filesHolding(at.dataDir, VALUE)).toEqual([]);
     expect(filesHolding(at.dataDir, Buffer.from(VALUE).toString("base64"))).toEqual([]);
   });
@@ -1044,6 +1050,9 @@ describe("Google content on a computer that runs work", () => {
     return answers[0]?.output ?? "";
   }
 
+  // INF-10361: every Google call carries the agent's reason, which Google's own question shows.
+  const REASON = "Lena asked for an answer about her invoice.";
+
   /**
    * A crewmate on the computer reads Lena's message through this Mac's
    * Google sign-in, from its shell there, and its turn ends.
@@ -1054,7 +1063,7 @@ describe("Google content on a computer that runs work", () => {
     const read = await runThere(
       at,
       "t-lena",
-      `${INTEGRATIONS_COMMAND} call Google read_message '${JSON.stringify({ id })}'`,
+      `${INTEGRATIONS_COMMAND} call Google read_message '${JSON.stringify({ id })}' --reason '${REASON}'`,
     );
     expect(read).toContain(LENA.subject);
     const there = at.folders("t-lena").sessions;
@@ -1084,7 +1093,7 @@ describe("Google content on a computer that runs work", () => {
     const heard = await runThere(
       at,
       "t-lena",
-      `${INTEGRATIONS_COMMAND} call Google save_attachment '${JSON.stringify({ id, part: "1" })}'`,
+      `${INTEGRATIONS_COMMAND} call Google save_attachment '${JSON.stringify({ id, part: "1" })}' --reason '${REASON}'`,
     );
     const handover = join(at.folders("t-lena").temp, "handover");
     const [saved] = readdirSync(handover).filter((name) => name.endsWith("invoice-2214.pdf"));
@@ -1124,6 +1133,7 @@ describe("Google content on a computer that runs work", () => {
     expect(next).toContain(NOTE);
     expect(next).not.toContain(LENA.subject);
     await expect.poll(() => sameFiles(here, there)).toEqual({ missing: [], differing: [] });
+    await at.stopComputer();
     expect(filesHolding(at.dataDir, LENA.subject)).toEqual([]);
   });
 
@@ -1132,7 +1142,7 @@ describe("Google content on a computer that runs work", () => {
   // so a copy cut short leaves this Mac's copy as it was and waits for the
   // next pass, and a copied file named outside the record writes nothing.
   it("waits for the next pass when a changed file comes home short, and writes nothing outside the record", async () => {
-    const { home, outsideData, there, here } = await readThere();
+    const { at, home, outsideData, there, here } = await readThere();
     const ask = home.devices.ask.bind(home.devices);
     const outside = join(dirname(here), "escaped.txt");
     let cut = 0;
@@ -1168,6 +1178,9 @@ describe("Google content on a computer that runs work", () => {
     expect(existsSync(outside)).toBe(false);
 
     asked.mockRestore();
+    // The first pass opened the conversation there again; a pass while that
+    // open is unanswered waits for it, so the next pass comes once it settled.
+    await expect.poll(() => home.placed.ready(at.deviceId, "t-lena")).toBe(true);
     expect(await outsideData.deleteNow()).toEqual({ conversations: 1, waiting: 0 });
     expect(filesHolding(dirname(here), LENA.subject)).toEqual([]);
     expect(filesHolding(here, NOTE)).not.toEqual([]);
@@ -1279,6 +1292,15 @@ function shellCommand(command: string) {
 
 function systemOf(request: StubRequest | undefined): string {
   return (request?.body.system ?? []).map((block) => block.text ?? "").join("\n");
+}
+
+/** The text of a request's first message: the turn that opened the conversation. */
+function firstTurnOf(request: StubRequest | undefined): string {
+  const content = request?.body.messages?.[0]?.content;
+  if (typeof content === "string") return content;
+  return Array.isArray(content)
+    ? (content as { text?: string }[]).map((block) => block.text ?? "").join("\n")
+    : "";
 }
 
 /** What the shell answered the model's last command, as its next request carries it. */

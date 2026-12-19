@@ -5,6 +5,7 @@
  * Each case drives a real CrewSupervisor through the crew harness
  * (tests/helpers/crewHarness.ts) and reads what it answers, the cards and the record.
  */
+import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import {
   endTurn,
@@ -18,7 +19,10 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
+import type { TaskEvent } from "../storage/taskEventStore";
+import type { TaskRecord } from "../storage/taskRecords";
 import { legacyStateOf, seedTask } from "../tasks/seedTask";
+import { taskFeedLine } from "../tasks/taskFeed";
 import type { CrewmateSpec } from "./crewSession";
 import { QUIET_CARD_MS } from "./crewWatch";
 import { PENDING_RESPONSES_END, PENDING_RESPONSES_OPENING } from "./reportWakes";
@@ -242,13 +246,16 @@ describe("the truthful report channel (interaction P0, WI-1)", () => {
 
     expect(events.some((event) => event.type === "task_report")).toBe(false);
     expect(tasks.get(taskId)?.outcome ?? null).toBeNull();
-    expect(
-      tasks
-        .timeline(taskId)
-        .some((event) => event.kind === "failed" && event.text.includes("report was set aside")),
-    ).toBe(true);
+    const failed = tasks
+      .timeline(taskId)
+      .filter((event) => event.kind === "failed" && event.text.includes("report was set aside"));
+    expect(failed).toHaveLength(1);
     const [wake] = wakes(taskId);
     expect(wake?.payload).toContain("failed: its report was set aside because");
+    // INF-14709: Activity says what the wake above did, never asking anyone to try again.
+    expect(taskFeedLine(tasks.get(taskId) as TaskRecord, failed[0] as TaskEvent)?.text).toBe(
+      "Problem: something went wrong - your first mate is told",
+    );
     expect(wake?.payload).toContain("still steerable");
     expect(wake?.payload).not.toContain("to=functions");
     // The brief it consumed reached the transcript: acked, not retried.
@@ -368,6 +375,61 @@ describe("INF-2214 reliable requested answers", () => {
     expect(snapshot).toContain(consumed.id);
     expect(snapshot).not.toContain(unread.id);
     expect(snapshot).toContain(PENDING_RESPONSES_END);
+    expect(h.inbox.pendingResponses(taskId)).toHaveLength(2);
+    h.supervisor.disposeAll();
+  });
+
+  // Issue #703: every retry of a provider-failed turn re-added the snapshot to a conversation that
+  // already held it (docs/inbox.md, "The honest retry").
+  it("serves the pending-requests snapshot once to a conversation that read it, through a provider's failures", async () => {
+    const crewmate = fakeCrewmate();
+    const h = setup(crewmate);
+    const { taskId } = await h.supervisor.intake.commission({
+      title: "Find remover",
+      intent: intentOf("Find the full path"),
+    });
+    await tick();
+    await h.supervisor.steer.steerCrewmate(taskId, "What is its full path?", "firstmate", {
+      response: { mode: "expected" },
+    });
+    const asked = h.inbox.pendingResponses(taskId)[0]!;
+    crewmate.holdSteers();
+    await h.supervisor.steer.steerCrewmate(taskId, "Did the tests finish?", "firstmate", {
+      response: { mode: "expected" },
+    });
+    await h.specs[0]?.onReport?.("The checks are still running.");
+    crewmate.emit({ type: "turn_end", taskId });
+    crewmate.finishPrompt();
+    await tick();
+    await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(2));
+    expect(crewmate.promptCalls[1]).toContain(PENDING_RESPONSES_OPENING);
+    expect(crewmate.promptCalls[1]).toContain(asked.id);
+    const readAndFail = async (calls: number) => {
+      const text = crewmate.promptCalls.at(-1) ?? "";
+      const order = crewmate.promptOrders.at(-1);
+      crewmate.emit({
+        type: "input_read",
+        textSha256: createHash("sha256").update(text).digest("hex"),
+        ...(order ? { order } : {}),
+      });
+      crewmate.emit({
+        type: "turn_failed",
+        taskId,
+        error: "Codex error: An error occurred while processing your request. Please try again.",
+      });
+      crewmate.emit({ type: "turn_end", taskId });
+      crewmate.finishPrompt();
+      await tick();
+      await vi.advanceTimersByTimeAsync(16 * 60_000);
+      await h.supervisor.watch.sweepInbox(Date.now());
+      await tick();
+      await vi.waitFor(() => expect(crewmate.promptCalls).toHaveLength(calls));
+    };
+    await readAndFail(3);
+    await readAndFail(4);
+    expect(
+      crewmate.promptCalls.slice(2).filter((p) => p.includes(PENDING_RESPONSES_OPENING)),
+    ).toEqual([]);
     expect(h.inbox.pendingResponses(taskId)).toHaveLength(2);
     h.supervisor.disposeAll();
   });

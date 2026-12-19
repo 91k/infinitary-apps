@@ -19,7 +19,8 @@ export const DECISION_APPROVAL_VERSION = 2;
  * switch here before any model or key is read. Adding a use is adding an
  * entry: its kind says how it is switched, and `approval` says which
  * approval screen a Jev or OpenRouter approval must have seen before this
- * use reaches that model.
+ * use reaches that model. The typecheck then asks for its answers' words on
+ * the Decisions row (`decisionAnswerWords.ts`).
  *
  * A program's ask() is not a use: it asks for JSON in a shape it chooses,
  * which a decision model cannot be relied on to give, so it is answered by
@@ -41,12 +42,15 @@ export const DECISION_USE_IDS = [
   "kind",
   "reply-checks",
   "computer",
+  "awake",
   "reviewer",
   "event-screen",
   "card-reader",
   "saved-reset",
   "tags",
   "inside-job",
+  "action-review",
+  "merge",
 ] as const;
 export type DecisionUseId = (typeof DECISION_USE_IDS)[number];
 
@@ -86,6 +90,15 @@ export const DECISION_USES: readonly DecisionUse[] = [
     reads: englishOf(said("settingsDecisionUseComputerReads")),
     // On like reply checks: it reaches only the person's own models, or a
     // decision model whose approval covers every listed use (INF-1729).
+    kind: "default-on",
+    approval: DECISION_APPROVAL_VERSION,
+  },
+  {
+    id: "awake",
+    name: englishOf(said("settingsDecisionUseAwakeName")),
+    reads: englishOf(said("settingsDecisionUseAwakeReads")),
+    // On like the computer use, whose kind of facts it reads, as the plan's
+    // answer kept the default to staying awake while plugged in (INF-14670).
     kind: "default-on",
     approval: DECISION_APPROVAL_VERSION,
   },
@@ -171,6 +184,27 @@ export const DECISION_USES: readonly DecisionUse[] = [
         englishOf(said("settingsDecisionUseInsideJobCost")),
       ],
     },
+  },
+  {
+    id: "merge",
+    name: englishOf(said("settingsDecisionUseMergeName")),
+    reads: englishOf(said("settingsDecisionUseMergeReads")),
+    kind: "default-on",
+    approval: DECISION_APPROVAL_VERSION,
+  },
+  {
+    id: "action-review",
+    // The window shows the catalog's words in the person's language (DecisionsGroup).
+    name: englishOf(said("settingsDecisionUseActionReviewName")),
+    reads: englishOf(said("settingsDecisionUseActionReviewReads")),
+    // It asks only under Automatic review, which the person or their
+    // administrator chose, and that mode means this review: off, every call
+    // it would read is blocked (docs/action-gate.md, "The reviewer").
+    kind: "default-on",
+    // It is asked on the picked answerer like every use, so a Jev or
+    // OpenRouter answerer reviews only once its current screen, which names
+    // task details, replies, conversation and code, was approved.
+    approval: DECISION_APPROVAL_VERSION,
   },
 ];
 

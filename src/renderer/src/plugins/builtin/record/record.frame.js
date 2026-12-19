@@ -63,6 +63,7 @@
   for (const el of document.querySelectorAll("[data-record-word]")) {
     el.textContent = word(el.getAttribute("data-record-word") ?? "");
   }
+  sizeAgeColumn();
   const noteEl = /** @type {HTMLElement} */ (must(document.querySelector("[data-record-note]")));
   const contentEl = /** @type {HTMLElement} */ (
     must(document.querySelector("[data-record-content]"))
@@ -198,12 +199,34 @@
 
   /** The activity gutter's short form, as the feed paints its ages. @param {number} at */
   function short(at) {
-    const minutes = Math.max(0, Math.floor((Date.now() - at) / 60_000));
+    return shortAge(Math.max(0, Math.floor((Date.now() - at) / 60_000)));
+  }
+
+  /** @param {number} minutes */
+  function shortAge(minutes) {
     if (minutes < 1) return word("recordAgeShortNow");
     if (minutes < 60) return word("recordAgeShortMinutes", { minutes: String(minutes) });
     if (minutes < 1440)
       return word("recordAgeShortHours", { hours: String(Math.floor(minutes / 60)) });
     return word("recordAgeShortDays", { days: String(Math.floor(minutes / 1440)) });
+  }
+
+  /**
+   * Sizes Activity's age column (record.html, `--record-age`) to the widest
+   * short age this language writes: now, 59 minutes, 23 hours and 999 days,
+   * one per line in a hidden ruler. Its digits are the mono face's, all one
+   * width. The ruler is read again whenever its width changes, as when the
+   * page is first laid out or the typeface arrives after the fallback face.
+   */
+  function sizeAgeColumn() {
+    const ruler = must(document.querySelector("[data-record-age-ruler]"));
+    ruler.textContent = [0, 59, 23 * 60, 999 * 1440].map(shortAge).join("\n");
+    if (typeof ResizeObserver !== "function") return;
+    new ResizeObserver(() => {
+      const width = ruler.getBoundingClientRect().width;
+      // Unlaid out (a hidden frame) it reads 0: the last width stands.
+      if (width > 0) root.style.setProperty("--record-age-ruler", `${Math.ceil(width)}px`);
+    }).observe(ruler);
   }
 
   /**
@@ -460,6 +483,9 @@
    * @param {Detail["cards"]} cards
    */
   function paintCards(cards) {
+    // Every kind holds both kinds' words, one per line and unseen, so every
+    // line's kind column takes the wider one's width (record.html).
+    const kinds = [word("recordCardDecision"), word("recordCardNote")].join("\n");
     cardsEl.replaceChildren(
       ...cards.map((card) => {
         const node = document.createElement("div");
@@ -481,11 +507,12 @@
           const text = card.ending ?? word("recordCardClosed");
           aged(how, card.at, (at) => `${text} · ${short(at)}`);
         }
-        node.append(
-          span("mono", card.kind === "note" ? word("recordCardNote") : word("recordCardDecision")),
-          link,
-          how,
+        const kind = span(
+          "mono",
+          card.kind === "note" ? word("recordCardNote") : word("recordCardDecision"),
         );
+        kind.setAttribute("data-record-kinds", kinds);
+        node.append(kind, link, how);
         return node;
       }),
     );
@@ -891,6 +918,8 @@
     // The project is the Info tab's own row, above.
     if (current.repo?.branch)
       facts.push(...fact("branch", word("recordFactBranch"), current.repo.branch, true));
+    if (current.repo?.into)
+      facts.push(...fact("into", word("recordFactGoesInto"), current.repo.into, true));
     const delivery = current.delivery;
     const modeWords = {
       "direct-pr": word("recordModeDirectPr"),
@@ -916,7 +945,7 @@
       parent: word("recordPolicyParentTask"),
       project: word("recordPolicyProject"),
     };
-    /** @param {"delivery" | "merging" | "care" | "runs-on"} id
+    /** @param {"delivery" | "merging" | "care" | "runs-on" | "decision-cards"} id
      * @param {string} label
      * @param {string} value
      * @param {"task" | "parent" | "project"} source */
@@ -953,6 +982,16 @@
       );
     } else if (lands.length > 0)
       facts.push(...fact("delivery", word("recordFactDelivery"), lands.join(" · ")));
+    // Who answers its decision cards when it is not Ask me (docs/fleet.md, "Decision cards").
+    if (current.decisionCards)
+      policy(
+        "decision-cards",
+        word("recordFactDecisionCards"),
+        current.decisionCards.value === "recommend"
+          ? word("recordDecisionCardsRecommend")
+          : word("recordDecisionCardsChoose"),
+        current.decisionCards.source,
+      );
     // Where it runs (docs/helper.md, "A task's own Runs on"), once another Mac runs work.
     if (current.runsOn) {
       policy("runs-on", word("recordFactRunsOn"), current.runsOn.label, current.runsOn.source);
@@ -1026,6 +1065,7 @@
       ...(used > 0 ? [word("recordMoreKnowledge", { count: used })] : []),
       ...(validation ? [word("recordMoreValidation")] : []),
       ...(current.repo?.branch ? [word("recordMoreBranch")] : []),
+      ...(current.repo?.into ? [word("recordMoreGoesInto")] : []),
       ...(current.runsOn?.reason ? [word("recordMoreComputerChoice")] : []),
       ...(policies || lands.length > 0 ? [word("recordMoreDelivery")] : []),
     ].join(" · ");
@@ -1324,10 +1364,18 @@
       if (open.includes(node.getAttribute("data-record-section"))) node.open = true;
     }
   };
-  /** The shown tab, as the host's state names it (INF-2261). @param {unknown} state */
+  /**
+   * The shown tab, as the host's state names it (INF-2261). Timeline and
+   * Files are the window's own (docs/task-card-tabs.md, "The Timeline tab"
+   * and "The Files tab"): this body then shows none of its parts.
+   * @param {unknown} state
+   */
   const showView = (state) => {
     const view = /** @type {{ view?: unknown } | null} */ (state)?.view;
-    root.dataset.view = view === "cards" || view === "activity" ? view : "info";
+    root.dataset.view =
+      view === "cards" || view === "files" || view === "activity" || view === "timeline"
+        ? view
+        : "info";
   };
   showView(bridge.state);
   restoreSections(bridge.state);

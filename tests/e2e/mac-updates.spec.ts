@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { COMPUTER_LOCALE_ATTRIBUTE } from "@shared/i18n/languages";
 import * as m from "@shared/i18n/messages.generated";
+import { appPathsFor } from "../../src/core/paths";
 import { homebrewInstallationReceipt } from "../../src/core/update/macInstallation";
+import { UpdateFailureRecord } from "../../src/core/update/macUpdateFailures";
 import { INFINITARY_TAP, upgradeCommandFor } from "../../src/core/update/updateChannels";
 import {
   UPDATE_LATER,
@@ -273,9 +275,9 @@ test("an update saves running work first, and Update later installs nothing, by 
     await expect(panel.locator("[data-update-waiting]")).toHaveText(
       UPDATE_WORK_WORDS.waitingFor("Release notes"),
     );
-    // INF-7992's approved plan: the saving line says when the save's limit lets
-    // the update go, as a clock time in the computer's own region (docs/i18n.md,
-    // "Dates and times"), read from the deadline the status reports.
+    // The saving line says when the save's limit stops what still runs, as a
+    // clock time in the computer's own region (docs/i18n.md, "Dates and times"),
+    // read from the deadline the status reports.
     const deadline = await page.evaluate(async (attribute) => {
       const until = (await window.infinitary.update.status()).work?.until;
       if (until === undefined) return undefined;
@@ -329,66 +331,6 @@ test("an update saves running work first, and Update later installs nothing, by 
     await launched.close();
   }
 });
-
-// INF-7992's approved plan (bound 30 minutes, ending "let the update go"):
-// a save still waiting at its limit lets the update go, and Update now, by
-// Tab on the panel or by command search, installs that update with no wait.
-// Fixture: the real update controller, IPC and panel, with the crew's work
-// and native replacement stood in (tests/fixtures/mac-updates).
-// Completion: the stand-in's saves, what each was asked, and its installations.
-for (const route of ["panel", "search"] as const)
-  test(`an update its save let go installs with no wait on Update now, from the ${route}, by keys`, async () => {
-    const launched = await launchApp({ withMockProvider: true });
-    try {
-      const { page, app } = launched;
-      await resizeWindow(app, page, { width: 1280, height: 800 });
-      await arrangeMacUpdates(launched, "0.1.30", { stable: "0.1.31" });
-      await app.evaluate(() => {
-        globalThis.__macUpdateFixture.holdSave = true;
-        globalThis.__macUpdateFixture.waitingFor = ["Release notes"];
-      });
-      const panel = page.locator("[data-update-channel]");
-      const fixture = <K extends "downloads" | "nows" | "installations">(key: K) =>
-        app.evaluate((_, name) => globalThis.__macUpdateFixture[name], key);
-      await runFromSearch(app, page, "updates.show");
-      await pressKey(panel.getByRole("button", { name: UPDATE_WORDS.restart }), "Enter");
-      await expect.poll(() => fixture("downloads")).toBe(1);
-      await app.evaluate(() => globalThis.__macUpdateFixture.finish());
-      await expect(panel.locator("[data-update-waiting]")).toBeVisible();
-
-      // The save's limit passes: the update is let go, and nothing is installed.
-      await app.evaluate(() => globalThis.__macUpdateFixture.letGo());
-      const now = panel.getByRole("button", { name: m.updateNow() });
-      await expect(now).toBeVisible();
-      await expect(panel.locator("[data-update-line]")).toContainText(
-        m.updateLetGoLimit({ tasks: "Release notes", minutes: "30" }),
-      );
-      expect(await fixture("installations")).toBe(0);
-
-      if (route === "panel") {
-        // The let-go line names its release as a button, so Tab reaches the
-        // release, Check for updates, then Update now.
-        await focusOn(page.getByRole("button", { name: /Update available/ }));
-        for (const next of [
-          panel.locator("[data-update-release]"),
-          panel.getByRole("button", { name: UPDATE_WORDS.check }),
-          now,
-        ]) {
-          await page.keyboard.press("Tab");
-          await untilFocused(next);
-        }
-        await page.keyboard.press("Enter");
-      } else await runFromSearch(app, page, "updates.now");
-      // Update now downloads the release again, which the stand-in holds until it finishes;
-      // its save cut the work instead of waiting for it, and the update installed.
-      await expect.poll(() => fixture("downloads")).toBe(2);
-      await app.evaluate(() => globalThis.__macUpdateFixture.finish());
-      await expect.poll(() => fixture("installations")).toBe(1);
-      expect(await fixture("nows")).toEqual([undefined, true]);
-    } finally {
-      await launched.close();
-    }
-  });
 
 // Captain's revised INF-643: Homebrew remains supported and must never use native replacement.
 // The real controller/IPC/rendered notice choose from a cask-produced receipt; effects are stood in.
@@ -573,6 +515,52 @@ test("Check for updates finds a release published within the same four hours, by
     await expect(page.getByRole("button", { name: "Update available: 0.1.32" })).toBeVisible();
     await untilFocused(button);
     await regionShot(version.locator(".."), test.info().outputPath("check-failed-dark.png"));
+  } finally {
+    await launched.close();
+  }
+});
+
+// A download the network ended says so, and the network's own error stays in this computer's
+// update record, so a later look can learn why the update did not go through.
+// Fixture: the real update controller, IPC and panel, with the download stood in
+// (tests/fixtures/mac-updates); the stand-in ends it with Electron's own network error.
+test("a download the network ended says it stopped, keeps its error in the update record, and Try again downloads anew", async () => {
+  const launched = await launchApp({ withMockProvider: true });
+  try {
+    const { page, app } = launched;
+    await resizeWindow(app, page, { width: 1280, height: 800 });
+    await arrangeMacUpdates(launched, "0.5.0-alpha.9");
+    await pressKey(page.getByRole("button", { name: /Update available/ }), "Enter");
+    const panel = page.locator("[data-update-channel]");
+    await pressKey(panel.getByRole("button", { name: UPDATE_WORDS.restart }), "Enter");
+    await expect.poll(() => app.evaluate(() => globalThis.__macUpdateFixture.downloads)).toBe(1);
+    await app.evaluate(() => globalThis.__macUpdateFixture.progress(42));
+    await expect(panel.getByRole("progressbar", { name: UPDATE_WORDS.progress })).toHaveAttribute(
+      "value",
+      "42",
+    );
+    await app.evaluate(() => globalThis.__macUpdateFixture.drop("net::ERR_CONNECTION_RESET"));
+    await expect(panel.getByRole("alert")).toContainText(m.updateDownloadStopped());
+    expect(await app.evaluate(() => globalThis.__macUpdateFixture.installations)).toBe(0);
+    await regionShot(panel, test.info().outputPath("download-stopped-dark.png"));
+    const record = new UpdateFailureRecord(
+      appPathsFor(launched.userDataDir).updateFailureRecordPath,
+    );
+    await expect
+      .poll(() => record.read())
+      .toEqual([
+        expect.objectContaining({
+          from: "0.5.0-alpha.9",
+          version: "0.5.1-alpha.11",
+          update: "own",
+          step: "download",
+          kind: "stopped",
+          code: "net::ERR_CONNECTION_RESET",
+          error: "net::ERR_CONNECTION_RESET",
+        }),
+      ]);
+    await pressKey(panel.getByRole("button", { name: UPDATE_WORDS.retry }), "Enter");
+    await expect.poll(() => app.evaluate(() => globalThis.__macUpdateFixture.downloads)).toBe(2);
   } finally {
     await launched.close();
   }

@@ -1,5 +1,8 @@
 import { type Card, cardWord } from "@shared/cards";
+import * as m from "@shared/i18n/messages.generated";
 import { formatDurationShort } from "@shared/quotaSignals";
+import { assignedToFirstmate } from "@shared/routingPolicy";
+import type { CrewStop } from "@shared/tasks";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
@@ -10,6 +13,7 @@ import type { IdleLadderHost } from "./idleLadder";
 import type { NextMoveBegun } from "./idleWakes";
 import { type ClosedParts, lastPartCard, lastPartCardId } from "./lastPartCard";
 import { asksAbout, questionsNaming } from "./reviewCard";
+import { keepsCaptainTurn } from "./stackHold";
 import type { TypedWake } from "./wakes";
 
 /**
@@ -32,6 +36,12 @@ import type { TypedWake } from "./wakes";
  * A part the captain stopped is theirs, so the check asks nothing about it,
  * except once when it is left as its parent's last open part (INF-6663):
  * the host then asks the captain to start it or keep it waiting.
+ *
+ * A crewmate's filing nobody judged (#690's plan, part 2) is read too: open
+ * on request with no verdict, start, drop or captain stop, once the report
+ * naming it was handled or its origin closed. Its first mate hears once per
+ * stay and no card follows: leaving it for the captain is one of the four
+ * outcomes the wake names, so the host decides nothing about it.
  */
 
 /** The host's card about a part of begun work with no next move. */
@@ -50,9 +60,13 @@ export function nextMoveOnce(since: number): string {
 
 type Standing = {
   record: TaskRecord;
-  stands: "on-request" | "backlog";
+  stands: "on-request" | "backlog" | "filing";
   begun: NextMoveBegun;
   since: number;
+  /** The newest of `since` and the end of another card about it, which the settle time counts from. */
+  settledFrom: number;
+  /** The stop its crew declared, when that moved it to the backlog (#357). */
+  stop?: CrewStop;
 };
 
 /**
@@ -79,7 +93,7 @@ type Pass = {
   stopped: Map<string, boolean>;
   putOff: Map<string, boolean>;
   putOffs?: PutOffIndex;
-  openCards?: Set<string>;
+  captainCards?: Set<string>;
 };
 
 export class NextMove {
@@ -134,8 +148,9 @@ export class NextMove {
     if (this.host.bypassesSupervision(record.id)) return undefined;
     const open = record.status === "open";
     // A gate holds an open part's start: a wait for a time, a quota reset or
-    // a computer starts it by itself, and a gate on the captain is theirs.
-    if (open && record.gate) return undefined;
+    // a computer starts it by itself. A gate naming a card still held
+    // from the captain is not a next move they can take.
+    if (open && this.startGateHolds(record)) return undefined;
     // An uncleared wait holds an open part's start: it moves once that work
     // closes, and a wait that can never clear has its own wake.
     if (open && tasks.graph.waitingOn(record.id).length > 0) return undefined;
@@ -150,25 +165,67 @@ export class NextMove {
     }
     if (this.captainHolds(record, pass)) return undefined;
     if (this.stopped(record, pass)) return undefined;
-    const found = open
+    const begun = open
       ? this.begunOf(record, pass, new Set([record.id]))
       : { begun: { why: "started" as const }, at: record.backlogSince ?? record.createdAt };
+    const found = begun ?? (open ? this.unjudgedFiling(record) : undefined);
     if (!found) return undefined;
     // The stay begins at the newest typed fact that left it standing: its
     // filing, a line that stopped or started it, its move to the backlog,
-    // the close of the last work it waited on, the start of the work that
-    // made it begun, or the end of another card about it, a first mate
-    // question that named it included.
+    // the close of the last work it waited on, or the start of the work that
+    // made it begun. The end of another card about it, a first mate question
+    // that named it included, only settles it again: an answer that kept it
+    // waiting changed nothing about the part, so it begins no new stay and
+    // brings back no wake or card (#1001), while the settle time still keeps
+    // the first mate's turn on that answer from being raced.
     const since = Math.max(
       record.createdAt,
       tasks.starts.latestStopAt(record.id) ?? 0,
       record.backlogSince ?? 0,
       found.at,
       tasks.graph.latestBlockerClose(record.id) ?? 0,
+    );
+    const settledFrom = Math.max(
+      since,
       tasks.capture.cardResolvedAt(record.id, nextMoveCardId(record.id)) ?? 0,
       ...questionsNaming(record.id, tasks).map((asking) => asking.closedAt ?? 0),
     );
-    return { record, stands: open ? "on-request" : "backlog", begun: found.begun, since };
+    const stands = !open ? "backlog" : begun ? "on-request" : "filing";
+    const stop = open ? undefined : tasks.starts.crewStopOf(record);
+    return { record, stands, begun: found.begun, since, settledFrom, ...(stop ? { stop } : {}) };
+  }
+
+  /**
+   * A crewmate's filing nobody judged (#690's plan, part 2): open on request,
+   * never started, with no verdict, filed by a crewmate from an origin, and
+   * neither the first mate's own task nor a side-effect task, which waits on
+   * merges. The caller already read that no gate, wait, card, put-off or stop
+   * holds it. It counts only once its first mate could have judged it: the
+   * origin closed, or the origin's turn that filed it ended, recording the
+   * report naming it or the failure of a provider-failed turn, and no row
+   * from the origin still waits on the first mate's lane, so that news was
+   * handled. A running turn, or one a restart cut, has recorded neither, so
+   * its filings wait for its next end.
+   *
+   * Its stay begins at that first end at or after its filing, or at the
+   * origin's close when none came first, never at its own filing: every
+   * filing one turn made then comes due in the same pass, so their wakes
+   * fold into one first mate turn however far apart in the turn they were
+   * filed, and a later turn's end, being later, never moves the stay or
+   * its once-name.
+   */
+  private unjudgedFiling(record: TaskRecord): { begun: NextMoveBegun; at: number } | undefined {
+    if (record.startedAt != null || record.verdict?.trim()) return undefined;
+    if (assignedToFirstmate(record) || record.shape?.side_effect) return undefined;
+    const tasks = this.host.tasks;
+    const origin = tasks.crewFilingOrigin(record.id);
+    if (!origin) return undefined;
+    const closed = TaskService.isClosed(origin);
+    if (!closed && this.host.inbox.holdsUnhandled(FIRSTMATE_RECIPIENT, origin.id)) return undefined;
+    const ended = tasks.turns.firstTurnEndAtSince(origin.id, record.createdAt);
+    const at = Math.min(ended ?? Infinity, closed ? (origin.closedAt ?? Infinity) : Infinity);
+    if (!Number.isFinite(at)) return undefined;
+    return { begun: { why: "filed", task: named(origin) }, at };
   }
 
   /**
@@ -210,7 +267,8 @@ export class NextMove {
     }
     if (!this.stopped(record, pass) || this.stopped(parent, pass)) return undefined;
     const open = record.status === "open";
-    if (open && (record.gate || tasks.graph.waitingOn(record.id).length > 0)) return undefined;
+    if (open && (this.startGateHolds(record) || tasks.graph.waitingOn(record.id).length > 0))
+      return undefined;
     const others = tasks.graph
       .children(parent.id)
       .filter(
@@ -300,6 +358,11 @@ export class NextMove {
     return undefined;
   }
 
+  private startGateHolds({ gate }: TaskRecord): boolean {
+    if (gate?.kind !== "captain" || !gate.ref) return Boolean(gate);
+    return keepsCaptainTurn(this.host.stackHold?.(gate.ref));
+  }
+
   /**
    * The captain holds it: a card about it asks them something (its
    * reviewer's question card included, INF-5004), a first mate's
@@ -313,6 +376,7 @@ export class NextMove {
     let anyCard = false;
     for (const card of this.host.openCards()) {
       if (!asksAbout(card, record.id, this.host.tasks) || own.has(card.id)) continue;
+      if (!keepsCaptainTurn(this.host.stackHold?.(card.id))) continue;
       anyCard = true;
       if (cardWord(card) === "decision") return true;
     }
@@ -333,14 +397,18 @@ export class NextMove {
         asking.status === "open" &&
         asking.gate?.kind === "captain" &&
         asking.gate.ref !== undefined &&
-        this.openCardIds(pass).has(asking.gate.ref),
+        this.captainCardIds(pass).has(asking.gate.ref),
     );
   }
 
-  private openCardIds(pass: Pass): Set<string> {
-    if (!pass.openCards)
-      pass.openCards = new Set([...this.host.openCards()].map((card) => card.id));
-    return pass.openCards;
+  private captainCardIds(pass: Pass): Set<string> {
+    if (!pass.captainCards)
+      pass.captainCards = new Set(
+        [...this.host.openCards()]
+          .filter((card) => keepsCaptainTurn(this.host.stackHold?.(card.id)))
+          .map((card) => card.id),
+      );
+    return pass.captainCards;
   }
 
   /**
@@ -385,11 +453,16 @@ export class NextMove {
     return index;
   }
 
-  /** The wake once the part has settled, then the card once that news was handled. */
+  /**
+   * The wake once the part has settled, then the card once that news was
+   * handled. A filing gets the wake alone: its fourth outcome is leaving it
+   * for the captain's Start, so a card asking them would decide for the
+   * first mate.
+   */
   private act(found: Standing, now: number): void {
     const { record, since } = found;
     const inbox = this.host.inbox;
-    if (now - since < this.settleMs) return;
+    if (now - found.settledFrom < this.settleMs) return;
     if (inbox.holdsUnhandled(FIRSTMATE_RECIPIENT, record.id)) return;
     const once = nextMoveOnce(since);
     if (!inbox.woken(record.id, once)) {
@@ -401,6 +474,7 @@ export class NextMove {
           stands: found.stands,
           begun: found.begun,
           standingMs: now - since,
+          ...(found.stop ? { stop: found.stop } : {}),
         },
         once,
       };
@@ -409,12 +483,16 @@ export class NextMove {
         record.title,
         wake,
         "captain",
-        "a part of begun work waits for a start nobody gave, with no card up and no stop from the captain; told the first mate once.",
+        // i18n-exempt: the decision ledger's reason, read by no person
+        found.stands === "filing"
+          ? "a crewmate's filing has no verdict, start, drop or stop from the captain after its report was handled; told the first mate once."
+          : "a part of begun work waits for a start nobody gave, with no card up and no stop from the captain; told the first mate once.",
         "next-move-wake",
         () => this.host.notifyOp(wake, "agent", record.id),
       );
       return;
     }
+    if (found.stands === "filing") return;
     const id = nextMoveCardId(record.id);
     const raised = this.host.tasks.capture.cardRaisedAt(record.id, id);
     if (raised !== undefined && raised >= since) return;
@@ -462,11 +540,21 @@ export class NextMove {
         ? "It started earlier, so its work is begun."
         : found.begun.why === "part"
           ? `It is a part of ${escapeCardText(found.begun.task.title)}, where work has started.`
-          : found.begun.via
+          : found.begun.why === "waited-on" && found.begun.via
             ? `Started work waits on ${escapeCardText(found.begun.via.title)}, which it is a part of: ${escapeCardText(found.begun.task.title)}.`
             : `Started work waits on it: ${escapeCardText(found.begun.task.title)}.`;
-    const stands =
-      found.stands === "backlog"
+    const stop = found.stop;
+    const ago = formatDurationShort(now - found.since);
+    const stopped = stop && {
+      ago,
+      why: escapeCardText(stop.why),
+      until: escapeCardText(stop.until),
+    };
+    const stands = stopped
+      ? stop?.by === "review"
+        ? m.taskNextMoveReviewStopped({ review: stop.review ?? "", ...stopped })
+        : m.taskNextMoveCrewStopped(stopped)
+      : found.stands === "backlog"
         ? `It went back to the backlog ${formatDurationShort(now - found.since)} ago, and nothing will start it again.`
         : `It has waited ${formatDurationShort(now - found.since)} for a start nobody has given, and nothing will start it.`;
     const card: Card = {

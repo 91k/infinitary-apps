@@ -3,9 +3,9 @@ source:
   start:
     "989446edf4bba757"
   "#what-you-need":
-    "2e2285e2ad1b8840"
+    "d78ccea7d31cbdb1"
   "#1-install-infinitary":
-    "de7d5e706eee195a"
+    "a8986359157edc55"
   "#2-start-it":
     "06c78753821318b5"
   "#3-let-your-other-computer-in":
@@ -17,9 +17,9 @@ source:
   "#6-connect-a-subscription":
     "303332e2e33e7a8c"
   "#if-your-other-computer-already-has-a-first-mate":
-    "aea009c1af082418"
+    "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -43,7 +43,7 @@ Il faut quatre étapes sur l’ordinateur sans écran, puis deux sur votre autre
 
 ## Ce qu’il vous faut {#what-you-need}
 
-- **Un ordinateur Linux avec un processeur x64 et systemd**, comme Ubuntu ou Fedora.
+- **Un ordinateur Linux avec un processeur x64 ou ARM64 et systemd**, comme Ubuntu ou Fedora.
   Sous Ubuntu 24.04 ou 26.04 et sous Fedora, le paquet apporte tout le reste dont Infinitary a besoin là-bas.
 - **Un compte ordinaire là-bas, pas root.**
   Connectez-vous à ce compte par SSH pour chaque étape ci-dessous.
@@ -70,7 +70,7 @@ sudo apt install ./infinitary-*.deb
 Sous Fedora, installez le .rpm de la même façon, avec `sudo dnf install ./infinitary-*.rpm`.
 Le paquet installe aussi git et Xvfb, dont Infinitary a besoin pour s’y exécuter.
 
-Sur un autre système Linux x64, téléchargez l’AppImage et autorisez son exécution avec `chmod +x`.
+Sur un autre système Linux x64 ou ARM64, téléchargez l’AppImage et autorisez son exécution avec `chmod +x`.
 Elle a besoin de git, de Xvfb et de FUSE 2, ainsi que de bibliothèques qu’un ordinateur de bureau possède et qui manquent souvent à un serveur, comme GTK 3.
 Partout où cette page indique `infinitary`, tapez plutôt le chemin du fichier AppImage.
 
@@ -150,7 +150,7 @@ Une fois qu’un abonnement répond sur un ordinateur, celui-ci n’affiche plus
 Gardez plutôt ce second et déplacez-le vers l’ordinateur sans écran :
 
 1. Ajoutez-lui l’ordinateur sans écran, comme dans [Ajouter un ordinateur](/fr/your-other-computers/#add-a-computer).
-2. Dans le menu de cet ordinateur, les trois points sur sa ligne, choisissez [Déplacer votre second ici](/fr/your-other-computers/#move-your-first-mate).
+2. Sur la ligne de cet ordinateur, activez [Fait tourner votre second](/fr/your-other-computers/#move-your-first-mate).
 
 Ses tâches, ses cartes et sa conversation le suivent.
 Vous vous reconnectez là-bas à vos abonnements, et les [Secrets](/fr/secrets/) restent sur l’ordinateur qu’il quitte.
@@ -159,6 +159,15 @@ Vous vous reconnectez là-bas à vos abonnements, et les [Secrets](/fr/secrets/)
 
 Installez le nouveau paquet de la même façon qu’à l’étape 1.
 Infinitary y remarque la nouvelle version, s’arrête et redémarre dessus de lui-même.
+
+Pour mettre à jour un paquet Ubuntu ou Fedora depuis votre autre ordinateur sans mot de passe, exécutez ceci une fois là-bas :
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` affiche la même ligne.
+Ensuite, **Mettre à jour** pour cet ordinateur installe la nouvelle version sans rien demander là-bas, et un ordinateur que vous avez ajouté se met à jour de lui-même.
 
 ## L’arrêter {#stop-it}
 

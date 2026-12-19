@@ -17,15 +17,25 @@ export const ANTIGRAVITY_PROVIDER_ID = "google-antigravity";
 export const ANTIGRAVITY_TERMS_URL = "https://antigravity.google/terms";
 
 /**
- * Google's Antigravity FAQ, which the sign-in links to because it still
- * says what the terms said before Google rewrote them on 2026-11-30.
+ * Google's Antigravity FAQ, which the sign-in links to beside the terms:
+ * its answers on third-party software and headless use say what the terms
+ * allow in plainer words.
  */
 export const ANTIGRAVITY_FAQ_URL = "https://antigravity.google/docs/faq";
 
 /**
+ * Google's reply on the program's issue tracker, which the sign-in links to
+ * beside the terms: a coordinating agent handing whole tasks to unmodified
+ * `agy acp` sessions for one person is allowed. Infinitary's crewmates are
+ * that use; its first mate is not, so it never runs on Antigravity.
+ */
+export const ANTIGRAVITY_TERMS_REPLY_URL =
+  "https://github.com/google-antigravity/antigravity-cli/issues/2065";
+
+/**
  * What the sign-in says before the person presses anything (INF-7957's
- * approved plan): what Google's rewritten terms allow, what a breach costs,
- * and that Google's FAQ still says the older rule, then the two buttons.
+ * approved plan): what Google's terms allow, what a breach costs, and that
+ * Google's FAQ says the same, then the two buttons.
  * Getters, so each read speaks the language the process speaks now.
  * Nothing starts until Sign in with Google.
  */
@@ -36,8 +46,10 @@ export const ANTIGRAVITY_SIGN_IN_WORDS = {
   sentencesAt(here: string = HERE.this): readonly string[] {
     return [
       m.accountsAntigravityWarningRuns({ here }),
+      m.accountsAntigravityWarningClaude(),
       m.accountsAntigravityWarningSignIn(),
       m.accountsAntigravityWarningAllowed(),
+      m.accountsAntigravityWarningCrewOnly(),
       m.accountsAntigravityWarningSuspend(),
       m.accountsAntigravityWarningFaq(),
     ];
@@ -50,6 +62,9 @@ export const ANTIGRAVITY_SIGN_IN_WORDS = {
   },
   get faq() {
     return m.accountsAntigravityLinkFaq();
+  },
+  get reply() {
+    return m.accountsAntigravityLinkReply();
   },
   get go() {
     return m.accountsAntigravitySignInGo();
@@ -71,6 +86,7 @@ export const ANTIGRAVITY_SIGN_IN_WARNING: SignInWarning = {
     return [
       { label: ANTIGRAVITY_SIGN_IN_WORDS.terms, url: ANTIGRAVITY_TERMS_URL },
       { label: ANTIGRAVITY_SIGN_IN_WORDS.faq, url: ANTIGRAVITY_FAQ_URL },
+      { label: ANTIGRAVITY_SIGN_IN_WORDS.reply, url: ANTIGRAVITY_TERMS_REPLY_URL },
     ];
   },
   get go() {
@@ -81,12 +97,31 @@ export const ANTIGRAVITY_SIGN_IN_WARNING: SignInWarning = {
   },
 };
 
+/**
+ * Google's install page for the Antigravity CLI (`agy`), opened on its CLI
+ * tab: the program Infinitary runs, which Google installs apart from its
+ * Antigravity desktop app and IDE.
+ */
+export const ANTIGRAVITY_CLI_INSTALL_URL =
+  "https://antigravity.google/docs/getting-started/?tab=cli";
+
 /** The note beside the disabled Antigravity chip while no program is installed. */
 export function antigravityChipInstallNote(): string {
   return m.accountsAntigravityInstallFirst();
 }
 
-/** The one sentence a computer with no Antigravity program shows. */
-export function antigravityMissingText(here: string = HERE.this): string {
-  return m.accountsAntigravityMissing({ here });
+/**
+ * The one sentence a computer with no Antigravity program shows; with
+ * `appFound`, the one that says Google's Antigravity app or IDE is there
+ * but its command-line program, which Infinitary runs, is not.
+ */
+export function antigravityMissingText(here: string = HERE.this, appFound = false): string {
+  return appFound
+    ? m.accountsAntigravityMissingApp({ here })
+    : m.accountsAntigravityMissing({ here });
+}
+
+/** The link beside the disabled chip, to Google's install page for the program. */
+export function antigravityInstallLink(): { label: string; url: string } {
+  return { label: m.accountsAntigravityInstallLink(), url: ANTIGRAVITY_CLI_INSTALL_URL };
 }

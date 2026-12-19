@@ -3,14 +3,16 @@
  * cut each ask for once more in the same attempt (docs/testing.md, "A job
  * GitHub never placed"). Each caller reads its own attempt's jobs once its
  * desktop checks ended and writes the outputs `lanes`, the lanes to retry as
- * verify.yml's `batch_retry_lanes` takes them, and `replaced`, the job ids of
+ * verify.yml's `lanes` takes them, and `replaced`, the job ids of
  * the cancelled checks they stand for.
  */
 import { BATCH_PULL_CHECKS } from "./batch-pull.mjs";
+import { MAC_NATIVE, MAC_UNIT } from "./check-lanes.mjs";
 import { CODE_CHECKS, cutFailures, failedConfirms } from "./batch-stop.mjs";
 import { neverPlaced } from "./unplaced-jobs.mjs";
 
 const SWEEP = `${BATCH_PULL_CHECKS}Merge batch · Desktop checks / Merge batch · `;
+const RETRY = `${BATCH_PULL_CHECKS}Merge batch · Hosted Mac allocation retry / Merge batch · `;
 
 const PASSED = new Set(["success", "skipped"]);
 
@@ -18,9 +20,10 @@ const PASSED = new Set(["success", "skipped"]);
 function laneOf(name, sweep) {
   if (!name.startsWith(sweep)) return undefined;
   const label = name.slice(sweep.length);
-  if (label === "Native tests, replay and package (Mac)") return "mac";
-  const parallel = /^Parallel journeys \(Mac; group ([1-4])\/4\)$/.exec(label);
-  return parallel ? `parallel-${parallel[1]}` : undefined;
+  if (label === MAC_NATIVE) return "mac";
+  if (label === MAC_UNIT) return "mac-unit";
+  const group = /^(Parallel|Desktop) journeys \(Mac; group (\d+)\/\d+\)$/.exec(label);
+  return group ? `${group[1].toLowerCase()}-${group[2]}` : undefined;
 }
 
 const attemptJobs = (github, context, attempt) =>
@@ -92,4 +95,45 @@ export async function planCutMacRetry({ github, context, core, attempt, trigger 
     }
   }
   plan(core, found, attempt);
+}
+
+/**
+ * Record each replaced unplaced Mac check with its passing same-attempt retry
+ * job in the generic `infinitary-recovered` notice read by Infinitary's check
+ * reader (docs/forge.md, "A held batch").
+ */
+export async function recordMacRecovery({ github, context, core, attempt, replaced }) {
+  const ids = Array.isArray(replaced) ? replaced.map(Number).filter(Number.isFinite) : [];
+  if (!ids.length) {
+    throw new Error("Expected at least one replaced Mac job id to record recovery.");
+  }
+  const jobs = await attemptJobs(github, context, attempt);
+  const pairs = [];
+  for (const id of ids) {
+    const original = jobs.find(
+      (job) =>
+        job.id === id &&
+        job.run_attempt === attempt &&
+        job.status === "completed" &&
+        job.conclusion === "cancelled" &&
+        job.name.startsWith(SWEEP),
+    );
+    if (!original) {
+      throw new Error(
+        `Replaced Mac job ${id} was not found as a cancelled sweep job in attempt ${attempt}.`,
+      );
+    }
+    const replacement = jobs.find(
+      (job) =>
+        job.run_attempt === attempt &&
+        job.status === "completed" &&
+        job.conclusion === "success" &&
+        job.name === `${RETRY}${original.name.slice(SWEEP.length)}`,
+    );
+    if (!replacement) {
+      throw new Error(`No passing same-attempt retry job found for ${original.name} (job ${id}).`);
+    }
+    pairs.push(`${original.id}->${replacement.id}`);
+  }
+  core.notice(`infinitary-recovered: ${pairs.join(",")}`);
 }

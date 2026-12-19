@@ -122,6 +122,42 @@ describe("the Claude crewmate's coding session", () => {
     session.dispose();
   });
 
+  // INF-14720: the first mate's seat hands its own summary instructions to each
+  // fold; a crewmate's session keeps the client's default summary.
+  it("hands a fold the session's own summary instructions, and none when it has none", async () => {
+    const instructions = "Write the summary with exactly these five headings.";
+    const optionsFor = async (summaryInstructions?: string) => {
+      const { factory, harness } = scriptedQuery({
+        onInput: answering(() => [result({ cost: 0.01, input: 10, output: 2 })]),
+      });
+      const session = await scriptedClaudeFactory({
+        configDir: baseSpec.configDir,
+        query: factory,
+      }).open({
+        ...codingSpec({
+          binding: { backend: "claude", accountId: "acct_claude" },
+          cwd: scratchDir("fm-claude-fold-"),
+        }),
+        ...(summaryInstructions ? { summaryInstructions } : {}),
+      });
+      await session.prompt("go");
+      session.dispose();
+      return harness().options;
+    };
+    expect((await optionsFor()).hooks?.PreCompact).toBeUndefined();
+    const hooks =
+      (await optionsFor(instructions)).hooks?.PreCompact?.flatMap((matcher) => matcher.hooks) ?? [];
+    expect(hooks).toHaveLength(1);
+    const [hook] = hooks;
+    if (!hook) throw new Error("the fold has no summary hook");
+    const answer = await hook(
+      { hook_event_name: "PreCompact", trigger: "auto", custom_instructions: null } as never,
+      undefined,
+      { signal: new AbortController().signal },
+    );
+    expect(answer).toEqual({ systemMessage: instructions });
+  });
+
   // INF-6358's piece 4: an unsafe data reader's client keeps only its reads, and
   // the app's gate refuses any of them that leaves the working copy.
   it("hands a fenced session only the client's reads, each gated to its working copy", async () => {
@@ -956,6 +992,45 @@ describe("the Claude crewmate's coding session", () => {
     );
     await session.prompt("go");
     expect(refused).toEqual(["acct_hub"]);
+    session.dispose();
+  });
+
+  it("asks the account's store about a login the client could not find, and records no sign-out", async () => {
+    const missing: string[] = [];
+    const words = "Not logged in · Please run /login";
+    const { factory } = scriptedQuery({
+      onInput: answering(() => [
+        {
+          type: "assistant",
+          message: { role: "assistant", content: [{ type: "text", text: words }] },
+          parent_tool_use_id: null,
+          error: "authentication_failed",
+        },
+        {
+          type: "result",
+          subtype: "success",
+          is_error: true,
+          result: words,
+          api_error_status: null,
+          total_cost_usd: 0,
+          modelUsage: {},
+        },
+      ]),
+    });
+    const session = await scriptedClaudeFactory({
+      configDir: baseSpec.configDir,
+      query: factory,
+      onLoginMissing: (accountId) => missing.push(accountId),
+    }).open(
+      codingSpec({ binding: { backend: "claude", accountId: "acct_work" }, cwd: baseSpec.cwd }),
+    );
+    const events: SessionEvent[] = [];
+    session.subscribe((event) => events.push(event));
+    await session.prompt("go");
+    expect(missing).toEqual(["acct_work"]);
+    expect(events.filter((event) => event.type === "turn_failed")).toEqual([
+      { type: "turn_failed", taskId: expect.any(String), error: words },
+    ]);
     session.dispose();
   });
 

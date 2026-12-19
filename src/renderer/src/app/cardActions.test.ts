@@ -6,9 +6,8 @@ import {
   type ShellEffect,
   type TurnImage,
 } from "@shared/cards";
-import { CHOICE_ATTACHMENTS } from "@shared/choiceCarried";
 import { COMPOSER_NOTICE_WORDS } from "@shared/composer";
-import { ENDED_CLOSE, ENDED_CORNER, endedLineWords } from "@shared/endedCard";
+import { endedCloseOf, endedCornerOf, endedLineOf } from "@shared/endedCard";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageAttachment } from "../design";
 import { railStore } from "../plugins/railStore";
@@ -406,7 +405,7 @@ describe("card action receipts", () => {
       },
       view: "home",
       settingsSection: null,
-      pendingRestoreAccountId: null,
+      accountArrival: null,
       pendingDeviceArrival: null,
     });
     // The card's other button is that Mac's to answer, and is sent.
@@ -665,8 +664,10 @@ describe("card action receipts", () => {
     const ipc = request();
     const noteDone = vi.fn(async () => undefined);
     const reply = vi.fn(async () => ({ cardId: "choice", messages: [] }));
-    // The older home takes a choice's attachments, from before whole sets of pictures.
-    const healthcheck = async () => ({ changes: [CHOICE_ATTACHMENTS] });
+    // The press reads what its home takes from the window's facts, never asking the home.
+    const healthcheck = vi.fn(async () => {
+      throw new Error("A press asks its home no healthcheck");
+    });
     vi.stubGlobal("window", {
       infinitary: { cards: { act: ipc.act, noteDone, reply }, app: { healthcheck } },
     });
@@ -681,7 +682,8 @@ describe("card action receipts", () => {
     const note = card({ id: "note", status: "ready", body: "Drawn.", actions: [] });
     const held = () =>
       useShellStore.setState({
-        thisMac: { ...viewOfOlderHome.thisMac, pictureSets: true },
+        // The older home takes a choice's attachments, from before whole sets of pictures.
+        thisMac: { ...viewOfOlderHome.thisMac, pictureSets: true, choiceAttachments: true },
         cards: [ready, note],
         replyNotes: { choice: [NOTE], note: [NOTE] },
         replyImages: { choice: pasted, note: pasted },
@@ -713,6 +715,7 @@ describe("card action receipts", () => {
     expect(reply).not.toHaveBeenCalled();
     expect(ipc.act).not.toHaveBeenCalled();
     expect(noteDone).not.toHaveBeenCalled();
+    expect(healthcheck).not.toHaveBeenCalled();
   });
 
   it("keeps an unaccepted card with an honest error and enables a fresh attempt", async () => {
@@ -1012,9 +1015,9 @@ describe("an ended card's corner", () => {
     id: "ended",
     status: "ready",
     body: "Ended.",
-    noteDone: ENDED_CLOSE,
-    corner: ENDED_CORNER,
-    ended: { by: "crewmate", at: 1, line: endedLineWords("crewmate", undefined) },
+    noteDone: endedCloseOf(),
+    corner: endedCornerOf(),
+    ended: { by: "crewmate", at: 1, ...endedLineOf("crewmate") },
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -1089,5 +1092,7 @@ describe("an ended card's corner", () => {
       ],
     });
     expect(useShellStore.getState().replyNotes.ended).toEqual([NOTE]);
+    // The view knew the older home from its welcome, so nothing asked the home first.
+    expect(healthcheck).not.toHaveBeenCalled();
   });
 });

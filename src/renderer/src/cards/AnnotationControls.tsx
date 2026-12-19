@@ -394,14 +394,14 @@ export function AnnotationPopover({
   if (!pick || pick.cardId !== cardId) return null;
   const cancel = () => {
     useShellStore.setState({ annotationPick: null });
-    focusPointAt(cardId);
+    focusPointAt(cardId, pick.keys);
   };
   // Typing stops at the limit; dictated words past it stay whole, and nothing queues until trimmed.
   const over = limitBand(pick.note.comment.length, CARD_REPLY_MAX_CHARS) === "over";
   const queue = (now: boolean) => {
     if (useShellStore.getState().sendingReplies[cardId] || over) return;
     queueNote(cardId, pick.note);
-    if (!now) focusPointAt(cardId);
+    if (!now) focusPointAt(cardId, pick.keys);
     else if (send) send();
     else void useShellStore.getState().sendReply(cardId, collect);
   };
@@ -512,7 +512,7 @@ export function AnnotationPopover({
             style={{ marginInlineEnd: "auto" }}
             onClick={() => {
               removeNote(cardId, pick.note);
-              focusPointAt(cardId);
+              focusPointAt(cardId, pick.keys);
             }}
           >
             {m.cardNoteRemove()}

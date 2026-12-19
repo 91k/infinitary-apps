@@ -1,7 +1,9 @@
 import type { FmEvent } from "@shared/events";
 import { cutText } from "@shared/textCut";
 import { type JobExit, jobExitWake } from "./jobs/jobManager";
+import type { CostLimits } from "./orchestrator/costLimits";
 import type { CrewSupervisor } from "./orchestrator/crewSupervisor";
+import type { CrewTurns } from "./orchestrator/crewTurns";
 import type { CrewWatch } from "./orchestrator/crewWatch";
 import type { TypedWake } from "./orchestrator/wakes";
 import { PANELS_SAFE_MODE_NOTE } from "./personal/panelLines";
@@ -70,7 +72,9 @@ export function recoverAtBoot(options: {
   enteredSafeMode: boolean;
   jobs: Pick<JobEnds, "recover">;
   supervisor: Pick<CrewSupervisor, "reconcileCutOffs"> & {
+    costLimits: Pick<CostLimits, "clearClosed">;
     watch: Pick<CrewWatch, "announceCarryOn" | "sweepInbox" | "reconcileIdle">;
+    turns: Pick<CrewTurns, "tellCrashHolds">;
   };
   inbox: Pick<InboxStore, "allFor" | "reassign">;
   now: () => number;
@@ -85,11 +89,18 @@ export function recoverAtBoot(options: {
   // Before the sweeps, so a crewmate's job end the last run left is on its
   // lane when they deliver.
   options.jobs.recover();
+  // A cost card the last version left up on a closed task comes down
+  // before the stack is read: none of its choices can be taken (#526).
+  supervisor.costLimits.clearClosed();
   // A cut-off that ended while the app was closed is heard first (its
   // `provider-back` makes the held lanes' rows due at once), so the boot
   // sweep delivers each lane's kept guidance as one turn.
   supervisor.reconcileCutOffs();
   supervisor.watch.announceCarryOn();
+  // A lane the last run's unexpected end held carries nothing on: the
+  // first mate hears it, once per hold (docs/inbox.md, "A turn the app
+  // stops under twice").
+  supervisor.turns.tellCrashHolds();
   void supervisor.watch.sweepInbox(now());
   // The idle reconciler's boot sweep (docs/report-sort.md): a record the
   // ladder should already have acted on while the app was closed acts now,

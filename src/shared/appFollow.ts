@@ -14,6 +14,9 @@ import * as m from "./i18n/messages.generated.ts";
 /** The contract change that adds the app's steps and the row's Update (`app-follows-home.md`). */
 export const APP_FOLLOWS_HOME = "app-follows-home";
 
+/** The contract change that adds the `home-first` reason (`app-follow-home-first.md`). */
+export const APP_FOLLOW_HOME_FIRST = "app-follow-home-first";
+
 /**
  * Where the app stands in catching up with the home:
  * - `getting`: it downloads the home's version; `percent` says how far.
@@ -34,12 +37,19 @@ export type AppFollowStep = z.infer<typeof appFollowStepSchema>;
  * - `installation`: the copy there cannot be replaced from its own updater,
  *   such as a Windows PC's, one not in Applications, or a run from source;
  * - `unpublished`: the home's version is not a published one.
+ * - `policy`: its organization keeps it on stable releases and the home's
+ *   version is not one (`policy-locked-values`).
+ * - `home-first`: its package manager already offers a newer version than
+ *   the home's, which it would install past the home, so the home updates
+ *   first and the app then follows (`app-follow-home-first`).
  */
 export const appFollowReasonSchema = z.enum([
   "package-manager",
   "own-window",
   "installation",
   "unpublished",
+  "policy",
+  "home-first",
 ]);
 export type AppFollowReason = z.infer<typeof appFollowReasonSchema>;
 
@@ -96,13 +106,17 @@ export function appFollowWhy(reason: AppFollowReason, version: string): string {
       return m.devicesAppWhyInstallation({ version });
     case "unpublished":
       return m.devicesAppWhyUnpublished({ version });
+    case "policy":
+      return m.devicesAppWhyPolicy();
+    case "home-first":
+      return m.devicesAppWhyHomeFirst();
   }
 }
 
 /**
  * What a Devices row says of an app catching up with this computer's
  * version (docs/devices.md, "Updating the app open there"), under its
- * version line.
+ * version line: on `failed`, with the app's own words when it said any.
  */
 export function appFollowLine(report: AppFollowReport): string {
   const { version } = report;
@@ -118,6 +132,8 @@ export function appFollowLine(report: AppFollowReport): string {
     case "cannot":
       return `${m.devicesAppCannot({ version })} ${appFollowWhy(report.reason ?? "installation", version)}`;
     case "failed":
-      return m.devicesAppFailed({ version });
+      return report.problem
+        ? `${m.devicesAppFailed({ version })} ${m.devicesAppCardSaid({ problem: report.problem })}`
+        : m.devicesAppFailed({ version });
   }
 }

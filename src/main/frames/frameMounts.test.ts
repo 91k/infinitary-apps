@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { FRAME_CSP, frameCsp } from "@shared/plugins/containment";
 import type { DocumentMountRequest } from "@shared/plugins/frameDocument";
 import { FRAME_BRIDGE_SCRIPT, FRAME_BRIDGE_SHA256 } from "@shared/plugins/frameScript";
+import { CLASSIC_WEBRTC_GUARD, MODULE_WEBRTC_GUARD } from "@shared/plugins/frameWebRtc";
 import { describe, expect, it } from "vitest";
 import { expectBytesEqual } from "../../../tests/helpers/expectBytes";
 import { projectFontBytes } from "../../../tests/helpers/fontFixture";
@@ -25,6 +26,23 @@ const cardRequest = (script: string): DocumentMountRequest => ({
   kind: "card",
 });
 
+describe("scriptHash", () => {
+  it("hashes raw UTF-8 script bytes to a base64 SHA-256 CSP source without normalizing line endings", () => {
+    // Precomputed SHA-256 digests so FrameMountRegistry tests can read
+    // scriptHash as an owned source.
+    expect(scriptHash("")).toBe("sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=");
+    expect(scriptHash("window.__first = 1;\nwindow.__second = 2;\nwindow.__third = 3;")).toBe(
+      "sha256-Nby6f2klhnzTs4PFgksbngTaBL6A0WviU9J9Gx3GnBE=",
+    );
+    expect(scriptHash("window.__first = 1;\r\nwindow.__second = 2;\rwindow.__third = 3;")).toBe(
+      "sha256-+eF/zzSj/WMAW77SPPXTIU3Zrk31DaMnUvWZU/ap3m4=",
+    );
+    expect(scriptHash("const label = 'café';")).toBe(
+      "sha256-vsx1Gmud1fGmYN7aXzeyiFG6W3hNpTU0yCuBS62rcH0=",
+    );
+  });
+});
+
 describe("FrameMountRegistry", () => {
   it("serves a mounted template at a random url with its own hash-pinned CSP", () => {
     const ids = ["first", "second"];
@@ -33,11 +51,13 @@ describe("FrameMountRegistry", () => {
     const mount = mounts.mount(request(script));
     expect(mount).toEqual({ mountId: "first", url: "app-frame://mount/first" });
     const served = mounts.document("first");
+    // INF-14701: the template's script runs behind the frame's WebRTC guard.
+    const guarded = `${CLASSIC_WEBRTC_GUARD}${script}`;
     expect(served?.csp).toBe(
-      `default-src 'none'; style-src 'unsafe-inline'; font-src app-frame:; img-src data: app-frame:; script-src '${FRAME_BRIDGE_SHA256}' '${scriptHash(script)}'`,
+      `default-src 'none'; style-src 'unsafe-inline'; font-src app-frame:; img-src data: app-frame:; script-src '${FRAME_BRIDGE_SHA256}' '${scriptHash(guarded)}'`,
     );
     expect(served?.body).toContain(FRAME_BRIDGE_SCRIPT);
-    expect(served?.body).toContain(`<script>${script}</script>`);
+    expect(served?.body).toContain(`<script>${guarded}</script>`);
     // The bridge is the only host script, and it runs before the markup and
     // the template script.
     const body = served?.body ?? "";
@@ -51,25 +71,46 @@ describe("FrameMountRegistry", () => {
   });
 
   it("pins each inline script the markup carries, in place, and drops a script with src", () => {
-    // A card body is served verbatim (there is no sanitizer), so its own
+    // A card body is served verbatim (there is no sanitizer) but for the
+    // WebRTC guard opening each script it runs (INF-14701), so its own
     // scripts stay where their author put them and the host is what makes
     // them run: one hash each, deduped, and nothing else.
     const mounts = new FrameMountRegistry({ newId: () => "card" });
     const first = "window.__first = 1;";
     const second = "window.__second = 2;";
+    const module = "window.__module = 3;";
+    const data = '{"rows":[1,2]}';
     const html =
       `<p>Drawn.</p><script>${first}</script>` +
       `<svg><script>${second}</script></svg>` +
       `<script>${first}</script>` +
+      `<script type="module">${module}</script>` +
+      `<script type="application/json" id="rows">${data}</script>` +
       `<script src="https://evil.example/x.js"></script><script></script>`;
     mounts.mount({ ...request(), template: { html }, kind: "card" });
     const served = mounts.cardDocument("card");
-    expect(served?.csp).toBe(frameCsp([scriptHash(first), scriptHash(second)]));
-    // The markup reaches the document unchanged, `script src` included: it
-    // stays in the page and never loads, because nothing hashes it and
-    // `default-src 'none'` refuses the fetch.
-    expect(served?.body).toContain(html);
+    expect(served?.csp).toBe(
+      frameCsp([
+        scriptHash(`${CLASSIC_WEBRTC_GUARD}${first}`),
+        scriptHash(`${CLASSIC_WEBRTC_GUARD}${second}`),
+        scriptHash(`${MODULE_WEBRTC_GUARD}${module}`),
+      ]),
+    );
+    // The markup reaches the document unchanged but for each guard, `script
+    // src` included: it stays in the page and never loads, because nothing
+    // hashes it and `default-src 'none'` refuses the fetch. A data block is
+    // the card's to read, unchanged and never pinned, so no frame the card
+    // makes can run its text as a script.
+    expect(served?.body).toContain(
+      `<p>Drawn.</p><script>${CLASSIC_WEBRTC_GUARD}${first}</script>` +
+        `<svg><script>${CLASSIC_WEBRTC_GUARD}${second}</script></svg>` +
+        `<script>${CLASSIC_WEBRTC_GUARD}${first}</script>` +
+        `<script type="module">${MODULE_WEBRTC_GUARD}${module}</script>` +
+        `<script type="application/json" id="rows">${data}</script>` +
+        `<script src="https://evil.example/x.js"></script><script></script>`,
+    );
     expect(served?.csp).not.toContain(scriptHash(""));
+    expect(served?.csp).not.toContain(scriptHash(data));
   });
 
   it("normalizes inline script line endings for CSP without changing the served card", () => {
@@ -79,16 +120,18 @@ describe("FrameMountRegistry", () => {
     const html = `<script>${script}</script>`;
     mounts.mount({ ...request(), template: { html }, kind: "card" });
     const served = mounts.cardDocument("windows-lines");
-    expect(served?.csp).toBe(frameCsp([scriptHash(normalized)]));
-    expect(served?.body).toContain(html);
-    expect(served?.csp).not.toContain(scriptHash(script));
+    expect(served?.csp).toBe(frameCsp([scriptHash(`${CLASSIC_WEBRTC_GUARD}${normalized}`)]));
+    expect(served?.body).toContain(`<script>${CLASSIC_WEBRTC_GUARD}${script}</script>`);
+    expect(served?.csp).not.toContain(scriptHash(`${CLASSIC_WEBRTC_GUARD}${script}`));
   });
 
-  it("mounts a verbatim card body containing closing-body text", () => {
+  it("mounts a card body containing closing-body text, its script guarded", () => {
     const mounts = new FrameMountRegistry({ newId: () => "closing-body" });
     const html = '<p role="status">mounted</p><script>const sample = "</body>";</script>';
     mounts.mount({ ...request(), template: { html }, kind: "card" });
-    expect(mounts.cardDocument("closing-body")?.body).toContain(html);
+    expect(mounts.cardDocument("closing-body")?.body).toContain(
+      `<p role="status">mounted</p><script>${CLASSIC_WEBRTC_GUARD}const sample = "</body>";</script>`,
+    );
   });
 
   it("does not pin or run an inline script carried by plugin template markup", () => {
@@ -120,8 +163,9 @@ describe("FrameMountRegistry", () => {
     const script = "document.body.dataset.ran = '1';";
     const mount = mounts.mount(cardRequest(script));
     expect(mount).toEqual({ mountId: "c1", url: "app-frame://card-c1/" });
-    expect(mounts.cardDocument("c1")?.csp).toBe(frameCsp([scriptHash(script)]));
-    expect(mounts.cardDocument("c1")?.body).toContain(`<script>${script}</script>`);
+    const guarded = `${CLASSIC_WEBRTC_GUARD}${script}`;
+    expect(mounts.cardDocument("c1")?.csp).toBe(frameCsp([scriptHash(guarded)]));
+    expect(mounts.cardDocument("c1")?.body).toContain(`<script>${guarded}</script>`);
     // Its page is born held: its own script waits until the card is shown (FI3-871).
     expect(mounts.cardDocument("c1")?.body).toContain(
       '<html lang="en" dir="ltr" data-theme="dark" data-inf-held>',
@@ -164,15 +208,17 @@ describe("FrameMountRegistry", () => {
 });
 
 describe("the frame scheme handler", () => {
-  const fonts = { "ui-latin.woff2": "/fonts/ui-latin.woff2" };
-  const pictures = () => ({ root: "/user/crewmates" });
+  const fontFile = join("/fonts", "ui-latin.woff2");
+  const fonts = { "ui-latin.woff2": fontFile };
+  const picturesRoot = join("/user", "crewmates");
+  const pictures = () => ({ root: picturesRoot });
   const picture = "t1-0123456789abcdef0123456789abcdef";
   const files: Record<string, Uint8Array> = {
-    "/fonts/ui-latin.woff2": new Uint8Array([1, 2, 3]),
-    [`/user/crewmates/t1/cards/${picture}.png`]: new Uint8Array([4, 5]),
-    [`/user/crewmates/t1/cards/${picture}.jpg`]: new Uint8Array([6]),
-    [`/user/crewmates/t1/cards/${picture}.webp`]: new Uint8Array([7]),
-    "/user/crewmates/t1/sessions/session.jsonl": new Uint8Array([8]),
+    [fontFile]: new Uint8Array([1, 2, 3]),
+    [join(picturesRoot, "t1", "cards", `${picture}.png`)]: new Uint8Array([4, 5]),
+    [join(picturesRoot, "t1", "cards", `${picture}.jpg`)]: new Uint8Array([6]),
+    [join(picturesRoot, "t1", "cards", `${picture}.webp`)]: new Uint8Array([7]),
+    [join(picturesRoot, "t1", "sessions", "session.jsonl")]: new Uint8Array([8]),
   };
   const read = async (path: string) => {
     const bytes = files[path];

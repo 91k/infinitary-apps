@@ -1,5 +1,11 @@
-import type { EntryRow, KnowledgeLane, KnowledgeStore } from "../storage/knowledgeStore";
+import type {
+  EntryRow,
+  FileOrigin,
+  KnowledgeLane,
+  KnowledgeStore,
+} from "../storage/knowledgeStore";
 import type { KnowledgeOrigin } from "./origin";
+import type { SourceCheck } from "./sources";
 import { scanKnowledgeThreat } from "./threatScan";
 
 /**
@@ -52,10 +58,28 @@ export const MAX = {
 /** The collection Firstmate keeps for the captain alone, beside each project's. */
 export const PRIVATE_SCOPE = "captain";
 
+/**
+ * The standing directions' scope that the first mate and every crewmate in
+ * every project read (docs/knowledge.md, "Who reads a direction"). It holds
+ * directions only, never knowledge entries. A project id is eight hex
+ * characters, so this word never names a project.
+ */
+export const EVERYWHERE_SCOPE = "everywhere";
+
 /** Who is asking: the host stamps it from the session, never from the model's words. */
 export type KnowledgeActor =
   | { kind: "firstmate"; origin: KnowledgeOrigin; canCreate: boolean }
-  | { kind: "crewmate"; taskId: string; repoId: string; cwd?: string };
+  | {
+      kind: "crewmate";
+      taskId: string;
+      repoId: string;
+      cwd?: string;
+      /**
+       * A file source checked in the working copy on the computer the task
+       * runs on, which no folder here holds; undefined when it could not be.
+       */
+      fileCheck?: (origin: FileOrigin) => SourceCheck | undefined;
+    };
 
 /**
  * The captain's window, as the browser reads: what Firstmate reads - the
@@ -174,6 +198,27 @@ export function assertRecorder(actor: KnowledgeActor): void {
   if (actor.kind === "firstmate" && (actor.origin !== "captain-turn" || !actor.canCreate)) {
     refuse(
       "The first mate records a personal statement or correction only on the captain's words. An import or a reconciliation is the crewmate's write. A scheduled turn records nothing.",
+    );
+  }
+}
+
+/**
+ * Who may retire: the first mate on an action naming the captain's own words
+ * or their click on its card. Each refusal names the path that passes, so a
+ * crewmate's superseded ids reach the captain through the first mate instead
+ * of each side pointing at the other (#1950).
+ */
+export function assertRetirer(actor: KnowledgeActor): void {
+  if (actor.kind === "crewmate") {
+    refuse(
+      // i18n-exempt: a refusal served to the model as its tool result.
+      "Retiring waits for the captain: a crewmate cannot retire. Report the ids to retire, such as findings you marked superseded, with needs_firstmate; the first mate asks the captain on a card naming them.",
+    );
+  }
+  if (actor.origin !== "captain-turn" || !actor.canCreate) {
+    refuse(
+      // i18n-exempt: a refusal served to the model as its tool result.
+      "Retiring takes the captain's own words or their click on your card, and this action names neither. Ask them on a card naming the ids; on their click, retire each, or retire_many naming a task whose card they resolved listing them.",
     );
   }
 }

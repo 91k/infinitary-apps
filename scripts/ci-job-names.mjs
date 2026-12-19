@@ -24,6 +24,7 @@ export const TRIGGERS = Object.freeze([
   "New issue",
   "New comment",
   "Daily",
+  "Weekly",
   "Branch push",
   "Main push",
   "Manual request",
@@ -36,6 +37,8 @@ export const TRIGGERS = Object.freeze([
   "Requested TestFlight",
   "Requested TestFlight status",
   "Requested App Store",
+  "Requested Play upload",
+  "Requested Play move",
   "Every four hours",
 ]);
 

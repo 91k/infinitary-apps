@@ -35,7 +35,11 @@ import { scratchDir } from "../helpers/scratchDirs";
  * in-process tool protocol at the version the SDK ships with. That client
  * is boxed in: its config dir - the account's own folder the app names,
  * or `$HOME/.claude` when it names none - and its temp dir live in the
- * run's throwaway HOME, it holds a dummy key and talks only to the e2e mock provider, and
+ * run's throwaway HOME (TMPDIR for the commands it runs, and
+ * CLAUDE_CODE_TMPDIR for its own scratch, which it otherwise keeps in
+ * `/tmp/claude-<uid>` and never removes: the folder the app names when it
+ * lies inside that HOME, else the box's own), it holds a dummy key and talks
+ * only to the e2e mock provider, and
  * the one Keychain tool on its path is a shim that records the lookup and
  * answers "not found". A set CLAUDE_CONFIG_DIR already suffixes the
  * Keychain service name (docs/claude-client.md), so the machine's
@@ -257,6 +261,14 @@ if (turns !== null && runsTurns) {
     process.exit(2);
   }
   const tmp = join(home, ".claude-client-tmp");
+  // The client's own scratch: the folder the app names when it lies inside
+  // the run's HOME, as a crewmate's task's temporary folder does, else the box's.
+  const named = process.env.CLAUDE_CODE_TMPDIR ?? "";
+  const scratchWithin = relative(home, named);
+  const scratch =
+    named !== "" && scratchWithin !== "" && !scratchWithin.startsWith("..") && !isAbsolute(scratchWithin)
+      ? named
+      : tmp;
   mkdirSync(configDir, { recursive: true, mode: 0o700 });
   mkdirSync(tmp, { recursive: true });
   const env = { ...process.env };
@@ -267,6 +279,7 @@ if (turns !== null && runsTurns) {
   Object.assign(env, turns.credential, turns.address, turns.retries, {
     CLAUDE_CONFIG_DIR: configDir,
     TMPDIR: tmp,
+    CLAUDE_CODE_TMPDIR: scratch,
     INFINITARY_MOCK_CLAUDE_KEYCHAIN_LOG: join(home, ${JSON.stringify(STATE_DIR)}, "keychain-lookups.log"),
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     DISABLE_AUTOUPDATER: "1",
@@ -442,6 +455,13 @@ if [ "$input" = 1 ] && [ "$turn" = 1 ]; then
   esac
   export CLAUDE_CONFIG_DIR
   export TMPDIR="$HOME/.claude-client-tmp"
+  # The same scratch rule as the Node path.
+  case "$CLAUDE_CODE_TMPDIR" in
+    */../*|*/..) CLAUDE_CODE_TMPDIR="$TMPDIR" ;;
+    "$HOME"/?*) ;;
+    *) CLAUDE_CODE_TMPDIR="$TMPDIR" ;;
+  esac
+  export CLAUDE_CODE_TMPDIR
   mkdir -p "$CLAUDE_CONFIG_DIR" "$TMPDIR" || exit 2
   chmod 700 "$CLAUDE_CONFIG_DIR" || exit 2
   unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_OAUTH_TOKEN CLAUDE_CODE_OAUTH_REFRESH_TOKEN

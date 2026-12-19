@@ -172,7 +172,7 @@ describe("the Claude seat on the real client", () => {
     expect(served?.body.tools?.map((tool) => tool.name).sort()).toEqual(
       tools.map((tool) => `mcp__infinitary__${tool.name}`).sort(),
     );
-    expect(tools).toHaveLength(FIRSTMATE_TOOLS.length + 1);
+    expect(tools).toHaveLength(FIRSTMATE_TOOLS.length);
     const system = (served?.body.system ?? []).map((block) => block.text ?? "").join("\n");
     expect(system).toContain(buildFirstmateSystemPrompt("claude"));
     expect(system).toContain("Answer in one line.");
@@ -350,7 +350,7 @@ describe("the Claude seat on the real client", () => {
       history: JSON.stringify(request?.body.messages ?? []).includes("cobalt"),
     });
     expect(second.sessionId).not.toBe(stale);
-    expect(renewal).toEqual({ from: stale, changed: ["prompt"] });
+    expect(renewal).toEqual({ from: stale, changed: ["prompt"], parts: { tools: true } });
     expect(request?.raw).toContain(reworded);
     expect(JSON.stringify(request?.body.messages ?? [])).not.toContain("cobalt");
     second.dispose();

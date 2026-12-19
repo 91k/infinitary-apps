@@ -8,6 +8,7 @@ import {
   actionRefusal,
   integrationSignInValue,
 } from "@shared/actions";
+import { ambientMusicTrailValue } from "@shared/ambientActions";
 import type { PastCard } from "@shared/cards";
 import { projectCostChange } from "@shared/costLimit";
 import { CREATE_PANEL_SLOT_ID } from "@shared/createPanelSlot";
@@ -20,7 +21,7 @@ import {
   type WorkInvokeChannel,
 } from "@shared/ipc";
 import type { KnowledgeDirectionChange, KnowledgeDirectionHeard } from "@shared/knowledge";
-import { PANEL_LINE_WORDS } from "@shared/panelActions";
+import { PANEL_LINE_WORDS, panelProjectsWords } from "@shared/panelActions";
 import {
   arrangePanels,
   defaultArrangement,
@@ -119,10 +120,27 @@ export function createCatalogDispatch({
       if (actor.window && !isWindowChannel(channel))
         throw new Error(`${actor.action} changes the first mate's computer, never a window's own.`);
     }
+    if (actor.kind === "captain" && actor.window && invokeContract[channel].effect === "change") {
+      if (
+        !isWindowChannel(channel) ||
+        ACTIONS[actor.window.action as ActionName]?.change !== channel
+      )
+        throw new Error(
+          `${actor.window.action} changes the first mate's computer, never a window's own.`,
+        );
+    }
     // A window's own request, the first mate asked of that computer's window
-    // (docs/view.md, "What the first mate asks of a window"); every other is
-    // answered here.
-    const window = actor.kind === "firstmate" ? actor.window : undefined;
+    // (docs/view.md, "What the first mate asks of a window"), or a panel
+    // pressed in that window changed; every other is answered here.
+    const window =
+      actor.kind === "captain" || actor.kind === "firstmate" ? actor.window : undefined;
+    // The line a window's request is built for.
+    const windowAction =
+      actor.kind === "firstmate"
+        ? actor.action
+        : actor.kind === "captain"
+          ? (actor.window?.action as ActionName | undefined)
+          : undefined;
     // A window sets only the fields this request sets (`ActionLine.sets`),
     // each with the value the first mate read (`changes`), and refuses when
     // one moved there to another value since; it answers its own value from
@@ -175,9 +193,8 @@ export function createCatalogDispatch({
         return read.get(current) as Promise<unknown>;
       };
     };
-    // A window's own value is the one the first mate built its request from.
-    const ownCurrent =
-      actor.kind === "firstmate" && actor.action ? ACTIONS[actor.action].current : null;
+    // A window's own value is the one the first mate, or the panel, built its request from.
+    const ownCurrent = windowAction ? ACTIONS[windowAction].current : null;
     const readBefore = readOnce(
       window?.read !== undefined && ownCurrent ? [ownCurrent, window.read] : undefined,
     );
@@ -196,7 +213,7 @@ export function createCatalogDispatch({
     const there = typeof named === "string" ? named : undefined;
     const stateThere = (name: ActionName) => {
       const said = there ? services.deviceSignIns.lastSaid(there) : null;
-      return name === "forge-sign-out"
+      return name === "forge-sign-out" || name === "forge-commit-identity"
         ? (said?.forges ?? { signIns: [], hosts: [] })
         : (said?.accounts ?? []);
     };
@@ -266,6 +283,13 @@ export function createCatalogDispatch({
           ),
         ),
       );
+      // A set without each panel's projects keeps the saved ones.
+      if (newLayout.panelProjects !== undefined) {
+        const was = oldLayout.panelProjects ?? {};
+        const now = newLayout.panelProjects;
+        for (const key of new Set([...Object.keys(was), ...Object.keys(now)]))
+          if (!isDeepStrictEqual(was[key], now[key])) changed.add(key);
+      }
       // A set without an arrangement keeps the saved one (INF-2344).
       if (newLayout.arrangement) {
         // The slot is the app's own chrome, not a panel: it is hidden or
@@ -308,18 +332,13 @@ export function createCatalogDispatch({
           );
       }
     }
-    if (
-      window &&
-      actor.kind === "firstmate" &&
-      actor.action &&
-      WINDOW_VALUE_OF[channel as WindowChannel]
-    ) {
+    if (window && windowAction && WINDOW_VALUE_OF[channel as WindowChannel]) {
       // Every field this request sets travels, one it sets to the value read
       // included, so one the window moved since is checked, never dropped;
       // a field it leaves alone stays the window's own.
-      const base = (before.get(actor.action) ?? {}) as Record<string, unknown>;
+      const base = (before.get(windowAction) ?? {}) as Record<string, unknown>;
       const sets = window.sets;
-      changes = (ACTIONS[actor.action].fields ?? [])
+      changes = (ACTIONS[windowAction].fields ?? [])
         .filter((field) => !field.includes("=") && (!sets || sets.includes(field)))
         .map((field) => ({ field, was: base[field] }));
     }
@@ -334,7 +353,7 @@ export function createCatalogDispatch({
       const trailOf = ACTIONS[name].trailOf;
       if (trailOf) {
         const said = trailOf(args, result, before.get(name));
-        if (said) trail(name, said, actor);
+        if (said) trail(name, said, actor, ACTIONS[name].settlesAs?.(said));
         continue;
       }
       // A window's setter answers its whole value, validated, so a change it
@@ -350,6 +369,14 @@ export function createCatalogDispatch({
         !ACTIONS[name].alwaysTrail &&
         name !== "refresh-usage" &&
         isDeepStrictEqual(actionValue(name, before.get(name)), actionValue(name, after))
+      )
+        continue;
+      const saidBy = ACTIONS[name].saidBy as ActionName | undefined;
+      if (
+        saidBy &&
+        names.includes(saidBy) &&
+        ACTIONS[saidBy].current === ACTIONS[name].current &&
+        !isDeepStrictEqual(actionValue(saidBy, before.get(saidBy)), actionValue(saidBy, after))
       )
         continue;
       const value = actionValue(name, after);
@@ -447,15 +474,17 @@ export function createCatalogDispatch({
         for (const surface of surfaces) {
           const previous = prior.find((s) => s.id === surface.id);
           if (!previous) continue;
-          const state = (view: typeof surface) => ({
+          const state = (view: typeof surface, layout: Layout) => ({
             placement: view.placement,
             place: view.place ?? null,
             hidden: view.hidden,
+            projects: layout.panelProjects?.[view.id] ?? null,
           });
-          const was = state(previous);
-          const now = state(surface);
+          const was = state(previous, old);
+          const now = state(surface, next);
           const movedHere = moved.length === 1 && moved[0] === surface.id;
-          if (!movedHere && was.hidden === now.hidden) continue;
+          const projectsMoved = !isDeepStrictEqual(was.projects, now.projects);
+          if (!movedHere && was.hidden === now.hidden && !projectsMoved) continue;
           // A settled run's line says what changed since its first step.
           const start = (runOf(name, surface.id, actor)?.from as typeof was | undefined) ?? was;
           const descriptions: string[] = [];
@@ -468,6 +497,8 @@ export function createCatalogDispatch({
           )
             descriptions.push(`moved to ${whereNow(surface, surfaces)}`);
           if (start.hidden !== now.hidden) descriptions.push(now.hidden ? "hidden" : "shown");
+          if (!isDeepStrictEqual(start.projects ?? null, now.projects))
+            descriptions.push(panelProjectsWords(now.projects, services.taskProtocol.projects()));
           said = true;
           trail(name, { surface: surface.title, description: descriptions.join("; ") }, actor, {
             target: surface.id,
@@ -549,8 +580,17 @@ export function createCatalogDispatch({
       } else if (name === "private-site-allow") {
         trail(name, { site: addedPrivateSite(before.get(name), after) }, actor);
       } else if (name === "direction") {
-        const { op, direction } = result as InvokeResponse<"inf:knowledge:direction:set">;
-        trail(name, { op, text: direction.text }, actor);
+        const { op, direction, wasHeard } = result as InvokeResponse<"inf:knowledge:direction:set">;
+        trail(
+          name,
+          {
+            op,
+            text: direction.text,
+            heard: Boolean(direction.heard),
+            wasHeard: Boolean(wasHeard),
+          },
+          actor,
+        );
         services.corrections?.cases.saved(direction.id);
       } else if (name === "crew-reasoning") {
         trail(name, { key: args[0], slot: args[1], level: args[2] }, actor);
@@ -580,7 +620,9 @@ export function createCatalogDispatch({
         const current = after as RunbookView[];
         const book = current.find((book) => book.id === args[0]);
         const was = previous.find((book) => book.id === args[0]);
-        if (book && was)
+        // A project's runbook turned on for the first time stays off until the captain's Add it on its card.
+        const asked = args[1] === true && !book?.enabled && book?.project?.asking === true;
+        if (book && was && !asked)
           trail(
             name,
             {
@@ -614,11 +656,16 @@ export function createCatalogDispatch({
       } else if (ACTIONS[name].alwaysTrail || name === "refresh-usage")
         trail(name, ACTIONS[name].alwaysTrail ? {} : value, actor);
       else
-        trail(name, value, actor, {
-          target: "",
-          from: actionValue(name, before.get(name)),
-          to: value,
-        });
+        trail(
+          name,
+          name === "ambient-music" ? ambientMusicTrailValue(value, after) : value,
+          actor,
+          {
+            target: "",
+            from: actionValue(name, before.get(name)),
+            to: value,
+          },
+        );
     }
     return result;
   };

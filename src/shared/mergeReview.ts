@@ -30,9 +30,17 @@ export type SkippedRule = { ruleset: string; rule: string };
 
 /** What a merge past the branch rules skips, as its review read it. */
 export type MergeSkips = {
+  /** Rules this sign-in skips: only those of rule sets GitHub applies to it. */
   rules: SkippedRule[];
   /** Checks that failed at the reviewed version, by name. */
   failedChecks: string[];
+  /**
+   * Rule sets holding the branch that this sign-in is exempt from, by name:
+   * GitHub applies none of their rules to it, so the merge skips none of
+   * them and GitHub records no bypass. Absent on reviews read before
+   * exemptions were told apart, which list those rules among `rules`.
+   */
+  exempt?: string[];
 };
 
 /**
@@ -91,9 +99,22 @@ export type MergeReview = {
   at: number;
   /**
    * Set once a merge of this review is confirmed, so a repeat sends nothing;
-   * `by` names the captain when their own click sent it.
+   * `by` names the captain when their own click sent it. `approved` is
+   * written on a merge the app sent, by that click or on its own: true when
+   * the host put in the version sent, false when it put in a later push. A
+   * merge found already merged has none, and neither has one an app older
+   * than it stored, which `by` speaks for. `from` is where the branch stood
+   * before a merge that wrote several commits in a line, such as GitHub's
+   * rebase merge, so every commit from there to `sha` is the merge's.
    */
-  receipt?: { head: string; sha?: string; at: number; by?: "captain" };
+  receipt?: {
+    head: string;
+    sha?: string;
+    from?: string;
+    at: number;
+    by?: "captain";
+    approved?: boolean;
+  };
 };
 
 /** How many reviews a task keeps. Older ones drop; a receipt stays findable until then. */
@@ -102,7 +123,9 @@ export const MERGE_REVIEW_CAP = 8;
 /**
  * A GitHub rule type in plain words, for the rules that can hold a pull
  * request's merge; undefined for the ones that only guard creating,
- * deleting, renaming or force-pushing a branch, which a merge never meets.
+ * deleting, renaming or force-pushing a branch, or creating, deleting,
+ * renaming, transferring or changing the visibility of the repository,
+ * which a merge never meets.
  * A type the app does not know yet reads as GitHub names it.
  */
 export function mergeRuleWords(type: string): string | undefined {
@@ -113,6 +136,11 @@ export function mergeRuleWords(type: string): string | undefined {
 const NOT_MERGE_RULES = new Set([
   "creation",
   "deletion",
+  "repository_create",
+  "repository_delete",
+  "repository_name",
+  "repository_transfer",
+  "repository_visibility",
   "non_fast_forward",
   "branch_name_pattern",
   "tag_name_pattern",

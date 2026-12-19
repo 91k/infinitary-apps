@@ -59,7 +59,7 @@ export function PanelCardView({
       {...(fill
         ? {
             style: { height: CARD_MAX_HEIGHT },
-            bodyStyle: { padding: 0, overflow: "hidden", scrollbarGutter: "auto" },
+            bodyStyle: { marginTop: 0, padding: 0, overflow: "hidden", scrollbarGutter: "auto" },
           }
         : {})}
       chrome={<PanelCardChrome title={card.title} attribution={panel?.attribution ?? null} />}
@@ -85,7 +85,7 @@ export function PanelCardView({
               const s = useShellStore.getState();
               if (shownEntry(s)?.id !== id || !cardReadyForCommands(s, id)) return;
               if (!size?.maximized) onClose();
-              else if (!escapeToMaximizedCard()) size.toggle(true);
+              else if (!escapeToMaximizedCard()) size.toggle?.(true);
             }}
           />
         ) : null}

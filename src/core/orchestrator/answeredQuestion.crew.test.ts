@@ -4,9 +4,11 @@
  * with and without the `card-asks-again` change, and a builder's report
  * while its reviewer's Review finding card is up (INF-6523 parts 3 and 4).
  */
-import type { Card } from "@shared/cards";
+import { DECLINE_ACTION_ID } from "@shared/cardLeave";
+import { type Card, withAnythingElse } from "@shared/cards";
 import { describe, expect, it } from "vitest";
 import {
+  endTurn,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -104,6 +106,7 @@ describe("a question the captain already answered, through the crew", () => {
         shape: { kind: "review", kind_source: "host:review", basis: taskId },
       });
       const card = supervisor.cards.emitCrewmateCard("review-1", { ...QUESTION, id: "a" }, "m");
+      supervisor.cards.closeOut({ kind: "crewmate", taskId: "review-1" }, "report");
       if (!up)
         supervisor.cards.resolve(supervisor.cards.shown(card) as Card, "send", "send", ANSWERS);
       crewmate.emit({ type: "assistant_delta", taskId, text: "Pushed the fix." });
@@ -119,4 +122,88 @@ describe("a question the captain already answered, through the crew", () => {
       else expect(report).not.toContain("Review finding card");
     },
   );
+
+  // INF-1879: putting a card aside changes what is visible, not who owes
+  // the choice or whether the first mate reads a finished outcome once.
+  it.each(["decision", "note"] as const)(
+    "preserves the captain's turn for a put-aside %s",
+    async (kind) => {
+      const crewmate = fakeCrewmate();
+      const { supervisor, specs, tasks, ops, sorts } = setup(crewmate);
+      const { taskId } = await supervisor.intake.commission({
+        title: "Keep placed words",
+        intent: intentOf("keep the words I placed"),
+      });
+      await tick();
+      const id = supervisor.cards.emitCrewmateCard(
+        taskId,
+        kind === "decision"
+          ? QUESTION
+          : {
+              title: "The placed words are kept",
+              body: "<p>The task keeps the words beside their finding.</p>",
+              actions: [],
+            },
+        "Keep placed words",
+      );
+      supervisor.cards.closeOut({ kind: "crewmate", taskId }, "report");
+      supervisor.cards.setMinimized(id, true);
+      await specs[0]?.onReport?.("The placed words are kept.", undefined, { finished: true });
+      await endTurn(crewmate, taskId);
+      expect(sorts.at(-1)?.rule).toBe(kind === "decision" ? "captain-card" : "answer-up");
+      if (kind === "decision") {
+        const record = tasks.get(taskId);
+        if (!record) throw new Error("Missing builder");
+        expect(supervisor.postures.workPosture(record)).toEqual({
+          state: "idle",
+          reason: "captain",
+        });
+      } else {
+        expect(ops.at(-1)).toContain("note is put aside");
+        expect(ops.at(-1)).not.toContain("on the captain's screen");
+      }
+    },
+  );
+
+  // INF-9684 part 3 (#597): Decline on a crewmate card settles the question
+  // through the real CrewSupervisor and emit_card tool, quoting typed words.
+  it("refuses a repeated question after captain Decline with typed words and allows asks_again", async () => {
+    const h = await crewmateOnMini(true);
+    const card = {
+      title: QUESTION.title,
+      body: QUESTION.body,
+      actions: [
+        { id: "send", label: "Send my answer", default: true },
+        { id: "skip", label: "Skip it" },
+      ],
+    };
+    await h.emitCard.run({ ...card, id: "a" });
+    const first = h.supervisor.cards.snapshot().find((entry) => entry.taskId === h.taskId) as Card;
+    const typed = "INF-9001 already moved the launch to the full checklist";
+    h.supervisor.cards.resolve(
+      first,
+      DECLINE_ACTION_ID,
+      DECLINE_ACTION_ID,
+      withAnythingElse([], typed),
+    );
+    await expect(
+      h.emitCard.run({ ...card, id: "b", title: "Second ask after Decline" }),
+    ).rejects.toThrow(
+      new RegExp(
+        `the captain declined every choice on card "${first.id}"[\\s\\S]*Their words: "${typed}"[\\s\\S]*asks_again \\{card: "${first.id}", why\\}`,
+      ),
+    );
+    expect(h.supervisor.cards.snapshot().map((entry) => entry.title)).not.toContain(
+      "Second ask after Decline",
+    );
+    await h.emitCard.run({
+      ...card,
+      id: "b",
+      title: "Second ask after Decline",
+      asks_again: { card: first.id, why: "INF-9001 was reverted." },
+    });
+    expect(h.supervisor.cards.snapshot().map((entry) => entry.title)).toContain(
+      "Second ask after Decline",
+    );
+  });
 });

@@ -2,17 +2,21 @@ import type { StagedChangePresentation } from "@shared/changePresentation";
 import { hasChangeRequests } from "@shared/forge";
 import { overridePasses, softHoldWords } from "@shared/holds";
 import { acceptedValidation } from "@shared/liveValidation";
+import { localPresentation } from "@shared/presentationDestination";
 import { deliveryForRecord } from "@shared/repos";
+import { appTool } from "../axi/appToolWords";
 import {
   type Forge,
   type ForgeChange,
   ForgeError,
   isForkReview,
   isSignInForgeFailure,
+  whichIs,
 } from "../forge";
 import { currentChange } from "../storage/changeProjection";
+import { carefulRepairValidation, routineRepairReviewDeferred } from "./carefulRepair";
 import { type ChangeContext, changeWords, crewSignInText, numberLabel } from "./changeContext";
-import type { ChangePublication } from "./changePublication";
+import { type ChangePublication, LOCAL_BRANCH_WORDS } from "./changePublication";
 import { type MergedStory, mergedAheadWords, mergedStory } from "./mergedStory";
 import { sameFilesOf } from "./reviewCarry";
 import { carryTakenOverReview } from "./takeoverCarry";
@@ -56,17 +60,22 @@ export type MergeCardWalk = {
   ready?: { revision: number; title: string; head: string; selectedRequest?: number };
 };
 
-const SUPPLIER_WORDS: Record<MergeCardSupplier, string> = {
-  crewmate: "you",
-  reviewer:
-    "the independent reviewer, through the first mate: report the gap, then call show_merge_card again once it is recorded",
-  "first-mate":
-    "the first mate: report under the five headings; it clears the wait and tells you when to call show_merge_card again",
-  captain: "the captain: report it as a blocker",
-  checks:
-    "the checks: end your turn; the app wakes you when they finish, then call show_merge_card again",
-  app: "the app could not finish its own step; do what its words say, or report them as a blocker",
-};
+function supplierWords(supplier: MergeCardSupplier): string {
+  switch (supplier) {
+    case "crewmate":
+      return "you";
+    case "reviewer":
+      return `the independent reviewer: report the gap; the host returns your report to your open review, and the first mate starts a review when none is open; call ${appTool("show_merge_card")} again once its read is recorded`;
+    case "first-mate":
+      return `the first mate: report under the five headings; it clears the wait and tells you when to call ${appTool("show_merge_card")} again`;
+    case "captain":
+      return "the captain: report it as a blocker";
+    case "checks":
+      return `the checks: end your turn; the app wakes you when they finish, then call ${appTool("show_merge_card")} again`;
+    case "app":
+      return "the app could not finish its own step; do what its words say, or report them as a blocker";
+  }
+}
 
 /** What the walk says it did where its words are its own. */
 export const MERGE_CARD_WORDS = {
@@ -80,7 +89,7 @@ export function mergeCardAnswer(walk: Pick<MergeCardWalk, "did" | "stop">, shown
   if (shown !== undefined) return `${did} ${shown}`;
   const stop = walk.stop;
   if (!stop) return did;
-  return `${did} Missing (${stop.step}): ${stop.missing} Supplied by: ${SUPPLIER_WORDS[stop.by]}. Called again, show_merge_card repeats nothing already done.`;
+  return `${did} Missing (${stop.step}): ${stop.missing} Supplied by: ${supplierWords(stop.by)}. Called again, ${appTool("show_merge_card")} repeats nothing already done.`;
 }
 
 function wordsOf(caught: unknown): string {
@@ -132,7 +141,7 @@ export class MergeCardSteps {
     if (selected && isForkReview(selected))
       return stop(
         "story",
-        "A selected contributor review uses prepare_change, then open_change with presentation, then emit_card with presentation and asks_first on its merge effect. Do not use show_merge_card for this review.",
+        `A selected contributor review uses ${appTool("prepare_change")}, then ${appTool("open_change")} with presentation, then ${appTool("emit_card")} with presentation and asks_first on its merge effect. Do not use ${appTool("show_merge_card")} for this review.`,
         "crewmate",
       );
     const presentations = options.presentations;
@@ -141,7 +150,7 @@ export class MergeCardSteps {
     if (contribution)
       return stop(
         "story",
-        `${contribution} This task contributes to a project upstream, whose maintainers merge it: use prepare_change, open_change and emit_card for it.`,
+        `${contribution} This task contributes to a project upstream, whose maintainers merge it: use ${appTool("prepare_change")}, ${appTool("open_change")} and ${appTool("emit_card")} for it.`,
         "crewmate",
       );
 
@@ -171,11 +180,24 @@ export class MergeCardSteps {
     let ownBranch: string | undefined;
     let selectedRequest: number | undefined;
     if (local) {
+      // The local merge lands only the task's own branch, so a story for
+      // another would never reach this card (#1119).
+      const elsewhere = await this.publication.localBranchElsewhere(taskId);
+      if (elsewhere) {
+        const given = takeStory();
+        if (given) await presentations.discardStaged(taskId, given);
+        return stop(
+          "commit",
+          LOCAL_BRANCH_WORDS.card(elsewhere.own, elsewhere.checkedOut, given !== undefined),
+          "crewmate",
+        );
+      }
       branch = await this.publication.presentationBranch(taskId).catch(() => undefined);
     } else {
       const own = this.context.locate(taskId, "open", "own");
       if ("said" in own) return stop("pull", own.said, "app");
-      const direct = selected && deliveryForRecord(own.record, own.repo?.delivery) === "direct-pr";
+      const direct =
+        selected && deliveryForRecord(own.record, own.repo?.delivery, own.repo) === "direct-pr";
       const located = direct ? this.context.locate(taskId, "open", "current") : own;
       if ("said" in located) return stop("pull", located.said, "crewmate");
       forge = located.forge;
@@ -188,7 +210,7 @@ export class MergeCardSteps {
           return stop(
             "pull",
             // i18n-exempt: a tool refusal served to the crewmate
-            `The selected ${label} is in another project. Use its explicit merge review and emit_card; nothing was published.`,
+            `The selected ${label} is in another project. Use its explicit merge review and ${appTool("emit_card")}; nothing was published.`,
             "crewmate",
           );
         if (checkout !== undefined && checkout !== selected.branch) {
@@ -196,7 +218,7 @@ export class MergeCardSteps {
           return stop(
             "pull",
             // i18n-exempt: a tool refusal served to the crewmate
-            `The selected ${label} uses ${selected.branch}, not the checked-out ${checkout}. Check out ${selected.branch} to publish its saved story, or use emit_card with its explicit merge review if it predates saved stories.${ownChange ? ` To deliver this task's own branch instead, make its change current with check_change({ change: "${ownChange.id}" })${checkout === ownBranch ? "" : ` and check out ${ownBranch}`}.` : ""} Nothing was published.`,
+            `The selected ${label} uses ${selected.branch}, not the checked-out ${checkout}. Check out ${selected.branch} to publish its saved story, or use ${appTool("emit_card")} with its explicit merge review if it predates saved stories.${ownChange ? ` To deliver this task's own branch instead, make its change current with ${appTool("check_change")}({ change: "${ownChange.id}" })${checkout === ownBranch ? "" : ` and check out ${ownBranch}`}.` : ""} Nothing was published.`,
             "crewmate",
           );
         }
@@ -205,6 +227,13 @@ export class MergeCardSteps {
       branch = checkout ?? currentChange(located.record.delivery, located.branch).branch;
     }
     const ledger = () => options.tasks.delivery.changePresentation(taskId, branch);
+    /** The task is read at each call: publishing the story makes the request it opened current. */
+    const requestFor = (where: Forge, on: string): Promise<ForgeChange | null> => {
+      const record = options.tasks.get(taskId);
+      return selectedRequest !== undefined || !record
+        ? where.changeFor(on, whichIs({ number: selectedRequest }))
+        : this.context.openRequest(where, record, on);
+    };
     const signIn = (where: Forge, after = "") =>
       stop(
         "sign-in",
@@ -226,7 +255,7 @@ export class MergeCardSteps {
     ) {
       let merged: MergedStory | undefined;
       try {
-        open = await forge.changeFor(branch);
+        open = await requestFor(forge, branch);
         if (selectedRequest !== undefined && open?.number !== selectedRequest) open = null;
         if (!open && ledger()?.published)
           merged = await mergedStory(options.tasks, taskId, forge, branch);
@@ -274,17 +303,18 @@ export class MergeCardSteps {
           return stop(
             "story",
             // i18n-exempt: a tool refusal served to the crewmate
-            `The selected ${label} predates saved stories. Use emit_card with its explicit merge review. Nothing was published.`,
+            `The selected ${label} predates saved stories. Use ${appTool("emit_card")} with its explicit merge review. Nothing was published.`,
             "crewmate",
           );
       }
     }
 
-    // A branch renamed from the task's own would open a pull request that
-    // merges alone, outside its batch (INF-7081): it goes back under the
-    // task's branch name before any story is saved for it.
+    // Any branch but the task's own would open a pull request that merges
+    // alone, outside its batch: a renamed one goes back under the task's
+    // name (INF-7081), and a rebuilt one is declared first, before any
+    // story is saved for it.
     if (!local && branch && branch !== ownBranch) {
-      const renamed = await this.publication.renamedBranchRefusal(taskId, branch);
+      const renamed = await this.publication.batchBranchRefusal(taskId, branch);
       if (renamed) {
         const given = takeStory();
         if (given) await presentations.discardStaged(taskId, given);
@@ -316,6 +346,15 @@ export class MergeCardSteps {
         "crewmate",
       );
     }
+    // Kept for a local merge before the task's delivery moved where the
+    // project lives, the story is prepared there from its words (INF-12624).
+    if (!local && localPresentation(newest.destination))
+      return stop(
+        "story",
+        // i18n-exempt: a tool refusal served to the crewmate
+        `Story revision ${newest.revision} was prepared for a local merge, before this task's delivery moved where the project lives. Pass story again at this version, keeping its base and title.`,
+        "crewmate",
+      );
     // A published story follows a later push on its own (INF-2509); one
     // never published, or a local one, needs words at this version.
     const followsPush =
@@ -352,17 +391,30 @@ export class MergeCardSteps {
     // The captain's recorded override that passes the proof hold at this
     // version passes this step too (INF-3883): the first mate declared it on
     // their words, so the card no longer waits for proof they let go.
-    const delivery = options.tasks.get(taskId)?.delivery;
+    const currentRecord = options.tasks.get(taskId);
+    const delivery = currentRecord?.delivery;
     const validation = delivery?.liveValidation;
     let shown = newest.revision;
     if (validation) {
       const acceptance = acceptedValidation(validation, head, sameFilesOf(delivery));
-      if (!acceptance.ready && !overridePasses(delivery, "proof", head))
+      if (
+        !acceptance.ready &&
+        !overridePasses(delivery, "proof", head) &&
+        !carefulRepairValidation(currentRecord, head)
+      ) {
+        if (currentRecord && routineRepairReviewDeferred(currentRecord, head))
+          return stop(
+            "proof",
+            // i18n-exempt: a tool refusal shown only to the crewmate
+            "The repair needs a verified declaration and completed validation at this version. An unresolved impact assessment still holds.",
+            "crewmate",
+          );
         return stop(
           "proof",
           `${acceptance.missing ?? acceptance.reason} ${softHoldWords("proof", "crewmate")}`,
           acceptance.by ?? "crewmate",
         );
+      }
       // Proof accepted after the story, with the same scenarios: the same
       // words again, with the summary accepted now.
       try {
@@ -371,7 +423,10 @@ export class MergeCardSteps {
           shown = refreshed;
           const fallback = await presentations.recordFallbackWords(taskId, refreshed);
           did.push(
-            `Prepared story revision ${refreshed} with the same words and the live validation accepted since.`,
+            acceptance.ready
+              ? `Prepared story revision ${refreshed} with the same words and the live validation accepted since.`
+              : // i18n-exempt: tool progress served only to the crewmate
+                `Prepared story revision ${refreshed} with the same words and the repaired version’s validation record.`,
             ...(fallback ? [fallback] : []),
           );
         }
@@ -396,11 +451,18 @@ export class MergeCardSteps {
     const host = forge;
     const changeBranch = branch;
     const changeFor = async (): Promise<ForgeChange | null> =>
-      (await host.changeFor(changeBranch)) ??
+      (await requestFor(host, changeBranch)) ??
       (hosted && changeBranch === ownBranch && this.context.ownBatch(taskId)
-        ? await this.context.pushedBranch(host, changeBranch)
+        ? await this.context.pushedBranch(
+            host,
+            changeBranch,
+            undefined,
+            repoId ? this.context.options.repos.get(repoId)?.workingBranch : undefined,
+          )
         : null);
-    if (open === undefined) {
+    // Read again after the published story's pull request was found closed: a change that
+    // joins a batch then goes on as its pushed branch, which open_change confirms.
+    if (!open) {
       try {
         open = await changeFor();
       } catch (caught) {

@@ -1,11 +1,13 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changedPaths, PROBE_FILES } from "./affected-probes.ts";
+import { ownHoldPayload, passHold, takeHeavyRunPlace, thisRun, unitRepeatsNeeds } from "./heavy-run-place.ts";
 import { MAC_UNIT_FILES } from "./mac-unit-tests.ts";
 import { prRuns } from "./pr-paths.ts";
+import { workingTree } from "./rebase-recheck.ts";
 import {
   balanceShards,
   fileWeights,
@@ -13,7 +15,17 @@ import {
   readShardTimings,
   type ShardTimings,
 } from "./shard-balance.ts";
-import { directUnitReach, unitFiles, VITEST_FILE } from "./unit-reach.ts";
+import { unitFiles, VITEST_FILE } from "./unit-files.ts";
+import { directUnitReach } from "./unit-reach.ts";
+import { PNPM_LOCKFILE } from "./unit-reach-links.ts";
+import {
+  narrowToPass,
+  type RecordedPass,
+  readPass,
+  treeDifference,
+  wholeRunFiles,
+  writePass,
+} from "./unit-repeats-pass.ts";
 
 /**
  * The captain's INF-2273 override to INF-2259: every edited Vitest file
@@ -24,7 +36,9 @@ import { directUnitReach, unitFiles, VITEST_FILE } from "./unit-reach.ts";
  * (INF-2925). No other transitive reach or added CI jobs; the pull request's
  * build check runs each edited file once more on Linux (`--reach`). Native files still require a Mac.
  *
- *   node scripts/unit-repeats.ts [--base <ref>] [--head <ref>] [--workers <n>] [--shard <index/count>] [--run]
+ *   node scripts/unit-repeats.ts [--base <ref>] [--head <ref>] [--workers <n>] [--shard <index/count>] [--full] [--run]
+ *     (a full pass is kept in the working copy's git folder, and a later run, unless --full, runs only what changed
+ *     since it reaches: scripts/unit-repeats-pass.ts)
  *   node scripts/unit-repeats.ts --reach [--base <ref>] [--part <index>[/<count>]] [--run]   (the branch check:
  *     edited test files and their unedited direct readers, once, on Linux; a wide selection in parts)
  *   node scripts/unit-repeats.ts --reach [--base <ref>] --needs-part <index>   (a later part's machine: whether this
@@ -47,9 +61,13 @@ export type Selection = { repeat: string[]; onMac: string[] };
 export type LocalSelection = Selection & { once: string[] };
 
 /** Edited tests own three rounds; unedited direct readers own just one. */
-export function selectLocalUnits(changed: readonly string[], root = ROOT): LocalSelection {
+export function selectLocalUnits(
+  changed: readonly string[],
+  root = ROOT,
+  lockfilePatch = "",
+): LocalSelection {
   const edited = selectRepeats(changed, (file) => existsSync(join(root, file)));
-  const once = directUnitReach(changed, unitFiles(root), root);
+  const once = directUnitReach(changed, unitFiles(root), root, lockfilePatch);
   const mac = new Set<string>(MAC_UNIT_FILES);
   return {
     ...edited,
@@ -81,7 +99,11 @@ export const REACH_PROJECTS = ["pure", "unit", "unit-isolated", "integration", "
 
 export type LinuxReach = { run: string[]; elsewhere: { file: string; where: string }[] };
 
-export function selectLinuxReach(changed: readonly string[], root = ROOT): LinuxReach {
+export function selectLinuxReach(
+  changed: readonly string[],
+  root = ROOT,
+  lockfilePatch = "",
+): LinuxReach {
   const mac = new Set<string>(MAC_UNIT_FILES);
   const probes = new Set<string>(PROBE_FILES);
   // The paths step's own verdict on the same change (scripts/pr-paths.ts).
@@ -90,7 +112,7 @@ export function selectLinuxReach(changed: readonly string[], root = ROOT): Linux
   const browserStep = prRuns(changed).browser;
   const reach: LinuxReach = { run: [], elsewhere: [] };
   const edited = new Set(selectRepeats(changed, (file) => existsSync(join(root, file))).repeat);
-  const readers = directUnitReach(changed, unitFiles(root), root);
+  const readers = directUnitReach(changed, unitFiles(root), root, lockfilePatch);
   for (const file of [...new Set([...edited, ...readers])].toSorted()) {
     // Linux runs every file, a Mac-listed one's portable cases included
     // (scripts/mac-unit-tests.ts), so an edited one runs here too: #1420's
@@ -184,7 +206,7 @@ export function reachTimings(): ShardTimings {
 }
 
 /**
- * The fewest measured seconds each part holds when the parts that start at once share a selection (INF-8949's
+ * The fewest measured seconds each part holds when the first REACH_SPREAD_PARTS parts share a selection (INF-8949's
  * velocity review, the captain's pick "Split a branch check's reached tests across the four part machines it already
  * starts, with a floor per part"). Parts 2 to REACH_PARTS_AT_ONCE start beside the first on every change, so a part
  * they take costs only its own Chromium, test tools and Vitest start, about half a minute; 120 measured seconds is
@@ -196,7 +218,7 @@ export const REACH_PART_FLOOR = 120;
 /**
  * The selection split into parts, each on a machine of its own, side by side (ci.yml's reached-tests runs the first,
  * reached-tests-parts the next ones up to REACH_PARTS_AT_ONCE, reached-tests-wide-parts any past those). A selection
- * takes as many of the parts that start at once as it fills with at least `floor` measured seconds each, and never
+ * takes as many of the first REACH_SPREAD_PARTS parts as it fills with at least `floor` measured seconds each, and never
  * fewer than the parts of at most `most` that keep each machine inside its limit, so a wider change takes more
  * machines instead of a longer step. The parts are balanced by measured time (scripts/shard-balance.ts); a count whose
  * lightest part would fall under the floor, as when one long file holds most of the time, gives way to the next lower
@@ -211,7 +233,7 @@ export function reachParts(
   const weights = fileWeights(files, timings);
   const total = [...weights.values()].reduce((sum, seconds) => sum + seconds, 0);
   const fewest = Math.max(1, Math.min(files.length, Math.ceil(total / most)));
-  const spread = Math.min(files.length, REACH_PARTS_AT_ONCE, Math.floor(total / floor));
+  const spread = Math.min(files.length, REACH_SPREAD_PARTS, Math.floor(total / floor));
   const held = (part: readonly string[]) =>
     part.reduce((sum, file) => sum + (weights.get(file) ?? 0), 0);
   for (let count = spread; count > fewest; count--) {
@@ -226,9 +248,18 @@ export function reachParts(
  * this one, and each machine counts the parts itself and ends after its install when the version needs fewer. They
  * once waited for the code checks job to count them, which started them a median 3.2 minutes after the first part in
  * 13 multi-part checks (INF-8593's velocity review); an unneeded one now costs about a minute of a hosted machine.
- * Four covers most wide changes; the code checks still count and start any part past it (`laterParts`).
+ * Parts 5 to 8 waited for the code checks too, a median 3.2 minutes per wide check, once refreshed test times made
+ * more selections need more than four parts (INF-10719's velocity review, the captain's pick "start branch-check parts
+ * 5 to 8 with 2 to 4"). The code checks still count and start any part past it (`laterParts`).
  */
-export const REACH_PARTS_AT_ONCE = 4;
+export const REACH_PARTS_AT_ONCE = 8;
+
+/**
+ * The most parts the floor spreads a selection over (`reachParts`), fewer than start at once: a selection that four
+ * parts of REACH_PART_SECONDS hold takes no more than four, as before parts 5 to 8 started at once, so a light change
+ * adds no Chromium, test tools and Vitest start on the machines past these, which end after counting.
+ */
+export const REACH_SPREAD_PARTS = 4;
 
 /**
  * The files of the part `--part <index>[/<count>]` names. The count, when given, is the one the code checks job
@@ -384,7 +415,13 @@ export function runRepetitions(
   return 0;
 }
 
-/** Run affected readers once before the edited-file rounds, stopping on any failure. */
+/**
+ * The selector's own checks: the reader round runs them before its other files, in a Vitest run of their own, so a
+ * selection the selector got wrong fails before the rest of the round runs (INF-11899's part d).
+ */
+export const SELECTOR_GATES = ["tests/mac-unit-gates.test.ts", "tests/unit-reach.test.ts"];
+
+/** Run affected readers once before the edited-file rounds, the selector's own checks first, stopping on any failure. */
 export function runLocalUnits(
   selection: LocalSelection,
   shard: string | undefined,
@@ -392,26 +429,59 @@ export function runLocalUnits(
   report: (lines: string[]) => void,
   workers?: string,
 ): number {
-  if (selection.once.length) {
-    const command = repetitionArgs(selection.once, shard, workers);
-    if (command) {
-      report(["Direct importers and path readers: one local round."]);
-      const status = run(command);
-      if (status !== 0) {
-        report(["Direct-reader round failed; edited-file rounds did not run."]);
-        return status ?? 1;
-      }
-      report(["Direct-reader round passed."]);
+  const gates = selection.once.filter((file) => SELECTOR_GATES.includes(file));
+  const rest = selection.once.filter((file) => !SELECTOR_GATES.includes(file));
+  const steps = [
+    { files: gates, name: "The selector's own checks" },
+    { files: rest, name: "Direct importers and path readers" },
+  ];
+  for (const { files, name } of steps) {
+    if (files.length === 0) continue;
+    const command = repetitionArgs(files, shard, workers);
+    if (!command) continue;
+    report([`${name}: one local round.`]);
+    const status = run(command);
+    if (status !== 0) {
+      report([`${name} failed; later rounds did not run.`]);
+      return status ?? 1;
     }
+    report([`${name} passed.`]);
   }
   return runRepetitions(selection.repeat, shard, run, report, workers);
 }
 
+/** The one place every local round of `runLocalUnits` runs in, sized to its widest round. */
+export function localRunNeeds(selection: LocalSelection, workers?: number): ReturnType<typeof unitRepeatsNeeds> {
+  const gates = selection.once.filter((file) => SELECTOR_GATES.includes(file)).length;
+  return unitRepeatsNeeds(Math.max(selection.repeat.length, gates, selection.once.length - gates), workers);
+}
+
+/**
+ * The local rounds, then `keep` the pass only when every round passed and the run was not one shard of several, which
+ * proves only its own part: a failed, stopped or interrupted run keeps nothing, so the next run still measures from
+ * the last whole pass.
+ */
+export function runKeepingPass(
+  selection: LocalSelection,
+  shard: string | undefined,
+  run: (args: string[]) => number | null,
+  report: (lines: string[]) => void,
+  keep: () => void,
+  workers?: string,
+): number {
+  const status = runLocalUnits(selection, shard, run, report, workers);
+  if (status === 0 && shard === undefined) keep();
+  return status;
+}
+
 function summaryLines(
   base: string,
-  { repeat, once, onMac }: LocalSelection,
+  selection: LocalSelection,
   shard?: string,
+  whole?: LocalSelection,
 ): string[] {
+  if (whole && whole !== selection) return sincePassLines(selection, whole);
+  const { repeat, once, onMac } = selection;
   const lines =
     repeat.length === 0
       ? [`No surviving Vitest file this change adds or edits since ${base} needs local rounds.`]
@@ -435,7 +505,39 @@ function summaryLines(
   return lines;
 }
 
-function main(): void {
+/** A run narrowed to a kept pass, in words that say why each file runs again. */
+function sincePassLines({ repeat, once, onMac }: LocalSelection, whole: LocalSelection): string[] {
+  const list = (files: readonly string[]) => files.map((file) => `- \`${file}\``);
+  const edited = once.filter((file) => whole.repeat.includes(file));
+  const readers = once.filter((file) => !whole.repeat.includes(file));
+  const lines = [
+    ...(repeat.length === 0
+      ? ["No edited test file changed since the kept pass or is new to its three-round files, so none runs its rounds again."]
+      : [
+          `These edited files changed since the kept pass or are new to its three-round files, so they run ${REPEATS} total local rounds:`,
+          ...list(repeat),
+        ]),
+    "",
+    ...(edited.length === 0
+      ? []
+      : [
+          "These edited files are as their rounds passed but read a file that changed since, so they run once:",
+          ...list(edited),
+          "",
+        ]),
+    "These unedited readers changed, read a file that changed since the kept pass, or are new to its selection, so they run once:",
+    ...list(readers),
+  ];
+  if (onMac.length > 0)
+    lines.push(
+      "",
+      "These included files need a Mac (scripts/mac-unit-tests.ts); they are not excluded from local rounds:",
+      ...list(onMac),
+    );
+  return lines;
+}
+
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const value = (flag: string, fallback: string) => {
     const at = args.indexOf(flag);
@@ -450,7 +552,8 @@ function main(): void {
         ["### Unit-file repeats", "", ...lines, ""].join("\n"),
       );
   };
-  const changed = changedPaths(base, value("--head", "HEAD"));
+  const comparedHead = value("--head", "HEAD");
+  const changed = changedPaths(base, comparedHead);
   if (changed === undefined) {
     console.error(
       `The change's base ${base} cannot be read, so its edited test files are unknown.`,
@@ -458,8 +561,24 @@ function main(): void {
     process.exitCode = 1;
     return;
   }
+  const lockfilePatch = changed.includes(PNPM_LOCKFILE)
+    ? execFileSync(
+        "git",
+        [
+          "diff",
+          "--no-ext-diff",
+          "--no-textconv",
+          "--no-color",
+          "-U0",
+          `${base}...${comparedHead}`,
+          "--",
+          PNPM_LOCKFILE,
+        ],
+        { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+      )
+    : "";
   if (args.includes("--reach")) {
-    const { run, elsewhere } = selectLinuxReach(changed);
+    const { run, elsewhere } = selectLinuxReach(changed, ROOT, lockfilePatch);
     const timings = reachTimings();
     const parts = reachParts(run, timings);
     const seconds = (files: readonly string[]) =>
@@ -528,22 +647,90 @@ function main(): void {
     );
     return;
   }
-  const selection = selectLocalUnits(changed);
+  const whole = selectLocalUnits(changed, ROOT, lockfilePatch);
   const shard = args.includes("--shard") ? value("--shard", "") : undefined;
   const workers = args.includes("--workers") ? value("--workers", "") : undefined;
-  report(summaryLines(base, selection, shard));
-  if (!args.includes("--run") || selection.repeat.length + selection.once.length === 0) return;
+  // The tree as the run starts: an edit made while it runs differs from it, so the next run runs what that edit reaches.
+  const tree = workingTree(ROOT);
+  const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).stdout.trim();
+  const kept = args.includes("--full") ? undefined : readPass(ROOT);
+  const { selection, lines: keptLines } = kept ? sinceKeptPass(whole, kept, tree) : { selection: whole, lines: [] };
+  // Its own hold's payload is this script started again, after the summary was already said.
+  if (!ownHoldPayload()) report([...keptLines, ...summaryLines(base, selection, shard, whole)]);
+  if (!args.includes("--run")) return;
+  const keep = () => {
+    if (shard !== undefined || whole.repeat.length + whole.once.length === 0) return;
+    writePass({ head, tree, at: new Date().toISOString(), repeat: whole.repeat, once: whole.once }, ROOT);
+    report([`Kept this pass in the working copy's git folder: a later run runs only what changes since reach.`]);
+  };
+  if (selection.repeat.length + selection.once.length === 0) {
+    keep();
+    return;
+  }
   if (process.platform !== "darwin" && selection.onMac.length > 0)
     throw new Error(
       "This selected local batch includes native files that need a Mac; do not count skipped native cases as proof.",
     );
-  process.exitCode = runLocalUnits(
-    selection,
-    shard,
-    (command) => spawnSync("pnpm", command, { cwd: ROOT, stdio: "inherit" }).status,
-    report,
-    workers,
-  );
+  const requestedWorkers = workers !== undefined ? Number(workers) : undefined;
+  if (requestedWorkers !== undefined && (!Number.isInteger(requestedWorkers) || requestedWorkers < 1))
+    throw new Error(`Invalid worker count: ${workers}`);
+  const sized = localRunNeeds(selection, requestedWorkers);
+  const place = await takeHeavyRunPlace("unit-repeats", { needs: sized.needs, rerun: thisRun() });
+  try {
+    const effectiveWorkers = place.needs || place.hold ? String(sized.workers) : workers;
+    const childEnv = place.hold
+      ? { ...process.env, ...passHold(place.hold) }
+      : process.env;
+    process.exitCode = runKeepingPass(
+      selection,
+      shard,
+      (command) => spawnSync("pnpm", command, { cwd: ROOT, stdio: "inherit", env: childEnv }).status,
+      report,
+      keep,
+      effectiveWorkers,
+    );
+  } finally {
+    place.close();
+  }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+/** What still runs beside a kept pass, and the lines that name the pass and what it leaves to run. */
+function sinceKeptPass(
+  whole: LocalSelection,
+  kept: RecordedPass,
+  tree: string,
+): { selection: LocalSelection; lines: string[] } {
+  const named = `The pass kept at ${kept.head.slice(0, 12)} (${kept.at})`;
+  const since = treeDifference(kept.tree, tree, ROOT);
+  const narrowed =
+    since === undefined
+      ? ({ kind: "whole", reason: "the working copy it tested can no longer be read" } as const)
+      : narrowToPass(
+          whole,
+          kept,
+          since,
+          (paths) => directUnitReach(paths, unitFiles(ROOT), ROOT),
+          wholeRunFiles(ROOT),
+        );
+  if (narrowed.kind === "whole")
+    return {
+      selection: whole,
+      lines: [`${named} does not stand: ${narrowed.reason}. Every selected file runs.`, ""],
+    };
+  const shown = since ?? [];
+  return {
+    selection: { repeat: narrowed.repeat, once: narrowed.once, onMac: narrowed.onMac },
+    lines: [
+      `${named} stands for ${narrowed.reused.length} of the ${whole.repeat.length + whole.once.length} selected files, which nothing changed since reaches.`,
+      shown.length === 0
+        ? "Nothing changed since it."
+        : `Changed since it (${shown.length}):`,
+      ...shown.slice(0, 20).map((path) => `- \`${path}\``),
+      ...(shown.length > 20 ? [`- and ${shown.length - 20} more`] : []),
+      "Only what those changes reach runs below; `--full` runs every selected file.",
+      "",
+    ],
+  };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

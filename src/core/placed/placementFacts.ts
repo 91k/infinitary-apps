@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { win32 } from "node:path";
 import { promisify } from "node:util";
+import { isPhoneSystem } from "@shared/devices";
 import type { KnownForgeHost } from "@shared/forge";
 import {
   PLACEMENT_FACTS_ANSWER_MS,
@@ -102,7 +103,8 @@ function identityHash(identity: string): string {
  * still waiting reads unknown on its own. A slow project host then costs
  * only the project-access check, never the facts already read (INF-3150:
  * the caller's limit used to drop the whole read, so every check read
- * unknown).
+ * unknown), and the answer says that check ran out of time
+ * (`projectUnanswered`), which a wait reads apart from a failure (#1161).
  */
 export async function readPlacementFacts(
   request: PlacementFactsRequest,
@@ -135,21 +137,27 @@ export async function readPlacementFacts(
       }),
     );
   };
+  // Whether git ended on its own, answered or failed, before the read's end.
+  let settled = false;
   const access = async (): Promise<PlacementFact> => {
     if (!request.origin || signal?.aborted) return "unknown";
+    // The read's own end stops it, or 5 s for a read with none. Both come
+    // from `AbortSignal.timeout`, not a timer of git's own, so a unit test
+    // counts them on its load clock (`requestDeadlinesOnLoadClock`).
+    const limit = signal ?? AbortSignal.timeout(5_000);
     try {
       // No clone, fetch, copied sign-ins, or generic signed-in inference.
       // The existing git runner supplies this computer's own forge sign-in.
       // A transport failure remains unknown; it is not proof of lost access.
-      // The read's own end stops it, or 5 s for a read with none. Both come
-      // from `AbortSignal.timeout`, not a timer of git's own, so a unit test
-      // counts them on its load clock (`requestDeadlinesOnLoadClock`).
       await git(cwd, ["ls-remote", "--", request.origin, "HEAD"], {
         env: { GIT_TERMINAL_PROMPT: "0" },
-        signal: signal ?? AbortSignal.timeout(5_000),
+        signal: limit,
       });
+      settled = true;
       return "available";
     } catch (caught) {
+      if (limit.aborted) return "unknown";
+      settled = true;
       // git's refusal for want of a sign-in the app makes is the one failure
       // that proves something: the start's own fetch would be refused the
       // same way (INF-9012). Every other failure is unknown, never spare
@@ -159,16 +167,20 @@ export async function readPlacementFacts(
     }
   };
   const [projectAccess] = await Promise.all([until(access()), until(read())]);
+  // Read before anything else is awaited: an answer git gives after the
+  // read's end sets `settled` too late to count, as it is too late to use.
+  const unanswered = Boolean(request.origin) && !settled;
   const platform = thisDeviceSystem();
   return {
     // A phone is no computer that runs work.
-    ...(platform.system && platform.system !== "ios" ? { system: platform.system } : {}),
+    ...(platform.system && !isPhoneSystem(platform.system) ? { system: platform.system } : {}),
     ...(platform.chip ? { chip: platform.chip } : {}),
     physicalComputerId: (await identity) ?? null,
     // A copy, so a check that answers after the read ended changes nothing.
     tools: Object.fromEntries(request.tools.map((tool) => [tool, tools[tool] ?? "unknown"])),
     projectAccess: projectAccess ?? "unknown",
     ...(projectAccess === "unavailable" && signIn ? { projectSignIn: signIn } : {}),
+    ...(unanswered ? { projectUnanswered: true as const } : {}),
   };
 }
 

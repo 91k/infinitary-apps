@@ -185,6 +185,57 @@ extension PhoneJourney {
             + [folded.frame.minY]
         XCTAssertEqual(order, order.sorted(), "Opening, question, ticks, step and fold run out of order: \(order)")
         picture("card-questions-plan-careful")
+
+        // INF-9448 (INF-9424 part 1): batch project-setup card on the phone draws each project row with its tick, note
+        // and suggested settings; opening a row changes a setting away from its suggestion, unticking another row skips
+        // it, and tapping Add projects sets up only the ticked project with the chosen setting before the batch wake lands.
+        let batch = try await home("batch-setup-card")
+        let batchTitle = try XCTUnwrap(batch["title"] as? String)
+        XCTAssertTrue(cardHeading(batchTitle).waitForPresence(timeout: 10), app.debugDescription)
+        waitForShownBodyRevealed()
+        let alphaLabel = app.webViews.staticTexts["alpha-service"].firstMatch
+        let betaLabel = app.webViews.staticTexts["beta-cli"].firstMatch
+        XCTAssertTrue(alphaLabel.waitForPresence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(betaLabel.waitForPresence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.webViews.staticTexts["Main service"].firstMatch.waitForPresence(timeout: 10), app.debugDescription)
+        picture("card-questions-batch-setup")
+        let alphaSuggested = app.webViews.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Suggested")).firstMatch
+        XCTAssertTrue(alphaSuggested.waitForPresence(timeout: 10), app.debugDescription)
+        reveal(alphaSuggested)
+        tapOnPhone(alphaSuggested)
+        let quickOption = app.webViews.staticTexts["Quick"].firstMatch
+        XCTAssertTrue(quickOption.waitForPresence(timeout: 10),
+                      "Expected alpha-service settings to open with Quick rigor\n\(app.debugDescription)")
+        reveal(quickOption)
+        tapOnPhone(quickOption)
+        reveal(betaLabel)
+        tapOnPhone(betaLabel)
+        let addProjects = app.buttons["card-action-add"]
+        waitUntilEnabled(addProjects)
+        reveal(addProjects)
+        tapOnPhone(addProjects)
+        var batchResult: [String: Any] = [:]
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline {
+            let state = try await home("batch-setup-result", method: "GET")
+            if state["done"] as? Bool == true {
+                batchResult = state
+                break
+            }
+            try await Task.sleep(nanoseconds: 250_000_000)
+        }
+        XCTAssertEqual(batchResult["done"] as? Bool, true, "Batch setup never finished: \(batchResult)")
+        let addedRepos = try XCTUnwrap(batchResult["repos"] as? [[String: Any]])
+        XCTAssertEqual(addedRepos.count, 1, "Expected only the ticked project to be added: \(addedRepos)")
+        XCTAssertEqual(addedRepos.first?["name"] as? String, "alpha-service")
+        XCTAssertEqual(addedRepos.first?["rigor"] as? String, "quick")
+        let rows = try XCTUnwrap(batchResult["rows"] as? [[String: Any]])
+        XCTAssertEqual(rows.count, 2, "Expected both batch rows in outcome: \(rows)")
+        XCTAssertEqual(rows.first?["name"] as? String, "alpha-service")
+        XCTAssertEqual(rows.first?["outcome"] as? String, "added")
+        XCTAssertEqual(rows.last?["name"] as? String, "beta-cli")
+        XCTAssertEqual(rows.last?["outcome"] as? String, "not-ticked")
     }
 
     /// The count's first part (3 to answer while required questions wait, INF-4425); later parts follow it after a dot.

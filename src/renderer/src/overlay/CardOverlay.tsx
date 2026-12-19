@@ -10,6 +10,7 @@ import { followNotTypingKeys } from "../app/notTypingKeys";
 import { followShellCommands } from "../app/shellCommands";
 import { shownEntry, stackOf } from "../app/stack";
 import { CardLayer, HOLD_LIMIT_MS } from "../app/stage/CardLayer";
+import { cardMaximized, followCardMaximized } from "../app/stage/cardMaximized";
 import { useShellStore } from "../app/store";
 import { closeCardFind, useCardFind } from "../cards/cardFind";
 import { thisDesktop } from "../design/core/desktop";
@@ -24,7 +25,7 @@ import "./overlay.css";
 
 /** The panel's own clear area, where a click belongs to the app behind it: the page and the stack's empty boxes around the card and its pager. */
 const CLEAR =
-  "html, body, #root, [data-card-overlay-root], [data-stage], [data-card-layer], [data-card-layer-leaving], [data-card-envelope], [data-card-slot], [data-card-pager]";
+  "html, body, #root, [data-card-overlay-root], [data-stage], [data-card-layer], [data-card-layer-leaving], [data-card-envelope], [data-card-slot], [data-card-pager-lane]";
 
 /**
  * What the panel holds: its first reads, the cards and the message box, or
@@ -206,18 +207,15 @@ export function CardOverlay() {
   // A card made large takes the display's width, the plan's deliberate expansion of wide content;
   // the stack marks it on the page's root (CardLayer).
   useEffect(() => {
-    const root = document.documentElement;
     let wide = false;
     const follow = () => {
-      const now = root.hasAttribute("data-card-maximized");
+      const now = cardMaximized();
       if (now === wide) return;
       wide = now;
       void window.infinitary.cardOverlay.wide(now);
     };
-    const observer = new MutationObserver(follow);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-card-maximized"] });
     follow();
-    return () => observer.disconnect();
+    return followCardMaximized(follow);
   }, []);
 
   // On a Mac, off the card, the panel's clear area lets the pointer through to the app behind.

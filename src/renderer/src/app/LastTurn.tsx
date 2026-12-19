@@ -1,4 +1,4 @@
-import type { ConversationCard, StripRound } from "@shared/conversation";
+import type { ConversationCard } from "@shared/conversation";
 import * as m from "@shared/i18n/messages.generated";
 import { KEYBOARD_COMMANDS } from "@shared/keyboard";
 import type { LastRound } from "@shared/lastTurn";
@@ -13,10 +13,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { useCallStore } from "../call/callController";
 import { prefersReducedMotion } from "../character/reducedMotion";
 import { IconButton, useRestLabel } from "../design";
 import { useOverflowTitle } from "../design/core/overflowTitle";
 import { useWholeWords } from "../design/core/wholeWords";
+import { SpokenMark } from "../design/voice/CallControls";
 import { useCommandKeys } from "./keyHints";
 import {
   fadeKey,
@@ -27,10 +29,13 @@ import {
   subscribeFade,
   syncFade,
 } from "./lastTurnFade";
+import { conversationFocus, useProjectFocus } from "./projectFocus";
 import { LAST_TURN_GAP, lastTurnLane } from "./promptGeometry";
-import { type ConversationEntry, shownEntry, stackOf } from "./stack";
+import { type ConversationEntry, conversationShown, stackOf } from "./stack";
+import { useCardMaximized } from "./stage/cardMaximized";
+import { conversationOnScreen } from "./stage/viewColumns";
 import { useShellStore } from "./store";
-import { shownStrip, stripRoundHeight } from "./strip";
+import { type ShownRound, shownStrip, stripRoundHeight } from "./strip";
 import { replyText, revertControlFor, revertibleFor } from "./takeBack";
 import "./lastTurn.css";
 
@@ -41,9 +46,9 @@ import "./lastTurn.css";
  * message round is the captain's words in a soft grey bubble on the right
  * and, under them, the reply as plain type beside the first mate's mark on
  * the left. A card round (./strip, INF-6337's plan) is one 22 px row: the
- * card's glyph and title, then the bubble,
- * outlined for a press of the card's button and filled for a typed line,
- * with no reply line. The older round sits above at half strength; while a
+ * card's glyph and title, then the filled bubble (Chose “…” for a press of
+ * the card's button, INF-9586's plan, or the typed words), with no reply
+ * line. The older round sits above at half strength; while a
  * card is up only the newest shows.
  *
  * While the Firstmate works, the newest round's mark turns ember and spins
@@ -56,8 +61,11 @@ import "./lastTurn.css";
  * conversation at that round (./ConversationCard, docs/composer.md "The
  * conversation"), as a press on the round anywhere does unless it selected
  * words, so no press on the strip opens a card; the captain's words
- * are plain text. While the conversation is the shown entry the strip is
- * not drawn: the conversation holds the same rounds whole. A line too long for its row ends on its last whole word
+ * are plain text. While the conversation is the shown entry, or stands in its own column, the strip is
+ * not drawn: the conversation holds the same rounds whole. During a call the
+ * words heard and said stand as the newest round until a recorded one takes
+ * their place (../call/callCaption, docs/live-voice.md "The words"); the
+ * conversation does not hold them, so they are drawn beside it too. A line too long for its row ends on its last whole word
  * and an ellipsis, never part way through a word (../design/core/wholeWords);
  * resting on a cut line shows its whole text and pauses the count.
  *
@@ -84,12 +92,26 @@ export const MARK_TURN_MS = 2000;
 /** The hexagon looks the same every sixth of a turn, so it comes to rest on one. */
 const MARK_REST_DEG = 60;
 
-type Mate = { kind: "working" } | { kind: "reply"; text: string; problem: boolean };
+/**
+ * The Firstmate's line: working, its words so far while the turn that read
+ * the message writes them (`firstmate_writing`), or the reply line.
+ */
+type Mate =
+  | { kind: "working" }
+  | { kind: "writing"; text: string }
+  | { kind: "reply"; text: string; problem: boolean };
 
-function mateOf(busy: boolean, round: LastRound): Mate | null {
+function mateOf(
+  busy: boolean,
+  round: LastRound,
+  writing: { askId: string; text: string } | null,
+): Mate | null {
   if (round.reply)
     return { kind: "reply", text: replyText(round.reply), problem: round.reply.problem === true };
-  return busy ? { kind: "working" } : null;
+  if (!busy) return null;
+  return writing && round.askId !== undefined && writing.askId === round.askId
+    ? { kind: "writing", text: writing.text }
+    : { kind: "working" };
 }
 
 /**
@@ -141,9 +163,15 @@ function RevertControl({ onRevert }: { onRevert: () => void }) {
   );
 }
 
+/**
+ * What a change of line swaps on: the words so far keep one key as they
+ * grow, so each piece that arrives draws in place rather than replaying the
+ * leave and rise.
+ */
 function mateKey(mate: Mate | null): string {
   if (mate === null) return "";
-  return mate.kind === "working" ? "working" : `reply:${mate.problem}:${mate.text}`;
+  if (mate.kind === "reply") return `reply:${mate.problem}:${mate.text}`;
+  return mate.kind;
 }
 
 /**
@@ -283,7 +311,15 @@ function MateLine({
       setLeaving(false);
       return;
     }
-    if (shownRef.current === null || prefersReducedMotion()) {
+    // The first words take the working words' place at once, and the reply
+    // line takes theirs at once: the words are already on screen, and a
+    // leave would hold the first of them back.
+    if (
+      shownRef.current === null ||
+      shownRef.current.kind === "writing" ||
+      next?.kind === "writing" ||
+      prefersReducedMotion()
+    ) {
       setShown(next);
       setLeaving(false);
       return;
@@ -297,7 +333,21 @@ function MateLine({
   }, [key]);
 
   const reply = shown?.kind === "reply" ? shown : null;
-  const mateWords = reply ? reply.text : m.shellLastTurnWorking();
+  // The words so far grow without a new key, so they are read from the target.
+  const writing =
+    shown?.kind === "writing" ? (target?.kind === "writing" ? target.text : shown.text) : null;
+  const mateWords = reply ? reply.text : (writing ?? m.shellLastTurnWorking());
+  // A reply that follows its own words so far keeps their place, with no
+  // second rise: it stays one reply.
+  const wrote = useRef(false);
+  if (shown?.kind === "writing") wrote.current = true;
+  else if (shown?.kind !== "reply") wrote.current = false;
+  const saidKey =
+    shown?.kind === "writing" || (reply && wrote.current)
+      ? "writing"
+      : reply
+        ? `reply:${reply.text}`
+        : "working";
   const mateFit = useOverflowTitle(shown ? mateWords : undefined);
   const mateCut = useWholeWords(shown ? mateWords : undefined, LANE);
   const mateRef = useCuttingRef(mateFit.ref, mateCut);
@@ -321,13 +371,13 @@ function MateLine({
                   : { title: mateFit.title })}
                 data-last-turn-bubble="firstmate"
                 data-state={
-                  shown.kind === "working" ? "working" : reply?.problem ? "problem" : "reply"
+                  shown.kind === "reply" ? (reply?.problem ? "problem" : "reply") : shown.kind
                 }
-                data-working={busy && reply ? "" : undefined}
+                data-working={busy && shown.kind !== "working" ? "" : undefined}
               >
                 <span
                   // Newer words enter as new text, so the rise replays for each.
-                  key={reply ? `reply:${reply.text}` : "working"}
+                  key={saidKey}
                   className="said"
                   data-leaving={leaving ? "" : undefined}
                 >
@@ -416,6 +466,7 @@ export function LastTurnRound({
   announce = true,
   card,
   act,
+  caption,
   opens = {},
   onRevert,
 }: {
@@ -434,12 +485,15 @@ export function LastTurnRound({
   card?: RoundCard;
   /**
    * A card round that is not also a message (INF-6337's plan): a press of
-   * one of the card's buttons, its words in an outlined bubble, or a line
-   * typed under a crewmate's card. Either is one row, with no reply line;
-   * while it is the newest and the Firstmate works, the row starts with the
-   * spinning mark and no words (the captain's choice in INF-6365's review).
+   * one of the card's buttons, drawn as Chose “…” in the filled bubble
+   * (INF-9586's plan), or a line typed under a crewmate's card. Either is
+   * one row, with no reply line; while it is the newest and the Firstmate
+   * works, the row starts with the spinning mark and no words (the captain's
+   * choice in INF-6365's review).
    */
   act?: "choice" | "reply";
+  /** Said on a call and not recorded yet: the first mate's words so far, or empty before it speaks. */
+  caption?: string;
   /**
    * Where a press on the round opens the conversation; null where it opens
    * nothing, as in the card overlay's message box (docs/card-overlay.md).
@@ -448,10 +502,12 @@ export function LastTurnRound({
   /** The newest message may still be taken back: the revert control stands beside it. */
   onRevert?: () => void;
 }) {
+  const writing = useShellStore((s) => s.firstmateWriting);
   const said = (round.words ?? round.you).trim();
   const file = round.files?.[0];
-  const you =
+  const base =
     said || (file ? (file.pasted ? m.sentFilePasted() : file.name) : m.shellLastTurnPictureOnly());
+  const you = act === "choice" ? m.shellConversationChose({ label: base }) : base;
   const youFit = useOverflowTitle(leaving ? undefined : you);
   const youCut = useWholeWords(you, LANE);
   const youRef = useCuttingRef(youFit.ref, youCut);
@@ -498,19 +554,28 @@ export function LastTurnRound({
             {m.shellLastTurnReverted()}
           </span>
         ) : null}
-        <span
-          data-last-turn-bubble="you"
-          data-choice={act === "choice" ? "" : undefined}
-          title={youFit.title}
-        >
-          <span className="words" data-last-turn-words="" ref={youRef}>
-            {you}
+        {caption !== undefined && !said ? null : (
+          <span
+            data-last-turn-bubble="you"
+            data-choice={act === "choice" ? "" : undefined}
+            title={youFit.title}
+          >
+            {round.spoken ? <SpokenMark /> : null}
+            <span className="words" data-last-turn-words="" ref={youRef}>
+              {you}
+            </span>
           </span>
-        </span>
+        )}
       </div>
       {act ? null : (
         <MateLine
-          target={mateOf(busy && !older, round)}
+          target={
+            caption === undefined
+              ? mateOf(busy && !older, round, writing)
+              : caption
+                ? { kind: "writing", text: caption }
+                : null
+          }
           busy={busy && !older}
           announce={announce && !older}
           older={older}
@@ -525,31 +590,30 @@ function windowAwake(): boolean {
   return document.visibilityState === "visible" && document.hasFocus();
 }
 
-function messageCovered(): boolean {
-  return document.documentElement.hasAttribute("data-card-maximized");
-}
-
-/** Whether a card or another stack entry is up: then only the newest round shows. */
+/**
+ * Whether the stage is up: a card or another stack entry, or the
+ * conversation, a view of the stage of its own. Then only the newest round shows.
+ */
 export function useCardUp(): boolean {
-  return useShellStore((s) => stackOf(s).length > 0);
+  return useShellStore((s) => stackOf(s).length > 0 || conversationShown(s));
 }
 
-/** Whether the conversation is the shown entry: it holds the strip's rounds whole. */
+/** Whether the conversation is on the stage or in its own column: it holds the strip's rounds whole. */
 function useConversationShown(): boolean {
-  return useShellStore((s) => shownEntry(s)?.conversation !== undefined);
+  return useShellStore(conversationOnScreen);
 }
 
-type Shown = { strip: StripRound; older: boolean };
+type Shown = { strip: ShownRound; older: boolean };
 /** A round leaving, drawn where it stood. */
 type Outgoing = Shown & { top: number };
 
 /** The rounds to draw, oldest first, the last of them the newest. */
-function shownOf(strip: readonly StripRound[]): Shown[] {
+function shownOf(strip: readonly ShownRound[]): Shown[] {
   return strip.map((round, index) => ({ strip: round, older: index < strip.length - 1 }));
 }
 
 /** Where a press on a round opens the conversation: at its id, or the older message on a home that gives none. */
-function opensAt(strip: StripRound, older: boolean): ConversationEntry {
+function opensAt(strip: ShownRound, older: boolean): ConversationEntry {
   if (strip.id !== undefined) return { round: strip.id };
   return older ? { at: "older" } : {};
 }
@@ -576,8 +640,17 @@ function StripRoundView({
     fading,
     announce,
     opens: opensAt(strip, older),
-    ...(strip.card ? { card: strip.card } : {}),
+    ...(strip.kind !== "caption" && strip.card ? { card: strip.card } : {}),
   };
+  if (strip.kind === "caption")
+    return (
+      <LastTurnRound
+        round={{ you: strip.you, reply: null, spoken: true }}
+        busy={busy}
+        caption={strip.mate}
+        {...common}
+      />
+    );
   if (strip.kind === "message")
     return (
       <LastTurnRound
@@ -606,12 +679,14 @@ export function LastTurn() {
   const seq = useShellStore((s) => s.lastTurnSeq);
   const replySeq = useShellStore((s) => s.lastTurnReplySeq);
   const page = useShellStore((s) => s.stripPage);
+  const caption = useCallStore((s) => s.caption);
   const cards = useShellStore((s) => s.cards);
   const threads = useShellStore((s) => s.threads);
   const busy = useShellStore((s) => s.firstmateBusy);
   const view = useShellStore((s) => s.view);
   const takeBackLast = useShellStore((s) => s.takeBackLast);
   const thisMac = useShellStore((s) => s.thisMac);
+  const focus = conversationFocus(useProjectFocus());
   const cardUp = useCardUp();
   // The revert control stands until the minute ends, then a render takes it away.
   const [, setTick] = useState(0);
@@ -629,7 +704,7 @@ export function LastTurn() {
   const [selecting, setSelecting] = useState(false);
   const [focused, setFocused] = useState(false);
   const [awake, setAwake] = useState(windowAwake);
-  const [covered, setCovered] = useState(messageCovered);
+  const covered = useCardMaximized();
   const shownRef = useRef<{ rounds: Shown[]; newest: string | undefined } | null>(null);
   /** Where each round stood after the last render, and the render before it. */
   const tops = useRef(new Map<string, number>());
@@ -639,8 +714,8 @@ export function LastTurn() {
   const spoken = useRef<string | null>(null);
   // Behind a card the strip shows only the newest round, so the clock reads the whole strip.
   const fullStrip = useMemo(
-    () => shownStrip({ lastTurn: turn, lastTurnSeq: seq, stripPage: page }, false),
-    [turn, seq, page],
+    () => shownStrip({ lastTurn: turn, lastTurnSeq: seq, stripPage: page }, false, caption),
+    [turn, seq, page, caption],
   );
   const strip = useMemo(() => (cardUp ? fullStrip.slice(-1) : fullStrip), [fullStrip, cardUp]);
   const key = fadeKey(fullStrip);
@@ -651,13 +726,14 @@ export function LastTurn() {
   const readable =
     view === "home" && !cardUp && !hovering && !selecting && !focused && awake && !covered;
 
-  // The page of the conversation the strip draws its card rounds from, read
+  // The page of the conversation the strip draws its rounds from, read
   // again whenever a message, a reply, a card or a card's thread may have
-  // added a round (docs/composer.md "The last turn").
+  // added a round, and when the project focus changes which rounds it
+  // holds (docs/composer.md "The last turn").
   // biome-ignore lint/correctness/useExhaustiveDependencies: each is a sign of a new round
   useEffect(() => {
     void useShellStore.getState().loadStripPage();
-  }, [seq, replySeq, cards, threads]);
+  }, [seq, replySeq, cards, threads, focus]);
 
   // The clock lives outside this component, so Settings unmounting it only pauses.
   useEffect(() => {
@@ -685,9 +761,7 @@ export function LastTurn() {
 
   useEffect(() => {
     const refreshAwake = () => setAwake(windowAwake());
-    const refreshCovered = () => setCovered(messageCovered());
     refreshAwake();
-    refreshCovered();
     const onSelection = () => {
       const root = rootRef.current;
       const sel = document.getSelection();
@@ -698,17 +772,11 @@ export function LastTurn() {
     window.addEventListener("focus", refreshAwake);
     window.addEventListener("blur", refreshAwake);
     document.addEventListener("selectionchange", onSelection);
-    const observer = new MutationObserver(refreshCovered);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-card-maximized"],
-    });
     return () => {
       document.removeEventListener("visibilitychange", refreshAwake);
       window.removeEventListener("focus", refreshAwake);
       window.removeEventListener("blur", refreshAwake);
       document.removeEventListener("selectionchange", onSelection);
-      observer.disconnect();
     };
   }, []);
 
@@ -757,7 +825,7 @@ export function LastTurn() {
     tops.current = next;
   });
 
-  if (rounds.length === 0 || conversationShown) return null;
+  if (rounds.length === 0 || (conversationShown && !caption)) return null;
   return (
     <div
       data-last-turn=""

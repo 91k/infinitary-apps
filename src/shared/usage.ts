@@ -207,13 +207,16 @@ export type UsageReportingRefusalReason = z.infer<typeof usageReportingRefusalRe
  * the host of the person's own reporting connection.
  * `claudeOnly` when only Claude's own records go there, as for a setup the
  * report cannot send every other model's work to.
- * `refusal` names the collector of the person's own setup whose failures have
- * gone on for a minute or more, with no batch taken between its first and
- * latest, and why.
+ * `refusal` names the collector of the person's own setup, or of an
+ * administrator's managed setup, whose failures have gone on for a minute or
+ * more, with no batch taken between its first and latest, and why.
+ * `managed` when the host is an administrator's managed setup's, which a
+ * person cannot change and which also gets errors and a heartbeat.
  */
 export const usageReportingSchema = z.object({
   host: z.string().nullable(),
   claudeOnly: z.literal(true).optional(),
+  managed: z.literal(true).optional(),
   refusal: z.object({ host: z.string(), reason: usageReportingRefusalReasonSchema }).optional(),
   /** The host of the reporting connection the person added, which gets every model's work. */
   connection: z.string().optional(),
@@ -227,11 +230,15 @@ export const USAGE_TASK_PAGE = 10;
 /** The most tasks one read lists. */
 export const USAGE_TASKS_MAX = 5000;
 
-/** Recent tasks over a period and kind of work, the newest `limit` of them. */
+export const usageTaskSortSchema = z.enum(["newest", "highest-cost"]);
+export type UsageTaskSort = z.infer<typeof usageTaskSortSchema>;
+
+/** Recent tasks over a period and kind of work, ordered before the limit. */
 export const usageTasksQuerySchema = z.strictObject({
   period: usagePeriodSchema,
   scope: usageScopeSchema,
   limit: z.number().int().min(1).max(USAGE_TASKS_MAX),
+  sort: usageTaskSortSchema.optional(),
 });
 export type UsageTasksQuery = z.infer<typeof usageTasksQuerySchema>;
 
@@ -253,7 +260,7 @@ export type UsageTask = z.infer<typeof usageTaskSchema>;
 
 export const usageTasksSchema = z.object({
   query: usageTasksQuerySchema,
-  /** The newest tasks with recorded usage in the period and work, at most `limit`. */
+  /** The ordered tasks with recorded usage in the period and work, at most `limit`. */
   tasks: z.array(usageTaskSchema),
   /** How many tasks have recorded usage in the period and work. */
   matching: z.number(),

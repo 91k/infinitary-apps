@@ -18,6 +18,14 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions):
   return value.toLocaleString(languageLocale(), options);
 }
 
+/** `formatNumber`'s pieces, to see what the language did with a request, such as whether compact shortened. */
+export function formatNumberParts(
+  value: number,
+  options?: Intl.NumberFormatOptions,
+): Intl.NumberFormatPart[] {
+  return new Intl.NumberFormat(languageLocale(), options).formatToParts(value);
+}
+
 /**
  * US dollars in the language's own money form: `$12` for a whole amount
  * and `$12.50` otherwise in English, or always `fractionDigits` places when
@@ -69,6 +77,10 @@ export const SERVED_LOCALE = "en-US";
 
 export function servedNumber(value: number): string {
   return value.toLocaleString(SERVED_LOCALE);
+}
+
+export function servedDateTime(at: When, options?: Intl.DateTimeFormatOptions): string {
+  return new Date(at).toLocaleString(SERVED_LOCALE, options);
 }
 
 const pluralRules = new Map<string, Intl.PluralRules>();

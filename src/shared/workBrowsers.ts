@@ -34,6 +34,12 @@ function aboutBrowser<T extends z.ZodRawShape>(shape: T) {
  * crosses between computers.
  */
 export const browserOrders = {
+  /** The home's browser policy applies in addition to this computer's own. */
+  "inf:task-browser:policy": {
+    effect: "change",
+    request: z.tuple([z.strictObject({ disabled: z.boolean() })]),
+    response: doneSchema,
+  },
   /** Every browser fact it keeps, by task: asked each time it comes into reach. */
   "inf:task-browser:facts": {
     effect: "read",
@@ -64,13 +70,19 @@ export const browserOrders = {
   /**
    * The captain's input and Take control. With `here` (`browser-asks`), whether
    * the window the captain used is on that computer, where only Chrome can show
-   * a passkey's prompt (docs/task-browser.md, "A site's asks"). The input's
-   * answer carries what the page copied there and a right click left to the
-   * browser (`browser-copy-carried`).
+   * a passkey's prompt (docs/task-browser.md, "A site's asks"). With
+   * `dialogs` (`browser-page-dialogs`), whether that window shows a page's
+   * dialog for the captain to answer (docs/task-browser.md, "A page's
+   * dialog"). The input's answer carries what the page copied there and a
+   * right click left to the browser (`browser-copy-carried`).
    */
   "inf:task-browser:input": {
     effect: "change",
-    request: aboutBrowser({ input: taskBrowserInputSchema, here: z.boolean().optional() }),
+    request: aboutBrowser({
+      input: taskBrowserInputSchema,
+      here: z.boolean().optional(),
+      dialogs: z.boolean().optional(),
+    }),
     response: taskBrowserInputResultSchema,
   },
   /**
@@ -87,6 +99,7 @@ export const browserOrders = {
     request: aboutBrowser({
       handle: taskBrowserHandleSchema.optional(),
       here: z.boolean().optional(),
+      dialogs: z.boolean().optional(),
     }),
     response: taskBrowserCommandResultSchema,
   },

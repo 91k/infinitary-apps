@@ -135,12 +135,17 @@ export class SavedOutsideData {
   /**
    * The captain's delete: everything read so far goes from every
    * conversation, now, or once a working one pauses or its computer is
-   * back in reach or updated.
+   * back in reach or updated. With a kind's label, only that kind's words
+   * go, as when a row of that kind is removed.
    */
-  deleteNow(): Promise<OutsideDataDeleted> {
+  deleteNow(label?: string): Promise<OutsideDataDeleted> {
     return this.queue(async () => {
-      this.options.reads.setDeleteBefore(this.options.now());
-      this.panelsDo(() => this.options.panels?.deleteAll());
+      this.options.reads.setDeleteBefore(this.options.now(), label);
+      this.panelsDo(() =>
+        label === undefined
+          ? this.options.panels?.deleteAll()
+          : this.options.panels?.sweep(this.cutoffs()),
+      );
       const readers = [FIRSTMATE_READER, ...this.options.tasks().map((task) => task.id)];
       const visits = await this.visitAll(readers, { full: true });
       const later = new Map<string, Later & { conversations: number }>();
@@ -196,9 +201,16 @@ export class SavedOutsideData {
 
   private cutoffs(): Map<string, number> {
     const now = this.options.now();
-    const asked = this.options.reads.deleteBefore() ?? Number.NEGATIVE_INFINITY;
     return new Map(
-      this.options.kept().map((kind) => [kind.label, Math.max(now - kind.days * DAY_MS, asked)]),
+      this.options
+        .kept()
+        .map((kind) => [
+          kind.label,
+          Math.max(
+            now - kind.days * DAY_MS,
+            this.options.reads.deleteBefore(kind.label) ?? Number.NEGATIVE_INFINITY,
+          ),
+        ]),
     );
   }
 
@@ -214,7 +226,12 @@ export class SavedOutsideData {
       })),
       legacy: this.options.legacy(),
     };
-    const claude = new ClaudeFiles(this.options.claudeConfigDirs(), mode.full);
+    // Listed once a visit first needs it: a pass that reaches only computers that run work lists nothing.
+    let listed: Promise<ClaudeFiles> | undefined;
+    const claude = () => {
+      listed ??= ClaudeFiles.list(this.options.claudeConfigDirs());
+      return listed;
+    };
     const visits: Visit[] = [];
     for (const reader of readers) {
       let visit: Visit;
@@ -239,20 +256,20 @@ export class SavedOutsideData {
   private async visit(
     reader: string,
     due: OutsideDue,
-    claude: ClaudeFiles,
+    claude: () => Promise<ClaudeFiles>,
     full: boolean,
     cutoff: number,
   ): Promise<Visit> {
     const rule = dueRule(due.kinds);
     const legacy = due.legacy;
     let records = 0;
-    let files: string[];
+    let filesOf: (claude: ClaudeFiles) => string[];
     if (reader === FIRSTMATE_READER) {
       // A rule's events reach the first mate: its runs, and its messages still waiting.
       const at = this.options.now();
       records += this.options.runs.rewrite((text, firedAt) => scrubText(text, rule, firedAt));
       records += this.options.inbox.rewrite((payload) => scrubValue(payload, rule, at));
-      files = this.firstmateFiles(claude);
+      filesOf = (listed) => this.firstmateFiles(listed);
     } else {
       const record = this.options.task(reader);
       if (!record) return "gone";
@@ -274,16 +291,18 @@ export class SavedOutsideData {
         for (const file of dueSaved) await rm(join(dir, file), { force: true });
         this.options.reads.removed(reader, dueSaved);
       }
-      files = conversationFiles(
-        {
-          dir: crewmateSessionsDir(this.options.paths, record.id),
-          ...(record.sessionFile ? { token: record.sessionFile } : {}),
-          cwd: record.worktreeDir,
-        },
-        claude,
-      );
+      filesOf = (listed) =>
+        conversationFiles(
+          {
+            dir: crewmateSessionsDir(this.options.paths, record.id),
+            ...(record.sessionFile ? { token: record.sessionFile } : {}),
+          },
+          listed,
+        );
     }
+    // Asked before listing: a conversation still working is visited again on the next minute's sweep.
     if (this.options.conversations.busy(reader)) return "waiting";
+    const files = filesOf(await claude());
     const since = full ? undefined : this.options.reads.earliestDue(reader, cutoff);
     const dueFiles: DueFile[] = [];
     const kept = keptWrites();
@@ -302,8 +321,7 @@ export class SavedOutsideData {
   }
 
   private firstmateFiles(claude: ClaudeFiles): string[] {
-    const { firstmateSessionsDir, firstmateClaudeDir, supervisionSessionsDir, firstmateHomeDir } =
-      this.options.paths;
+    const { firstmateSessionsDir, firstmateClaudeDir, supervisionSessionsDir } = this.options.paths;
     const files = [
       ...textFilesUnder(firstmateSessionsDir),
       ...textFilesUnder(firstmateClaudeDir),
@@ -313,7 +331,7 @@ export class SavedOutsideData {
       ...sessionIdsIn(firstmateClaudeDir),
       ...this.options.firstmateClaudeSessions(),
     ]);
-    for (const id of ids) files.push(...claude.filesOf(id, firstmateHomeDir));
+    for (const id of ids) files.push(...claude.filesOf(id));
     return files;
   }
 }

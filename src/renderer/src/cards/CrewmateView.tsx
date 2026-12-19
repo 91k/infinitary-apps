@@ -1,3 +1,4 @@
+import type { AttachedFile } from "@shared/attachments";
 import { placeKey, sendNotesLabel } from "@shared/cardNotes";
 import { CARD_REPLY_MAX_CHARS, onStage as cardOnStage } from "@shared/cards";
 import { limitBand, type PastedText } from "@shared/composer";
@@ -9,14 +10,14 @@ import {
 } from "@shared/crewTranscript";
 import * as m from "@shared/i18n/messages.generated";
 import { isSafeCardHref } from "@shared/linkify";
-import { messagePicturesGo, picturesBytes } from "@shared/pictureSets";
+import { messagePicturesGo, picturesBytes, toTurnFile } from "@shared/pictureSets";
 import { browserDriverOf } from "@shared/taskBrowser";
 import { taskFactsOf } from "@shared/taskFacts";
 import type { TaskDetail } from "@shared/tasks";
 import type React from "react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ComposerNoticeView } from "../app/ComposerNotice";
-import { picturesRefusal, takesPictureSets } from "../app/composer";
+import { picturesRefusal, takesAnyFiles, takesPictureSets } from "../app/composer";
 import { useDictationField } from "../app/dictationField";
 import { useCommandKeys } from "../app/keyHints";
 import { useShellStore } from "../app/store";
@@ -35,12 +36,12 @@ import {
   PendingFileChips,
   useFileDrop,
 } from "../design/core/FileControls";
-import { DictationMark, PastedTextChip } from "../design/voice/VoiceInput";
+import { AttachedFileChip, DictationMark, PastedTextChip } from "../design/voice/VoiceInput";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import "./crewmate.css";
 import { AnnotationPopover, NO_NOTES, QueuedNotes } from "./AnnotationControls";
 import { collapseIcon, openIcon } from "./CardThread";
-import { CrewmateLines } from "./CrewmateLines";
+import { CrewmateLines, forgetCrewReads } from "./CrewmateLines";
 import { type CrewState, crewStateOf, liveWords, runningCalls } from "./crewmateState";
 import { forgetMarked, markedPictureCount, markedPictures, pageQueue } from "./markedPictures";
 import { RecordPaneChrome } from "./RecordPaneChrome";
@@ -89,30 +90,34 @@ export const FOLLOW_SLACK_PX = 24;
 const PROMPT_LINE_CAP = 6;
 /** Shared empty lists, so the box's store selectors stay referentially stable. */
 const NO_PASTES: PastedText[] = [];
+const NO_FILES: AttachedFile[] = [];
 const NO_IMAGES: ImageAttachment[] = [];
 
-/** One task's read, kept current by the app's read executor; null until it answers. */
+/**
+ * One task's read, kept current by the app's read executor: null until it
+ * answers, and how many times it failed since it last did.
+ */
 function useTaskRead<T>(
   name: "tasks.detail" | "tasks.crewmate" | "tasks.crewmate.live",
   taskId: string,
-): { value: T | null; failed: boolean } {
-  const [read, setRead] = useState<{ taskId: string; value: T | null; failed: boolean }>({
+): { value: T | null; failures: number } {
+  const [read, setRead] = useState<{ taskId: string; value: T | null; failures: number }>({
     taskId,
     value: null,
-    failed: false,
+    failures: 0,
   });
   useEffect(() => {
-    setRead({ taskId, value: null, failed: false });
+    setRead({ taskId, value: null, failures: 0 });
     return appReadExecutor().subscribe(
       name,
       { id: taskId },
       {
-        onValue: (value) => setRead({ taskId, value: value as T, failed: false }),
-        onError: () => setRead((now) => ({ ...now, failed: true })),
+        onValue: (value) => setRead({ taskId, value: value as T, failures: 0 }),
+        onError: () => setRead((now) => ({ ...now, failures: now.failures + 1 })),
       },
     );
   }, [name, taskId]);
-  return read.taskId === taskId ? read : { value: null, failed: false };
+  return read.taskId === taskId ? read : { value: null, failures: 0 };
 }
 
 /**
@@ -228,7 +233,14 @@ function StatusLine({
   );
 }
 
-function Composer({
+/**
+ * The tab's message box. It reads the draft and what waits beside it from
+ * the shell store under the task's key, never from the transcript, so it
+ * is drawn apart from the transcript: a streamed word redraws the lines,
+ * never the box a letter is being typed into (docs/renderer.md, "Long
+ * lists").
+ */
+const Composer = memo(function Composer({
   taskId,
   working,
   foot,
@@ -257,6 +269,7 @@ function Composer({
     useShellStore.setState((s) => ({ replyErrors: { ...s.replyErrors, [pageNotes]: why } }));
   const [focus, setFocus] = useState(false);
   const field = useRef<HTMLTextAreaElement | null>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
   const text = draft.trim();
   const notes = useShellStore((s) => s.replyNotes[pageNotes] ?? NO_NOTES);
   const writing = useShellStore((s) =>
@@ -265,6 +278,7 @@ function Composer({
   // Pictures and files given to the box wait beside those notes, under the same key, so a
   // marked picture and a chosen one count against one message's pictures (docs/composer.md, "Files").
   const pastes = useShellStore((s) => s.replyPastes[pageNotes] ?? NO_PASTES);
+  const attachedFiles = useShellStore((s) => s.replyFiles[pageNotes] ?? NO_FILES);
   const images = useShellStore((s) => s.replyImages[pageNotes] ?? NO_IMAGES);
   const notice = useShellStore((s) => s.replyNotices[pageNotes]);
   const change = (value: string) => useShellStore.getState().setReplyDraft(pageNotes, value);
@@ -285,7 +299,11 @@ function Composer({
   const canSend =
     !sending &&
     !preparing &&
-    (text.length > 0 || notes.length > 0 || images.length > 0 || pastes.length > 0) &&
+    (text.length > 0 ||
+      notes.length > 0 ||
+      images.length > 0 ||
+      pastes.length > 0 ||
+      attachedFiles.length > 0) &&
     text.length <= CARD_REPLY_MAX_CHARS;
   // The dictation key writes into the box while it has focus (docs/composer.md, "Voice").
   const dictation = useDictationField(field, () => draft, change);
@@ -295,13 +313,18 @@ function Composer({
     const queued = held.replyNotes[pageNotes] ?? NO_NOTES;
     const chosen = held.replyImages[pageNotes] ?? NO_IMAGES;
     const pasted = held.replyPastes[pageNotes] ?? NO_PASTES;
+    const keptFiles = held.replyFiles[pageNotes] ?? NO_FILES;
     if (
       held.sendingReplies[pageNotes] ||
-      (!text && queued.length === 0 && chosen.length === 0 && pasted.length === 0) ||
+      (!text &&
+        queued.length === 0 &&
+        chosen.length === 0 &&
+        pasted.length === 0 &&
+        keptFiles.length === 0) ||
       text.length > CARD_REPLY_MAX_CHARS
     )
       return;
-    // A file still being read, or more pictures than the home takes in one message, keep the
+    // A file still being read, or more pictures/files than the home takes in one message, keep the
     // line here.
     const sets = takesPictureSets(held);
     const holdNotice = isPreparing(pageNotes)
@@ -312,7 +335,9 @@ function Composer({
             sets,
           )
         ? picturesRefusal(sets)
-        : undefined;
+        : keptFiles.length > 0 && !takesAnyFiles(held)
+          ? ("file-other-mac" as const)
+          : undefined;
     if (holdNotice) {
       held.showReplyNotice(pageNotes, holdNotice);
       return;
@@ -336,13 +361,14 @@ function Composer({
         ...marked,
       ];
       const more =
-        queued.length || pictures.length || pasted.length
+        queued.length || pictures.length || pasted.length || keptFiles.length
           ? {
               ...(queued.length ? { notes: queued } : {}),
               ...(pictures.length ? { images: pictures } : {}),
               ...(pasted.length
                 ? { files: pasted.map(({ text, name }) => ({ text, ...(name ? { name } : {}) })) }
                 : {}),
+              ...(keptFiles.length ? { attachedFiles: keptFiles.map(toTurnFile) } : {}),
             }
           : undefined;
       // A mark is weighed once drawn: past what the home takes now the line and all it carries
@@ -364,6 +390,10 @@ function Composer({
           replyPastes: {
             ...s.replyPastes,
             [pageNotes]: (s.replyPastes[pageNotes] ?? []).filter((one) => !pasted.includes(one)),
+          },
+          replyFiles: {
+            ...s.replyFiles,
+            [pageNotes]: (s.replyFiles[pageNotes] ?? []).filter((one) => !keptFiles.includes(one)),
           },
           replyNotices: Object.fromEntries(
             Object.entries(s.replyNotices).filter(([key]) => key !== pageNotes),
@@ -404,19 +434,31 @@ function Composer({
       )}
       {/* The whole box takes a drop: the pictures and files waiting in it, and its line. */}
       <div
+        ref={boxRef}
         className="fm-crew-box"
         data-file-drop={drop.over ? "over" : undefined}
         {...drop.handlers}
       >
-        {(pastes.length > 0 || images.length > 0 || preparing) && (
+        {(pastes.length > 0 || attachedFiles.length > 0 || images.length > 0 || preparing) && (
           <div className="fm-crew-held" data-crew-files="">
             {pastes.map((paste) => (
               <PastedTextChip
                 key={paste.id}
                 paste={paste}
+                field={field}
+                sending={sending}
                 // A file leaving with the line stays until it has left.
                 onRemove={() => {
                   if (!sending) useShellStore.getState().removeReplyPaste(pageNotes, paste.id);
+                }}
+              />
+            ))}
+            {attachedFiles.map((file) => (
+              <AttachedFileChip
+                key={file.id}
+                file={file}
+                onRemove={() => {
+                  if (!sending) useShellStore.getState().removeReplyFile(pageNotes, file.id);
                 }}
               />
             ))}
@@ -425,6 +467,8 @@ function Composer({
               images={images}
               sending={sending}
               onRemove={(id) => useShellStore.getState().removeReplyImage(pageNotes, id)}
+              box={boxRef}
+              field={field}
             />
             {files && <PendingFileChips intake={files} />}
           </div>
@@ -542,7 +586,7 @@ function Composer({
       )}
     </>
   );
-}
+});
 
 type BrowserDock = { folded: boolean; onToggle: (open: boolean, byKey: boolean) => void };
 
@@ -555,14 +599,17 @@ export function CrewmateView({
   onDrawn?: () => void;
   dock?: BrowserDock;
 }) {
-  const { value: detail, failed: unreadable } = useTaskRead<TaskDetail>("tasks.detail", taskId);
-  const { value: transcript, failed: transcriptFailed } = useTaskRead<CrewTranscript>(
+  const { value: detail, failures } = useTaskRead<TaskDetail>("tasks.detail", taskId);
+  const { value: transcript, failures: transcriptFailures } = useTaskRead<CrewTranscript>(
     "tasks.crewmate",
     taskId,
   );
   const { value: live } = useTaskRead<CrewLive>("tasks.crewmate.live", taskId);
   const modelName = useModelNames();
-  const facts = detail ? taskFactsOf(detail, modelName) : null;
+  const facts = useMemo(
+    () => (detail ? taskFactsOf(detail, modelName) : null),
+    [detail, modelName],
+  );
   const state: CrewState = detail ? crewStateOf(detail, live) : "idle";
   const working = state === "working";
   const lines = transcript?.lines ?? [];
@@ -578,6 +625,8 @@ export function CrewmateView({
   const surface = useRef<HTMLElement | null>(null);
   const foot = useRef<HTMLDivElement | null>(null);
 
+  // The results and pictures read for its folds go with the tab: a task left idle keeps none.
+  useEffect(() => () => forgetCrewReads(taskId), [taskId]);
   // Drawn when shown, never prepared: the stage may bring it in at once.
   useEffect(() => {
     onDrawn?.();
@@ -591,6 +640,7 @@ export function CrewmateView({
   const log = useRef<HTMLDivElement | null>(null);
   const footRoom = useFootRoom(surface, log);
   const atEnd = useRef(true);
+  const readsAtEnd = useCallback(() => atEnd.current, []);
   const onScroll = useCallback(() => {
     const node = log.current;
     if (!node) return;
@@ -622,19 +672,22 @@ export function CrewmateView({
       })
       .catch(() => setStopping(false));
   }, [taskId]);
-  const showCard = (cardId: string, open: boolean) => {
+  const showCard = useCallback((cardId: string, open: boolean) => {
     if (open) useShellStore.getState().focusCard(cardId);
     else void window.infinitary.cards.showPast(cardId).catch(() => {});
-  };
-  const openChange = (url: string) => {
+  }, []);
+  const openChange = useCallback((url: string) => {
     if (isSafeCardHref(url)) void window.infinitary.app.openExternal(url).catch(() => {});
-  };
-  const toggle = (id: string) =>
-    setOpened((now) => {
-      const next = new Set(now);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  }, []);
+  const toggle = useCallback(
+    (id: string) =>
+      setOpened((now) => {
+        const next = new Set(now);
+        if (!next.delete(id)) next.add(id);
+        return next;
+      }),
+    [],
+  );
 
   const foldKeys = useCommandKeys("cards.thread");
   if (dock?.folded) {
@@ -683,11 +736,13 @@ export function CrewmateView({
           onToggle={toggle}
           onShowCard={showCard}
           onOpenChange={openChange}
+          log={log}
+          atEnd={readsAtEnd}
         />
       ) : (
-        (transcript || transcriptFailed) && (
+        (transcript || transcriptFailures > 0) && (
           <div className="fm-crew-empty" data-crew-empty="">
-            {transcriptFailed ? WORDS.unreadable : WORDS.empty}
+            {transcriptFailures > 0 ? WORDS.unreadable : WORDS.empty}
           </div>
         )
       )}
@@ -749,7 +804,8 @@ export function CrewmateView({
       <RecordPaneChrome
         reading={facts?.status ?? null}
         pillTone={detail ? recordPillToneOf(detail) : "neutral"}
-        taskKey={detail ? detail.key : unreadable ? m.cardRecordUnreadable() : null}
+        failures={failures}
+        taskKey={detail?.key ?? null}
         title={facts?.title ?? ""}
         tabs={
           detail && (

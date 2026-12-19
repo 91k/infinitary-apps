@@ -10,7 +10,7 @@
  */
 
 import { createHash } from "node:crypto";
-import type { Card } from "@shared/cards";
+import { type Card, splitSettleFacts } from "@shared/cards";
 import type { ChangePresentation } from "@shared/changePresentation";
 import { softHoldWords } from "@shared/holds";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
@@ -40,7 +40,6 @@ import {
   repair,
   repairTurn,
 } from "../../../tests/helpers/crewHarnessGit";
-import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import {
   type Forge,
@@ -58,6 +57,7 @@ import { NO_RECORDED_WORDS_LEAD } from "./intentBrief";
 import { guidanceHold, keptApprovalLine, keptFeedLine, keptNote } from "./mergeAuthorization";
 import { POLICY_GUIDANCE_HEADING } from "./noticeWakes";
 import { closingNoteTitle } from "./settleWords";
+import { Ticker } from "./ticker";
 import { renderWake } from "./wakes";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
@@ -274,6 +274,7 @@ describe("CrewSupervisor", () => {
             instructions: ["Rebuild using the updated files."],
             criterion: "The rebuild succeeds.",
             prerequisites: [],
+            at_merge: true,
             completion: { kind: "manual", label: "The rebuild succeeded" },
           },
         ],
@@ -344,6 +345,7 @@ describe("CrewSupervisor", () => {
       );
       expect(guidanceHold(approval)).toEqual({ setAside: 1 });
       const note = keptNote(
+        "captain",
         "guidance",
         APPROVED,
         "GitHub",
@@ -568,6 +570,44 @@ describe("CrewSupervisor", () => {
       );
     });
 
+    // Issue #1170: GitHub's branch rules held the pull request for a minute
+    // after its checks passed. The watch's try met them, and the read a
+    // minute later found it clean and did nothing, so the merge waited for
+    // the rules' timed try minutes later. The kept merge's own words promise
+    // it "runs once GitHub allows it".
+    it("merges on the shared tick's next read once GitHub's rules let go, before their timed try", async () => {
+      const h = await approved({ checkWatch: true });
+      const ticker = new Ticker({
+        now: () => Date.now(),
+        timers: { repeat: () => 0, cancel: () => {} },
+      });
+      h.supervisor.watch.startWatchdog(ticker);
+      h.forge.states = ["success", "pending"];
+      await h.declare({});
+      h.supervisor.cardActions.act(h.card.id, "merge");
+      await vi.waitFor(() => expect(h.authorization()?.waiting).toMatchObject({ on: "checks" }));
+      await vi.waitFor(() => expect(h.supervisor.settling.locks.holder(h.taskId)).toBeUndefined());
+      const prompts = h.crewmate.promptCalls.length;
+      h.forge.states = ["success"];
+      h.forge.readiness = "blocked";
+      vi.setSystemTime(Date.now() + 60_000);
+      ticker.tick();
+      await vi.waitFor(() =>
+        expect(h.authorization()?.waiting).toMatchObject({ on: "protected", head: APPROVED }),
+      );
+      await vi.waitFor(() => expect(h.supervisor.settling.locks.holder(h.taskId)).toBeUndefined());
+      const retryAt = h.authorization()?.retryAt ?? 0;
+      expect(h.forge.merges).toEqual([]);
+
+      h.forge.readiness = "clean";
+      vi.setSystemTime(Date.now() + 60_000);
+      expect(Date.now()).toBeLessThan(retryAt);
+      ticker.tick();
+      await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
+      // No turn of the crewmate's was spent on it.
+      expect(h.crewmate.promptCalls).toHaveLength(prompts);
+    });
+
     // The saved story of a kept merge's card (INF-3623, INF-3799): the app's
     // own story service holds it, published on #7 at the approved version.
     const destination = {
@@ -586,6 +626,7 @@ describe("CrewSupervisor", () => {
       revision,
       destination,
       title: "Ready to merge",
+      squash: { subject: "fix: ship the meter", body: whatChanged.join("\n\n") },
       base: APPROVED,
       head: APPROVED,
       why: ["The meter dropped readings."],
@@ -611,6 +652,7 @@ describe("CrewSupervisor", () => {
         head: shown.head,
         state: "confirmed" as const,
         region,
+        title: shown.squash?.subject,
         regionHash: createHash("sha256").update(region).digest("hex"),
         contentHash: presentationContentHash(shown),
         number: 7,
@@ -665,7 +707,7 @@ describe("CrewSupervisor", () => {
         h.supervisor.cardActions.act(h.card.id, "merge");
         await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
         expect(h.forge.squashes).toEqual(["The meter keeps every reading across a restart."]);
-        expect(presentationCommitMessage(revised, BUNDLED_NAMING)).toBe(h.forge.squashes[0]);
+        expect(presentationCommitMessage(revised)).toBe(h.forge.squashes[0]);
         await vi.waitFor(() => expect(h.tasks.get(h.taskId)?.closedReason).toBe("merged"));
         expect(
           h.tasks
@@ -1108,6 +1150,48 @@ describe("CrewSupervisor", () => {
     });
 
     /**
+     * INF-11293's plan: a standing direction can leave a merge to the
+     * captain on a project that merges on its own, through asks_first; the
+     * captain merges that card personally, so it offers Review carefully
+     * as a card on an ask-first project does, and a card without asks_first
+     * there merges with no buttons.
+     */
+    it("offers Review carefully on a merge card declaring asks_first where autonomy is on", async () => {
+      const h = await approved();
+      const repoId = h.tasks.get(h.taskId)?.repoId;
+      if (!repoId) throw new Error("Missing project");
+      h.repos.configure(repoId, { autonomy: true });
+      const revise = async (title: string, asksFirst: string) => {
+        await h.supervisor.steer.steerCrewmate(h.taskId, "Show the merge card again");
+        await h.specs[0]?.onCard?.({
+          requiredActions: [],
+          title,
+          body: completionBody("<p>The PR is ready.</p><p>CI is green on the tested head.</p>"),
+          actions: [
+            {
+              id: "merge-pr",
+              label: "Merge PR",
+              default: true,
+              effect: { ...SETTLE_MERGE, asksFirst },
+            },
+          ],
+        });
+        h.crewmate.finishPrompt();
+        await tick();
+        return h.cards().find((card) => card.title === title);
+      };
+      const held = await revise(
+        "Ready to merge, held for you",
+        "d:d-meter-undo leaves a change rated high on Undo to the captain",
+      );
+      expect(held?.actions.map((action) => action.label)).toEqual([
+        "Discard",
+        REVIEW_CAREFULLY_WORDS,
+        MERGE_WORDS["merge-pr"],
+      ]);
+    });
+
+    /**
      * INF-562, the captain's ask: "the most natural place to make use of the
      * careful rigor level is when a merge completion card is raised, and they
      * looked at the card and felt it's risky" - a Quick or Default pull
@@ -1372,6 +1456,146 @@ describe("CrewSupervisor", () => {
       );
       await h.supervisor.settling.settle.settleTaskDetailed(h.taskId, "merge-pr");
       expect(h.forge.merges).toEqual([APPROVED]);
+    });
+
+    // Issue #619 (reproduced in INF-9633): when one task holds two pull
+    // requests, each merge card's fact strip must keep showing its own pull
+    // request's link, checks, and review (omitting line counts when non-current)
+    // while its Merge button still merges its own pull request.
+    it("keeps each merge card's fact strip bound to its own pull request when a second PR becomes current (issue #619)", async () => {
+      const h = await approved();
+      const SECOND = "secondpr0008";
+      seedDelivery(h.tasks, h.taskId, {
+        reviewVerdict: "pass",
+        reviewSha: APPROVED,
+        changeLines: { base: "base0000", head: APPROVED, added: 12, deleted: 3, at: Date.now() },
+      });
+      await tick();
+
+      const stripOf = (card: Card | undefined) =>
+        card ? (splitSettleFacts(card.body)?.facts ?? "") : "";
+      const before = stripOf(h.cards().find((c) => c.id === h.card.id));
+      expect(before).toContain('href="https://github.com/o/r/pull/7"');
+      expect(before).toContain(CHECK_WORDS.green);
+      expect(before).toContain("+12");
+
+      const ownPull = h.forge.pull.bind(h.forge);
+      h.forge.pull = async (number: number) =>
+        number === 8
+          ? {
+              number: 8,
+              state: "open" as const,
+              merged: false,
+              headSha: SECOND,
+              base: "main",
+              readiness: "clean" as const,
+              branch: "fm/task-next",
+              headRepo: "o/r",
+              title: "fix: label the meter",
+              url: "https://github.com/o/r/pull/8",
+            }
+          : ownPull(number);
+      const ownChange = h.forge.changeFor.bind(h.forge);
+      h.forge.changeFor = async (branch: string) =>
+        branch === "fm/task-next"
+          ? {
+              number: 8,
+              url: "https://github.com/o/r/pull/8",
+              branch,
+              headSha: SECOND,
+              title: "fix: label the meter",
+              body: "",
+            }
+          : ownChange(branch);
+      const ownChecks = h.forge.checks.bind(h.forge) as (
+        change?: { number?: number },
+        moved?: unknown,
+      ) => ReturnType<typeof h.forge.checks>;
+      h.forge.checks = (async (change?: { number?: number }, moved?: unknown) =>
+        change?.number === 8
+          ? {
+              items: [
+                { name: "linux-checks", state: "success" as const },
+                { name: "mac-checks", state: "pending" as const },
+              ],
+            }
+          : ownChecks(change, moved)) as typeof h.forge.checks;
+
+      await repairTurn(h, async () => {
+        await h.declare({ pull: 8 });
+      });
+      seedDelivery(h.tasks, h.taskId, {
+        reviewVerdict: "pass",
+        reviewSha: SECOND,
+        changeLines: { base: "base0000", head: SECOND, added: 240, deleted: 98, at: Date.now() },
+      });
+      await tick();
+
+      // While #8's checks are running, card 1 still shows #7's passed checks and link, and no #8 lines.
+      const whilePending = stripOf(h.cards().find((c) => c.id === h.card.id));
+      expect(whilePending).toContain('href="https://github.com/o/r/pull/7"');
+      expect(whilePending).not.toContain("pull/8");
+      expect(whilePending).toContain(CHECK_WORDS.green);
+      expect(whilePending).not.toContain(CHECK_WORDS.pending);
+      expect(whilePending).toContain(`Passed ${APPROVED.slice(0, 7)}`);
+      expect(whilePending).not.toContain('data-fact="lines"');
+      expect(whilePending).not.toContain("+240");
+
+      // #8's checks pass and card 2 goes up for #8.
+      h.forge.checks = (async (change?: { number?: number }, moved?: unknown) =>
+        change?.number === 8
+          ? {
+              items: [
+                { name: "linux-checks", state: "success" as const },
+                { name: "mac-checks", state: "success" as const },
+                { name: "windows-checks", state: "success" as const },
+              ],
+            }
+          : ownChecks(change, moved)) as typeof h.forge.checks;
+      await repairTurn(h, async () => {
+        await h.declare({});
+      });
+      const review8 = h.tasks
+        .get(h.taskId)
+        ?.delivery?.mergeReviews?.find((entry) => entry.number === 8);
+      await repairTurn(h, async () => {
+        await h.specs[0]?.onCard?.({
+          requiredActions: [],
+          title: "Second pull request ready",
+          body: "<p>The label fix is ready.</p>",
+          actions: [
+            {
+              id: "merge",
+              label: "Merge",
+              default: true,
+              effect: { kind: "merge", review: review8?.id ?? "", after: "continue" },
+            },
+            { id: "not-now", label: "Not now" },
+          ],
+        });
+      });
+      await tick();
+
+      const card1 = h.cards().find((c) => c.id === h.card.id);
+      const card2 = h.cards().find((c) => c.title === "Second pull request ready");
+      const strip1 = stripOf(card1);
+      const strip2 = stripOf(card2);
+
+      expect(strip1).toContain('href="https://github.com/o/r/pull/7"');
+      expect(strip1).not.toContain("pull/8");
+      expect(strip1).toContain(`Passed ${APPROVED.slice(0, 7)}`);
+      expect(strip1).not.toContain('data-fact="lines"');
+
+      expect(strip2).toContain('href="https://github.com/o/r/pull/8"');
+      expect(strip2).not.toContain("pull/7");
+      expect(strip2).toContain("3 passed");
+      expect(strip2).toContain(`Passed ${SECOND.slice(0, 7)}`);
+      expect(strip2).toContain("+240");
+
+      // Card 1's Merge button still merges #7.
+      h.supervisor.cardActions.act(h.card.id, "merge");
+      await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
+      expect(h.authorization()?.target.prNumber).toBe(7);
     });
   });
 });

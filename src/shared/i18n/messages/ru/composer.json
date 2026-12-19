@@ -1,0 +1,28 @@
+{
+  "composerContinueWriting": "Продолжить писать",
+  "composerFileOver1gb": "Этот файл больше 1 ГБ — это максимум, который может скопировать член экипажа.",
+  "composerFilesBudget": "Одно сообщение вмещает файлы общим объёмом до {max} МБ.",
+  "composerFolderNotProject": "Эту папку не удалось добавить как проект.",
+  "composerFolderProject": "Эта папка уже есть среди ваших проектов.",
+  "composerHintFeedback": "{command}: рассказать создателю Infinitary о проблеме или идее",
+  "composerHintReplaces": "заменяет ·",
+  "composerHintSendsAsNew": "отправляет как новое",
+  "composerLines": {
+    "plural": "count",
+    "one": "{count} строка",
+    "few": "{count} строки",
+    "many": "{count} строк",
+    "other": "{count} строки"
+  },
+  "composerPictureOpen": "Открыть {name}",
+  "composerPicturePeekHint": "Клик или Enter — открыть",
+  "composerPictureTooBig": "Это изображение слишком большое, поэтому оно не добавлено. Каждое изображение может занимать до {max} МБ.",
+  "composerPicturesBudget": "В одном сообщении можно отправить изображения общим объёмом до {max} МБ.",
+  "composerPicturesNotSent": "Ещё не отправленные изображения",
+  "composerReplacesLast": "Заменяет ваше последнее сообщение",
+  "composerTextNotSent": "Ещё не отправленный текст",
+  "composerTextTooBig": "Этот текст слишком большой, поэтому он не добавлен. Вставленный текст может занимать до {max} МБ.",
+  "composerTooLargeForHome": "Это сообщение слишком большое, чтобы отправить его на другой компьютер за один раз. Приложите меньше изображений или более короткие файлы либо обновите Infinitary на том компьютере.",
+  "composerTooLongShorten": "Слишком длинное для отправки. Сначала сократите его.",
+  "composerWordsOnly": "Пока Infinitary не обновят, можно отправлять только текст. Удалите изображения и файлы, чтобы отправить это сообщение."
+}

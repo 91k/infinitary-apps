@@ -3,23 +3,23 @@ source:
   start:
     "58f760ea0cb8cda0"
   "#what-the-window-shows":
-    "67dd11e10c6bbc45"
+    "a42188c82c0713ad"
   "#connect-a-subscription":
-    "7a7e19bcb81c8068"
+    "4bd296e5db7148ca"
   "#set-it-up-on-another-computer":
     "7d5b8745b4e7e204"
   "#with-commands":
-    "786a954212f936e8"
+    "854ccbe3edcaf9a2"
   "#if-your-first-mate-already-lives-on-another-computer":
-    "a92cf625979f9165"
+    "d8878be2e3628b82"
   "#the-diagnostics-notice":
     "1391c90b9f61dd6d"
-  "#the-welcome-card":
-    "34932e8bd0992a07"
+  "#what-greets-you-after-sign-in":
+    "b46ed796cb1e9b44"
   "#your-first-crewmate":
-    "0473b70610543764"
+    "fcdc6b0e84fb759e"
   "#add-your-first-project":
-    "aaad39535b001b2d"
+    "c9e6ee30d7a4c9d6"
   "#later-launches":
     "929dc9f5544022f1"
 title: Primeira abertura
@@ -44,7 +44,7 @@ Depois, seu imediato pergunta onde deve morar:
 
 Em seguida vêm três escolhas, cada uma dizendo o que faz:
 
-- **Este computador**: você faz login em uma assinatura aqui, e seu imediato mora e trabalha neste computador.
+- **Este computador**: você faz login em uma assinatura no computador que você está usando, e seu imediato mora e trabalha nele.
 - **Outro computador**: seu imediato roda em outro computador, e você o controla a partir deste.
 - **Um que já está rodando**: você se conecta a um imediato que já roda em outro computador e o controla daqui.
 
@@ -61,7 +61,7 @@ Nada mais funciona até que uma assinatura consiga responder ao seu imediato.
 
 ## Conectar uma assinatura {#connect-a-subscription}
 
-Escolha **Este computador** para manter seu imediato aqui.
+Escolha **Este computador** para manter seu imediato no computador que você está usando.
 Aparece um botão para cada provedor que seu imediato pode usar: Codex, Grok, Claude, Kimi Code, Copilot, OpenCode Go, OpenRouter, Amazon Bedrock e API personalizada.
 
 1. Escolha o botão do seu provedor.
@@ -70,12 +70,12 @@ Aparece um botão para cada provedor que seu imediato pode usar: Codex, Grok, Cl
    O Copilot e o Kimi Code mostram um código: pressione **Copiar código** e depois digite-o no site do provedor.
    O OpenRouter pede uma chave de API que você cola.
    O OpenCode Go pede a chave que você cola do OpenCode Console.
-   Com o Amazon Bedrock, escolha uma região e use um perfil da AWS neste computador ou cole uma chave de API do Bedrock.
+   Com o Amazon Bedrock, escolha uma região e use um perfil da AWS no computador que você está usando ou cole uma chave de API do Bedrock.
    Um provedor que oferece as duas opções pergunta se você quer **Fazer login pelo navegador** ou colar uma **Chave de API**.
 3. Aguarde enquanto a janela diz que está conectando.
    Quando a assinatura consegue responder, a tela de boas-vindas desaparece e a caixa de mensagem se abre.
 
-Se você usa o Claude, o Infinitary usa o Claude Code que você instalou neste computador.
+Se você usa o Claude, o Infinitary usa o Claude Code que você instalou no computador onde seu imediato mora.
 Sem ele, o botão do Claude diz para instalar o Claude Code primeiro.
 
 Se uma assinatura estiver conectada mas ainda não conseguir responder, a janela mostra **Configure seu imediato neste computador**, abre em Este computador e diz o que ainda falta.
@@ -120,7 +120,7 @@ Ela diz **Conecte uma assinatura para começar**: escolha um provedor e faça lo
    infinitary start-at-boot
    ```
 
-3. Crie lá um link para este computador:
+3. Crie lá um link para o computador que você está usando:
 
    ```sh
    infinitary link
@@ -137,8 +137,8 @@ Veja [Um computador sem tela](/pt-br/a-computer-with-no-screen/) para um servido
 Escolha **Um que já está rodando**.
 Um grupo diz “Seu imediato está em outro computador” e oferece estes jeitos de entrar:
 
-- **Configurar pelo computador do seu imediato**, em um Mac ou em um computador Linux x64, vem primeiro.
-  Ele mostra o endereço deste computador para digitar no computador onde seu imediato mora.
+- **Configurar pelo computador do seu imediato**, em um Mac ou em um computador Linux x64 ou ARM64, vem primeiro.
+  Ele mostra o endereço do computador que você está usando, para digitar no computador onde seu imediato mora.
   Assim que aquele computador adicionar este, esta janela abre seu imediato sozinha, desde que nada tenha sido configurado nela ainda, como um login ou um projeto.
 - **Colar o link dele**: cole um link criado no computador onde seu imediato mora, em Ajustes → Dispositivos ou pedindo ao seu imediato, e depois pressione **Continuar**.
 - **Entrar pelo endereço**: digite o endereço que você usa para fazer login naquele computador por SSH.
@@ -149,7 +149,7 @@ O Infinitary pergunta uma vez se você quer controlar seu imediato de lá; press
 Uma janela em que você já configurou algo mantém o próprio imediato: use **Colar o link dele** ou **Entrar pelo endereço** para controlar daqui aquele imediato.
 Se o Infinitary estava fechado quando aquele computador adicionou este, ele abre seu imediato na próxima vez que iniciar, seja o que for que tenha sido configurado nele.
 Uma janela ao lado de um Infinitary que você mesmo iniciou pelo Terminal mantém o imediato dele e não oferece nenhum dos dois jeitos; encerre esse Infinitary primeiro para usá-los.
-Um PC com Windows e um computador Linux Arm mostram só **Colar o link dele** e **Entrar pelo endereço**.
+Um PC com Windows mostra só **Colar o link dele** e **Entrar pelo endereço**.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 ## O aviso de Diagnóstico {#the-diagnostics-notice}
@@ -160,30 +160,26 @@ Escolha **OK** para mantê-lo ligado, ou **Desativar**.
 Você pode mudar isso depois em [Ajustes](/pt-br/settings/#general).
 Veja [O que sai do seu computador](/pt-br/what-leaves-your-computer/).
 
-## O cartão de boas-vindas {#the-welcome-card}
+## O que recebe você após entrar {#what-greets-you-after-sign-in}
 
-Assim que seu imediato consegue responder, aparece um cartão chamado **Como trabalhamos**.
+Assim que seu imediato consegue responder, o palco vazio pergunta **No que vamos trabalhar primeiro?** abaixo do imediato, com **Me diga na caixa de mensagem.** logo abaixo.
 
-<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="O cartão Como trabalhamos: uma pequena imagem da janela com o imediato acima da caixa de mensagem, cinco pontos com Voltar e Avançar abaixo dela, os três pontos de partida e Entendi." width="930" height="523" />
-<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="O cartão Como trabalhamos: uma pequena imagem da janela com o imediato acima da caixa de mensagem, cinco pontos com Voltar e Avançar abaixo dela, os três pontos de partida e Entendi." width="930" height="523" />
+<img class="picture-dark" src="/pictures/first-launch-welcome-dark.webp" alt="O palco vazio após entrar: o imediato acima de No que vamos trabalhar primeiro?, Me diga na caixa de mensagem., Ou comece por um destes:, quatro pontos de partida e a linha mais discreta Trazer meus projetos para kunchenguid/firstmate acima da caixa de mensagem." width="930" height="523" />
+<img class="picture-light" src="/pictures/first-launch-welcome-light.webp" alt="O palco vazio após entrar: o imediato acima de No que vamos trabalhar primeiro?, Me diga na caixa de mensagem., Ou comece por um destes:, quatro pontos de partida e a linha mais discreta Trazer meus projetos para kunchenguid/firstmate acima da caixa de mensagem." width="930" height="523" />
 
-Ele é uma pequena imagem da janela que mostra uma parte de cada vez.
-Pressione **Avançar** e **Voltar** para ver a caixa de mensagem, um cartão, a Atividade à esquerda, onde os tripulantes relatam, e as Tarefas à direita, onde todo pedido ganha um registro.
+Abaixo de **Ou comece por um destes:** há quatro pontos de partida:
 
-Abaixo da imagem, ele diz “Para começar, pressione um e complete a frase:”, com três pontos de partida:
-
-- **Clonar um projeto** coloca “Clone o projeto em” na caixa de mensagem.
-- **Começar um projeto novo** coloca “Comece um projeto novo chamado” na caixa de mensagem.
-- **Trabalhar em uma pasta do meu computador** abre o seletor de pastas do seu computador.
-  A pasta que você escolher vira um projeto, e uma linha abaixo do título do cartão diz o nome dela.
-  Uma pasta que ainda não é um projeto git ganha o git, com um primeiro commit vazio.
+- **Criar algo novo** coloca “Crie para mim ” na caixa de mensagem.
+- **Trabalhar em uma pasta do meu computador** abre o seletor de pastas do seu computador, adiciona a pasta escolhida como projeto (iniciando o git com um primeiro commit vazio se ainda não for um projeto git) e coloca “Em `<project>`, ” na caixa de mensagem.
+- **Clonar um projeto** coloca “Clone o projeto em ” na caixa de mensagem.
+- **Descobrir algo** coloca “Descubra ” na caixa de mensagem.
 
 Complete a frase e envie.
 O ponto de partida não envia nada sozinho.
-Em um computador que controla um imediato em outro computador, **Trabalhar em uma pasta do meu computador** coloca “Trabalhe na pasta” na caixa de mensagem em vez disso, já que o seletor de pastas mostraria as pastas deste computador.
+Em um computador que controla um imediato em outro computador, ou no iPhone e iPad, **Trabalhar em uma pasta do meu computador** coloca “Trabalhe na pasta ” na caixa de mensagem em vez disso, já que o seletor de pastas mostraria as pastas do computador errado.
+Abaixo dos quatro pontos de partida há uma opção mais discreta para quem vem do `kunchenguid/firstmate`: **Trazer meus projetos** abre o seletor de pastas do seu computador e prepara o pedido de migração com o caminho dessa pasta na caixa de mensagem (ou prepara só o texto a partir de outro computador ou do seu telefone); veja [Migrar do kunchenguid/firstmate](/pt-br/from-firstmate/).
 
-O cartão de boas-vindas não tem campo de resposta: é na caixa de mensagem abaixo dele que você digita.
-Pressione **Entendi** para guardá-lo quando quiser.
+A saudação sai assim que você envia sua primeira mensagem, então o primeiro cartão que você vê é a resposta ao seu próprio pedido.
 
 ## Seu primeiro tripulante {#your-first-crewmate}
 
@@ -196,7 +192,7 @@ Ele diz que o tripulante trabalha em segundo plano, o que pode levar um tempo, e
 Quando o tripulante tiver uma resposta, ou precisar que você escolha, isso volta como um cartão.
 Só os cartões precisam de você.
 
-Se o cartão Como trabalhamos ainda estiver aberto, este cartão toma o lugar dele.
+Se o primeiro cartão desse tripulante chegar enquanto este cartão ainda estiver aberto, este sai da frente para a resposta aparecer, a menos que você esteja digitando uma resposta nele.
 Ele aparece uma vez só.
 Pressione **Entendi**; o trabalho continua, e enquanto isso você pode pedir outra coisa.
 Veja [Sua primeira tarefa](/pt-br/your-first-task/).
@@ -204,7 +200,7 @@ Veja [Sua primeira tarefa](/pt-br/your-first-task/).
 ## Adicionar seu primeiro projeto {#add-your-first-project}
 
 Seu imediato precisa de um projeto para trabalhar.
-O jeito mais fácil é um ponto de partida no cartão de boas-vindas, ou as mesmas palavras na sua própria mensagem.
+O jeito mais fácil é um ponto de partida na tela de saudação, ou as mesmas palavras na sua própria mensagem.
 
 **Trabalhar em uma pasta do meu computador** adiciona na hora a pasta que você escolher.
 Para os outros pontos de partida, seu imediato mostra um cartão que diz o nome do projeto e como ele será configurado.

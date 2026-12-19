@@ -17,7 +17,7 @@ import {
   withAnythingElse,
   withMergeClosesLine,
 } from "@shared/cards";
-import { ENDED_CLOSE_LABEL, endedLineWords } from "@shared/endedCard";
+import { ENDED_CLOSE_LABEL, endedLineOf } from "@shared/endedCard";
 import { describe, expect, it, vi } from "vitest";
 import {
   endTurn,
@@ -29,6 +29,7 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { firstmateSeat } from "../../../tests/helpers/firstmateTools";
+import { threadEndedCard } from "./captainWakes";
 import { ENDED_STAYS, EndedCards } from "./endedCards";
 
 fakeCrewTimersEachTest();
@@ -94,7 +95,7 @@ describe("a card its author ends after the captain saw it (INF-3071)", () => {
       actions: [],
       noteDone: { label: ENDED_CLOSE_LABEL, closesTask: false },
       corner: { label: ENDED_CLOSE_LABEL },
-      ended: { by: "crewmate", reason: REASON, line: endedLineWords("crewmate", REASON) },
+      ended: { by: "crewmate", reason: REASON, ...endedLineOf("crewmate", REASON) },
     });
     expect(h.supervisor.cards.thread(h.card.id).messages.map((m) => m.who)).toEqual([
       "captain",
@@ -111,6 +112,34 @@ describe("a card its author ends after the captain saw it (INF-3071)", () => {
     expect(pushed(h).some((entry) => entry.id === h.card.id)).toBe(false);
     expect(h.ledgerFacts.length).toBe(before);
     expect(h.supervisor.cards.past(h.card.id)?.ending.how).toBe("author-withdrawal");
+  });
+
+  // INF-10198 finding 3, which the captain chose to build: a crewmate told
+  // nothing about the end tried to answer on the card itself and was refused.
+  it("tells its crewmate the card has ended, and takes its answer to the captain's reply", async () => {
+    const h = await planUp();
+    h.supervisor.cards.seen(h.card.id, h.card.offerId as string);
+    await h.spec.onCloseCard?.({ cardId: h.card.id, reason: REASON });
+    const prompts = h.crewmate.promptCalls.length;
+
+    h.supervisor.cardActions.replyToCard(h.card.id, "who starts it, then?");
+    await vi.waitFor(() => expect(h.crewmate.promptCalls.length).toBeGreaterThan(prompts));
+    const asked = h.supervisor.cards
+      .thread(h.card.id)
+      .messages.filter((m) => m.who === "captain")
+      .at(-1);
+    if (!asked) throw new Error("the reply was not recorded");
+    expect(h.crewmate.promptCalls.at(-1)).toContain(threadEndedCard(asked.id));
+
+    h.spec.onReply?.({
+      cardId: h.card.id,
+      text: "Your first mate starts it; I passed your words on.",
+      answersMessage: asked.id,
+    });
+    expect(h.supervisor.cards.thread(h.card.id).messages.at(-1)).toMatchObject({
+      who: "crewmate",
+      answersMessage: asked.id,
+    });
   });
 
   // INF-4439's review: an ended card's Close is the note's own button, so the
@@ -136,6 +165,33 @@ describe("a card its author ends after the captain saw it (INF-3071)", () => {
     expect(() =>
       h.supervisor.pressNote(h.card.id, undefined, { answers: withAnythingElse([], words) }),
     ).toThrow();
+  });
+
+  // Outside issue #364: a reply under an ended card goes to its author as
+  // under an open card (docs/card-authoring.md), so the author's answer
+  // naming the captain's message lands as that answer, not as a refusal.
+  it("takes its crewmate's answer naming the captain's reply sent from its field", async () => {
+    const h = await planUp();
+    h.supervisor.cards.seen(h.card.id, h.card.offerId as string);
+    await h.spec.onCloseCard?.({ cardId: h.card.id, reason: REASON });
+    h.supervisor.cardActions.replyToCard(h.card.id, "who starts it, then?");
+    const asked = h.supervisor.cards.thread(h.card.id).messages.at(-1)?.id;
+    expect(h.supervisor.cards.owed(h.card.id)).toBe("author");
+
+    const receipt = await h.spec.onReply?.({
+      cardId: h.card.id,
+      text: "Your first mate starts it.",
+      answersMessage: asked,
+    });
+
+    expect(receipt).toContain(`It answers the captain's message ${asked}.`);
+    expect(h.supervisor.cards.thread(h.card.id).messages.at(-1)).toMatchObject({
+      who: "crewmate",
+      text: "Your first mate starts it.",
+      answersMessage: asked,
+    });
+    expect(h.supervisor.cards.owed(h.card.id)).toBe("closed");
+    expect(pushed(h).find((entry) => entry.id === h.card.id)?.ended).toBeDefined();
   });
 
   it("leaves at once when the captain never saw it", async () => {
@@ -170,7 +226,7 @@ describe("a card its author ends after the captain saw it (INF-3071)", () => {
 
     const fresh = reboot({ paths: h.paths, db: h.db, workspace: h.workspace }, vi.fn());
     const restored = fresh.cards.ended.stack().find((entry) => entry.id === h.card.id);
-    expect(restored?.ended?.line).toBe(endedLineWords("crewmate", REASON));
+    expect(restored?.ended).toMatchObject(endedLineOf("crewmate", REASON));
     expect(restored?.actions).toEqual([]);
     expect(fresh.cards.snapshot().some((entry) => entry.id === h.card.id)).toBe(false);
 
@@ -210,7 +266,7 @@ describe("a card its author ends after the captain saw it (INF-3071)", () => {
     expect(supervisor.cards.ended.stack().find((entry) => entry.id === card.id)).toMatchObject({
       actions: [],
       noteDone: { label: ENDED_CLOSE_LABEL },
-      ended: { by: "firstmate", reason, line: endedLineWords("firstmate", reason) },
+      ended: { by: "firstmate", reason, ...endedLineOf("firstmate", reason) },
     });
     supervisor.pressNote(card.id);
     expect(supervisor.cards.ended.stack().some((entry) => entry.id === card.id)).toBe(false);

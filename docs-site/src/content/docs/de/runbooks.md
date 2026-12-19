@@ -3,11 +3,11 @@ source:
   start:
     "363a59988a0fbe60"
   "#where-runbooks-live":
-    "aa84e75e33b67321"
+    "7581826fda5a4a25"
   "#turn-a-runbook-on-or-off":
     "4a743c64bda75e82"
   "#the-built-in-runbooks":
-    "a707d4a19ed01725"
+    "c2a98d4013104fb3"
   "#read-a-runbook":
     "24bd42779c54ae45"
   "#make-your-own":
@@ -16,6 +16,8 @@ source:
     "33383ed4e56637b8"
   "#add-a-runbook-someone-shared":
     "6959af2be494a9d1"
+  "#a-runbook-from-a-project":
+    "ce40ee6e52aa7420"
   "#from-another-computer":
     "3dcf50c7e7a414fe"
   "#use-the-keyboard":
@@ -36,10 +38,11 @@ Infinitary bringt eigene Leitfäden mit, und du kannst weitere erstellen oder hi
 Öffne **Einstellungen** und dann **Leitfäden**.
 Du kannst in der Befehlssuche auch nach **Leitfäden öffnen** suchen.
 
-Der Bereich hat drei Gruppen:
+Der Bereich hat diese Gruppen:
 
 - **Mitgeliefert** listet die Leitfäden, die mit Infinitary kommen.
 - **Deine** listet die Leitfäden, die du hinzugefügt oder mit deinem ersten Offizier erstellt hast.
+- **Aus deinen Projekten** listet die Leitfäden, die deine Projekte in ihren eigenen Dateien aufbewahren, nach Projekt, sofern eines welche hat.
 - **Eigenen erstellen** enthält **Dein Leitfäden-Ordner** und Beispiele dafür, worum du bitten kannst.
 
 Jede Zeile zeigt den Namen eines Leitfadens, wofür er da ist, und seinen Schalter.
@@ -66,7 +69,7 @@ Sechs sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, 
 - **Sorgfaltsstufen**: was jede Stufe von einer Änderung verlangt: **Schnell**, **Standard** und **Sorgfältig**.
   Siehe [Sorgfalt](/de/tasks-and-crewmates/#rigor).
 - **Commit- und PR-Namen**: wie Commits, Pull Requests und Arbeits-Branches benannt werden.
-  Ist er aus und gibt es keinen Leitfaden von dir, der sie benennt, prüft Infinitary keine Namen.
+  Die Crew folgt zuerst den Projektanweisungen und den geltenden dauerhaften Vorgaben. Der Leitfaden liefert Standardwerte; Muster in älteren Leitfäden führen nicht zur Ablehnung eines Namens.
 - **Programme**: Bei Arbeit, die sich per Skript aufteilen lässt, schreibt ein Crewmitglied ein kurzes Skript, das jeden Teil als eigene Aufgabe anlegt.
 - **Kleine Projekte**: wie dein erster Offizier kleine Projekte zum Spaß oder für den privaten Gebrauch einrichtet.
   Siehe [Worum du bitten kannst](/de/what-you-can-ask-for/#a-small-project-for-fun).
@@ -91,6 +94,8 @@ Sechs sind anfangs aus, bis du sie einschaltest: **Gebündelte Pull Requests**, 
 - **Geheimnisse übernehmen**: wie ein Crewmitglied Geheimnisse aus einem anderen Werkzeug in **Geheimnisse** übernimmt, ohne dass ein Agent einen Wert sieht.
   Ein Crewmitglied liest ihn nur bei einer solchen Übernahme.
   Siehe [Geheimnisse](/de/secrets/).
+- **Von kunchenguid/firstmate umziehen**: wie dein Erster Offizier und ein Crewmitglied Projekte, geplante Aufgaben, feste Vorgaben und Geheimnisdateien aus einem `kunchenguid/firstmate`-Ordner in Infinitary übernehmen, ohne diesen Ordner zu verändern.
+  Siehe [Von kunchenguid/firstmate umziehen](/de/from-firstmate/).
 - **Feedback**: Tippe `/feedback` und ein paar Worte in ein beliebiges Nachrichtenfeld, und ein Crewmitglied entwirft ein Issue für den Macher von Infinitary, das du liest und selbst veröffentlichst.
   Es enthält Fakten über die App und dein System, nie deine Namen, Pfade oder Projekte.
 - **Erweiterte Architektur**: zeichnet die Teile eines Projekts und ihre Verbindungen und zeigt, was eine Änderung auf dieser Karte verschiebt.
@@ -161,6 +166,18 @@ Um einen hinzugefügten Leitfaden zu entfernen, bitte deinen ersten Offizier, ih
 Ein mitgelieferter Leitfaden, den er ausgeschaltet hat, bleibt aus, bis du ihn wieder einschaltest.
 
 Ein Leitfaden unter **Deine**, den Infinitary nicht lesen kann, zeigt den Grund, hat keinen Schalter und leitet niemanden an, bis er repariert ist.
+
+## Ein Leitfaden aus einem Projekt {#a-runbook-from-a-project}
+
+Ein Repository kann Leitfäden für sein eigenes Projekt in seinem Ordner `.infinitary` aufbewahren (siehe [Projektdateien](/de/project-files/#runbooks)).
+Jeder davon steht unter **Aus deinen Projekten**, mit dem Repository und der Version, aus der er stammt, und ist zu Beginn aus.
+
+Schaltest du ihn ein, fragt dich zuerst eine Karte, etwa „Release hinzufügen?“.
+Sie nennt das Repository und die Version, worauf er zugreift und jeden mitgelieferten Leitfaden, den er für dieses Projekt ausschaltet.
+**Hinzufügen** schaltet ihn ein; ab dann leitet er deinen ersten Offizier an, und nur die Crew der Aufgaben dieses Projekts.
+
+Eine Änderung daran, die du mit ihrer Karte zum Zusammenführen zusammengeführt hast, gilt von selbst.
+Jede andere Änderung erscheint unter dem Leitfaden mit jeder geänderten Datei, **Vorher** und **Nachher** und **Übernehmen**; die Version, die du hinzugefügt hast, leitet weiter an, bis du die Änderung übernimmst.
 
 ## Von einem anderen Computer {#from-another-computer}
 

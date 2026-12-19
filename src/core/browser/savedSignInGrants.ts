@@ -66,9 +66,18 @@ export function offeredSignIn(
   return siteNamed(site) === fact.site.toLowerCase() ? fact.offer : undefined;
 }
 
-/** The task's timeline line once its crewmate said a signed-in site did not sign its page in. */
-export function failedSignInNote(site: string): string {
-  return `said your sign-in at ${site} did not sign its page in`;
+/** The page a kept sign-in opened on, when that is another name than the sign-in's own. */
+function pageAt(kept: string, page: string, words: string): string {
+  return signInSite(kept) === signInSite(page) ? "" : `${words}${page}`;
+}
+
+/**
+ * The task's timeline line once its crewmate said a signed-in site did not
+ * sign its page in: the kept sign-in the captain chose, and the page it
+ * opened on when that is another name, such as a shared sign-in page.
+ */
+export function failedSignInNote(kept: string, page: string): string {
+  return `said your sign-in at ${kept} did not sign its page${pageAt(kept, page, " at ")} in`;
 }
 
 /**
@@ -84,6 +93,9 @@ export function failedSignInNote(site: string): string {
  * of the kept profile.
  */
 export class SavedSignInGrants {
+  /** Browsers held by the captain when Remove ran, reconciled once Return control finishes. */
+  private readonly pendingReturn = new WeakSet<Browser>();
+
   constructor(private readonly core: BrowsersCore) {}
 
   /** The signed-in sites this computer keeps, by site, as Settings lists them. */
@@ -179,17 +191,39 @@ export class SavedSignInGrants {
   /**
    * The crewmate said on its request card that the signed-in site its
    * browser was given did not sign the page in: that entry keeps the mark,
-   * and the task's timeline says so. False when the browser uses none for
-   * the site, or that entry was removed or replaced since.
+   * and the task's timeline says so. The entry is found as the offer finds
+   * it - by its own site or by the sign-in pages it passed through - among
+   * the entries this browser was given, and only one is marked: its own
+   * site first, then one covering the browser's first address, then the one
+   * given last. False when the browser uses none for the site, or that
+   * entry was removed or replaced since.
    */
   markFailed(taskId: string, site: string): boolean {
     const key = siteNamed(site);
-    const saved = [...(this.core.browsers.get(taskId)?.saved ?? [])];
-    const id = saved.find(([allowed]) => sameSignInSite(allowed, key))?.[1];
+    const browser = this.core.browsers.get(taskId);
     const store = this.core.options.signIns;
-    const record = id ? store?.records().find((one) => one.id === id) : undefined;
-    if (!id || !record || !store?.markFailed(record.site, id)) return false;
-    this.core.options.note?.(taskId, failedSignInNote(key));
+    if (!browser || !store || browser.saved.size === 0) return false;
+    let records: SignedInSite[];
+    try {
+      records = store.records();
+    } catch {
+      return false;
+    }
+    const first = siteOf(browser.firstUrl);
+    const covers = (record: SignedInSite, one: string): boolean =>
+      sameSignInSite(record.site, one) ||
+      (record.via ?? []).some((via) => sameSignInSite(via, one));
+    const given = [...browser.saved.values()]
+      .map((id, order) => ({ record: records.find((one) => one.id === id), order }))
+      .filter(
+        (entry): entry is { record: SignedInSite; order: number } =>
+          entry.record !== undefined && covers(entry.record, key),
+      );
+    const rank = ({ record }: { record: SignedInSite }): number =>
+      (sameSignInSite(record.site, key) ? 2 : 0) + (first && covers(record, first) ? 1 : 0);
+    const chosen = given.sort((a, b) => rank(b) - rank(a) || b.order - a.order)[0]?.record;
+    if (!chosen || !store.markFailed(chosen.site, chosen.id)) return false;
+    this.core.options.note?.(taskId, failedSignInNote(chosen.site, key));
     return true;
   }
 
@@ -270,7 +304,7 @@ export class SavedSignInGrants {
     const record = this.find(browser, site);
     if (!record?.automatic) return undefined;
     browser.saved.set(record.site, record.id);
-    browser.passed = new Set(record.via ?? []);
+    this.recomputePassed(browser);
     const outcome = await this.move(taskId, browser, true, url);
     if (!outcome) {
       browser.saved.delete(record.site);
@@ -401,12 +435,14 @@ export class SavedSignInGrants {
       }
       const resent = outcome?.ok === false && outcome.code === FORM_RESEND;
       this.core.handBack(taskId, browser, {
+        // i18n-exempt: the notice is served to the crewmate's model, never shown to a person
         notice: resent
-          ? `The captain let this task use the sign-in kept for ${site} on ${HERE.this}. The page answers a form that was sent, so it was not reloaded and may not show the sign-in yet: open the site's address with ${browserCommand("open <url>")} to see it signed in. Refs from before are gone.`
-          : `The captain let this task use the sign-in kept for ${site} on ${HERE.this}, and the page opened with it: this is a fresh look at the page as it is now, and refs from before are gone. ${SAVED_SIGN_IN_FAILED_WORDS}`,
-        note: `you let it use your sign-in at ${site}`,
+          ? `The captain let this task use the sign-in kept for ${record.site} on ${HERE.this}${pageAt(record.site, site, " for its page at ")}. The page answers a form that was sent, so it was not reloaded and may not show the sign-in yet: open the site's address with ${browserCommand("open <url>")} to see it signed in. Refs from before are gone.`
+          : `The captain let this task use the sign-in kept for ${record.site} on ${HERE.this}, and the page${pageAt(record.site, site, " at ")} opened with it: this is a fresh look at the page as it is now, and refs from before are gone. ${SAVED_SIGN_IN_FAILED_WORDS}`,
+        note: `you let it use your sign-in at ${record.site}${pageAt(record.site, site, " on its page at ")}`,
         returned: {
           site,
+          ...(record.site === signInSite(site) ? {} : { kept: record.site }),
           ...(after ? { after } : {}),
           saved: true,
           once: `browser-saved-sign-in:${this.core.session}:${browser.generation}:${signInSite(site)}`,
@@ -416,26 +452,108 @@ export class SavedSignInGrants {
     });
   }
 
+  /** Recompute `passed` from the entries still in `browser.saved`. */
+  private recomputePassed(browser: Browser): void {
+    const via = this.viaOf(browser);
+    browser.passed = via.length > 0 ? new Set(via) : undefined;
+  }
+
+  /**
+   * Return control from the kept profile, once its crewmate holds the
+   * browser again (docs/task-browser.md, "What a task may open there"): the
+   * pages it may open there beside its entries become the sign-in pages those
+   * entries name, so a sign-in that kept nothing leaves none of the pages the
+   * captain passed through. Its open pages stay where they are, never
+   * reloaded, since the page it was left on may be a sign-in's one-time
+   * return address. A browser Remove reached while the captain held it is
+   * reconciled as Remove would have done.
+   */
+  reconcileReturned(taskId: string, browser: Browser): Promise<string | undefined> {
+    // Run once the crewmate holds it, so no navigation of the captain's time adds a page after.
+    this.recomputePassed(browser);
+    if (!this.pendingReturn.delete(browser)) return Promise.resolve(undefined);
+    return this.reconcileKept(taskId, browser);
+  }
+
+  /**
+   * Ensure a kept-profile browser holds only pages its remaining grants allow
+   * (docs/task-browser.md, "Signed-in sites"): recompute `passed` from the
+   * entries left, leave a browser the captain holds until Return control, and
+   * reopen out of the kept profile unless remaining grants allow the current
+   * page (or reopen in the kept profile if only another open page was
+   * disallowed, closing that page).
+   */
+  async reconcileKept(taskId: string, browser: Browser): Promise<string | undefined> {
+    if (this.core.browsers.get(taskId) !== browser) return undefined;
+    if (browser.control === "captain" || browser.control === "taking") return undefined;
+    this.recomputePassed(browser);
+    if (!browser.kept) return undefined;
+    const currentUrl = addressOf(browser, browser.current);
+    const keepCurrent = browser.saved.size > 0 && this.allows(browser, currentUrl);
+    const allAllowed =
+      keepCurrent &&
+      browser.pages.every((entry) => this.allows(browser, addressOf(browser, entry)));
+    if (allAllowed) return undefined;
+    const before = browser.notices.pageNotes.length;
+    await this.move(taskId, browser, keepCurrent, currentUrl);
+    return browser.notices.pageNotes.slice(before).at(-1);
+  }
+
   /**
    * The captain's Remove in Settings: the site's entry goes from this
-   * computer, the kept profile signs out of it - its cookies, and its own
-   * origins' page storage, with those of the sign-in pages it passed
-   * through and the names under it task browsers opened, where no other
-   * entry names them - and every browser that could use it no longer may; its
-   * crewmate is told on its next command.
+   * computer, every browser that used it loses the grant and the sign-in pages
+   * it passed through for it and reopens its open page out of the kept profile
+   * unless its remaining grants allow the address (a browser the captain holds
+   * waits for Return control), and the kept profile signs out of it - its
+   * cookies, and its own origins' page storage, with those of the sign-in pages
+   * it passed through and the names under it task browsers opened, where no
+   * other entry names them; each affected crewmate is told on its next command.
    */
   async remove(site: string): Promise<TaskBrowserCommandResult> {
     const key = signInSite(site);
     const store = this.core.options.signIns;
     const removed = store?.remove(key);
     // By id too: a browser may hold an entry by a narrower name it had before it folded into this one.
+    // Also any browser whose passed-through pages name the site.
     const using = [...this.core.browsers].filter(
       ([, browser]) =>
-        browser.saved.has(key) || (removed && [...browser.saved.values()].includes(removed.id)),
+        [...browser.saved.keys()].some((saved) => sameSignInSite(saved, key)) ||
+        (removed !== undefined && [...browser.saved.values()].includes(removed.id)) ||
+        [...(browser.passed ?? [])].some((passed) => sameSignInSite(passed, key)),
     );
     if (!removed && using.length === 0) {
       return { ok: false, text: `${HERE.This} keeps no sign-in for ${key}.` };
     }
+    // Every grant goes before anything waits, so no open while browsers move or the kept
+    // profile signs out - and none after a failed try - finds its way back in.
+    for (const [, browser] of using) {
+      for (const [savedSite, id] of browser.saved) {
+        if (sameSignInSite(savedSite, key) || id === removed?.id) browser.saved.delete(savedSite);
+      }
+      if (browser.automaticTried) {
+        for (const tried of browser.automaticTried) {
+          if (sameSignInSite(tried, key)) browser.automaticTried.delete(tried);
+        }
+        if (browser.automaticTried.size === 0) browser.automaticTried = undefined;
+      }
+      if (browser.control === "captain" || browser.control === "taking") {
+        this.pendingReturn.add(browser);
+        if (browser.passed) {
+          for (const passed of browser.passed) {
+            if (sameSignInSite(passed, key)) browser.passed.delete(passed);
+          }
+          if (browser.passed.size === 0) browser.passed = undefined;
+        }
+      } else {
+        this.recomputePassed(browser);
+      }
+    }
+    // Affected kept browsers leave the kept profile before the profile clears the site.
+    await Promise.all(
+      using.map(([taskId, browser]) =>
+        this.core.serial(taskId, () => this.reconcileKept(taskId, browser)),
+      ),
+    );
     const others = new Set(
       (store?.records() ?? []).flatMap((record) => [
         record.site,
@@ -447,31 +565,31 @@ export class SavedSignInGrants {
       key,
       ...[...(removed?.via ?? []), ...(removed?.opened ?? [])].filter((one) => !others.has(one)),
     ];
+    let failed = false;
     try {
       await this.core.options.host.kept?.forget(
         (cookies) => sites.flatMap((one) => cookiesOfSite(cookies, one)),
         sites.flatMap(siteOrigins),
       );
     } catch {
-      return {
-        ok: false,
-        text: `${HERE.This} removed ${key} from the list, but could not sign the kept profile out of it. Remove it again.`,
-      };
+      failed = true;
     }
     for (const [taskId, browser] of using) {
-      for (const [site, id] of browser.saved) {
-        if (site === key || id === removed?.id) browser.saved.delete(site);
-      }
       if (this.core.browsers.get(taskId) !== browser) continue;
       const notices = browser.notices;
-      notices.notice = `${notices.notice ? `${notices.notice} ` : ""}The captain removed the sign-in kept for ${key} from ${HERE.this}, so this browser is no longer signed in there. Reload the page to see it signed out, and ask on a card if the task still needs that site.`;
+      notices.notice = `${notices.notice ? `${notices.notice} ` : ""}The captain removed the sign-in kept for ${key} from ${HERE.this}, so this browser is no longer signed in there. Ask on a card if the task still needs that site.`;
       this.core.options.note?.(
         taskId,
         `your sign-in at ${key} was removed, and its browser signed out of it`,
       );
       this.core.options.onChange?.(taskId);
     }
-    return { ok: true };
+    return failed
+      ? {
+          ok: false,
+          text: `${HERE.This} removed ${key} from the list, but could not sign the kept profile out of it. Remove it again.`,
+        }
+      : { ok: true };
   }
 
   /**

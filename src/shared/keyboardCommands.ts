@@ -52,9 +52,15 @@ export type WindowCommandRunner = "main" | "shell";
  */
 export type CommandRisk = "view" | "edit" | "navigate" | "close";
 
-/** A Settings section a build may not offer, and whether this one does; one unread is not offered. */
-export type CommandSection = "devices" | "secrets";
-export type CommandSections = Partial<Record<CommandSection, boolean>>;
+/** A part of the app a build may not offer, and whether this one does; one unread is not offered. */
+export type CommandSection = "devices" | "secrets" | "calls";
+export type CommandSections = Partial<Record<CommandSection, boolean>> & {
+  browserDisabled?: boolean;
+};
+
+export function isBrowserCommand(id: string): boolean {
+  return id === "cards.show-browser" || id.startsWith("browser.");
+}
 
 export type KeyboardCommand = {
   /** What the command does, in the words a person reads in a list of commands. */
@@ -75,11 +81,12 @@ export type KeyboardCommand = {
    */
   searchWords?: readonly string[];
   /**
-   * The Settings section it acts in, which this build may not offer, such
-   * as Devices behind the multi-machine gate (docs/devices.md) or Secrets in
-   * a build without protected storage (docs/secrets.md): command search and
-   * Keyboard settings list it only where that section shows, and it is
-   * refused anywhere else.
+   * The part of the app it acts in, which this build may not offer, such as
+   * Devices behind the multi-machine gate (docs/devices.md), Secrets in a
+   * build without protected storage (docs/secrets.md) or calls where the
+   * first mate's computer runs a stable build from before calls left alpha
+   * (docs/live-voice.md): command search and Keyboard settings list it only
+   * where that part shows, and it is refused anywhere else.
    */
   section?: CommandSection;
 } & (
@@ -481,6 +488,20 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandProjectFocusClearWords());
     },
   },
+  // The top line's switcher between kept first mates (docs/view.md, "Several first mates").
+  "first-mates.open": {
+    get label() {
+      return m.commandFirstMatesOpen();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "i", meta: true }],
+    get searchWords() {
+      return searchWords(m.commandFirstMatesOpenWords());
+    },
+  },
   // ⇧⌘[ as a Mac reports it while ⌘ is down (`[` with Shift), and as the
   // shifted character other input reports (`{` with Shift).
   "cards.previous": {
@@ -541,6 +562,35 @@ export const KEYBOARD_COMMANDS = {
     repeat: false,
     risk: "view",
     keys: [{ key: "u", meta: true, shift: true }],
+  },
+  // The stage's views in their row, list, stack and conversation
+  // (docs/renderer.md, "The center views"). On a Ctrl system Ctrl+Alt and
+  // an arrow is the desktop's (`systemChord`), so there they have no key.
+  "views.left": {
+    get label() {
+      return m.commandViewsLeft();
+    },
+    get searchWords() {
+      return searchWords(m.commandViewsLeftWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [{ key: "ArrowLeft", meta: true, alt: true }],
+  },
+  "views.right": {
+    get label() {
+      return m.commandViewsRight();
+    },
+    get searchWords() {
+      return searchWords(m.commandViewsRightWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [{ key: "ArrowRight", meta: true, alt: true }],
   },
   "cards.minimize": {
     get label() {
@@ -609,6 +659,36 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandCardsMaximizeWords());
     },
   },
+  // Share in the card's menu (docs/card-links.md, "The Share panel"): opens the shown card's Share panel. INF-15064
+  // gives it ⇧⌘S once Share moved into the ⋯ menu, a key no other command, preset or system key holds.
+  "cards.share": {
+    get label() {
+      return m.commandCardsShare();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [{ key: "s", meta: true, shift: true }],
+    get searchWords() {
+      return searchWords(m.commandCardsShareWords());
+    },
+  },
+  // What came in from the link (docs/card-links.md, "What came in from the link"): opens the shown card's From the
+  // link view; chosen by name.
+  "cards.link-input": {
+    get label() {
+      return m.commandCardsLinkInput();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCardsLinkInputWords());
+    },
+  },
   // INF-5167's plan: ⌘F finds words in the shown card, as ⌘F finds in a
   // page; ⇧⌘F stays Find a task. ⌘G and ⇧⌘G step through the matches, as
   // on every Mac app.
@@ -660,6 +740,34 @@ export const KEYBOARD_COMMANDS = {
     },
     get searchWords() {
       return searchWords(m.commandCardsFindWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
+  // Vim's normal-mode cursor in the shown card's body (docs/keyboard.md, "Selecting words by keys").
+  "cards.cursor": {
+    get label() {
+      return m.commandCardsCursor();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsCursorWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
+  // Vim's visual mode in the shown card's body (docs/keyboard.md, "Selecting words by keys").
+  "cards.select-words": {
+    get label() {
+      return m.commandCardsSelectWords();
+    },
+    get searchWords() {
+      return searchWords(m.commandCardsSelectWordsWords());
     },
     scope: "window",
     runs: "shell",
@@ -737,7 +845,8 @@ export const KEYBOARD_COMMANDS = {
     },
   },
   // The picture viewer's Save to Downloads, on the picture it shows (the
-  // design skill's PictureViewer, "The picture's menu").
+  // design skill's PictureViewer, "The picture's menu"), and the file
+  // viewer's, on the file it shows (FileViewer).
   "viewer.save-picture": {
     get label() {
       return m.commandViewerSavePicture();
@@ -811,6 +920,19 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandCardsShowInfoWords());
     },
   },
+  "cards.show-timeline": {
+    get label() {
+      return m.commandCardsShowTimeline();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCardsShowTimelineWords());
+    },
+  },
   "cards.show-cards": {
     get label() {
       return m.commandCardsShowCards();
@@ -822,6 +944,19 @@ export const KEYBOARD_COMMANDS = {
     keys: [],
     get searchWords() {
       return searchWords(m.commandCardsShowCardsWords());
+    },
+  },
+  "cards.show-files": {
+    get label() {
+      return m.commandCardsShowFiles();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCardsShowFilesWords());
     },
   },
   "cards.show-activity": {
@@ -924,6 +1059,21 @@ export const KEYBOARD_COMMANDS = {
     keys: [],
     get searchWords() {
       return searchWords(m.commandTaskMoveComputerWords());
+    },
+  },
+  // The shown task record's model menu (docs/task-record.md, "The model
+  // menu"): opens it, which switches nothing until a pick.
+  "task.switch-model": {
+    get label() {
+      return m.commandTaskSwitchModel();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandTaskSwitchModelWords());
     },
   },
   // The shown task record's Close as done (INF-3169's plan, piece 3): opens
@@ -1060,22 +1210,6 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandUpdatesLaterWords());
     },
   },
-  // The update notice's Update now, chosen by name once an update's save
-  // passed its limit and let it go, and only then (docs/alpha.md,
-  // "Saving work before an update"); a person may give it a key.
-  "updates.now": {
-    get label() {
-      return m.commandUpdatesNow();
-    },
-    scope: "window",
-    runs: "shell",
-    repeat: false,
-    risk: "navigate",
-    keys: [],
-    get searchWords() {
-      return searchWords(m.commandUpdatesNowWords());
-    },
-  },
   // INF-2073: Settings → General's Check for updates, chosen by name; a person may give it a key.
   "updates.check": {
     get label() {
@@ -1153,6 +1287,38 @@ export const KEYBOARD_COMMANDS = {
     get searchWords() {
       return searchWords(m.commandFirstmateReplyWords());
     },
+  },
+  // A call with the first mate (docs/live-voice.md): the same key starts
+  // one and ends the one on.
+  "call.toggle": {
+    get label() {
+      return m.commandCallToggle();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "c", meta: true, alt: true }],
+    get searchWords() {
+      return searchWords(m.commandCallToggleWords());
+    },
+    section: "calls",
+  },
+  // Mute on a call (docs/live-voice.md, "Mute"): the dictation key is its
+  // everyday key, so it has no default key of its own.
+  "call.mute": {
+    get label() {
+      return m.commandCallMute();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCallMuteWords());
+    },
+    section: "calls",
   },
   // Taking back the newest message within a minute of sending it
   // (docs/composer.md "The last turn"): chosen by name, with no default key.
@@ -1267,6 +1433,22 @@ export const KEYBOARD_COMMANDS = {
     },
     section: "secrets",
   },
+  // INF-9424's plan, part 3: picks a kunchenguid/firstmate folder (or drafts
+  // the words alone in a view) and goes home with the migration ask drafted in
+  // the message box without sending; no default key.
+  "projects.move-from-firstmate": {
+    get label() {
+      return m.commandProjectsMoveFromFirstmate();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandProjectsMoveFromFirstmateWords());
+    },
+  },
   // Every running automation paused at once, as Settings → Automation's
   // Pause all does; it opens Automation so the change is seen. No default key.
   "automation.pause-all": {
@@ -1312,11 +1494,11 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandAmbientStyleWords());
     },
   },
-  // Settings → Appearance's Group crew animation by project switch
-  // (docs/crew-orbits.md, "Grouping by project"), flipped. No default key.
-  "crew-grouping.toggle": {
+  // Settings → Appearance's Group crew animation, one command for each of its
+  // three choices (docs/crew-orbits.md, "Grouping the crew"). No default keys.
+  "crew-grouping.computer": {
     get label() {
-      return m.commandCrewGroupingToggle();
+      return m.commandCrewGroupingComputer();
     },
     scope: "window",
     runs: "shell",
@@ -1324,7 +1506,33 @@ export const KEYBOARD_COMMANDS = {
     risk: "view",
     keys: [],
     get searchWords() {
-      return searchWords(m.commandCrewGroupingToggleWords());
+      return searchWords(m.commandCrewGroupingComputerWords());
+    },
+  },
+  "crew-grouping.project": {
+    get label() {
+      return m.commandCrewGroupingProject();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCrewGroupingProjectWords());
+    },
+  },
+  "crew-grouping.none": {
+    get label() {
+      return m.commandCrewGroupingNone();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandCrewGroupingNoneWords());
     },
   },
   // Tokens or estimated dollars, everywhere in Usage at once; it opens
@@ -1340,6 +1548,21 @@ export const KEYBOARD_COMMANDS = {
     keys: [],
     get searchWords() {
       return searchWords(m.commandUsageUnitWords());
+    },
+  },
+  // Usage's Wrapped view (docs/usage.md, "Wrapped"): opens Usage with the
+  // picture to post. No default key.
+  "usage.wrapped": {
+    get label() {
+      return m.commandUsageWrapped();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandUsageWrappedWords());
     },
   },
   // Every account's allowance read again, as the spent-allowance card's
@@ -1374,6 +1597,22 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandAllowanceReaderWords());
     },
   },
+  // The spending budget sheet on the first pay-per-use account of the first
+  // mate's computer that takes one, with focus on its amount
+  // (docs/quota.md, "A spending budget"). No default key.
+  "allowance.budget": {
+    get label() {
+      return m.commandAllowanceBudget();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandAllowanceBudgetWords());
+    },
+  },
   // Check for new models on every account of this Mac's that has a free read,
   // as each row's menu item does, opening Subscriptions so each row says how
   // its check ended (docs/model-lists.md, "Checking one account now"). No default key.
@@ -1389,23 +1628,6 @@ export const KEYBOARD_COMMANDS = {
     get searchWords() {
       return searchWords(m.commandModelsCheckWords());
     },
-  },
-  // Devices, with the first computer whose update's save passed its limit and
-  // let it go chosen and focus on its Update now (docs/devices.md, "Saving work before an
-  // update"); chosen by name, and only where Devices shows.
-  "devices.update-now": {
-    get label() {
-      return m.commandDevicesUpdateNow();
-    },
-    scope: "window",
-    runs: "shell",
-    repeat: false,
-    risk: "navigate",
-    keys: [],
-    get searchWords() {
-      return searchWords(m.commandDevicesUpdateNowWords());
-    },
-    section: "devices",
   },
   // This Mac's own SSH connections to the Macs it added by their address,
   // each it stopped trying tried once more (docs/devices.md, "Through the
@@ -1472,6 +1694,20 @@ export const KEYBOARD_COMMANDS = {
     },
     get searchWords() {
       return searchWords(m.commandCardsGoToWords());
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+  },
+  // Chosen by name, with no default key, as Go to a card is.
+  "settings.find": {
+    get label() {
+      return m.commandSettingsFind();
+    },
+    get searchWords() {
+      return searchWords(m.commandSettingsFindWords());
     },
     scope: "window",
     runs: "shell",

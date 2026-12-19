@@ -3,17 +3,28 @@ import { join } from "node:path";
 import type { AttachmentRef } from "@shared/attachments";
 import { alreadyAllowedWords } from "@shared/captainAllowances";
 import type { TurnImage } from "@shared/cards";
+import { hasChangeRequests } from "@shared/forge";
 import { inheritedOverrideWords } from "@shared/holds";
+import { NO_POLICY } from "@shared/managedPolicy";
 import { ridingAndMore } from "@shared/pictureSets";
+import { isHostAssessment } from "@shared/planCritique";
+import { deliveryForRecord, opensPullRequest } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import type { RunbookFacts } from "@shared/runbooks";
 import type { EffectiveTaskPolicies } from "@shared/taskPolicies";
+import { goesIntoOwnBranch } from "@shared/workingBranch";
 import { attachmentPath, loadImages } from "../attachments";
+import {
+  type AppToolWordsMode,
+  renderKeptAppToolMentions,
+  withAppToolWords,
+} from "../axi/appToolWords";
 import { CONTRIBUTION_DELIVERY_WORDS } from "../forge";
 import { renderBriefKnowledge, renderReferenceImport, savedKnowledge } from "../knowledge/context";
 import type { KnowledgeService } from "../knowledge/knowledgeService";
 import type { MessageFile } from "../overflow";
 import { crewmateSourceCardsDir } from "../paths";
+import { type CrewServing, crewServing } from "../runbooks/runbooks";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { currentReceipt } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -21,24 +32,30 @@ import { alreadyAllowed, inheritedOverride } from "../tasks/alreadyAllowed";
 import { sha256OfFile } from "../tasks/handoverFiles";
 import { TaskGraph } from "../tasks/taskGraph";
 import type { TaskService } from "../tasks/taskService";
-import { checkedOutRefFor } from "../workspace/workspaceService";
+import { isAncestor, resolveCommit } from "../workspace/changeReading";
+import { checkedOutRefFor, keptRefFor } from "../workspace/workspaceService";
+import { decisionCardsBriefLine } from "./automaticChoice";
 import type { CardService } from "./cardService";
 import { otherCheckedOutBranch } from "./checkedOutHead";
 import { programsWithheld } from "./crewmatePrograms";
 import { type CrewmateProcedureFacts, crewmateProcedureFor } from "./crewSession";
+import { FLEET_STARTED_CHANGE_WORDS } from "./crewStartedWords";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { handedFilesLines, referencedFilesLines } from "./handedPictures";
 import {
   type BasisBriefFacts,
   type BriefPart,
   type BriefPictures,
   basisSectionParts,
   type CodeElsewhere,
-  FLEET_STARTED_CHANGE_WORDS,
   joinParts,
+  renderAnswerBasisSection,
   renderAnswerShapeSection,
   renderBranchFromCarriedLine,
   renderBranchFromLine,
   renderBuiltOnLine,
+  renderFiledAtLine,
+  renderMergeFromLine,
   renderOperationShapeSection,
   renderPicturesSection,
   renderProgramPartSection,
@@ -53,23 +70,34 @@ import {
 import { lostComputer, SourceOutOfReach } from "./lostStarts";
 import {
   HANDOVER_UPDATE_REFUSAL,
+  handOverFiles,
   handOverPicture,
   handOverRead,
   handoverHost,
 } from "./pictureHandover";
 import { renderSideEffectSection } from "./sideEffectBrief";
+import { renderIntoLine } from "./taskInto";
 import {
   basisFacts,
   branchFromSource,
   deliverableOf,
+  type MergeSource,
+  mergeFromSources,
   sourceFacts,
   taskContributesUpstream,
 } from "./workShape";
+
+/** Where `task` stands in a `merge_from` list, which names each part by key. */
+function listedAt(merging: readonly string[], task: TaskRecord): number {
+  const at = merging.findIndex((ref) => ref === task.key || ref === task.id);
+  return at < 0 ? merging.length : at;
+}
 
 // Where `mintBrief` leaves who the answer is for, worded only as the brief
 // enters the inbox (`withAudience`).
 const ANSWER_AUDIENCE = "\u0000answer-audience\u0000";
 const CHANGE_AUDIENCE = "\u0000change-audience\u0000";
+const OPERATION_AUDIENCE = "\u0000operation-audience\u0000";
 
 /**
  * The tasks whose messages' pictures and files a fresh crewmate's brief
@@ -143,6 +171,8 @@ export type CrewBriefHost = {
   backendOf(taskId: string): string | undefined;
   /** The notes section of a crewmate an automation's run started (docs/automation.md, "A rule's notes"). */
   ruleNotesSection?(taskId: string): Promise<string | undefined>;
+  /** How the task's conversation names the app's tools, which its brief names them in. */
+  wordsOf?(taskId: string): AppToolWordsMode;
 };
 
 /**
@@ -177,13 +207,19 @@ export class CrewBrief {
     const sources = briefSources(tasks, taskId, basis);
     const refs = briefPictureRefs(tasks, sources, extra);
     const files = [...sources.flatMap((id) => tasks.capture.messageFiles(id)), ...extraFiles];
-    const host = handoverHost(
-      this.host.machineOf(taskId),
-      this.options.machines,
-      (path, name, sha256) =>
-        this.host.deliverHandover(taskId, path, name, sha256).then((delivered) => delivered.path),
+    const dedupedFiles = [...new Map(files.map((file) => [file.sha256, file])).values()];
+    const binaryFiles = dedupedFiles.filter((file) => file.kind === "file");
+    const referencedFiles = dedupedFiles.filter(
+      (file): file is Extract<MessageFile, { kind: "reference" }> => file.kind === "reference",
     );
-    if (!host.receives && (refs.length || files.length)) throw new Error(HANDOVER_UPDATE_REFUSAL);
+    const textFiles = dedupedFiles.filter((file) => file.kind === "text");
+    const taskMachine = this.host.machineOf(taskId);
+    const host = handoverHost(taskMachine, this.options.machines, (path, name, sha256) =>
+      this.host.deliverHandover(taskId, path, name, sha256).then((delivered) => delivered.path),
+    );
+    if (!host.receives && (refs.length || binaryFiles.length || textFiles.length)) {
+      throw new Error(HANDOVER_UPDATE_REFUSAL);
+    }
     const deliver = host.deliver;
     const facts: BriefPictures = { riding: [], more: [], missing: 0 };
     const riding: AttachmentRef[] = [];
@@ -209,16 +245,22 @@ export class CrewBrief {
       if (named) facts.more.push(named);
       else facts.missing += 1;
     }
+    const binaryHanded =
+      binaryFiles.length > 0 ? await handOverFiles(host, binaryFiles) : undefined;
+    const textLines = await Promise.all(
+      textFiles.map(async (file) => {
+        if ((await sha256OfFile(file.path)) !== file.sha256)
+          throw new Error(`The attached file ${file.name} changed.`);
+        return `Attached file ${file.name}: ${await deliver(file.path, file.name, file.sha256)} (the full copy in your hand-over folder).`;
+      }),
+    );
+    const refLines = referencedFilesLines(referencedFiles, taskMachine);
     return {
       section: [
         renderPicturesSection(facts),
-        ...(await Promise.all(
-          [...new Map(files.map((file) => [file.sha256, file])).values()].map(async (file) => {
-            if ((await sha256OfFile(file.path)) !== file.sha256)
-              throw new Error(`The attached file ${file.name} changed.`);
-            return `Attached file ${file.name}: ${await deliver(file.path, file.name, file.sha256)} (the full copy in your hand-over folder).`;
-          }),
-        )),
+        binaryHanded ? handedFilesLines(binaryHanded.handed, binaryHanded.missing) : "",
+        refLines,
+        ...textLines,
       ]
         .filter(Boolean)
         .join("\n"),
@@ -240,14 +282,166 @@ export class CrewBrief {
    * it starts. It answers in pieces, each report it copied marked as its
    * event, for the receipt (`TaskService.recordBrief`).
    */
-  async mintBrief(
+  mintBrief(
     taskId: string,
-    brief: string,
+    /** The brief, or how to write it, in the words its conversation names the app's tools in. */
+    brief: string | (() => string),
     repoId: string | null,
     pictures = "",
     // Whether this start's working copy begins at its branch_from source,
     // the base the start chose: an approved base or a review's version wins.
     fromSource = false,
+  ): Promise<BriefPart[]> {
+    return withAppToolWords(this.host.wordsOf?.(taskId) ?? "tools", () =>
+      this.mintInWords(
+        taskId,
+        typeof brief === "function" ? brief() : brief,
+        repoId,
+        pictures,
+        fromSource,
+      ),
+    );
+  }
+
+  /**
+   * The brief line of a task that combines others (`merge_from`), a
+   * program's part or the first mate's own: each listed task closed done
+   * with saved work, in order, at its saved commit here, or on a computer
+   * that runs work at the ref the home carried it to there, one ref per
+   * task (`PlacedCopies.sourceRef`); the rest named as left out. The start
+   * already waited for each listed task's work to come home.
+   */
+  private async mergeFromLine(
+    taskId: string,
+    record: TaskRecord,
+    merging: readonly string[],
+  ): Promise<string> {
+    const read = mergeFromSources(this.options.tasks, merging, record.repoId, record.id);
+    if ("refused" in read) throw new Error(read.refused);
+    if ("coming" in read)
+      throw new Error(
+        `${read.coming.task.key || read.coming.task.id}'s work is not home yet, so this task cannot combine it.`,
+      );
+    const machine = this.host.machineOf(taskId);
+    // Here the home names each part's saved commit; there it carries each to that computer.
+    const here = machine === LOCAL_MACHINE_ID;
+    const machines = this.options.machines;
+    const sources = [];
+    const leftOut = [...read.leftOut];
+    const repoDir = here
+      ? record.repoId
+        ? this.options.repos.get(record.repoId)?.path
+        : await this.options.workspace.ensureDefaultRepo()
+      : undefined;
+    for (const source of read.sources) {
+      const named = {
+        key: source.task.key || source.task.id,
+        title: source.task.title,
+        ref: source.ref,
+      };
+      if (here) {
+        const sha = repoDir ? await this.mergeSourceCommit(repoDir, source, record) : null;
+        if (!sha)
+          throw new Error(`${named.key}'s work names no commit here, so it cannot be combined.`);
+        // A part closed here whose copy is still being retired names its
+        // branch; one with no commit past where this task starts saves
+        // nothing when it retires, so it is left out as it will be then.
+        if (record.worktreeDir && (await isAncestor(record.worktreeDir, sha, "HEAD"))) {
+          leftOut.push({ task: source.task, why: "nothing-saved" });
+          continue;
+        }
+        // The commit, not the branch: a retire here deletes the branch once its work is saved.
+        sources.push({ ...named, ref: sha });
+        continue;
+      }
+      if (!machines?.sourceRef)
+        throw new Error("Update Infinitary on the work computer to carry starting work.");
+      const carried = await machines.sourceRef(
+        machine,
+        taskId,
+        record.repoId,
+        source.task.id,
+        source.ref,
+      );
+      sources.push({ ...named, carried });
+    }
+    return renderMergeFromLine(
+      sources,
+      leftOut
+        .sort((a, b) => listedAt(merging, a.task) - listedAt(merging, b.task))
+        .map((part) => ({
+          key: part.task.key || part.task.id,
+          title: part.task.title,
+          why: part.why,
+        })),
+      record.shape?.program_part ? "part" : "task",
+    );
+  }
+
+  /**
+   * The commit a listed part's work is at here. Its branch may go between
+   * the read and this one, as its retire saves the work on its kept ref
+   * first and then deletes the branch, so the part is read once more.
+   */
+  private async mergeSourceCommit(
+    repoDir: string,
+    source: MergeSource,
+    record: TaskRecord,
+  ): Promise<string | null> {
+    const sha = await resolveCommit(repoDir, source.ref);
+    if (sha) return sha;
+    const again = branchFromSource(
+      this.options.tasks,
+      source.task.key || source.task.id,
+      record.repoId,
+      record.id,
+    );
+    return "refused" in again ? null : resolveCommit(repoDir, again.ref);
+  }
+
+  /**
+   * A stronger-model retry's brief names the earlier attempt's kept ref, which
+   * the home holds once that attempt's save answered. On a computer that runs
+   * work the ref crosses first and the brief names it there, as a part's
+   * starting work does. A save that never reached the home leaves the brief as
+   * written: there is nothing here to carry.
+   */
+  private async carryPreviousWork(
+    taskId: string,
+    record: TaskRecord | undefined,
+    brief: string,
+  ): Promise<string> {
+    const from = record?.shape?.escalation?.from;
+    if (!record || !from) return brief;
+    const machine = this.host.machineOf(taskId);
+    if (machine === LOCAL_MACHINE_ID) return brief;
+    const previous = this.options.tasks.resolve(from);
+    if (!previous) return brief;
+    const kept = keptRefFor(previous.id);
+    if (!brief.includes(kept)) return brief;
+    const repoDir = record.repoId
+      ? this.options.repos.get(record.repoId)?.path
+      : await this.options.workspace.ensureDefaultRepo();
+    if (!repoDir || !(await resolveCommit(repoDir, kept))) return brief;
+    const machines = this.options.machines;
+    if (!machines?.sourceRef)
+      throw new Error("Update Infinitary on the work computer to carry starting work.");
+    const carried = await machines.sourceRef(
+      machine,
+      taskId,
+      record.repoId ?? null,
+      previous.id,
+      kept,
+    );
+    return brief.replaceAll(kept, carried);
+  }
+
+  private async mintInWords(
+    taskId: string,
+    brief: string,
+    repoId: string | null,
+    pictures: string,
+    fromSource: boolean,
   ): Promise<BriefPart[]> {
     const sections: BriefPart[][] = [];
     // The captain's pictures sit right under the captain's words.
@@ -256,11 +450,17 @@ export class CrewBrief {
     if (rigor) sections.push([renderRigorSection(rigor)]);
     this.stampAutonomy(taskId, repoId);
     const record = this.options.tasks.get(taskId);
+    if (record?.intent?.userWords && record.shape?.kind !== "review")
+      sections.push([renderFiledAtLine(record.createdAt)]);
     const policies = this.options.tasks.policiesOf(record);
     if (policies)
       sections.push([
         `Current task policies: ${JSON.stringify(policies)}. Read current policies before pushing or merging; later policy notices supersede this brief, not the scope.`,
       ]);
+    // Only a setting other than Ask me is news: Ask me is how every card has waited.
+    const cards = record ? this.options.tasks.decisionCardsOf(record) : undefined;
+    if (cards && cards.value !== "ask")
+      sections.push([decisionCardsBriefLine(cards.value, cards.source)]);
     // What the captain already allowed when work (re)starts: the override
     // standing on the task (INF-1216) and each yes the app recorded on it or
     // on the work it does again (INF-3170 piece 2). A reviewer reads the
@@ -278,7 +478,8 @@ export class CrewBrief {
         : undefined;
     if (inherited) sections.push([inheritedOverrideWords(inherited.override, inherited.from)]);
     const deliverable = deliverableOf(record);
-    let base = brief;
+    // A brief another task's turn filed for this one is read in this one's words.
+    let base = await this.carryPreviousWork(taskId, record, renderKeptAppToolMentions(brief));
     // Whatever the brief was rendered from: a crewmate's follow-up has no
     // intent, and its tools follow the deliverable all the same (FI3-598).
     if (deliverable === "answer") {
@@ -287,7 +488,7 @@ export class CrewBrief {
     if (record?.shape?.unsafe_data_reader) {
       sections.push([UNSAFE_DATA_READER_WORDS]);
     }
-    if (deliverable === "operation") sections.push([renderOperationShapeSection()]);
+    if (deliverable === "operation") sections.push([OPERATION_AUDIENCE]);
     // The waits' closes are read now, at the start they cleared for.
     if (record?.shape?.side_effect)
       sections.push([
@@ -353,6 +554,10 @@ export class CrewBrief {
         sections.push([renderBranchFromCarriedLine({ ...source, carried })]);
       }
     }
+    const merging = record?.shape?.merge_from;
+    // A review's version or an approved base wins over what a part combines, as at the start.
+    if (record && merging?.length && record.shape?.kind !== "review" && !record.shape?.built_on)
+      sections.push([await this.mergeFromLine(taskId, record, merging)]);
     const builtOn = record?.shape?.built_on;
     if (builtOn) {
       const base = this.options.tasks.resolve(builtOn.task);
@@ -364,6 +569,16 @@ export class CrewBrief {
           head: builtOn.head,
         }),
       ]);
+    }
+    const into = record?.shape?.into?.trim();
+    if (record && into && deliverable === "change") {
+      const project = record.repoId ? this.options.repos.get(record.repoId) : undefined;
+      // Only a delivery that opens a pull request where the project lives has one of its own to open.
+      const alone =
+        goesIntoOwnBranch(record, project) &&
+        opensPullRequest(deliveryForRecord(record, project?.delivery, project)) &&
+        hasChangeRequests(project?.host?.kind);
+      sections.push([renderIntoLine({ into, alone })]);
     }
     if (deliverable === "change") sections.push([CHANGE_AUDIENCE]);
     if (deliverable === "change") {
@@ -392,6 +607,7 @@ export class CrewBrief {
             withWords === base ? facts : { ...facts, carried: undefined },
             "basis",
             builder,
+            !builder && !isHostAssessment(record?.shape),
           ),
         );
         base = withWords;
@@ -429,6 +645,12 @@ export class CrewBrief {
         // it to go and read them goes: the origin reaches it once.
         base = withoutOriginReadLine(base, origin.key);
       }
+    } else if (deliverable === "answer") {
+      const basis = basisFacts(this.options, this.host.cards, record);
+      if (basis)
+        sections.push([
+          renderAnswerBasisSection(await this.withCardFile(taskId, basis, "context")),
+        ]);
     }
     // Dropped work can have saved edits without ever reporting. Its replacement
     // carries that work independently of basisHolds and of the deliverable.
@@ -462,11 +684,22 @@ export class CrewBrief {
    * (`TaskCapture.commitBrief`), after every wait `mintBrief` makes.
    */
   withAudience(taskId: string, parts: readonly BriefPart[], crewAnswer: boolean): BriefPart[] {
+    return withAppToolWords(this.host.wordsOf?.(taskId) ?? "tools", () =>
+      this.audienceInWords(taskId, parts, crewAnswer),
+    );
+  }
+
+  private audienceInWords(
+    taskId: string,
+    parts: readonly BriefPart[],
+    crewAnswer: boolean,
+  ): BriefPart[] {
     const kind = this.options.tasks.get(taskId)?.shape?.kind;
     const worded: BriefPart[] = [];
     for (const part of parts) {
       if (part === ANSWER_AUDIENCE) worded.push(renderAnswerShapeSection(crewAnswer, kind));
       else if (part === CHANGE_AUDIENCE && crewAnswer) worded.push(FLEET_STARTED_CHANGE_WORDS);
+      else if (part === OPERATION_AUDIENCE) worded.push(renderOperationShapeSection(crewAnswer));
       // No words: the separator joined before it goes too.
       else if (part === CHANGE_AUDIENCE) worded.pop();
       else worded.push(part);
@@ -731,6 +964,19 @@ export class CrewBrief {
   }
 
   /**
+   * How runbooks serve this task, as its crewmate's open read them from the
+   * task's policy (`disablePersonalResources`, `runbooks` and its
+   * computer's `allowedInstallSources`, docs/managed-policy.md), so a policy notice adds nothing its dispatch
+   * kept out.
+   */
+  private runbookServing(taskId: string): CrewServing {
+    return crewServing(
+      this.options.policyOf?.(taskId) ?? NO_POLICY,
+      this.options.computerPolicyOf?.(taskId),
+    );
+  }
+
+  /**
    * The runbook sections the changed policies select that the earlier ones
    * did not (INF-1868, piece 5): a crewmate's instructions were served at
    * its dispatch, so the policy notice carries what the change adds, such
@@ -744,13 +990,16 @@ export class CrewBrief {
   ): string[] {
     if (!this.options.runbooks) return [];
     const backend = this.host.backendOf(taskId) ?? "";
+    const serving = this.runbookServing(taskId);
     const now = this.options.runbooks.crewSections(
       this.runbookFacts(taskId, crewmateProcedureFor(policies), backend),
+      serving,
     );
     const earlier = new Set(
       before
         ? this.options.runbooks.crewSections(
             this.runbookFacts(taskId, crewmateProcedureFor(before), backend),
+            serving,
           )
         : now,
     );
@@ -771,9 +1020,12 @@ export class CrewBrief {
   ): void {
     if (!this.options.runbooks || !before) return;
     const backend = this.host.backendOf(taskId) ?? "";
+    const serving = this.runbookServing(taskId);
     const wakesFor = (chosen: EffectiveTaskPolicies) =>
-      this.options.runbooks?.crew(this.runbookFacts(taskId, crewmateProcedureFor(chosen), backend))
-        .wakes ?? [];
+      this.options.runbooks?.crew(
+        this.runbookFacts(taskId, crewmateProcedureFor(chosen), backend),
+        serving,
+      ).wakes ?? [];
     const earlier = new Set(wakesFor(before));
     const added = wakesFor(policies).filter((wake) => !earlier.has(wake));
     const told = this.options.tasks.get(taskId)?.delivery?.servedWakes ?? [];

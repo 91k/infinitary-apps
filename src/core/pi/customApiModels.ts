@@ -12,6 +12,7 @@ import type { ModelRuntime } from "@earendil-works/pi-coding-agent";
 import {
   type CustomCapabilityProfile,
   type CustomModelCost,
+  type CustomRequestFields,
   type CustomStatedReasoning,
   customUnprofiledRetentions,
 } from "@shared/customApi";
@@ -202,22 +203,54 @@ export function customCapabilityProfiles(
         label: `${model.name.replace(/^[^:]+:\s*/, "")} · ${model.provider}`,
         protocol: model.api as CustomApiProtocol,
         cacheRetentions: snapshot.cacheRetentions,
+        ...catalogSizes(model),
       },
     ];
   });
 }
 
-/** Captured on preparation and saved with the proof; catalog refreshes cannot alter checked work. */
+function catalogSizes({ contextWindow: context, maxTokens: output }: Model<CustomApiProtocol>) {
+  const whole = (value: number) => Number.isSafeInteger(value) && value > 0;
+  return whole(context) && whole(output) && output < context ? { sizes: { context, output } } : {};
+}
+
+/**
+ * Captured on preparation and saved with the proof; catalog refreshes cannot
+ * alter checked work. Given the connection's address, a Chat profile written
+ * in OpenRouter's dialect sends its levels in Chat's standard
+ * `reasoning_effort` to any address that is not OpenRouter's: OpenRouter's
+ * top-level `reasoning` object is its own, and a gateway in front of Claude,
+ * such as LiteLLM, refuses it or passes it on to Claude, which refuses it.
+ */
 export function customCapabilities(
   protocol: CustomApiProtocol,
   profile: string,
   catalog: CustomCatalog = customCatalog(),
+  address?: string,
 ): CustomCapabilities {
   const source = profiles(catalog).find(
     (model) => `${model.provider}/${model.id}` === profile && model.api === protocol,
   );
   if (!source || !withHonestReasoning(source).reasoning) throw new CustomApiError("incompatible");
-  return snapshotOf(source, profile);
+  const snapshot = snapshotOf(source, profile);
+  const compat = snapshot.compat as OpenAICompletionsCompat;
+  if (
+    address !== undefined &&
+    protocol === "openai-completions" &&
+    compat.thinkingFormat === "openrouter" &&
+    !isOpenRouterAddress(address)
+  )
+    snapshot.compat = { ...compat, thinkingFormat: "openai", supportsReasoningEffort: true };
+  return snapshot;
+}
+
+function isOpenRouterAddress(address: string): boolean {
+  try {
+    const host = new URL(address).hostname.toLowerCase();
+    return host === "openrouter.ai" || host.endsWith(".openrouter.ai");
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -272,6 +305,17 @@ function snapshotOf(source: Model<CustomApiProtocol>, profile: string): CustomCa
   if ("openRouterRouting" in compat) delete compat.openRouterRouting;
   if ("vercelGatewayRouting" in compat) delete compat.vercelGatewayRouting;
   if ("allowedFallbackModels" in compat) delete compat.allowedFallbackModels;
+  // On Messages, Pi asks for these per-message effort, system and tool markers
+  // behind an anthropic-beta header, which the connection never forwards, so
+  // Anthropic and the gateways in front of Claude refuse them
+  // ("messages.1.output_config: Extra inputs are not permitted"). Without them
+  // each level still goes as the request's own output_config.effort.
+  if (protocol === "anthropic-messages") {
+    const messages = compat as AnthropicMessagesCompat;
+    delete messages.supportsMidConvoEffort;
+    delete messages.supportsMidConvoSystemMessages;
+    delete messages.supportsMidConvoToolChanges;
+  }
   const cacheRetentions: CacheRetention[] = ["none"];
   if (
     protocol === "openai-responses" ||
@@ -322,11 +366,17 @@ export function customPiModel(input: {
   limits: CustomModelLimits;
   readsPictures?: boolean;
   capabilities?: CustomCapabilities;
+  requestFields?: CustomRequestFields;
   provider?: string;
   name?: string;
   cost?: Model<CustomApiProtocol>["cost"];
 }): Model<CustomApiProtocol> {
   const compat = input.capabilities?.compat;
+  const fields = input.requestFields;
+  // Pi sends these on Chat and Responses only; Messages ignores them.
+  const sampled = input.protocol !== "anthropic-messages" ? fields : undefined;
+  const maxTokensField =
+    input.protocol === "openai-completions" ? fields?.maxTokensField : undefined;
   return {
     id: input.model,
     name: input.name ?? input.model,
@@ -346,6 +396,16 @@ export function customPiModel(input: {
       cacheRead: Number.NaN,
       cacheWrite: Number.NaN,
     },
+    ...(sampled?.samplingParams ? { samplingParams: { ...sampled.samplingParams } } : {}),
+    ...(sampled?.samplingParamsByThinkingLevel
+      ? { samplingParamsByThinkingLevel: structuredClone(sampled.samplingParamsByThinkingLevel) }
+      : {}),
+    // A profile's strict-tool flag never reaches a custom address. Pi marks
+    // only the tools that prefer strict sampling (read, edit, write) strict and
+    // every other tool non-strict, so each crew request mixes both, which some
+    // routers refuse ("Cannot use strict tool with non-strict tool in the same
+    // request"). Forced here, not in the saved snapshot, so connections saved
+    // earlier need no new Save.
     compat:
       input.protocol === "anthropic-messages"
         ? {
@@ -355,15 +415,18 @@ export function customPiModel(input: {
         : input.protocol === "openai-completions"
           ? {
               ...(input.capabilities ? compat : chatPolicy),
+              ...(maxTokensField ? { maxTokensField } : {}),
               supportsStore: false,
               supportsUsageInStreaming: true,
               supportsFinishReason: true,
+              supportsStrictMode: false,
               supportsOpenAIGrammarTools: false,
               sendSessionAffinityHeaders: false,
             }
           : {
               ...(input.capabilities ? compat : responsesPolicy),
               supportsMaxOutputTokens: true,
+              supportsStrictMode: false,
               supportsAdditionalTools: false,
               supportsToolSearch: false,
               supportsOpenAIGrammarTools: false,

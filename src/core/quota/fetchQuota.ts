@@ -94,6 +94,8 @@ export type QuotaFetcherOptions = {
   auth: QuotaAuth;
   http: QuotaHttp;
   models: () => QuotaCatalogModel[];
+  /** The enabled accounts of each pay-per-use provider, as `buildModelsCatalog` reads them. */
+  payPerUseAccounts?: (provider: string) => readonly string[] | undefined;
   /**
    * Account rows whose quota arrives on their own sessions rather than from
    * a sensor call (account-broker phase 7). They are merged into the same
@@ -112,6 +114,7 @@ export type QuotaFetcherOptions = {
    * packaged app, the same gate the fixture seam already has.
    */
   endpoints?: {
+    codexUsageUrl?: string;
     claudeUsageUrl?: string;
     grokUsageUrl?: string;
     grokKeyUrl?: string;
@@ -220,7 +223,13 @@ export function createQuotaFetcher(
       fetchedAt,
       providers: [...providers, ...(options.pushed?.(fetchedAt) ?? [])],
     };
-    const catalog = buildModelsCatalog(options.models(), snapshot.providers, generatedAt);
+    const catalog = buildModelsCatalog(
+      options.models(),
+      snapshot.providers,
+      generatedAt,
+      undefined,
+      options.payPerUseAccounts,
+    );
     return { snapshot, catalog };
   };
 }
@@ -472,7 +481,7 @@ async function dispatch(
   const http = options.http;
   switch (quotaId) {
     case "codex":
-      return fetchCodexQuota(http, auth, now);
+      return fetchCodexQuota(http, auth, now, options.endpoints?.codexUsageUrl);
     case "grok":
       return fetchGrokQuota(
         http,

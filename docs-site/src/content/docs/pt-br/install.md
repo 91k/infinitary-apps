@@ -5,13 +5,13 @@ source:
   "#on-a-mac":
     "41e34bebe6aafab9"
   "#on-linux":
-    "67db898d794e6a05"
+    "a4001792478fe924"
   "#on-windows":
-    "58efc96df0345ded"
+    "a0062e6fc6ecb262"
   "#on-iphone-and-ipad":
     "37bf114272f9b390"
   "#what-you-need":
-    "1312599f340cffbd"
+    "8edaeb9a7c639d07"
   "#your-first-launch":
     "fb31037e15ecc404"
 title: Instalar
@@ -29,10 +29,15 @@ Se preferir o **ZIP**, abra-o e mova o app Infinitary extraído para **Aplicativ
 
 ## No Linux {#on-linux}
 
-Escolha o pacote **.deb** para Ubuntu ou Debian, ou o pacote **.rpm** para Fedora, e abra-o com o instalador de programas do seu sistema.
+Escolha o pacote **.deb** para Ubuntu ou Debian, ou o pacote **.rpm** para Fedora ou openSUSE, e abra-o com o instalador de programas do seu sistema.
+O openSUSE pergunta antes de instalar um pacote sem assinatura, então lá instale o .rpm pelo terminal com `sudo zypper install --allow-unsigned-rpm ./infinitary-*.rpm`.
 Para Arch ou Omarchy, use a receita de pacote do Arch; para NixOS, use a receita do Nix.
-Em outros sistemas Linux x64, baixe o **AppImage**, permita que ele seja executado como programa nas propriedades do arquivo e depois abra-o.
-Um AppImage não permite que seu computador confirme que é você, então os usos de segredos da sua tripulação só podem ser permitidos nele a partir de um celular ou Mac que os aprove; os pacotes .deb, .rpm e Arch confirmam você no próprio computador.
+Em outros sistemas Linux x64 ou ARM64, baixe o **AppImage**, permita que ele seja executado como programa nas propriedades do arquivo e depois abra-o.
+Um AppImage não permite que seu computador confirme que é você, então os usos de segredos da sua tripulação só podem ser permitidos nele a partir de um celular, Mac ou PC com Windows que os aprove; os pacotes .deb, .rpm e Arch confirmam você no próprio computador.
+
+No Linux com systemd, o Infinitary executa os programas da sua tripulação em um grupo próprio, com prioridade de processador menor que a da sua área de trabalho e sob um limite de memória que deixa espaço para o app e para a sua área de trabalho.
+Quando os programas chegam a esse limite, o computador os desacelera e só para um deles se isso não bastar; o tripulante dono do programa fica sabendo e decide o que fazer.
+Sem systemd, como em um contêiner, não há esse limite, e quando a memória acaba o computador para um dos programas da sua tripulação antes do Infinitary.
 
 ## No Windows {#on-windows}
 
@@ -50,6 +55,9 @@ Mantenha o Controle Inteligente de Aplicativos ativado e espere a versão assina
 O instalador instala o Infinitary só para você, adiciona-o ao menu Iniciar e o abre.
 Se o seu PC não tiver o Git for Windows, o Infinitary oferece instalá-lo na primeira abertura, porque sua tripulação precisa dele.
 
+O Infinitary mantém os comandos da sua tripulação sob um limite de memória que deixa espaço para o app e para a sua área de trabalho.
+Quando um comando pede mais memória além desse limite, o Windows recusa, e o comando pode falhar com um erro de falta de memória em vez de encher a memória do seu PC; o tripulante dono do comando fica sabendo e decide o que fazer.
+
 ## No iPhone e no iPad {#on-iphone-and-ipad}
 
 Baixe o Infinitary para iPhone e iPad na [App Store](https://apps.apple.com/app/infinitary/id6838484382).
@@ -59,7 +67,7 @@ Veja [iPhone e iPad](/pt-br/iphone-and-ipad/) para saber como conectar-se ao seu
 ## Do que você precisa {#what-you-need}
 
 - **Um computador.**
-  Um Mac com macOS 12 ou posterior, um computador Linux com processador x64, ou um PC com Windows 11 e processador x64 (experimental).
+  Um Mac com macOS 12 ou posterior, um computador Linux com processador x64 ou ARM64, ou um PC com Windows 11 e processador x64 (experimental).
 - **Uma assinatura de IA.**
   Seu imediato precisa de pelo menos uma assinatura que consiga responder: Codex, Grok, Claude, Kimi Code, Copilot, OpenCode Go, OpenRouter com uma chave de API, ou Amazon Bedrock com seu login da AWS.
 - **Claude Code, para o Claude.**

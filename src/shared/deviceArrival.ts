@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DeviceAbility } from "./deviceAbilities";
 
 /**
  * What Settings -> Devices makes on arrival from a card's button
@@ -14,15 +15,18 @@ export type DeviceMake = z.infer<typeof deviceMakeSchema>;
  * panel by + A phone's rule (getting the app first when no phone is
  * listed, so nothing is made yet), remove a device,
  * add the Mac at an address over Remote Login, open + A computer's address
- * form for one the captain will name there, or update Firstmate on a Mac
- * added that way - with `now`, Update now, which waits for no running work.
+ * form for one the captain will name there, with only one switch on when
+ * `can` says, or update Firstmate on a Mac
+ * added that way, or open a computer's row to turn one of its switches.
  */
 export type DeviceArrival =
   | { make: DeviceMake | "phone" }
   | { remove: string }
   | { add: string }
-  | { addressForm: true }
-  | { update: string; now?: true };
+  | { addressForm: true; can?: DeviceAbility }
+  | { update: string }
+  | { tailscale: boolean }
+  | { ability: { deviceId: string; ability: DeviceAbility; on: boolean } };
 
 /** The arrival an open effect on Devices carries, as the store keeps it. */
 export function deviceArrival(effect: {
@@ -31,8 +35,11 @@ export function deviceArrival(effect: {
   remove?: string | undefined;
   add?: string | undefined;
   addressForm?: true | undefined;
+  addFormCan?: DeviceAbility | undefined;
   update?: string | undefined;
   updateNow?: string | undefined;
+  tailscale?: boolean | undefined;
+  ability?: { deviceId: string; ability: DeviceAbility; on: boolean } | undefined;
 }): { pendingDeviceArrival: DeviceArrival } | Record<string, never> {
   // A phone's link is its own field, so a view from before opens Devices and makes nothing.
   if (effect.phone) return { pendingDeviceArrival: { make: "phone" } };
@@ -41,8 +48,14 @@ export function deviceArrival(effect: {
   if (effect.add) return { pendingDeviceArrival: { add: effect.add } };
   // Its own field too, so a view from before opens Devices and opens nothing.
   if (effect.addressForm) return { pendingDeviceArrival: { addressForm: true } };
-  // Update now on a let-go update's card: no wait for the work there (docs/devices.md).
-  if (effect.updateNow) return { pendingDeviceArrival: { update: effect.updateNow, now: true } };
-  if (effect.update) return { pendingDeviceArrival: { update: effect.update } };
+  // The form with only one switch on, its own field for the same reason.
+  if (effect.addFormCan)
+    return { pendingDeviceArrival: { addressForm: true, can: effect.addFormCan } };
+  // A card saved while Update now was offered updates as Update does.
+  const update = effect.update ?? effect.updateNow;
+  if (update) return { pendingDeviceArrival: { update } };
+  if (typeof effect.tailscale === "boolean")
+    return { pendingDeviceArrival: { tailscale: effect.tailscale } };
+  if (effect.ability) return { pendingDeviceArrival: { ability: effect.ability } };
   return {};
 }

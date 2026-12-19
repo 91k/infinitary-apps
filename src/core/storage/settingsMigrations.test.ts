@@ -7,6 +7,7 @@ import {
   REVERSE_MIGRATION_66,
   REVERSE_MIGRATION_68,
   REVERSE_MIGRATION_102,
+  REVERSE_QUIET_LOOK_FACTS,
   tmpUserData,
 } from "../../../tests/helpers/migrations";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -334,6 +335,51 @@ describe("migration 136 (a pushed reading's extra usage, INF-4104 piece 1)", () 
   });
 });
 
+// docs/saved-data-compatibility.md, "A request's cache lifetime and start": null on every
+// earlier row, written by UsageStore.record, and dropping the three columns reverses it.
+describe("migration 173 (the quiet look's ledger columns)", () => {
+  it("adds the nullable columns, keeps every earlier row null, records a look's row, and reverses", () => {
+    const dir = tmpUserData();
+    const before = openDatabase(dir, 172);
+    const columnsBefore = columnNames(before, "usage_events");
+    expect(columnsBefore).not.toContain("cache_lifetime");
+    before
+      .prepare(
+        "INSERT INTO usage_events (task_id, provider, model, input, output, cache_read, cache_write, at) VALUES ('t1', 'anthropic-claude', 'claude-opus-5-5', 6, 38, 41200, 30, 1)",
+      )
+      .run();
+    before.close();
+
+    const upgraded = openDatabase(dir);
+    expect(appliedVersions(upgraded)).toEqual(ALL_VERSIONS);
+    expect(
+      upgraded
+        .prepare("SELECT cache_lifetime, request_started_at, quiet_look FROM usage_events")
+        .get(),
+    ).toEqual({ cache_lifetime: null, request_started_at: null, quiet_look: null });
+    new UsageStore(upgraded).record({
+      taskId: "t1",
+      model: { provider: "anthropic-claude", id: "claude-opus-5-5" },
+      usage: { input: 6, output: 12, cacheRead: 41_230, cacheWrite: 18, cacheLifetime: "1h" },
+      requestStartedAt: 3_300_000,
+      quietLook: 7,
+      at: 3_302_000,
+    });
+    expect(
+      upgraded
+        .prepare(
+          "SELECT cache_lifetime, request_started_at, quiet_look FROM usage_events WHERE at = 3302000",
+        )
+        .get(),
+    ).toEqual({ cache_lifetime: "1h", request_started_at: 3_300_000, quiet_look: 7 });
+    dropViews(upgraded);
+    upgraded.exec(REVERSE_QUIET_LOOK_FACTS);
+    expect(columnNames(upgraded, "usage_events")).toEqual(columnsBefore);
+    expect(upgraded.prepare("SELECT COUNT(*) AS n FROM usage_events").get()).toEqual({ n: 2 });
+    upgraded.close();
+  });
+});
+
 describe("migration 66 (an honest usage ledger, the Usage tab)", () => {
   it("adds the nullable columns, keeps every earlier row unqualified, records a served row, and reverses", () => {
     const dir = tmpUserData();
@@ -597,6 +643,8 @@ it("INF-1482 keeps installed panels through the runbook-kind upgrade, restart an
   reopened.exec("ALTER TABLE plugins DROP COLUMN kind;");
   // A runbook's agreed panel grants came in a later migration; reversing to before both drops it too.
   reopened.exec("ALTER TABLE plugins DROP COLUMN panels_json;");
+  // So did the registry an npm item was packed from.
+  reopened.exec("ALTER TABLE plugins DROP COLUMN registry;");
   expect(columnNames(reopened, "plugins")).toEqual(columns);
   expect(reopened.prepare("SELECT * FROM plugins").all()).toEqual(before);
   reopened.close();

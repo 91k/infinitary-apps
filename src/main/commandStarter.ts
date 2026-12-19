@@ -7,15 +7,18 @@ import {
   type RestartOutcome,
   type RunAgentContext,
   type RunManager,
+  refreshRunAgentUnit,
   restartRunAgent,
   runAgentAtLogin,
   runAgentInPlace,
+  runAgentStartable,
   setRunAgentAtLogin,
   startRunAgent,
   stopRunAgent,
 } from "@core/helper/runAgent";
 import { userUnitsDir } from "@core/helper/serviceLifecycle";
 import { type RunInstance, windowsAccount } from "@core/helper/windowsTask";
+import type { HostPresence } from "@core/host";
 import { hostPlatform } from "@core/platform";
 import { runLabelOf } from "@shared/codeNames";
 import { settingFrom } from "@shared/envSettings";
@@ -33,6 +36,18 @@ import type { WorkContext } from "./workContext";
 export type CommandStarter = {
   /** Sets the agent up and starts the run; false where it cannot start here. */
   start: () => Promise<boolean>;
+  /**
+   * On Linux, whether the service manager can be asked to start the run at
+   * all, read in milliseconds: a window opened beside a start that can never
+   * run would start the app again on every launch.
+   */
+  startable?: () => Promise<boolean>;
+  /**
+   * On Linux, for a run its own unit started: writes that unit again when it
+   * differs from this version's, and has systemd read it without a restart
+   * (`refreshRunAgentUnit`).
+   */
+  refresh?: () => Promise<void>;
   macStartReason?: (startedAt: number) => Promise<MacStartReason>;
   /**
    * On a Mac, asks launchd to start the run now, for a run that ended and was
@@ -158,6 +173,18 @@ export function commandStarter(options: {
           },
         }
       : {}),
+    ...("systemctl" in context
+      ? {
+          startable: () => runAgentStartable(context),
+          refresh: async () => {
+            try {
+              await refreshRunAgentUnit(context);
+            } catch (error) {
+              console.warn(`[run] could not refresh its service file: ${(error as Error).message}`);
+            }
+          },
+        }
+      : {}),
     start: async () => {
       try {
         return (await startRunAgent(context)) === "running";
@@ -168,7 +195,7 @@ export function commandStarter(options: {
     },
     atLogin: {
       get: () => runAgentAtLogin(context),
-      set: (enabled) => setRunAgentAtLogin(context, enabled),
+      set: (enabled) => void setRunAgentAtLogin(context, enabled),
     },
     inPlace: () => runAgentInPlace(context),
     stop: (how) => stopRunAgent(context, how),
@@ -181,4 +208,42 @@ export function commandStarter(options: {
       }
     },
   };
+}
+
+/**
+ * Lets this computer's run agent go for good once the window opened as
+ * another computer's view (docs/view.md, "Added by a command or its
+ * address"): a grant that came while the window was closed takes the
+ * window's starter away and leaves the agent Start at login put in place,
+ * whose run has nothing to run beside the view. `starter` reaches that
+ * agent's files and job; nothing is asked of a service manager with no agent
+ * in place, and one that would not let it go is said in the window's log.
+ */
+export async function letViewAgentGo(starter: CommandStarter | null): Promise<void> {
+  if (!starter?.inPlace()) return;
+  try {
+    await starter.stop({ forget: true, run: null });
+  } catch (error) {
+    console.warn(`[run] could not let the command's agent go: ${(error as Error).message}`);
+  }
+}
+
+/**
+ * Start at login starts the command where the window starts it, never the
+ * window: a login item the window had moves to the command once the service
+ * manager took it, since a window whose start failed runs its first mate
+ * itself and keeps its own.
+ */
+export async function moveLoginToCommand(
+  starter: CommandStarter,
+  presence: Pick<HostPresence, "getStartAtLogin" | "setStartAtLogin">,
+  started: Promise<boolean>,
+): Promise<void> {
+  if (!(await started) || !presence.getStartAtLogin()) return;
+  try {
+    starter.atLogin.set(true);
+    presence.setStartAtLogin(false);
+  } catch (error) {
+    console.warn(`[run] Start at login stays the window's: ${(error as Error).message}`);
+  }
 }

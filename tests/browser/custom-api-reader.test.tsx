@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { CustomApiForm } from "../../src/renderer/src/accounts/CustomApiForm";
-import { DeviceSignInGroups } from "../../src/renderer/src/settings/DeviceSignIns";
+import { ComputerAccountGroups } from "../../src/renderer/src/settings/DeviceSignIns";
 import { fakeBridge } from "./bridge";
 import { button, shown } from "./devicesTab";
 import { freshHome } from "./freshHome";
@@ -159,7 +159,7 @@ test("a work computer's reader connection shows that computer's reading with a R
   const mount = document.createElement("div");
   document.body.append(mount);
   const root = createRoot(mount);
-  root.render(<DeviceSignInGroups providerName={() => "Team hub"} renderRow={() => null} />);
+  root.render(<ComputerAccountGroups />);
   try {
     const block = await shown('[data-device-sign-ins="work"] [data-custom-account="team-hub"]');
     expect(block.querySelector("[data-reader-tag]")?.textContent).toBe(

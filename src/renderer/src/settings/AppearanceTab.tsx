@@ -1,6 +1,8 @@
 import { HERE } from "@shared/deviceNames";
 import { currentLanguage } from "@shared/i18n/current";
+import { formatNumber } from "@shared/i18n/format";
 import { ownLanguageName, SOURCE_LANGUAGE } from "@shared/i18n/languages";
+import { loadLanguage } from "@shared/i18n/load";
 import * as m from "@shared/i18n/messages.generated";
 import { choosableLanguages, FOLLOWS_COMPUTER } from "@shared/i18n/start";
 import { ambientStyleIn, UI_SIZES, type UiSize } from "@shared/preferences";
@@ -8,10 +10,11 @@ import { useEffect, useRef, useState } from "react";
 import { usePresence } from "../ambient/presence";
 import { describeOwnStyle, STYLE_GROUPS, STYLE_WORDS, styleWords } from "../ambient/styleList";
 import type { AppearanceChoice } from "../app/appearance";
+import { useCrewGroupingShown } from "../app/crewGroupingShown";
 import { useCommandKeys } from "../app/keyHints";
 import { notePickerChange, takePickerFocus, windowDefaultLanguage } from "../app/language";
-import { useProjectFocus } from "../app/projectFocus";
 import { useShellStore } from "../app/store";
+import { CREW_NAMES_UP_TO } from "../character/crew/orbitalPlanes";
 import { Button, GroupedPills, Switch } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
@@ -51,12 +54,20 @@ export function LanguageRow({ computer, view }: { computer: string; view: boolea
   const stepping = useRef(false);
   const picker = useRef<HTMLSelectElement | null>(null);
   const apply = (next: string) => {
-    setDraft(null);
-    if (next === value) return;
-    notePickerChange(picker.current !== null && picker.current === document.activeElement);
-    // The window is drawn again in the new language; Settings stays on this tab.
-    useShellStore.setState({ settingsSection: "appearance" });
-    setLanguage(next === NO_CHOICE ? null : next);
+    if (next === value) {
+      setDraft(null);
+      return;
+    }
+    const focused = picker.current !== null && picker.current === document.activeElement;
+    // The new language's words load before the choice is made, so the window
+    // is drawn again in it in the same turn, keeping this tab and the focus.
+    void loadLanguage(next === NO_CHOICE ? windowDefaultLanguage() : next).then(() => {
+      setDraft(null);
+      notePickerChange(focused);
+      // The window is drawn again in the new language; Settings stays on this tab.
+      useShellStore.setState({ settingsSection: "appearance" });
+      setLanguage(next === NO_CHOICE ? null : next);
+    });
   };
   const description = view ? m.settingsLanguageDescriptionView() : m.settingsLanguageDescription();
   return (
@@ -151,13 +162,13 @@ export function AppearanceTab() {
   const setKeepCardsMaximized = useShellStore((s) => s.setKeepCardsMaximized);
   const washStrength = useShellStore((s) => s.washStrength);
   const setWashStrength = useShellStore((s) => s.setWashStrength);
-  const showCrewModelNames = useShellStore((s) => s.showCrewModelNames);
-  const setShowCrewModelNames = useShellStore((s) => s.setShowCrewModelNames);
+  const sideBySideViews = useShellStore((s) => s.sideBySideViews);
+  const setSideBySideViews = useShellStore((s) => s.setSideBySideViews);
+  const crewLabels = useShellStore((s) => s.crewLabels);
+  const setCrewLabels = useShellStore((s) => s.setCrewLabels);
   const crewGrouping = useShellStore((s) => s.crewGrouping);
   const setCrewGrouping = useShellStore((s) => s.setCrewGrouping);
-  // Grouping by project matters to someone with two projects or more, so the
-  // switch shows where the project pill does, or once it is on.
-  const projectsShown = useProjectFocus().shown;
+  const groupingShown = useCrewGroupingShown();
   // On a Mac controlling another, its look is its own (docs/view.md).
   const thisMac = useShellStore((s) => s.thisMac);
   // A refused choice is told beside its own control, over the saved look.
@@ -232,29 +243,57 @@ export function AppearanceTab() {
           }
         />
         <SettingRow
-          id="crew-model-names"
-          error={errorFor("showCrewModelNames")}
-          title={m.settingsAppearanceCrewModelNames()}
-          description={m.settingsAppearanceCrewModelNamesDescription()}
+          id="side-by-side-views"
+          error={errorFor("sideBySideViews")}
+          title={m.settingsAppearanceSideBySide()}
+          description={m.settingsAppearanceSideBySideDescription()}
           control={
             <Switch
-              checked={showCrewModelNames}
-              aria-label={m.settingsAppearanceCrewModelNames()}
-              onChange={setShowCrewModelNames}
+              checked={sideBySideViews}
+              aria-label={m.settingsAppearanceSideBySide()}
+              onChange={setSideBySideViews}
             />
           }
         />
-        {(projectsShown || crewGrouping === "project") && (
+        <SettingRow
+          id="crew-labels"
+          error={errorFor("crewLabels")}
+          title={m.settingsAppearanceCrewLabels()}
+          description={m.settingsAppearanceCrewLabelsDescription({
+            count: formatNumber(CREW_NAMES_UP_TO),
+          })}
+          control={
+            <GroupedPills
+              name={m.settingsAppearanceCrewLabels()}
+              htmlName="crew-labels"
+              value={crewLabels}
+              options={[
+                { value: "model", label: m.settingsAppearanceCrewLabelsModel() },
+                { value: "key", label: m.settingsAppearanceCrewLabelsKey() },
+                { value: "short", label: m.settingsAppearanceCrewLabelsShort() },
+                { value: "off", label: m.settingsAppearanceCrewLabelsOff() },
+              ]}
+              onChange={setCrewLabels}
+            />
+          }
+        />
+        {groupingShown && (
           <SettingRow
             id="crew-grouping"
             error={errorFor("crewGrouping")}
             title={m.settingsAppearanceCrewGrouping()}
             description={m.settingsAppearanceCrewGroupingDescription()}
             control={
-              <Switch
-                checked={crewGrouping === "project"}
-                aria-label={m.settingsAppearanceCrewGrouping()}
-                onChange={(on) => setCrewGrouping(on ? "project" : "computer")}
+              <GroupedPills
+                name={m.settingsAppearanceCrewGrouping()}
+                htmlName="crew-grouping"
+                value={crewGrouping}
+                options={[
+                  { value: "computer", label: m.settingsAppearanceCrewGroupingComputer() },
+                  { value: "project", label: m.settingsAppearanceCrewGroupingProject() },
+                  { value: "none", label: m.settingsAppearanceCrewGroupingNone() },
+                ]}
+                onChange={setCrewGrouping}
               />
             }
           />
@@ -395,7 +434,11 @@ function SoundRows() {
           id="ambient-own"
           error={errorFor("ambientOwnStyles")}
           title={m.settingsSoundOwn()}
-          description={m.settingsSoundOwnDescription()}
+          description={
+            own.length > 0
+              ? `${m.settingsSoundOwnDescription()} ${m.settingsSoundOwnEveryComputer()}`
+              : m.settingsSoundOwnDescription()
+          }
           control={
             <div style={{ display: "flex", gap: "var(--space-2)" }}>
               {ownChosen && (

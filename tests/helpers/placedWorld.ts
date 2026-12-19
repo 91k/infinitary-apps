@@ -6,10 +6,11 @@ import { placesAs } from "@shared/deviceNames";
 import { englishOf } from "@shared/i18n/said";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { STARTER_SLOTS } from "@shared/modelSlots";
+import { CODEX_PROVIDER_ID, GROK_PROVIDER_ID } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { ComputerForges } from "@shared/signIns";
 import { type PlacedSpec, placedTaskFolders } from "@shared/work";
-import { afterAll, afterEach, beforeAll, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, TestRunner, vi } from "vitest";
 import { DevicePairing } from "../../src/core/devices/pairing";
 import { createForgeResolver, type Forge } from "../../src/core/forge";
 import type { ComputerAccounts } from "../../src/core/helper/accounts";
@@ -19,15 +20,15 @@ import { cleanUp } from "../../src/core/helper/cleanUp";
 import { computerKnownHosts, type HeldForges } from "../../src/core/helper/forges";
 import { joinHome } from "../../src/core/helper/join";
 import { PersonalCopy } from "../../src/core/helper/personalCopy";
-import { PlacedTasks } from "../../src/core/helper/placedTasks";
+import type { PlacedTasks } from "../../src/core/helper/placedTasks";
 import { type HelperRun, startHelper } from "../../src/core/helper/run";
 import { SessionHost } from "../../src/core/helper/sessionHost";
 import { startSignIns } from "../../src/core/helper/signIns";
 import { WorkingCopies } from "../../src/core/helper/workingCopies";
+import { PlanRefusals } from "../../src/core/image/imageService";
 import { JobManager } from "../../src/core/jobs/jobManager";
 import type { AccountVault } from "../../src/core/pi/accountVault";
 import { CREWMATE_TOOLS } from "../../src/core/pi/crewmateTaskTools";
-import { catalogRefreshesSettled } from "../../src/core/pi/modelRuntime";
 import { createPiSessionFactory } from "../../src/core/pi/sessionFactory";
 import type { ModelRuntime } from "../../src/core/pi/types";
 import type { CrewmateTool } from "../../src/core/session/tools";
@@ -46,10 +47,13 @@ import {
   writeAnthropicToolUse,
 } from "./anthropicDialect";
 import { claimedPort } from "./claimedPort";
+import { keepCrewGroupsOff } from "./crewGroupsOff";
 import { piStubRuntime } from "./piStubRuntime";
 import { type PlacedHome, startPlacedHome } from "./placedHome";
+import { stopPlacedWorld, stops } from "./placedWorldStops";
 import { scratchDir } from "./scratchDirs";
 import type { ContractWorld } from "./sessionContract";
+import { untilHolds } from "./traceWait";
 import { moveWorkFolder, olderWorkFolder } from "./workFolderMove";
 
 /**
@@ -77,8 +81,7 @@ const BUILDER = { name: "builder", uid: 502 };
 export let api: StubApi;
 export let runtime: ModelRuntime;
 
-/** What each case started, stopped in reverse order after it. */
-export const stops: (() => Promise<void> | void)[] = [];
+export { stops } from "./placedWorldStops";
 
 /** Computers a test calls out of reach only because their connection is being made. */
 export const connectingNow = new Set<string>();
@@ -96,16 +99,16 @@ let clock: () => number = Date.now;
  */
 export function placedWorldHooks(file: { now: () => number; reset: () => void }): void {
   clock = file.now;
+  keepCrewGroupsOff();
   beforeAll(startPlacedModel);
   afterAll(stopPlacedModel);
   afterEach(async () => {
-    for (const stop of stops.splice(0).reverse()) await stop();
-    // A computer's catalog refresh reads Pi's sign-in file in its work folder
-    // as it lands, and Pi writes that file back, folder and all, when it is
-    // missing: the folder is removed at the file's end, after this.
-    await catalogRefreshesSettled();
-    file.reset();
-    vi.unstubAllEnvs();
+    try {
+      await stopPlacedWorld();
+    } finally {
+      file.reset();
+      vi.unstubAllEnvs();
+    }
   });
 }
 
@@ -123,15 +126,18 @@ export async function stopPlacedModel(): Promise<void> {
 }
 
 /**
- * Waits until `holds`, with no vitest wait, so a browser test's trace can
- * build this world in its Node process; as long as `expect.poll` waits.
+ * Waits until `holds` as long as `expect.poll` waits. In a test, `vi.waitFor`
+ * gives it the test's budget on the worker's load clock (`waitWindow.ts`), so
+ * a runner too busy to schedule the worker never ends the wait. A browser
+ * test's trace builds this world in its command process, outside any test,
+ * where `expect.poll` refuses to run: there vitest's one second counts on that
+ * process's load clock (`traceWait.ts`).
  */
-async function until(holds: () => boolean, what: string, ms = 1_000): Promise<void> {
-  const by = Date.now() + ms;
-  while (!holds()) {
-    if (Date.now() > by) throw new Error(`Timed out waiting for ${what}`);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
+function until(holds: () => boolean, what: string): Promise<void> {
+  if (!TestRunner.getCurrentTest()) return untilHolds(holds, what, 1_000, 50);
+  return vi.waitFor(() => {
+    if (!holds()) throw new Error(`Timed out waiting for ${what}`);
+  });
 }
 
 /** What the model does on one request: call tools, answer, or answer once a test lets it. */
@@ -256,14 +262,19 @@ export function startHome(
     | "programProcess"
     | "secrets"
     | "runbooks"
+    | "policyOf"
+    | "workingBranch"
+    | "crewApproval"
     | "personal"
     | "build"
+    | "pictures"
   > & {
     /** A task that moves home runs its conversation here on real Pi. */
     runsHere?: boolean;
     claude?: ContractWorld;
     scheduleCopy?: Parameters<typeof startPlacedHome>[0]["scheduleCopy"];
     scheduleRequestLimit?: Parameters<typeof startPlacedHome>[0]["scheduleRequestLimit"];
+    homeLog?: (line: string) => void;
   } = {},
 ): PlacedHome {
   const home = startPlacedHome({
@@ -294,8 +305,12 @@ export function startHome(
     ...(extra.programProcess ? { programProcess: extra.programProcess } : {}),
     ...(extra.secrets ? { secrets: extra.secrets } : {}),
     ...(extra.runbooks ? { runbooks: extra.runbooks } : {}),
+    ...(extra.policyOf ? { policyOf: extra.policyOf } : {}),
+    ...(extra.workingBranch ? { workingBranch: extra.workingBranch } : {}),
+    ...(extra.crewApproval ? { crewApproval: extra.crewApproval } : {}),
     ...(extra.personal ? { personal: extra.personal } : {}),
     ...(extra.build ? { build: extra.build } : {}),
+    ...(extra.pictures ? { pictures: true } : {}),
     ...(extra.runsHere
       ? {
           here:
@@ -303,7 +318,10 @@ export function startHome(
             createPiSessionFactory({ agentDir: join(userData, "pi-agent") }),
         }
       : {}),
-    log: (line) => process.env.PLACED_DEBUG && process.stderr.write(`[home] ${line}\n`),
+    log: (line) => {
+      extra.homeLog?.(line);
+      if (process.env.PLACED_DEBUG) process.stderr.write(`[home] ${line}\n`);
+    },
   });
   stops.push(home.quit);
   return home;
@@ -343,6 +361,7 @@ export function signedInTo(
     setKeepGoingOnCredits: () => {},
     // Its conversations record cut-offs through their own stand-in below.
     noteCutOff: () => {},
+    recordClaudeRateLimit: () => {},
     close: () => {},
   } satisfies ComputerAccounts;
   const forges = {
@@ -353,8 +372,13 @@ export function signedInTo(
     // No GitHub CLI there.
     signInWithCli: async (host) => ({ ok: false, problem: "missing", host }),
     cancel: () => {},
+    setCommitIdentity: () => {
+      throw new Error("No hosted connection here.");
+    },
     signOut: () => {},
     checkHealth: async () => {},
+    // No sign-in where projects live there: its git endpoint adds none.
+    git: { gitSignIn: async () => undefined, rejected: () => {} },
     close: () => {},
   } satisfies HeldForges;
   return (start: Parameters<typeof startSignIns>[0]) =>
@@ -406,14 +430,28 @@ export async function world(
     /** The contract changes the computer's hello lists; this build's own unless a test stands in an older one. */
     changes?: readonly string[];
     tools?: readonly CrewmateTool[];
+    /** How long the computer waits after its save for its home to update it; `UPDATE_RETURN_MS` unless named. */
+    updateReturnMs?: number;
+    /** Each line the computer logs, as its own log keeps them. */
+    computerLog?: (line: string) => void;
+    /** Each line the home logs, as its own log keeps them, across its restarts. */
+    homeLog?: (line: string) => void;
     /** The home's github.com sign-in, whose integrations its crew there reaches through its task channel. */
     github?: Parameters<typeof startPlacedHome>[0]["github"];
     secrets?: Parameters<typeof startPlacedHome>[0]["secrets"];
     runbooks?: Parameters<typeof startPlacedHome>[0]["runbooks"];
+    /** The administrator's policy each task's crew reads for its computer (`CrewSupervisorOptions.policyOf`). */
+    policyOf?: Parameters<typeof startPlacedHome>[0]["policyOf"];
+    /** A project's working branch, where its new work starts; absent, none. */
+    workingBranch?: Parameters<typeof startPlacedHome>[0]["workingBranch"];
+    /** The crew's approval where a task runs; absent, Full access. */
+    crewApproval?: Parameters<typeof startPlacedHome>[0]["crewApproval"];
     /** Google's stand-in, which the home's integrations reach. */
     google?: Parameters<typeof startPlacedHome>[0]["google"];
     /** The home's knowledge, whose standing directions its crew is told. */
     knowledge?: boolean;
+    /** The computer's errors and audit events for its administrator's collector, as the work mode builds them. */
+    orgTelemetry?: Parameters<typeof startHelper>[0]["orgTelemetry"];
     /** A task that moves home runs its conversation here on real Pi. */
     runsHere?: boolean;
     /** Where the computer's task browsers report on the home. */
@@ -428,6 +466,8 @@ export async function world(
      * otherwise it keeps none, and its roster says so.
      */
     taskChannel?: string;
+    /** Expose the command channel’s browser orders for legacy policy transition checks. */
+    taskBrowserOrders?: true;
     /**
      * The computer's own folder for a Secrets use's private copies, as
      * `startConversations` gives it, so its Secrets command takes uses and
@@ -446,6 +486,12 @@ export async function world(
      * folder, which the computer keeps as the work mode does (`PersonalCopy`).
      */
     personal?: Parameters<typeof startPlacedHome>[0]["personal"];
+    /**
+     * The crew's pictures, served by the home over the computer's own Codex and
+     * Grok accounts and made there beside the crewmate, as the work mode
+     * composes them (`startConversations`, docs/image-generation.md).
+     */
+    pictures?: boolean;
     /**
      * It runs Infinitary from its Ubuntu package, on this version, joined from
      * another computer: its run takes the package install order with this
@@ -500,6 +546,8 @@ export async function world(
   const deviceId = joined.grant.deviceId;
 
   let run: HelperRun | undefined;
+  /** The run's own task folders' writer, which it hands the conversations and its resource sample reads. */
+  let runTasks: PlacedTasks | undefined;
   /** The computer refuses to open a conversation, as one with no sign-in for its provider does. */
   let refusing = false;
   let workOrderRefusal: Error | undefined;
@@ -514,16 +562,21 @@ export async function world(
   const bound: PlacedSpec["binding"][] = [];
   /** Every order the computer was sent, oldest first, by its channel. */
   const ordered: string[] = [];
+  /** Each spec the home asked the computer to open, oldest first. */
+  const openedSpecs: PlacedSpec[] = [];
   const startComputer = (
     tools: readonly CrewmateTool[] | undefined = options.tools,
     version = protocolVersion,
   ) => {
+    // A new run hands its conversations a PlacedTasks of its own, later; until then none is read.
+    runTasks = undefined;
     const started = startHelper({
       dataDir,
       say: () => {},
       retryMs: [20],
       ...(version ? { protocolVersion: version } : {}),
       ...(changes ? { changes } : {}),
+      ...(options.orgTelemetry ? { orgTelemetry: options.orgTelemetry } : {}),
       ...(ubuntu
         ? {
             appVersion,
@@ -546,7 +599,8 @@ export async function world(
         : {}),
       // Removed, it removes what Firstmate set up here; no agent was set up.
       cleanUp: () => cleanUp({ dataDir, background: null }),
-      conversations: async ({ dataDir: dir, ask, tell, homeChanges, homeVersion }) => {
+      conversations: async ({ dataDir: dir, tasks, ask, tell, homeChanges, homeVersion }) => {
+        runTasks = tasks;
         const copies = new WorkingCopies(dir, { pool: false });
         if (options.refuseClone) {
           // GitHub refuses the clone for want of this computer's own sign-in,
@@ -571,7 +625,6 @@ export async function world(
             return prepare(task, project, seed);
           };
         }
-        const tasks = new PlacedTasks(dir, copies.worktreesDir);
         let host: SessionHost | undefined;
         const jobs = options.jobs
           ? new JobManager({
@@ -648,6 +701,20 @@ export async function world(
             ? { accounts: { of: (binding) => binding.accountId, noteCutOff: () => {} } }
             : {}),
           ...(tools ? { tools } : {}),
+          ...(options.pictures
+            ? {
+                images: {
+                  accounts: async () =>
+                    (options.signedInTo ?? []).filter(
+                      (account) =>
+                        account.providerId === CODEX_PROVIDER_ID ||
+                        account.providerId === GROK_PROVIDER_ID,
+                    ),
+                  allowance: async () => options.allowance?.() ?? null,
+                  refusals: new PlanRefusals(),
+                },
+              }
+            : {}),
           ...(options.leftovers ? { leftovers: placedLeftovers(tasks) } : {}),
           ...(channel
             ? {
@@ -657,7 +724,13 @@ export async function world(
                 },
               }
             : {}),
-          log: (line) => process.env.PLACED_DEBUG && process.stderr.write(`[computer] ${line}\n`),
+          ...(options.updateReturnMs !== undefined
+            ? { updateReturnMs: options.updateReturnMs }
+            : {}),
+          log: (line) => {
+            options.computerLog?.(line);
+            if (process.env.PLACED_DEBUG) process.stderr.write(`[computer] ${line}\n`);
+          },
         });
         const held = host;
         // The orders the computer is still answering when it stops, such as a
@@ -669,6 +742,8 @@ export async function world(
         const answer = held.answer.bind(held);
         held.answer = (channel, args) => {
           ordered.push(channel);
+          if (channel === "inf:session:open")
+            openedSpecs.push((args as [{ spec: PlacedSpec }])[0].spec);
           if (workOrderRefusal) return Promise.reject(workOrderRefusal);
           const answered = answer(channel, args);
           answering.add(answered);
@@ -678,6 +753,7 @@ export async function world(
         };
         return {
           host: held,
+          ...(options.taskBrowserOrders && channel ? { browsers: channel } : {}),
           close: async () => {
             await held.close();
             await Promise.allSettled(answering);
@@ -789,12 +865,15 @@ export async function world(
     /** Every binding the home asked the computer to resolve, oldest first. */
     bound,
     ordered,
+    openedSpecs,
     refuseOpens: (on: boolean) => {
       refusing = on;
     },
     refuseWorkOrders: (reason: string) => {
       workOrderRefusal = new Error(reason);
     },
+    /** The open tasks the computer's resource sample reads, once its conversations started. */
+    openTasks: () => runTasks?.open(),
     /** What the computer holds: a folder per task, and a working copy per task. */
     holds: () => ({
       tasks: listed(join(dataDir, "tasks")),

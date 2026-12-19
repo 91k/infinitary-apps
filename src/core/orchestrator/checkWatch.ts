@@ -1,5 +1,5 @@
 import { isForkReview } from "@shared/mergeReview";
-import { allowanceResetOf, BATCH_CHECK, isRedCheckState } from "../forge";
+import { allowanceResetOf, BATCH_CHECK, type ForgeReadiness, isRedCheckState } from "../forge";
 import { REQUEST_QUIET_MS, underSignal } from "../session/requestLimit";
 import type { InboxStore } from "../storage/inboxStore";
 import type { CiWatch, TaskRecord } from "../storage/taskRecords";
@@ -9,6 +9,7 @@ import {
   coveredNextStep,
   coveringApproval,
   keptApprovalLine,
+  waitsOnRulesAt,
 } from "./mergeAuthorization";
 import type { TypedWake, WakeFacts } from "./wakes";
 
@@ -38,6 +39,8 @@ import type { TypedWake, WakeFacts } from "./wakes";
  *   through the same reader, and on the first tick after the crewmate's
  *   turn ends, since that turn may have pushed a new version.
  *   Changed observations reach the crew for judgment.
+ *   A refresh that finds the pull request clean at the version its kept
+ *   approval waits on the host's branch rules runs that approval (#1170).
  *   Only a running new head arms another watch.
  *   A task idle behind another task is not refreshed while it waits.
  *
@@ -84,8 +87,11 @@ function legacyEndOnce(watch: CiWatch): string {
   return `check-watch:${watch.head}:${watch.since}`;
 }
 
-/** A check a wake names; `manual` waits for a person to start it and holds. */
-export type WatchedCheck = { name: string; state: string; manual?: boolean };
+/**
+ * A check a wake names; `manual` waits for a person to start it and holds,
+ * and `expected`, also `manual`, is required by a rule and never reported.
+ */
+export type WatchedCheck = { name: string; state: string; manual?: boolean; expected?: boolean };
 
 /**
  * What one read of a watched change found (`ChangeChecks.readWatched`).
@@ -101,6 +107,8 @@ export type WatchedReading =
       pending: WatchedCheck[];
       /** A complete reading where no check ran: none reported, or every one skipped. */
       noneStarted?: boolean;
+      /** The change is a pushed branch with no pull request of its own, which joins a batch. */
+      branch?: true;
       /** Red checks seen while others still run. Absent when none are red. */
       failing?: WatchedCheck[];
       /**
@@ -115,6 +123,12 @@ export type WatchedReading =
       head: string;
       change: string;
       checks: WatchedCheck[];
+      /**
+       * Whether the host would let the open pull request merge at `head`, as
+       * the pull request read beside the finished checks said. Absent when
+       * nothing read it, or it read closed or at another version.
+       */
+      readiness?: ForgeReadiness;
     }
   | { kind: "gone" }
   | {
@@ -136,7 +150,7 @@ export type CheckWatcherHost = {
   tasks: TaskService;
   inbox: Pick<InboxStore, "woken">;
   /** Read the watched change's checks where the project lives. */
-  read(taskId: string): Promise<WatchedReading>;
+  read(taskId: string, afterTurn?: boolean): Promise<WatchedReading>;
   /**
    * The task stands idle behind another task, nothing else moving it or
    * before the captain (`WorkPostures.workPosture`'s `dependency`): its
@@ -154,7 +168,8 @@ export type CheckWatcherHost = {
   steer(taskId: string, wake: TypedWake): Promise<unknown>;
   /**
    * Run the task's kept merge approval (INF-4018): the passed checks at a
-   * version it covers send the crewmate no wake, so no turn's end runs it.
+   * version it covers send the crewmate no wake, so no turn's end runs it;
+   * nor does the host's branch rules letting go of that version (#1170).
    */
   runKept?(taskId: string): void;
   /**
@@ -183,6 +198,16 @@ export type CheckWatcherHost = {
    * never read.
    */
   readUnpushed?(taskId: string): Promise<void>;
+  /**
+   * The task's change is local-only and a merge card offered it (#483):
+   * its version is the working copy's committed tip, nothing is read where
+   * the project lives, and the watch reads that tip (`readLocalTip`) when
+   * the crewmate's work ends and while its merge card waits on the version,
+   * as it reads a pushed branch. Absent = no local change is read.
+   */
+  readsLocal?(record: TaskRecord): boolean;
+  /** Record the working copy's committed tip (`TaskDelivery.localTip`). */
+  readLocalTip?(taskId: string): Promise<void>;
 };
 
 type SettledWakeFacts = Extract<WakeFacts, { kind: "checks-settled" }>;
@@ -279,11 +304,11 @@ export class CheckWatcher {
     );
   }
 
-  /** A named pull request, or a branch-only change the app reads (`readsBranch`). */
+  /** A named pull request, or a branch-only or local change the app reads (`readsBranch`, `readsLocal`). */
   private watchesChange(record: TaskRecord): boolean {
     const delivery = record.delivery;
     if (delivery?.ciWatch || delivery?.prNumber !== undefined) return true;
-    return this.host.readsBranch?.(record) === true;
+    return this.host.readsBranch?.(record) === true || this.host.readsLocal?.(record) === true;
   }
 
   private lastRead(record: TaskRecord): number {
@@ -321,6 +346,7 @@ export class CheckWatcher {
   private async pollRecord(record: TaskRecord, now: number): Promise<void> {
     const mark = {};
     this.reading.set(record.id, mark);
+    const afterTurn = this.turnSince(record);
     this.refreshAfter.set(record.id, now);
     if (this.host.working?.(record) === true) this.readWhileWorking.add(record.id);
     else this.readWhileWorking.delete(record.id);
@@ -336,7 +362,10 @@ export class CheckWatcher {
       }, REQUEST_QUIET_MS);
     });
     try {
-      await Promise.race([underSignal(abort.signal, () => this.readRecord(record, now)), limit]);
+      await Promise.race([
+        underSignal(abort.signal, () => this.readRecord(record, now, afterTurn)),
+        limit,
+      ]);
     } finally {
       clearTimeout(timer);
       if (this.reading.get(record.id) === mark) this.reading.delete(record.id);
@@ -344,7 +373,7 @@ export class CheckWatcher {
   }
 
   /** Merge facts outlive check watches, captain choices, dependencies and app restarts. */
-  private async readRecord(record: TaskRecord, now: number): Promise<void> {
+  private async readRecord(record: TaskRecord, now: number, afterTurn: boolean): Promise<void> {
     if (record.delivery?.prNumber !== undefined && this.host.reconcileMerged) {
       try {
         if (await this.host.reconcileMerged(record.id)) return;
@@ -358,12 +387,20 @@ export class CheckWatcher {
     }
     const after = this.host.tasks.get(record.id);
     if (!after || TaskService.isClosed(after)) return;
+    // A local change has nothing where the project lives to read: its
+    // version is its working copy's tip, and a failed read holds nothing.
+    if (after.delivery?.prNumber === undefined && this.host.readsLocal?.(after) === true) {
+      await this.host.readLocalTip?.(record.id).catch((caught: unknown) => {
+        console.warn("[crew] could not read a local task's committed tip:", caught);
+      });
+      return;
+    }
     // A comment reading that fails, a spent allowance included, waits for a later pass.
     if (after.delivery?.prNumber !== undefined)
       await this.host.readComments?.(record.id).catch((caught: unknown) => {
         console.warn("[crew] could not read a pull request's comments:", caught);
       });
-    if (after.delivery?.ciWatch) await this.pollTask(record.id, now);
+    if (after.delivery?.ciWatch) await this.pollTask(record.id, now, afterTurn);
     else if (this.refreshesChecks(after)) await this.refreshTask(record.id, now);
     await this.host.readUnpushed?.(record.id).catch((caught: unknown) => {
       console.warn("[crew] could not read a task's unpushed commits:", caught);
@@ -423,7 +460,11 @@ export class CheckWatcher {
         },
         observation.id,
       );
+      // That notice runs an approval its passed checks cover.
+      return;
     }
+    if (read.kind === "finished" && read.readiness === "clean" && waitsOnRulesAt(after, read.head))
+      this.host.runKept?.(taskId);
   }
 
   /**
@@ -519,7 +560,7 @@ export class CheckWatcher {
       .catch((caught: unknown) => console.warn("[crew] check observation not forwarded:", caught));
   }
 
-  private async pollTask(taskId: string, now: number): Promise<void> {
+  private async pollTask(taskId: string, now: number, afterTurn: boolean): Promise<void> {
     const watch = this.watchOf(taskId);
     if (!watch) return;
     // Its wake already went out - the app stopped between the wake and the
@@ -533,7 +574,7 @@ export class CheckWatcher {
     }
     let read: WatchedReading;
     try {
-      read = await this.host.read(taskId);
+      read = await this.host.read(taskId, afterTurn);
       this.readRecorded(taskId, read);
     } catch (caught) {
       const retryAt = allowanceResetOf(caught);
@@ -568,6 +609,7 @@ export class CheckWatcher {
               checks: read.pending,
               waitedMs: now - current.since,
               ...(read.noneStarted ? { noneStarted: true } : {}),
+              ...(read.branch ? { branch: true } : {}),
               ...(read.batch ? { batch: read.batch } : {}),
             },
             read.observationId,

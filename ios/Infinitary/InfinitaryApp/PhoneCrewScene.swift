@@ -12,6 +12,8 @@ struct PhoneCrewScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var phase
     @Environment(\.phoneRecordInPlace) private var recordInPlace
+    /// This device's own Group crew animation (`PhoneCrewGrouping`).
+    @Environment(PhoneAppearance.self) private var appearance: PhoneAppearance?
     /// INF-2566: the scene's motion and drawing live on their own render thread; this view only hands it inputs.
     @State private var renderer = PhoneSceneRenderer()
     @State private var rosters = PhoneSceneRoster.Cache()
@@ -30,14 +32,16 @@ struct PhoneCrewScene: View {
     var body: some View {
         let roster = rosters.read(board: session.board, presence: session.computers, homeName: session.mac.name,
                                   inReach: session.contact == "in-reach", generation: session.sceneGeneration, revision: session.workRevision,
-                                  grouping: session.crewGrouping, focus: session.projectFocus)
+                                  grouping: PhoneCrewGrouping.drawn(saved: appearance?.crewGrouping, heard: session.crewGrouping,
+                                                                    homeGroupsCrew: session.homeGroupsCrew),
+                                  focus: session.projectFocus)
         let still = reduceMotion || phase != .active || !messageContext.cardsVisible || !visible || record != nil
         GeometryReader { geometry in
             let viewport = PhoneSceneViewport(scene: CGSize(width: roster.width, height: roster.height),
                                               home: CGPoint(x: roster.homeX, y: roster.height / 2),
                                               size: geometry.size, generation: roster.generation, scale: scale)
             ScrollView([.horizontal, .vertical]) {
-                PhoneSceneControls(roster: roster, crew: renderer.crew, state: session.firstmateBusy ? .working : .idle, observed: session.firstmateObserved,
+                PhoneSceneControls(roster: roster, crew: renderer.crew, state: .of(onCall: session.call.on, busy: session.firstmateBusy), observed: session.firstmateObserved,
                                    offset: viewport.offset, scale: viewport.scale, preview: $preview, computerPreview: $computerPreview,
                                    previewComputer: $previewComputer, selection: selectedCrew, magnifying: pinching)
                     .frame(width: viewport.content.width, height: viewport.content.height)
@@ -64,7 +68,7 @@ struct PhoneCrewScene: View {
             // INF-3462, the captain's "never clipped": the scroller takes touch in the middle space only, and Home draws
             // the scene under everything else across its whole window (`PhoneSceneBackdrop`), lined up with this frame.
             .anchorPreference(key: PhoneSceneBackdrop.Key.self, value: .bounds) { stage in
-                PhoneSceneBackdrop(stage: stage, renderer: renderer, roster: roster, state: session.firstmateBusy ? .working : .idle,
+                PhoneSceneBackdrop(stage: stage, renderer: renderer, roster: roster, state: .of(onCall: session.call.on, busy: session.firstmateBusy),
                                    fold: CharacterFold(folding: session.firstmateFolding, starts: session.firstmateFoldStarts), still: still,
                                    running: !still && preview == nil, offset: viewport.offset, scale: viewport.scale, selection: selectedCrew,
                                    bracketed: preview.map { ($0.id, previewComputer ?? roster.groupID($0)) },
@@ -200,6 +204,8 @@ struct PhoneCrewScene: View {
                 case .stop: stopBrowsing()
                 }
             }.frame(width: 0, height: 0).accessibilityHidden(true)
+            .onChange(of: browsing, initial: true) { _, on in messageContext.crewBrowsing = on }
+            .onDisappear { messageContext.crewBrowsing = false }
         }
     }
     // INF-1066 / INF-1147: app-owned browsing, never UIKit's unreliable scene focus.
@@ -365,7 +371,12 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
     /// A section list opens with Return too; scene browsing keeps its existing Space-only activation.
     var returnOpens = false
     var keys = Key.allCases
+    /// Steps aside for what is presented above the owner's own screen, so an owner inside a sheet keeps its keys there.
     var yieldsToPresentations = false
+    var yieldsToTextInput = false
+    /// For an owner the person started and can leave for any field: something else took the keys while it was active, and
+    /// it takes them back only once it was inactive in between.
+    var onLost: (() -> Void)?
     /// Return alone, for a list where Space and Return do different things, as a bring card's tick rows do; in place of
     /// `returnOpens`.
     var onReturn: (() -> Void)?
@@ -380,6 +391,8 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
         view.onZoom = onZoom
         view.keys = keys
         view.yieldsToPresentations = yieldsToPresentations
+        view.yieldsToTextInput = yieldsToTextInput
+        view.onLost = onLost
         view.active = active
         view.sync()
     }
@@ -390,17 +403,33 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
 
     final class Responder: UIView {
         var handle: (Key) -> Void = { _ in }
-        var active = false
+        var active = false { didSet { if !active { lost = false } } }
+        private var lost = false
+        var onLost: (() -> Void)?
         var returnOpens = false
         var onReturn: (() -> Void)?
         var onZoom: ((ZoomKey) -> Void)?
         var keys = Key.allCases
         var yieldsToPresentations = false
+        var yieldsToTextInput = false
         private var takesKeys: Bool {
-            guard active else { return false }
+            guard active, !lost else { return false }
+            if yieldsToTextInput, let window, Self.hasTextFirstResponder(window) { return false }
             guard yieldsToPresentations else { return true }
-            guard let window, window.isKeyWindow, let root = window.rootViewController else { return false }
-            return !Self.hasPresentation(root)
+            guard let window, window.isKeyWindow, let screen else { return false }
+            return !Self.hasPresentation(screen)
+        }
+        /// The window's root, or the root of the sheet or cover this view is in.
+        private var screen: UIViewController? {
+            var next: UIResponder? = self
+            while let at = next, !(at is UIViewController) { next = at.next }
+            var controller = next as? UIViewController
+            while let parent = controller?.parent { controller = parent }
+            return controller
+        }
+        private static func hasTextFirstResponder(_ view: UIView) -> Bool {
+            if view.isFirstResponder, view is UITextInput { return true }
+            return view.subviews.contains { hasTextFirstResponder($0) }
         }
         // A card or sidebar can present from a child controller, not just the window root.
         private static func hasPresentation(_ controller: UIViewController) -> Bool {
@@ -409,6 +438,26 @@ struct PhoneBrowsingKeys: UIViewRepresentable {
         // UIKit can restore the active responder after a sheet; sync still never claims it behind one.
         override var canBecomeFirstResponder: Bool { active }
         override func didMoveToWindow() { super.didMoveToWindow(); sync() }
+        private static weak var holder: Responder?
+        override func becomeFirstResponder() -> Bool {
+            let holds = super.becomeFirstResponder()
+            if holds { Self.holder = self }
+            return holds
+        }
+        override func resignFirstResponder() -> Bool {
+            let left = super.resignFirstResponder()
+            if left, active, let onLost {
+                lost = true
+                // A field can take the keys inside a SwiftUI update, which may not change state. When another of these owners
+                // has them instead, it is this one drawn anew elsewhere or a sheet's, after which this one takes them back;
+                // an owner on the same screen, such as crew browsing, must turn this one inactive itself.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    if window != nil, Self.holder?.isFirstResponder != true { onLost() } else { lost = false }
+                }
+            }
+            return left
+        }
         func sync() {
             if takesKeys, window != nil, !isFirstResponder { becomeFirstResponder() }
             else if !active, isFirstResponder { resignFirstResponder() }

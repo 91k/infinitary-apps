@@ -12,6 +12,7 @@ import type {
   TaskRecord,
   TaskRetentionFields,
   TaskStatus,
+  TreeCounts,
 } from "./taskRecordTypes";
 
 export type * from "./taskRecordTypes";
@@ -19,6 +20,7 @@ export type * from "./taskRecordTypes";
 import { isHostRaisedShape } from "./changeProjection";
 import { ChangeStore } from "./changeStore";
 import type { AppDatabase } from "./db";
+import { indexedBy } from "./indexReadiness";
 import { KeptTaskRecords } from "./keptTaskRecords";
 import { prepared } from "./statements";
 import {
@@ -34,7 +36,7 @@ import {
   type TaskExecution,
   TaskExecutionStore,
 } from "./taskExecutionStore";
-import { EVERY_STATUS, MISSING_INVARIANTS } from "./taskInvariants";
+import { EVERY_STATUS } from "./taskInvariants";
 import { SHAPE_RECORD_TABLES, TaskOwnedShapeStore } from "./taskOwnedShapeStore";
 import { splitPolicies, TaskPolicyStore } from "./taskPolicyStore";
 import { composed, fromRow, parseJson, type Row } from "./taskRecordRows";
@@ -45,6 +47,19 @@ import {
 } from "./taskReferenceStore";
 import { TaskSpecificationStore } from "./taskSpecificationStore";
 import { TaskTagStore } from "./taskTagStore";
+import { TaskTimeStore } from "./taskTimeStore";
+import {
+  childCounts,
+  closedParentsWithLiveChildren,
+  countMissingInvariants,
+  earliestDonePartStart,
+  firstChildActivityAfter,
+  latestBlockerClose,
+  programPartCounts,
+  rankRow,
+  statuses,
+  treeCounts,
+} from "./taskTreeQueries";
 
 /**
  * The task record's row layer (task-system design section 4.1). A task is
@@ -106,6 +121,7 @@ const PATCH_COLUMNS = {
   projectId: "project_id",
   parentId: "parent_id",
   title: "title",
+  shortTitle: "short_title",
   goal: "goal",
   prompt: "prompt",
   repoId: "repo_id",
@@ -164,6 +180,29 @@ const CHANGE_PATCH_FIELDS: readonly (keyof TaskPatch)[] = [
   "shape",
 ];
 
+type CoverageRow = Pick<
+  Row,
+  "id" | "key" | "title" | "status" | "closed_reason" | "created_at" | "started_at"
+>;
+
+function coverageOf(row: CoverageRow): TaskCoverageFields {
+  return {
+    id: row.id,
+    key: row.key ?? "",
+    title: row.title,
+    status: row.status,
+    closedReason: row.closed_reason,
+    createdAt: row.created_at,
+    startedAt: row.started_at,
+  };
+}
+
+function childOrder(rows: Pick<Row, "id" | "created_at" | "seq">[]): string[] {
+  return rows
+    .sort((a, b) => a.created_at - b.created_at || (a.seq ?? 0) - (b.seq ?? 0))
+    .map((row) => row.id);
+}
+
 export class TaskStore {
   private taskColumns: Set<string> | undefined;
   private projection:
@@ -219,6 +258,8 @@ export class TaskStore {
   readonly shapes: TaskOwnedShapeStore;
   /** The tags a task carries (docs/task-tags.md); written only by TaskService. */
   readonly tags: TaskTagStore;
+  /** Each finished task's time totals (docs/task-record.md); written only by TaskService. */
+  readonly times: TaskTimeStore;
 
   /**
    * This connection's built records kept between reads (keptTaskRecords.ts).
@@ -238,6 +279,7 @@ export class TaskStore {
     this.serves = options.keep ?? false;
     this.freeze = options.freeze ?? false;
     this.tags = new TaskTagStore(db);
+    this.times = new TaskTimeStore(db);
     this.specifications = new TaskSpecificationStore(db);
     this.shapes = new TaskOwnedShapeStore(db);
     this.references = new TaskReferenceStore(db);
@@ -499,6 +541,7 @@ export class TaskStore {
         // The pin rides an imported task's line (INF-3127); a record from
         // before its column keeps the row unpinned.
         ...(this.columns().has("pinned_at") ? { pinned_at: record.pinnedAt ?? null } : {}),
+        ...(this.columns().has("short_title") ? { short_title: record.shortTitle ?? null } : {}),
         ...(this.columns().has("gate_cause") ? { gate_cause: record.gate?.cause ?? null } : {}),
         ...(this.columns().has("gate_update_json")
           ? { gate_update_json: updateJson(record.gate) }
@@ -818,22 +861,49 @@ export class TaskStore {
     const row = prepared(
       this.db,
       `SELECT id, key, title, status, closed_reason, created_at, started_at FROM tasks WHERE id = ?`,
-    ).get(id) as
-      | Pick<Row, "id" | "key" | "title" | "status" | "closed_reason" | "created_at" | "started_at">
-      | undefined;
-    const fields = row
-      ? {
-          id: row.id,
-          key: row.key ?? "",
-          title: row.title,
-          status: row.status,
-          closedReason: row.closed_reason,
-          createdAt: row.created_at,
-          startedAt: row.started_at,
-        }
-      : undefined;
+    ).get(id) as CoverageRow | undefined;
+    const fields = row ? coverageOf(row) : undefined;
     this.projection?.coverage.set(id, fields);
     return fields;
+  }
+
+  /**
+   * The coverage fields of each of these tasks, read in one statement into
+   * the current projection, where `coverageFields` finds them; outside a
+   * projection it reads nothing.
+   */
+  primeCoverageFields(ids: readonly string[]): void {
+    const projection = this.projection;
+    if (!projection) return;
+    const missing = ids.filter((id) => !projection.records.has(id) && !projection.coverage.has(id));
+    if (missing.length === 0) return;
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT id, key, title, status, closed_reason, created_at, started_at FROM tasks
+       WHERE id IN (SELECT value FROM json_each(?))`,
+    ).all(JSON.stringify(missing)) as CoverageRow[];
+    const byId = new Map(rows.map((row) => [row.id, coverageOf(row)] as const));
+    for (const id of missing) projection.coverage.set(id, byId.get(id));
+  }
+
+  /** `childIds` of each of these parents in one read. */
+  childIdsOf(parentIds: readonly string[]): Map<string, string[]> {
+    const byParent = new Map<string, Pick<Row, "id" | "created_at" | "seq">[]>(
+      parentIds.map((id) => [id, []]),
+    );
+    if (parentIds.length === 0) return new Map();
+    // The rows come in the order `childIds` reads one parent's, so ties on
+    // time and sequence sort the same.
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "SELECT parent_id, id, created_at, seq FROM tasks WHERE parent_id IN (SELECT value FROM json_each(?)) ORDER BY rowid",
+    ).all(JSON.stringify(parentIds)) as (Pick<Row, "id" | "created_at" | "seq"> & {
+      parent_id: string;
+    })[];
+    for (const row of rows) byParent.get(row.parent_id)?.push(row);
+    return new Map([...byParent].map(([id, children]) => [id, childOrder(children)]));
   }
 
   /** Direct child identities in the same order as listChildren, without their payloads. */
@@ -841,9 +911,7 @@ export class TaskStore {
     const rows = prepared(this.db, "SELECT id, created_at, seq FROM tasks WHERE parent_id = ?").all(
       parentId,
     ) as Pick<Row, "id" | "created_at" | "seq">[];
-    return rows
-      .sort((a, b) => a.created_at - b.created_at || (a.seq ?? 0) - (b.seq ?? 0))
-      .map((row) => row.id);
+    return childOrder(rows);
   }
 
   /** A card's walk resolves every reference saved by key here, on each snapshot (INF-4464). */
@@ -895,16 +963,21 @@ export class TaskStore {
   }
 
   /**
-   * The live set and every row closed at or after `since`, oldest first:
-   * what the board shows, read without decoding the closed rows before it
-   * (a long record is mostly those).
+   * The ids of the live set and of every row closed at or after `since`,
+   * oldest first: what the board shows, without the closed rows before it
+   * (a long record is mostly those). Only the ids, so the board reads the
+   * rows themselves a page per turn (`rebuildParts`): on a long record's
+   * week they are thousands of rows and tens of megabytes of saved words,
+   * too much for one turn of the main thread.
    */
-  listLiveOrClosedSince(since: number): TaskRecord[] {
+  liveOrClosedSinceIds(since: number): string[] {
     const rows = prepared(
       this.db,
-      `SELECT * FROM ${this.readTable()} WHERE status IN ('open', 'active') OR closed_at >= ?`,
-    ).all(since) as Row[];
-    return oldestFirst(this.read(rows));
+      "SELECT id, created_at, seq FROM tasks WHERE status IN ('open', 'active') OR closed_at >= ?",
+    ).all(since) as Pick<Row, "id" | "created_at" | "seq">[];
+    return rows
+      .sort((a, b) => a.created_at - b.created_at || (a.seq ?? 0) - (b.seq ?? 0))
+      .map((row) => row.id);
   }
 
   /** The pinned rows (INF-3127), whatever their state or age: the board lists every one. */
@@ -1052,7 +1125,7 @@ export class TaskStore {
     const ids = prepared(
       this.db,
       // i18n-exempt: SQL, never shown to a person
-      `SELECT p.task_id FROM task_permissions p INDEXED BY task_permissions_unfiled_chain
+      `SELECT p.task_id FROM task_permissions p ${indexedBy(this.db, "task_permissions_unfiled_chain")}
        JOIN tasks t ON t.id = p.task_id
        WHERE (${UNFILED_CHAIN}) = 1 AND t.status = 'done'`,
     )
@@ -1147,6 +1220,27 @@ export class TaskStore {
         ),
       )
       .map((row) => row.task_id);
+  }
+
+  /**
+   * Where each crewmate turn runs now: one entry per active task starting or
+   * running a turn, its device id, or null on this computer. Read without
+   * composing a record, as staying awake reads it after every task write
+   * (`startHomeAwake`).
+   */
+  workingDevices(): (string | null)[] {
+    if (!this.execution.exists())
+      return this.listByStatus("active")
+        .filter((record) => record.activity === "starting" || record.activity === "running")
+        .map((record) => record.deviceId ?? null);
+    return prepared(
+      this.db,
+      // i18n-exempt: a query, not words
+      `SELECT x.device_id FROM tasks t LEFT JOIN task_execution x ON x.task_id = t.id
+       WHERE t.status = 'active' AND t.activity IN ('starting', 'running')`,
+    )
+      .pluck()
+      .all() as (string | null)[];
   }
 
   /**
@@ -1325,108 +1419,59 @@ export class TaskStore {
     return [...found, ...this.read(rows)];
   }
 
-  /**
-   * How many children each of these parents has, how many of them closed,
-   * and the closed ones' ids in the order they closed, oldest first.
-   */
   childCounts(parentIds: readonly string[]): Map<string, PartCounts> {
-    const counts = new Map<string, PartCounts>();
-    if (parentIds.length === 0) return counts;
-    const rows = prepared(
-      this.db,
-      `SELECT parent_id, COUNT(*) AS total,
-              SUM(status NOT IN ('open', 'active')) AS closed,
-              json_group_array(id ORDER BY closed_at, created_at, id)
-                FILTER (WHERE status NOT IN ('open', 'active')) AS closed_ids
-       FROM tasks WHERE parent_id IN (SELECT value FROM json_each(?))
-       GROUP BY parent_id`,
-    ).all(JSON.stringify(parentIds)) as {
-      parent_id: string;
-      total: number;
-      closed: number;
-      closed_ids: string;
-    }[];
-    for (const row of rows) {
-      const closedIds = JSON.parse(row.closed_ids) as string[];
-      counts.set(row.parent_id, { total: row.total, closed: row.closed, closedIds });
-    }
-    return counts;
+    return childCounts(this.db, parentIds);
   }
 
-  /**
-   * How many parts a program filed and how many of them are open or active,
-   * without composing them: the program pump runs on every task write while
-   * its calls wait, so it seeks two counts rather than every part's record.
-   */
+  treeCounts(parentIds: readonly string[]): Map<string, TreeCounts> {
+    return treeCounts(this.db, parentIds);
+  }
+
   programPartCounts(programId: string): { parts: number; open: number } {
-    // i18n-exempt: SQL, never shown to a person
-    const sql = this.shapes.exists()
-      ? `SELECT COUNT(*) AS parts, COALESCE(SUM(t.status IN ('open', 'active')), 0) AS open
-         FROM tasks t JOIN task_programs p ON p.task_id = t.id
-         WHERE t.parent_id = ? AND json_extract(p.value_json, '$.program_part') IS NOT NULL`
-      : `SELECT COUNT(*) AS parts, COALESCE(SUM(status IN ('open', 'active')), 0) AS open
-         FROM tasks WHERE parent_id = ? AND json_extract(shape_json, '$.program_part') IS NOT NULL`;
-    const row = prepared(this.db, sql).get(programId) as { parts: number; open: number };
-    return { parts: row.parts, open: row.open };
+    return programPartCounts(this.db, this.shapes.exists(), programId);
   }
 
-  /** Earliest child creation or start after a request, without composing child records. */
+  /**
+   * The open tasks whose `merge_from` names this task by id or key, in any
+   * parent: what a repository move checks so a task that combines it stays
+   * beside it. It walks only `task_programs`, the rows that hold a program
+   * or a combine, and composes only the matching ones.
+   */
+  listOpenCombining(id: string, key: string | null): TaskRecord[] {
+    const names = key ? [id, key] : [id];
+    if (!this.shapes.exists())
+      return this.list().filter(
+        (record) =>
+          record.status === "open" &&
+          (record.shape?.merge_from ?? []).some((ref) => names.includes(ref)),
+      );
+    const ids = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT p.task_id FROM task_programs p JOIN tasks t ON t.id = p.task_id
+       WHERE t.status = 'open' AND json_type(p.value_json, '$.merge_from') = 'array'
+         AND EXISTS (SELECT 1 FROM json_each(p.value_json, '$.merge_from')
+                     WHERE value IN (SELECT value FROM json_each(?)))`,
+    )
+      .pluck()
+      .all(JSON.stringify(names)) as string[];
+    return this.getMany(ids);
+  }
+
   firstChildActivityAfter(parentId: string, since: number): number | undefined {
-    const row = prepared(
-      this.db,
-      `SELECT MIN(at) AS at FROM (
-        SELECT created_at AS at FROM ${this.readTable()} WHERE parent_id = ? AND created_at > ?
-        UNION ALL
-        SELECT started_at AS at FROM ${this.readTable()} WHERE parent_id = ? AND started_at > ?
-      )`,
-    ).get(parentId, since, parentId, since) as { at: number | null };
-    return row.at ?? undefined;
+    return firstChildActivityAfter(this.db, this.readTable(), parentId, since);
   }
 
-  /**
-   * Tasks closed with a container close's reason (finished or cancelled) that
-   * have a live child, for the container repair (INF-3846): it seeks the
-   * live rows by status, so it grows with open work, never with the closed
-   * history, and leaves out merged and answered parents.
-   */
   closedParentsWithLiveChildren(): string[] {
-    const rows = prepared(
-      this.db,
-      `SELECT DISTINCT parent.id AS id FROM tasks AS child
-       JOIN tasks AS parent ON parent.id = child.parent_id
-       WHERE child.status IN ('open', 'active') AND parent.status IN ('done', 'dropped')
-         AND parent.closed_reason IN ('finished', 'cancelled')
-       ORDER BY parent.id`,
-    ).all() as { id: string }[];
-    return rows.map((row) => row.id);
+    return closedParentsWithLiveChildren(this.db);
   }
 
-  /**
-   * The earliest start among a parent's merged or finished building parts -
-   * work parts that started, not delivering an answer and not raised by the host
-   * - for the next-move check (INF-3846 piece 2). One seek on the parent's
-   * done rows, never composing them, so a pass grows with live work only.
-   */
   earliestDonePartStart(parentId: string): number | undefined {
-    const row = prepared(
-      this.db,
-      `SELECT MIN(started_at) AS at FROM ${this.readTable()}
-       WHERE parent_id = ? AND status = 'done' AND kind = 'work' AND started_at IS NOT NULL
-         AND COALESCE(json_extract(shape_json, '$.deliverable'), '') != 'answer'
-         AND COALESCE(json_extract(shape_json, '$.kind_source'), '') NOT LIKE 'host:%'`,
-    ).get(parentId) as { at: number | null };
-    return row.at ?? undefined;
+    return earliestDonePartStart(this.db, this.readTable(), parentId);
   }
 
-  /** When the last work this task waits on through a `blocks` link closed, without composing it. */
   latestBlockerClose(id: string): number | undefined {
-    const row = prepared(
-      this.db,
-      `SELECT MAX(blocker.closed_at) AS at FROM task_links AS link
-       JOIN tasks AS blocker ON blocker.id = link.from_id
-       WHERE link.to_id = ? AND link.type = 'blocks'`,
-    ).get(id) as { at: number | null };
-    return row.at ?? undefined;
+    return latestBlockerClose(this.db, id);
   }
 
   /** Live children for review witnesses; closed children's payloads are not read. */
@@ -1500,9 +1545,9 @@ export class TaskStore {
    * where it would otherwise walk every task to match the tree.
    */
   listDescendants(id: string): TaskRecord[] {
-    const rows = this.db
-      .prepare(
-        `WITH RECURSIVE tree(id, depth) AS (
+    const rows = prepared(
+      this.db,
+      `WITH RECURSIVE tree(id, depth) AS (
            SELECT id, 1 FROM tasks WHERE parent_id = ?
            UNION ALL
            SELECT t.id, tree.depth + 1 FROM tasks t JOIN tree ON t.parent_id = tree.id
@@ -1510,8 +1555,7 @@ export class TaskStore {
          )
          SELECT records.* FROM tree CROSS JOIN ${this.readTable()} records ON records.id = tree.id
          ORDER BY tree.depth, records.created_at, records.seq`,
-      )
-      .all(id) as Row[];
+    ).all(id) as Row[];
     return this.read(rows);
   }
 
@@ -1522,9 +1566,9 @@ export class TaskStore {
    * Priority first, then age.
    */
   listReady(): TaskRecord[] {
-    const rows = this.db
-      .prepare(
-        `SELECT t.* FROM ${this.readTable()} t
+    const rows = prepared(
+      this.db,
+      `SELECT t.* FROM ${this.readTable()} t
          WHERE t.status = 'open' AND t.kind = 'work'
            AND t.gate_kind IS NULL AND t.start_policy = 'when-ready'
            AND NOT EXISTS (
@@ -1532,8 +1576,7 @@ export class TaskStore {
              WHERE l.to_id = t.id AND l.type = 'blocks'
                AND b.status <> 'done')
          ORDER BY t.priority, t.created_at, t.seq`,
-      )
-      .all() as Row[];
+    ).all() as Row[];
     return this.read(rows);
   }
 
@@ -1545,9 +1588,9 @@ export class TaskStore {
    * answers.
    */
   listAwaitingApproval(): TaskRecord[] {
-    const rows = this.db
-      .prepare(
-        `SELECT t.* FROM ${this.readTable()} t
+    const rows = prepared(
+      this.db,
+      `SELECT t.* FROM ${this.readTable()} t
          WHERE t.status = 'open' AND t.kind = 'work'
            AND t.gate_kind IS NULL AND t.start_policy = 'when-ready'
            AND EXISTS (
@@ -1555,8 +1598,7 @@ export class TaskStore {
              WHERE l.to_id = t.id AND l.type = 'blocks'
                AND b.status <> 'done')
          ORDER BY t.priority, t.created_at, t.seq`,
-      )
-      .all() as Row[];
+    ).all() as Row[];
     return this.read(rows);
   }
 
@@ -1578,29 +1620,16 @@ export class TaskStore {
     return this.read(rows);
   }
 
-  /**
-   * Rows missing the record invariants TaskService enforces (boot check),
-   * counted through the index that holds only them: a full read of a long
-   * record not yet in the system's cache took a third of a second.
-   */
   countMissingInvariants(): number {
-    const row = this.db
-      .prepare(`SELECT COUNT(*) AS n FROM tasks WHERE ${MISSING_INVARIANTS}`)
-      .get() as { n: number };
-    return row.n;
+    return countMissingInvariants(this.db);
   }
 
-  /**
-   * Every row's id and status, read through the index that covers them
-   * (`tasks_status_reads`) without composing a record: the task board's
-   * starting point for what each change moved a task from.
-   */
   statuses(): Map<string, TaskStatus> {
-    const rows = prepared(
-      this.db,
-      `SELECT id, status FROM tasks WHERE ${EVERY_STATUS}`,
-    ).all() as Pick<Row, "id" | "status">[];
-    return new Map(rows.map((row) => [row.id, row.status]));
+    return statuses(this.db);
+  }
+
+  rankRow(id: string): { priority: number; parentId: string | null } | undefined {
+    return rankRow(this.db, id);
   }
 
   /**
@@ -1640,6 +1669,7 @@ export class TaskStore {
     this.execution.deleteFor(id);
     this.policies.deleteFor(id);
     this.tags.deleteFor(id);
+    this.times.deleteFor(id);
     this.db.prepare("DELETE FROM tasks WHERE id = ?").run(id);
   }
 
@@ -1649,6 +1679,7 @@ export class TaskStore {
     this.execution.deleteAll();
     this.policies.deleteAll();
     this.tags.deleteAll();
+    this.times.deleteAll();
     return this.db.prepare("DELETE FROM tasks").run().changes;
   }
 }

@@ -14,8 +14,17 @@ export type BatchDescription = {
   body: string;
   /** The app's own comments that carry the stories the description cannot hold, in order. */
   comments: string[];
-  /** The changes, by their place in the batch, whose story neither the description nor a comment can hold. */
+  /**
+   * The changes, by their place in the batch, whose story the description had no room left for
+   * beside the others', on a host the app writes no comments on.
+   */
   unplaced: number[];
+  /**
+   * The changes, by their place in the batch, whose story alone is longer than the place left
+   * for it holds: a comment of its own, or on a host without the app's comments, the
+   * description beside the list. This batch cannot carry it.
+   */
+  tooLong: number[];
 };
 
 /** The words a batch of several writes around its stories where the project lives, from one owner. */
@@ -32,6 +41,15 @@ export const BATCH_DESCRIPTION_WORDS = {
   // i18n-exempt: written where the project lives, in the project's own language like the stories beside it
   outside: (changes: readonly string[]) =>
     `${changes.length === 1 ? `${changes[0]} comes` : `${changes.join(", ")} come`} from outside this project and ${changes.length === 1 ? "goes" : "go"} in with ${changes.length === 1 ? "its author's" : "their authors'"} own commits unchanged, under a merge commit, so ${changes.length === 1 ? "it reads" : "they read"} merged once this pull request merges.`,
+  // i18n-exempt: written where the project lives, in the project's own language like the stories beside it
+  generatedKept: (changes: readonly { title: string; files: readonly string[] }[]) =>
+    `${changes
+      .map(
+        (change) => `"${change.title}" (${change.files.map((file) => `\`${file}\``).join(", ")})`,
+      )
+      .join(
+        ", ",
+      )} clashed with the batch only in files this project marks generated, so ${changes.length === 1 ? "its files keep" : "their files keep"} the batch's copy here and the project's generated commit writes them again.`,
   part: (part: number, parts: number) =>
     parts === 1
       ? "Stories of this batch's changes that did not fit in its description."
@@ -52,21 +70,24 @@ const SEPARATOR = "\n\n";
  * under its title. When the stories pass the host's description limit, the
  * description keeps the list and the stories that fit, in order, and says
  * how many follow; the rest follow in order in comments, each within the
- * host's comment limit. A story too long for a comment of its own is
- * unplaced, never cut.
+ * host's comment limit. A story too long for a comment of its own is left
+ * out whole, never cut (`tooLong`).
  */
 export function batchDescription(
   entries: readonly BatchEntry[],
   limits: BatchLimits,
-  /** The title of a held batch's fix its early run carries last, not approved yet (`OpenBatch.trial`). */
+  /** The title of a held batch's fix its early run carries last, not approved yet (`repairSet.fixes[].trial`). */
   fix?: string,
-  /** The sentence naming the outside pull requests the batch carries (`BATCH_DESCRIPTION_WORDS.outside`). */
-  outside?: string,
+  /**
+   * The sentences after the list: the outside pull requests the batch carries
+   * (`BATCH_DESCRIPTION_WORDS.outside`) and the generated files it kept (`generatedKept`).
+   */
+  notes: readonly string[] = [],
 ): BatchDescription {
   const head = [
     BATCH_DESCRIPTION_WORDS.opening(entries.length),
     batchList(entries),
-    ...(outside === undefined ? [] : [outside]),
+    ...notes,
     ...(fix === undefined ? [] : [BATCH_DESCRIPTION_WORDS.trial(fix)]),
   ];
   const stories = entries.flatMap((entry, index) =>
@@ -75,7 +96,8 @@ export function batchDescription(
       : [{ index, text: `# ${presentationMarkdownText(entry.title)}${SEPARATOR}${entry.region}` }],
   );
   const whole = [...head, ...stories.map((story) => story.text)].join(SEPARATOR);
-  if (length(whole) <= limits.description) return { body: whole, comments: [], unplaced: [] };
+  if (length(whole) <= limits.description)
+    return { body: whole, comments: [], unplaced: [], tooLong: [] };
 
   // The description keeps the stories that fit in order, at least one story fewer than all,
   // with room for the sentence saying how many follow, sized as if every remaining one does.
@@ -97,10 +119,15 @@ export function batchDescription(
   );
   const parts: { texts: string[]; size: number }[] = [];
   const unplaced: number[] = [];
+  const tooLong: number[] = [];
   for (const story of rest) {
     const own = length(SEPARATOR) + length(story.text);
+    if (limits.comment === 0) {
+      (before + length(story.text) > limits.description ? tooLong : unplaced).push(story.index);
+      continue;
+    }
     if (opening + own > limits.comment) {
-      unplaced.push(story.index);
+      tooLong.push(story.index);
       continue;
     }
     const last = parts.at(-1);
@@ -109,7 +136,7 @@ export function batchDescription(
       last.size += own;
     } else parts.push({ texts: [story.text], size: opening + own });
   }
-  const following = rest.length - unplaced.length;
+  const following = rest.length - unplaced.length - tooLong.length;
   return {
     body: [
       ...head,
@@ -124,5 +151,25 @@ export function batchDescription(
       ].join(SEPARATOR),
     ),
     unplaced,
+    tooLong,
   };
+}
+
+/**
+ * A batch of one's description, as its change's own pull request reads: the
+ * words around its story, the batch's notes, then the story. A story the
+ * host's description limit cannot hold there is left out whole, never cut,
+ * and `tooLong` says so; the words around it stay, since a story keeps at
+ * most 12,000 characters of them (`changePresentationDraftSchema`'s
+ * `projectText`), which every host's limit holds.
+ */
+export function batchOfOneDescription(
+  story: { region: string; projectText: string } | undefined,
+  notes: readonly string[],
+  limit: number,
+): { body: string; tooLong: boolean } {
+  const around = [story?.projectText, ...notes];
+  const whole = [...around, story?.region].filter(Boolean).join(SEPARATOR);
+  if (!story || length(whole) <= limit) return { body: whole, tooLong: false };
+  return { body: around.filter(Boolean).join(SEPARATOR), tooLong: true };
 }

@@ -324,6 +324,7 @@ describe("the e2e Claude stub in turn mode", () => {
       HOME: home,
       CLAUDE_CONFIG_DIR: join(home, ".claude"),
       TMPDIR: join(home, ".claude-client-tmp"),
+      CLAUDE_CODE_TMPDIR: join(home, ".claude-client-tmp"),
       ANTHROPIC_API_KEY: MOCK_CLAUDE_API_KEY,
       ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
@@ -360,6 +361,23 @@ describe("the e2e Claude stub in turn mode", () => {
     });
     expect(lookup.code).toBe(44);
     expect(mockClaudeKeychainLookups(home)).toEqual(["literal-lookup"]);
+  });
+
+  // Intent: INF-13003's finding 2, approved: a crewmate's client keeps its scratch in its task's
+  // temporary folder, so a boxed run must hand that folder through, and never one outside HOME.
+  it("keeps the client's scratch folder the app names inside HOME, never one outside it", async () => {
+    const { home, stub, env, recorded } = setup();
+    const taskTemp = join(home, "app", "crewmates", "task-1", "temp");
+    expect((await runStub(stub, SESSION_ARGS, { ...env, CLAUDE_CODE_TMPDIR: taskTemp })).code).toBe(
+      7,
+    );
+    expect(recorded()?.env.CLAUDE_CODE_TMPDIR).toBe(taskTemp);
+
+    const outside = scratchDir("infinitary-claude-scratch-outside-");
+    expect((await runStub(stub, SESSION_ARGS, { ...env, CLAUDE_CODE_TMPDIR: outside })).code).toBe(
+      7,
+    );
+    expect(recorded()?.env.CLAUDE_CODE_TMPDIR).toBe(join(home, ".claude-client-tmp"));
   });
 
   it("refuses a turn without a scratch HOME before starting the client", async () => {

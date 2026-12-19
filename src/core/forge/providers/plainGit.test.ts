@@ -99,11 +99,100 @@ describe("PlainGitForge", () => {
     expect(await forge.defaultBranch()).toBe("main");
   });
 
+  it("puts a working-branch project in on that branch and leaves the host default where it was", async () => {
+    const { bare, repo, head } = plainHost();
+    const main = run(bare, "rev-parse", "refs/heads/main");
+    run(repo, "push", "origin", "HEAD:refs/heads/staging");
+    run(repo, "commit", "--allow-empty", "-m", "feat: only on staging");
+    const staging = run(repo, "rev-parse", "HEAD");
+    run(repo, "push", "origin", `HEAD:refs/heads/fm/task-1`);
+    run(repo, "push", "origin", `HEAD:refs/heads/staging`);
+    const forge = createForgeResolver({
+      github: () => expect.fail("not a GitHub project"),
+    })({
+      path: repo,
+      origin: "ssh://git@git.example.com/me/meter.git",
+      host: { kind: "git", name: "git.example.com" },
+      workingBranch: "staging",
+    });
+    const sent = await forge.changeFor("fm/task-1");
+    if (!sent) throw new Error("the branch was not sent");
+    await forge.putIn(sent, staging, undefined);
+    expect(run(bare, "rev-parse", "refs/heads/staging")).toBe(staging);
+    expect(run(bare, "rev-parse", "refs/heads/main")).toBe(main);
+    expect(staging).not.toBe(head);
+  });
+
   it("puts it in by fast-forwarding the host's default branch onto the checked head", async () => {
     const { bare, head, forge } = plainHost();
     const sent = await forge.openChange({ branch: "fm/task-1", title: "Fix", body: "" });
     await forge.putIn(sent, head, undefined);
     expect(run(bare, "rev-parse", "refs/heads/main")).toBe(head);
+  });
+
+  // Intent: INF-14974, a plain Git merge the captain's click sends counts
+  // as his for project file changes, and a push of several commits lands
+  // every commit between the default branch's old tip and the head
+  // (docs/project-files.md, "Which text runs"). Bounded: branches of one to
+  // three commits, onto a default branch left as it was, moved by someone
+  // else and merged into the branch, or moved and the branch rebased onto it.
+  describe("names every commit a merge landed", () => {
+    const shapes = [1, 2, 3].flatMap((commits) =>
+      (["left", "merged in", "rebased onto"] as const).map((main) => ({ commits, main })),
+    );
+    it.each(shapes)("$commits commit(s), main $main", async ({ commits, main }) => {
+      const { bare, repo, forge } = plainHost();
+      run(repo, "reset", "--hard", "origin/main");
+      const own: string[] = [];
+      const commit = (message: string) => {
+        run(repo, "commit", "--allow-empty", "-m", message);
+        return run(repo, "rev-parse", "HEAD");
+      };
+      for (let n = 1; n <= commits; n++) own.push(commit(`feat: step ${n}`));
+      if (main !== "left") {
+        run(repo, "checkout", "-q", "-b", "other", "origin/main");
+        run(repo, "commit", "--allow-empty", "-m", "someone else");
+        run(repo, "push", "origin", "HEAD:refs/heads/main");
+        run(repo, "checkout", "-q", "fm/task-1");
+        run(repo, "fetch", "-q", "origin");
+        if (main === "merged in") {
+          run(repo, "merge", "--no-ff", "-m", "merge main", "origin/main");
+          own.push(run(repo, "rev-parse", "HEAD"));
+        } else {
+          run(repo, "rebase", "-q", "origin/main");
+          own.splice(0, own.length, ...run(repo, "rev-list", "origin/main..HEAD").split("\n"));
+        }
+      }
+      const tip = run(bare, "rev-parse", "refs/heads/main");
+      const head = run(repo, "rev-parse", "HEAD");
+      const sent = await forge.openChange({ branch: "fm/task-1", title: "Fix", body: "" });
+
+      const answer = await forge.putIn(sent, head, undefined);
+
+      expect(answer).toEqual({ sha: head, from: tip });
+      expect(run(bare, "rev-parse", "refs/heads/main")).toBe(head);
+      const landed = run(bare, "rev-list", `${tip}..${head}`).split("\n");
+      expect(landed.sort()).toEqual([...own].sort());
+      expect(landed).toHaveLength(main === "merged in" ? commits + 1 : commits);
+    });
+
+    it("names no start when the branch work goes into did not exist yet", async () => {
+      const { bare, repo, head } = plainHost();
+      run(repo, "push", "origin", "HEAD:refs/heads/fm/task-1");
+      const forge = createForgeResolver({
+        github: () => expect.fail("not a GitHub project"),
+      })({
+        path: repo,
+        origin: "ssh://git@git.example.com/me/meter.git",
+        host: { kind: "git", name: "git.example.com" },
+        workingBranch: "release",
+      });
+      const sent = await forge.changeFor("fm/task-1");
+      if (!sent) throw new Error("the branch was not sent");
+
+      expect(await forge.putIn(sent, head, undefined)).toEqual({ sha: head });
+      expect(run(bare, "rev-parse", "refs/heads/release")).toBe(head);
+    });
   });
 
   it("refuses a head nobody checked, and a default branch that moved on, without forcing", async () => {

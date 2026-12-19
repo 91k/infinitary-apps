@@ -2,6 +2,7 @@ import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { HERE } from "@shared/deviceNames";
 import type { InvokeRequest, WorkInvokeChannel } from "@shared/ipc";
+import { withAppToolWords } from "../axi/appToolWords";
 import { type FilePiece, writePiece } from "../files/pieces";
 import { isIntegrationAnswer } from "../integrations";
 import { cardMutationText } from "../orchestrator/cardMutationText";
@@ -45,7 +46,18 @@ export type CallingTask = {
   live(): Promise<PlacedSession>;
 };
 
-export async function answerCall(
+/** Its refusals speak in the words the task's conversation names the app's tools in. */
+export function answerCall(
+  reach: CallbackReach,
+  placed: CallingTask,
+  channel: WorkInvokeChannel,
+  request: Record<string, unknown>,
+): Promise<unknown> {
+  const words = reach.host()?.appToolWordsOf?.(placed.task) ?? "tools";
+  return withAppToolWords(words, () => answerInWords(reach, placed, channel, request));
+}
+
+async function answerInWords(
   reach: CallbackReach,
   placed: CallingTask,
   channel: WorkInvokeChannel,
@@ -68,6 +80,12 @@ export async function answerCall(
       );
     case "inf:work:typeface":
       return typeface(reach.paths, placed.task, request as InvokeRequest<"inf:work:typeface">[0]);
+    // The task's record is the home's; a task closed or not yet known shows its command alone.
+    case "inf:work:task-command-facts": {
+      const { command } = request as InvokeRequest<"inf:work:task-command-facts">[0];
+      // Still starting, it has no task record to read: the bare command there shows its verbs.
+      return { facts: reach.host()?.taskCommandFacts?.(placed.task, command) ?? {} };
+    }
     case "inf:work:job-exit": {
       const { exit } = request as InvokeRequest<"inf:work:job-exit">[0];
       const host = reach.host();
@@ -128,6 +146,49 @@ export async function answerCall(
     case "inf:work:speed": {
       const { model } = request as InvokeRequest<"inf:work:speed">[0];
       return (await callbacks?.requestedSpeed?.(model)) ?? "standard";
+    }
+    // A call nobody here can decide does not run.
+    case "inf:work:action-gate": {
+      const { action, approval } = request as InvokeRequest<"inf:work:action-gate">[0];
+      const gate = callbacks?.actionGate ?? missing();
+      return await gate(action, undefined, approval);
+    }
+    // The list as it stands; a session served no search here hears every row off.
+    case "inf:work:web-search-choice":
+      return (
+        callbacks?.webSearchChoice?.() ?? {
+          choice: { codex: false, claude: false, exa: false },
+          models: {},
+        }
+      );
+    // The home sends it, since only the home keeps the service's key.
+    case "inf:work:web-search-service": {
+      const { service, query } = request as InvokeRequest<"inf:work:web-search-service">[0];
+      return (
+        (await callbacks?.onWebSearchService?.(service, query)) ?? {
+          searched: false,
+          sources: [],
+          // i18n-exempt: served to a crewmate model
+          failure: "it is off in Settings",
+        }
+      );
+    }
+    case "inf:work:web-search-usage": {
+      const { accountId, model, usage } = request as InvokeRequest<"inf:work:web-search-usage">[0];
+      callbacks?.onWebSearchUsage?.({
+        ...(accountId ? { accountId } : {}),
+        ...(model ? { model } : {}),
+        usage,
+      });
+      return { ok: true };
+    }
+    // The switch as it stands; a session served no picture tool here hears it off.
+    case "inf:work:image-choice":
+      return callbacks?.imageChoice?.() ?? { choice: { codex: false } };
+    case "inf:work:image-usage": {
+      const { accountId, model, usage } = request as InvokeRequest<"inf:work:image-usage">[0];
+      callbacks?.onImageUsage?.({ accountId, model, usage });
+      return { ok: true };
     }
     case "inf:work:check-change": {
       if (!reach.takesCheckDeclarations(placed.deviceId))

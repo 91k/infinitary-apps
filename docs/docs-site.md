@@ -28,7 +28,7 @@ Two pages are written from the app's own data, so neither tells a person somethi
 
 - **Keyboard** (`keyboard.mdx`) is written by `node scripts/docs-site-keyboard.ts` from the app's command list (`KEYBOARD_COMMANDS` in `src/shared/keyboardCommands.ts`), the presets (`src/shared/keyPresets.ts`) and the app's own panels' commands (`src/panels/*/manifest.json`), each named in the words the window gives it (`commandEntry`).
   Each preset is a tab, and each command shows the keys the window resolves for that preset with nothing changed, on a Mac and on Linux or Windows (`resolveBindings`), so a key the app leaves out is left out here too.
-  A command that acts in a Settings section some builds do not offer (`section`) is left out.
+  A command that acts in a part of the app some builds do not offer (`section`), such as Devices or Secrets, is left out; every build offers calls, so both call commands are listed.
   Each shipped language has its own Keyboard page, with each command in the words the app's catalog gives it in that language and the page's own sentences from the language's words file ("Languages").
   The pages are committed, and `pnpm check` runs `node scripts/docs-site-keyboard.ts --check`, so a change to a command's words or keys regenerates every language's page in the same pull request.
 - **What's new** (`whats-new.md`) and each stable's own page (`whats-new/<version with dashes>.md`, such as `/whats-new/0-8-6/`) are written by `node scripts/docs-site-whats-new.ts`, which the site's `build` and `dev` run first, from the release-notes ledger (`docs/release-notes.md`).
@@ -49,6 +49,10 @@ Two pages are written from the app's own data, so neither tells a person somethi
 A page's pictures are dark and light pairs under `docs-site/public/pictures/`, taken through the hermetic launcher with `heroShot` (`tests/e2e/pictures.ts`), the way release-note hero pictures are, with made-up projects and tasks.
 A page shows both through the `.picture-dark` and `.picture-light` classes in `docs-site/src/styles/infinitary.css`, so each follows the site's theme.
 Retake a picture when the view it shows changes enough to mislead; the reviewing crewmate checks each named page's pictures with its note (`docs/release-notes.md`, "Who writes what").
+
+### Files to download
+
+A file a page offers to download, such as an administrator's sample policy under `docs-site/public/policy/` (`docs/managed-policy.md`, "Samples"), is one file for every language: a translated page links to it at the same address as the English page, with no language segment.
 
 ### Videos
 
@@ -80,7 +84,7 @@ The language menu and the theme menu show each name whole in every language, nev
 `docs-site/words/<tag>.json` holds the site's own words in each language: the sidebar's group names and its home link for every catalog language, and the share image alt text and the Keyboard page's own sentences for each shipped one.
 Starlight brings its menus', search's and notices' words for most languages; `docs-site/src/content/i18n/` adds them for the ones it lacks (`zh-Hans`, `zh-Hant`) and the words it leaves in English for a language, such as a heading link's label in Arabic and Japanese.
 The search window's own words (its result count, clear button and the rest, Starlight's `pagefind.*` words) come from that folder too: Starlight brings none, and Pagefind's search window does not pick its own by the page's language, so a shipped language adds them there.
-Text in Chinese, Japanese, Korean and Arabic takes the visitor's own typeface for its script from the design skill's `tokens/typography.css`, imported in Starlight's lowest layer so only its custom properties reach the site, with tracking at zero; no font file is added and nothing loads from another host.
+Text in Chinese, Japanese, Korean, Arabic and Russian takes the visitor's own typeface for its script from the design skill's `tokens/typography.css`, imported in Starlight's lowest layer so only its custom properties reach the site, with tracking at zero except in Russian; no font file is added and nothing loads from another host.
 
 ### Translated pages
 
@@ -103,8 +107,8 @@ Keyboard is generated in each shipped language (`node scripts/docs-site-keyboard
 
 ### The languages check
 
-`node scripts/docs-site-languages.ts --check` runs in `pnpm check`.
-It never judges the prose; it refuses a shipped language that lacks a page English has, folders included, or holds one English lacks, a translated page whose `source` does not name the English page's current fingerprint of every part, naming each part that moved, a translated page whose links (its language's segment aside), pictures and videos (a video's file and poster), code, keys, frontmatter, line for line with nested values included (title and description aside) or headings' levels and ids differ from the English page's, a translated page's link to an English page, however it is written, and a catalog language whose words file is missing, lacks a word the site reads in it (the sidebar's for every language, and the share image and Keyboard words for each shipped one), has a blank one or one the site does not use.
+`node scripts/docs-site-languages.ts --check` runs in `pnpm check`, and a pushed branch's check runs it again on the branch merged onto `main`'s current version (`docs/testing.md`, "A pushed branch"), so a language added after the branch left `main` refuses its out-of-step pages before its batch.
+It never judges the prose; it refuses a shipped language that lacks a page English has, folders included, or holds one English lacks, a translated page whose `source` does not name the English page's current fingerprint of every part, naming each part that moved, a translated page whose links (its language's segment aside), pictures and videos (a video's file and poster), code, keys, frontmatter, line for line with nested values included (title and description aside) or headings' levels and ids differ from the English page's, a translated page's link to an English page, however it is written (a link to a file the site serves, such as a sample, keeps its one address), and a catalog language whose words file is missing, lacks a word the site reads in it (the sidebar's for every language, and the share image and Keyboard words for each shipped one), has a blank one or one the site does not use.
 `tests/docs-site-languages.test.ts` holds it to the site's own pages.
 
 ### Adding a language

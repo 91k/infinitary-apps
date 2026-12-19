@@ -1,12 +1,13 @@
 import { type FindSpan, findMatches } from "@shared/cardFind";
 import { useEffect, useLayoutEffect } from "react";
 import { create } from "zustand";
+import { CARD_MENU_TRIGGER } from "../design/cards/CardMenu";
 import { focusWithRing } from "../design/focus";
-import { onFrameHostUpdate } from "../plugins/frames/frameController";
+import { FRAME_COLLECT_TIMEOUT_MS, onFrameHostUpdate } from "../plugins/frames/frameController";
 import { controllerOf, giveFocusBack } from "../plugins/frames/frameFocus";
 
 /**
- * Finding words in the shown card (⌘F or the magnifying glass; docs/keyboard.md,
+ * Finding words in the shown card (⌘F or the card menu's Find in this card; docs/keyboard.md,
  * "Finding in the shown card"). One finding at a time, on whichever entry the
  * stage shows: its title, body, facts strip and thread, or a record's or past
  * card's own parts, in reading order. The window's own words are matched
@@ -76,10 +77,18 @@ let following: ResizeObserver | null = null;
 /**
  * Whether the current match is still on its way into sight: its box not yet
  * back from the frame holding it, or that frame still followed while it
- * grows. A read again meanwhile, started by any change to what is shown,
- * brings it into sight in its turn instead of dropping it.
+ * grows to hold it. A read again meanwhile, started by any change to what
+ * is shown, brings it into sight in its turn instead of dropping it.
  */
 let revealing = false;
+/**
+ * What a read that a newer one overtook still owed: to start at the first
+ * match, to bring the current one into sight. The newer read does both in
+ * its place, so a read again for a change to what is shown, such as a long
+ * list drawing every row once the field opens, never drops the opening's
+ * first match or its trip into sight.
+ */
+let owed: { fromStart: boolean; reveal: boolean } | null = null;
 /**
  * Counts the paints. A newer paint stands for every older one: a frame
  * answers an older paint's mark with no box once a newer mark replaced it,
@@ -88,8 +97,8 @@ let revealing = false;
 let paints = 0;
 /** Counts the person's steps, so a step taken while a read is out is brought into sight by that read. */
 let steps = 0;
-/** Where focus goes when the field closes: what had it before ⌘F, or the magnifying glass. */
-let returnTo: Element | "button" | null = null;
+/** Where focus goes when the field closes: what had it before ⌘F, or the card menu its Find was picked from. */
+let returnTo: Element | "menu" | null = null;
 
 /** The entry the stage shows now, never one it prepares or keeps drawn while it leaves. */
 export function shownStageEntry(): HTMLElement | null {
@@ -278,6 +287,16 @@ export function bringIntoView(element: Element, top: number, bottom: number): vo
 }
 
 /**
+ * Whether a frame is drawn tall enough to hold a box in its page, so the box
+ * is where the window shows it: a frame takes its page's new height a moment
+ * after a section in it opens. The frame's height is rounded up to a whole
+ * pixel, so a pixel more is allowed.
+ */
+function holds(frame: HTMLIFrameElement, box: { top: number; height: number }): boolean {
+  return box.top + box.height <= frame.clientHeight + 1;
+}
+
+/**
  * Lights every match, the current one apart, and brings the current one
  * into sight when `reveal`: a closed folded section holding it opens.
  */
@@ -338,21 +357,33 @@ function paint(current: number, reveal: boolean, from: number): void {
           bringIntoView(frame, top, top + box.height * scale);
         };
         show();
-        // An opened section grows the frame a moment later: look again once
-        // it has. The observer's first call is the size it had; its second
-        // is the growth, after which it lets go.
         following?.disconnect();
-        let calls = 0;
+        following = null;
+        // Once the frame is tall enough to hold the match, the match is in
+        // sight for good: nothing that changes afterwards, a tick or a pick
+        // included, brings it back (docs/keyboard.md, "Finding in the shown
+        // card"). Left on its way, every read again would scroll back to it.
+        if (holds(frame, box)) {
+          revealing = false;
+          return;
+        }
+        // An opened section grows the frame a moment later: look again as it
+        // grows, until it holds the match or the frame has had as long to
+        // grow as the window waits on any of its answers.
         const watch = new ResizeObserver(() => {
-          calls += 1;
           if (from === generation && current === useCardFind.getState().current) show();
-          if (calls < 2 && from === generation) return;
+          if (from === generation && !holds(frame, box)) return;
+          letGo();
+        });
+        const giveUp = setTimeout(() => letGo(), FRAME_COLLECT_TIMEOUT_MS);
+        const letGo = () => {
+          clearTimeout(giveUp);
           watch.disconnect();
           if (following === watch) {
             following = null;
             revealing = false;
           }
-        });
+        };
         following = watch;
         watch.observe(frame);
       });
@@ -374,8 +405,11 @@ function paint(current: number, reveal: boolean, from: number): void {
  * where it still is (a revision, a new message, a tab switch); otherwise it
  * starts at the first match. `reveal` brings the current match into sight.
  */
-async function run(keep: boolean, reveal: boolean): Promise<void> {
+async function run(keepAsked: boolean, revealAsked: boolean): Promise<void> {
   const from = ++generation;
+  const keep = keepAsked && !owed?.fromStart;
+  const reveal = revealAsked || owed?.reveal === true;
+  owed = { fromStart: !keep, reveal };
   const stepsBefore = steps;
   following?.disconnect();
   following = null;
@@ -383,6 +417,7 @@ async function run(keep: boolean, reveal: boolean): Promise<void> {
   const entry = shownStageEntry();
   if (!open || !entry || !words.trim()) {
     revealing = false;
+    owed = null;
     parts = [];
     clearWindow();
     clearFrames();
@@ -391,6 +426,7 @@ async function run(keep: boolean, reveal: boolean): Promise<void> {
   }
   const found = await collect(entry, words, from);
   if (!found || from !== generation) return;
+  owed = null;
   parts = found;
   lastMark.clear();
   clearFrames(new Set(found.flatMap((part) => (part.kind === "frame" ? [part.frame] : []))));
@@ -409,6 +445,7 @@ async function run(keep: boolean, reveal: boolean): Promise<void> {
  */
 function dropFound(): void {
   generation += 1;
+  owed = null;
   following?.disconnect();
   following = null;
   revealing = false;
@@ -431,15 +468,15 @@ export function refindCard(): void {
 
 /**
  * Opens the field on the shown entry, or selects its words when it is open
- * already. `byButton` when the magnifying glass was pressed, which takes the
- * keyboard's focus back when the field closes; otherwise focus goes back to
- * what had it before.
+ * already. `byMenu` when Find in this card was picked from the card's menu,
+ * whose kebab takes the keyboard's focus back when the field closes;
+ * otherwise focus goes back to what had it before.
  */
-export function openCardFind(byButton: boolean): void {
+export function openCardFind(byMenu: boolean): void {
   const state = useCardFind.getState();
   if (!state.open) {
     const active = document.activeElement;
-    returnTo = byButton ? "button" : active instanceof HTMLElement ? active : null;
+    returnTo = byMenu ? "menu" : active instanceof HTMLElement ? active : null;
   }
   useCardFind.setState({ open: true, focus: state.focus + 1 });
 }
@@ -471,16 +508,16 @@ export function closeCardFindFrom(frame: Element | null): boolean {
   return true;
 }
 
-/** Closes the field back into the magnifying glass, clears every match, and gives focus back. */
+/** Closes the field, clears every match, and gives focus back. */
 export function closeCardFind(): void {
   if (!useCardFind.getState().open) return;
   useCardFind.setState({ open: false });
   const back = returnTo;
   returnTo = null;
   requestAnimationFrame(() => {
-    const button = shownStageEntry()?.querySelector<HTMLElement>("[data-card-find-button]");
-    if (back !== "button" && giveFocusBack(back)) return;
-    if (button) focusWithRing(button);
+    const menu = shownStageEntry()?.querySelector<HTMLElement>(CARD_MENU_TRIGGER);
+    if (back !== "menu" && giveFocusBack(back)) return;
+    if (menu) focusWithRing(menu);
   });
 }
 
@@ -493,7 +530,18 @@ export function useCardFindStage(entryKey: string | undefined): void {
   useEffect(
     () =>
       useCardFind.subscribe((state, previous) => {
-        if (state.open !== previous.open || state.words !== previous.words) void run(false, true);
+        if (state.open && !previous.open) {
+          // A long list draws every row only once it has drawn again for the
+          // open field (docs/renderer.md, "Long lists"): finding before then
+          // counts the rows on screen alone and brings the wrong match into sight.
+          // A read that comes before that frame, such as one for a line arriving,
+          // starts at the first match and brings it into sight in the opening's place.
+          owed = { fromStart: true, reveal: true };
+          requestAnimationFrame(() => {
+            if (useCardFind.getState().open) void run(false, true);
+          });
+        } else if (state.open !== previous.open || state.words !== previous.words)
+          void run(false, true);
       }),
     [],
   );
@@ -546,6 +594,7 @@ export function useCardFindStage(entryKey: string | undefined): void {
       following = null;
       revealing = false;
       generation += 1;
+      owed = null;
       parts = [];
       clearWindow();
       clearFrames();

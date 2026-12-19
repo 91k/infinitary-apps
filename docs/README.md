@@ -4,6 +4,8 @@ This folder is how Infinitary is built, checked and decided, for crewmates and c
 
 One line per page under `docs/`, saying what the page owns.
 Each page holds how the project works now, in the present tense; `primitives/README.md` lists the reusable contracts these pages compose.
+Keep records of what happened, such as runs, measurements, incidents, status, executed plans, evidence and prototypes, in the change’s Verified section or the task’s report, never in a commit.
+Git history keeps how a rule got there.
 Markdown in `docs/`, `primitives/` and the design skill is one sentence per line, so two edits to different sentences of a paragraph merge (`node scripts/reflow-docs.ts --write`).
 `pnpm check` runs `node scripts/agent-memory.ts`, which refuses a page this index does not list and a listed page that does not exist.
 
@@ -27,13 +29,16 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `task-capture.md`: every captain ask lands in a task, and answer delivery.
 - `report-sort.md`: the whose-turn rule, sorting a crewmate's report from typed state and the idle ladder.
 - `inbox.md`: the durable inbox every steer and wake rides.
+- `review-handoffs.md`: what a reviewer is served each round: the whole assignment once per conversation, then only what changed since its last read.
 - `routing.md`: how a crewmate's model is chosen.
 - `kind-classifier.md`: the kind classifier behind model levels.
 - `decision-models.md`: the models that make the first mate's decisions.
+- `live-voice.md`: a call with the first mate: the live voice models, the bridge to the first mate's turn, the card in front and the call's audio.
 - `task-tags-eval.md`: the tagging question and the eval that scores it.
 - `sequences.md`: how the first mate works an ask through opinionated steps without a workflow engine.
 - `programs.md`: programs, tasks whose steps a script decides.
 - `runbooks.md`: runbooks, the bundled guidance root, typed crew reach, skill precedence and switches.
+- `from-firstmate.md`: the Moving from kunchenguid/firstmate runbook, its read-only survey, landing rule and mapping into Infinitary.
 - `lessons.md`: the teach kind, the lessons guide, learner and progress files and the lesson card.
 - `knowledge.md`: what the captain keeps for later work: personal context and saved references.
 - `personal-resources.md`: the personal instructions and skills switch.
@@ -60,6 +65,7 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `card-authoring.md`: the card body contract between agents and the card surface.
 - `card-threads.md`: cards as threads between the captain and the card's author.
 - `card-evidence.md`: the record of what each card offered and what the captain chose.
+- `card-links.md`: the web page a card shared as a link opens: the card in its frame, votes, notes and the page's bundle.
 - `live-prototype-security.md`: the sandbox review of agent-written HTML.
 - `task-board.md`: the task board, its lanes, tiles and keys.
 - `task-card-tabs.md`: the task card's tabs, the Crewmate tab's transcript and prompt, and Browser tabs.
@@ -82,6 +88,7 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `subscriptions-tab.md`: the Subscriptions tab and the honesty rules its rows keep.
 - `usage.md`: Settings → Usage and the usage ledger's models and estimates.
 - `usage-report.md`: Infinitary's own usage report to a company's or a person's collector, one format per destination.
+- `audit-stream.md`: the crew's pages, downloads, integration calls and shell commands, sent to an organization's managed collector.
 - `freeze-recorder.md`: the freeze recorder, its watchdog thread and the freeze journey.
 
 ## Accounts, models and quota
@@ -92,8 +99,10 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `claude-client.md`: the Claude client the person installed, and how it is found, checked and run.
 - `claude-model-probe.md`: the live Claude model-catalog probe.
 - `claude-renew-probe.md`: Claude's idle renewal through the client's own usage read.
-- `antigravity-client.md`: crewmates and the first mate on a Google AI plan through the Antigravity program the person installed: its sign-in, Google's terms, models and allowance.
+- `antigravity-client.md`: crewmates, never the first mate, on a Google AI plan through the Antigravity program the person installed: its sign-in, Google's terms, models and allowance.
 - `codex-client.md`: using a saved Codex reset through the Codex CLI the person installed.
+- `web-search.md`: the Web search list, which source a crewmate's search uses, and what each source receives.
+- `image-generation.md`: the Image generation list, which crewmate is served `generate_image`, and what one picture sends to OpenAI through a Codex plan or to xAI through a Grok subscription.
 - `account-evaluation.md`: signed-in account evaluations, a developer tool.
 
 ## Devices and other computers
@@ -102,16 +111,22 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `connection.md`: the connection paired devices use.
 - `view.md`: the app as a view of another Mac.
 - `helper.md`: running work for another computer with no window, and the one writer of each store under `userData/work/`.
+- `harness-policies.md`: Infinitary as the harness, each control it provides beside Claude Code's and Codex's, what Claude Code and Antigravity still enforce, and the Claude permission mode chosen from a Claude Code policy.
+- `managed-policy.md`: the administrator policy an organization sets on a computer, its sources, the strictest-wins merge and its Settings rows.
+- `hooks.md`: the person's own Claude Code hooks, run at the action gate before and after each crewmate call on every model, the Hooks row, kept copies and the wire.
+- `action-gate.md`: the one gate every crewmate tool call passes on every model, its order, the reviewer and its evals, the captain's yes for one call, and its timeline lines.
 - `run.md`: Infinitary started by a command with no window.
 - `phone-push.md`: card pushes to a phone, and what Infinitary's relay receives.
 - `ios.md`: the native iPhone and iPad reader, its checks and TestFlight.
+- `android.md`: the Android app's phases from MVP to iPhone parity, its architecture, and the parity ledger.
+- `android-build.md`: the Android app's Gradle project, its versions, and the files the phone generators write for it.
 
 ## Projects, where they live and delivery
 
 - `fleet.md`: how projects are set up, configured and removed, and how delivery and autonomy are enforced.
 - `forge.md`: where a project lives, pull requests, saved change stories, batches and verification requests.
 - `public-ci.md`: public CI admission and release credential boundaries.
-- `outside-intake.md`: the daily intake rounds that answer outside issues and pull requests, the method each round's reader follows, and how an accepted pull request's review starts.
+- `outside-intake.md`: the daily intake rounds that answer outside issues and pull requests, the method each round's list, reader, proposer and picks task follow, how a large wave is paced, and how an accepted pull request's review starts.
 
 ## Tests, checks and releases
 

@@ -1,5 +1,5 @@
 import { hereAs } from "@shared/deviceNames";
-import { hostOfAddress } from "@shared/forge";
+import { hostOfAddress, kindByName } from "@shared/forge";
 import {
   changeRequestHostAt,
   isServerIntegration,
@@ -14,7 +14,6 @@ import {
   type ForgeKeySignIn,
   type ForgeKeySignInResult,
   type ForgeServerView,
-  type ForgeSignInFlow,
   type ForgeSignInView,
   type ForgesView,
   forgeAddressExample,
@@ -30,11 +29,13 @@ import {
 import * as m from "@shared/i18n/messages.generated";
 import { INTEGRATIONS_SIGN_IN_HOST, integrationHostArrival } from "@shared/integrations";
 import { type FormEvent, useCallback, useEffect, useId, useState } from "react";
-import { CopyCode } from "../accounts/CopyCode";
+import { SignInStep } from "../accounts/SignInStep";
+import { forgeFlow } from "../accounts/signInFlow";
 import { useShellStore } from "../app/store";
 import { Button, Input, type InputProps, type StatusDotTone } from "../design";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import { ForgeBrowserAside } from "./ForgeBrowserAside";
+import { landOnForge } from "./forgeLanding";
 import { GitHubCliLine } from "./GitHubCliLine";
 import "../accounts/connectChips.css";
 import "./forges.css";
@@ -147,6 +148,7 @@ export function useForgeHostSignIn() {
   useEffect(() => {
     if (!pending || !loaded || pending === "github.com" || pending === "google") return;
     useShellStore.getState().clearPendingForgeSignIn();
+    landOnForge({ host: pending });
     if (isServerIntegration(pending)) {
       const { kind } = serverIntegrationHost(pending);
       openKeyForm({ host: keyFormStartHost(kind), server: SERVER_VIEWS[kind] });
@@ -209,7 +211,13 @@ export function useForgeHostSignIn() {
       />
     ));
 
+  const flowInFoot = !keyForm && flowHost !== undefined && !signedIn.has(flowHost);
+  const keyInFoot = keyForm !== null && !signedIn.has(keyForm.host);
   return {
+    /** Whether any host is left to add, so the foot draws its chips. */
+    hasChips: chips.length + servers.length > 0,
+    /** Whether a code or key form for a host not yet signed in draws in the foot. */
+    footOpen: flowInFoot || keyInFoot,
     connect: (host: string) => {
       const known = [...view.hosts, ...view.signIns].find((entry) => entry.host === host);
       openKeyForm({
@@ -219,57 +227,79 @@ export function useForgeHostSignIn() {
     },
     asideFor: (host: string) => (
       <>
-        {flowUnderRow(host) && <SignInAside view={view} onRetry={signIn} />}
+        {flowUnderRow(host) && <ForgeSignInStep view={view} onRetry={signIn} />}
         {keyUnderRow(host) && keyAside}
       </>
     ),
     chips: (
       <>
-        {chips.map((host) => (
-          <HostChip
-            key={host.host}
-            host={host}
-            busy={starting === host.host || view.flow?.host === host.host}
-            onConnect={() => openKeyForm({ host: host.host, server: host.server ?? GITLAB })}
-          />
-        ))}
-        {servers.map((server) => (
-          <HostChip
-            key={server.kind}
-            host={{ host: "", name: server.name }}
-            busy={false}
-            onConnect={() => openKeyForm({ host: "", server })}
-          />
-        ))}
+        {[
+          ...chips.map((host) => ({
+            kind: host.server?.kind ?? kindByName(host.host),
+            chip: (
+              <HostChip
+                key={host.host}
+                host={host}
+                busy={starting === host.host || view.flow?.host === host.host}
+                onConnect={() => openKeyForm({ host: host.host, server: host.server ?? GITLAB })}
+              />
+            ),
+          })),
+          ...servers.map((server) => ({
+            kind: server.kind,
+            chip: (
+              <HostChip
+                key={server.kind}
+                host={{ host: "", name: server.name }}
+                busy={false}
+                onConnect={() => openKeyForm({ host: "", server })}
+              />
+            ),
+          })),
+        ]
+          .sort((a, b) => forgeChipRank(a.kind) - forgeChipRank(b.kind))
+          .map((entry) => entry.chip)}
       </>
     ),
     foot: (
       <>
-        {!keyForm && flowHost && !signedIn.has(flowHost) && (
-          <SignInAside view={view} onRetry={signIn} />
-        )}
-        {keyForm && !signedIn.has(keyForm.host) && keyAside}
+        {flowInFoot && <ForgeSignInStep view={view} onRetry={signIn} />}
+        {keyInFoot && keyAside}
       </>
     ),
   };
+}
+
+/** The order every computer's chips come in, by the kind they sign in to: GitHub's, then GitLab, then Bitbucket. */
+const FORGE_CHIP_ORDER: readonly string[] = ["github", "gitlab", "bitbucket"];
+
+export function forgeChipRank(kind: string | undefined): number {
+  const at = FORGE_CHIP_ORDER.indexOf(kind ?? "");
+  return at === -1 ? FORGE_CHIP_ORDER.length : at;
 }
 
 export function HostChip({
   host,
   busy,
   onConnect,
+  label = m.settingsForgeSignInTo({ host: host.name }),
+  chip = host.host || host.name,
 }: {
   host: ForgeHostView;
   busy: boolean;
   onConnect: () => void;
+  /** The spoken name, when the chip's own words leave out which computer it signs in on. */
+  label?: string;
+  /** Its data-forge-chip mark, when one host's chip draws in more than one computer's group. */
+  chip?: string;
 }) {
   return (
     <button
       type="button"
       className="fm-connect-chip"
-      data-forge-chip={host.host || host.name}
-      aria-label={m.settingsForgeSignInTo({ host: host.name })}
-      title={m.settingsForgeSignInTo({ host: host.name })}
+      data-forge-chip={chip}
+      aria-label={label}
+      title={label}
       disabled={busy}
       onClick={onConnect}
     >
@@ -447,7 +477,13 @@ function KeyFormInput(props: InputProps) {
   return <Input mono {...props} />;
 }
 
-export function SignInAside({
+/**
+ * This computer's own sign-in where projects live, drawn by the one sign-in
+ * step (`SignInStep`): its code with Copy code and the button that copies it
+ * and opens the host, then a code that ran out (New code) or a host that did
+ * not answer (Try again). GitHub CLI's sign-in sits under a GitHub code.
+ */
+export function ForgeSignInStep({
   view,
   onRetry,
   githubCli = false,
@@ -457,51 +493,24 @@ export function SignInAside({
   /** Offer GitHub CLI's sign-in under the code: a GitHub host, with GitHub CLI on this computer. */
   githubCli?: boolean;
 }) {
-  const flow: ForgeSignInFlow | null = view.flow;
   const name = (host: string) =>
     view.hosts.find((entry) => entry.host === host)?.name ??
     view.signIns.find((entry) => entry.host === host)?.name ??
     host;
-  if (flow) {
-    return (
-      <div className="fm-connect-aside fm-forges-aside" data-forge-flow={flow.host}>
-        <div style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
-          {m.settingsForgeEnterCode({ host: name(flow.host) })}
-          <span className="fm-forges-code" data-forge-code="">
-            {flow.userCode}
-          </span>
-          <CopyCode key={`${flow.host}:${flow.userCode}:${flow.expiresAt}`} code={flow.userCode} />
-        </div>
-        <div className="fm-forges-aside-actions">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => void window.infinitary.app.openExternal(flow.verificationUri)}
-          >
-            {m.settingsForgeOpenHost({ host: name(flow.host) })}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => void window.infinitary.forges.cancel()}>
-            {m.settingsForgeCancel()}
-          </Button>
-        </div>
-        {githubCli && <GitHubCliLine address={flow.host} />}
-      </div>
-    );
-  }
-  const ended = view.ended;
-  if (!ended) return null;
+  const step = forgeFlow(view, (host) => m.settingsForgeUnreachable({ host: name(host) }));
+  if (!step) return null;
+  const host = step.providerId;
   return (
-    <div className="fm-connect-aside fm-forges-aside" data-forge-ended={ended.end}>
-      <div style={{ fontSize: "var(--text-sm)", color: "var(--fg-2)" }}>
-        {ended.end === "expired"
-          ? m.settingsForgeCodeExpired()
-          : m.settingsForgeUnreachable({ host: name(ended.host) })}
-      </div>
-      <div className="fm-forges-aside-actions">
-        <Button variant="secondary" size="sm" onClick={() => onRetry(ended.host)}>
-          {ended.end === "expired" ? m.settingsForgeNewCode() : m.settingsForgeTryAgain()}
-        </Button>
-      </div>
-    </div>
+    <SignInStep
+      flow={step}
+      providerName={name(host)}
+      page={name(host)}
+      onAnswer={() => {}}
+      onCancel={() => void window.infinitary.forges.cancel()}
+      onNewCode={() => onRetry(host)}
+      onRetry={() => onRetry(host)}
+    >
+      {githubCli && <GitHubCliLine address={host} />}
+    </SignInStep>
   );
 }

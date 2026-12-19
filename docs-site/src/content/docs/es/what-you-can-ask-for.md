@@ -7,7 +7,7 @@ source:
   "#a-question-answered":
     "874d102d02fd1a48"
   "#a-plan-before-building":
-    "cf8a5a58fd5cc4fc"
+    "5e49c9f051684600"
   "#research":
     "906ba319089d713f"
   "#a-schedule":
@@ -17,7 +17,7 @@ source:
   "#a-subject-learned-across-days":
     "7c1f1eb180129934"
   "#a-small-project-for-fun":
-    "cc3828ce37f8d3cb"
+    "4ce25f7942517b2e"
   "#a-look-at-a-computer-under-strain":
     "902958c7348accca"
   "#a-job-kept-running":
@@ -61,6 +61,8 @@ Consulta [Tarjetas y decisiones](/es/cards-and-decisions/).
 Un tripulante lee tu proyecto y trae el plan como una tarjeta.
 Solo pregunta las decisiones que te corresponde tomar, y dice lo que decidió por sí mismo.
 Antes de que aparezca la tarjeta, compara el plan con lo que tu proyecto ya hace, con el trabajo terminado o en curso y con tus decisiones anteriores, y pliega lo que encontró en una parte llamada «Cómo encaja».
+Cualquier tarjeta que recomiende empezar, archivar u omitir un cambio hace lo mismo, y dice a la vista cuando el cambio no deshace ninguna de tus decisiones anteriores.
+Una tarjeta que recomienda a favor o en contra de un cambio dice junto a su recomendación lo grave que es el problema, y qué notarían, perderían o arriesgarían tú y los demás si la sigues.
 **Aprobar y construir** empieza el trabajo, y **Guardar y aplazar** guarda el plan para más adelante.
 
 Pide un prototipo o una maqueta, y la tarjeta contiene una vista previa que puedes probar y ajustar antes de que se construya nada.
@@ -105,8 +107,8 @@ Después de tu primera ronda terminada, el tema recibe un panel con tu objetivo 
 
 «Hazme un juego pequeño en el que un gato atrapa peces que caen».
 
-Tu primer oficial lo configura como un proyecto propio, en una tarjeta donde presionas **Agregar proyecto**.
-Propone guardar el proyecto en esta computadora y dejar que el trabajo terminado se fusione sin preguntar.
+Tu primer oficial lo configura como un proyecto propio, en una tarjeta encabezada por tu petición que pliega los ajustes sugeridos en una línea hasta que presionas **Empezar**.
+Propone guardar el proyecto en la computadora donde vive tu primer oficial y dejar que el trabajo terminado se fusione sin preguntar.
 El tripulante lo construye como una página web sencilla que se abre sin instalar nada.
 Primero juega al juego, y luego trae una nota con una imagen y un botón **Abrir**.
 

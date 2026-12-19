@@ -8,7 +8,7 @@ import {
   type CallToolResult,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { Value } from "typebox/value";
+import { validateToolArgs } from "../session/toolArgs";
 import { type BoundTool, toolContent } from "../session/tools";
 import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 import { type AgyServedTool, agyServedTool } from "./toolBudget";
@@ -48,8 +48,6 @@ export class AcpToolServer {
   /** The list the program is served, built once: the program's budget counts this. */
   readonly served: readonly AgyServedTool[];
   private listed = false;
-  private held = false;
-  private refusedCall = false;
 
   constructor(
     tools: readonly BoundTool[],
@@ -92,23 +90,6 @@ export class AcpToolServer {
     const listed = this.listed;
     this.listed = false;
     return listed;
-  }
-
-  /**
-   * Holds calls (listing stays open) until released: a program not yet
-   * admitted runs none of the app's tools, whatever it asks for.
-   */
-  hold(held: boolean): void {
-    this.held = held;
-    if (held) this.refusedCall = false;
-  }
-
-  /**
-   * Whether a call arrived since the last hold began: the program tried to
-   * work before it was admitted, however little it told the client.
-   */
-  get refused(): boolean {
-    return this.refusedCall;
   }
 
   async stop(): Promise<void> {
@@ -179,29 +160,15 @@ export class AcpToolServer {
 
   /** One call: checked against the tool's own schema, then run to its real answer. */
   async call(name: string, args: unknown): Promise<CallToolResult> {
-    if (this.held) {
-      this.refusedCall = true;
-      // i18n-exempt: a tool error served only to the model
-      return { content: [{ type: "text", text: `${name} is not open yet.` }], isError: true };
-    }
     const tool = this.byName.get(name);
     // i18n-exempt: a tool error served only to the crewmate's model
     if (!tool) return this.answer(name, `There is no tool named ${name}.`, true);
-    if (!Value.Check(tool.parameters, args)) {
-      const problems = [...Value.Errors(tool.parameters, args)]
-        .slice(0, 5)
-        .map((error) => `${error.instancePath || "/"} ${error.message}`);
-      return this.answer(
-        name,
-        // i18n-exempt: a tool error served only to the crewmate's model
-        `The arguments for ${name} do not match its parameters: ${problems.join("; ")}.`,
-        true,
-      );
-    }
+    const checked = validateToolArgs(tool, args);
+    if (!checked.ok) return this.answer(name, checked.message, true);
     try {
       // A turn's cancel does not cut a call short: the tool's effect and its
       // answer belong together, as on the other backends.
-      const output = await tool.run(args);
+      const output = await tool.run(checked.data);
       this.onCall?.({ name, isError: false });
       return { content: toolContent(output) };
     } catch (caught) {

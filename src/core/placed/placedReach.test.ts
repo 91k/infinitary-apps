@@ -4,6 +4,13 @@ import { PROTOCOL_VERSION } from "@shared/ipc";
 import { type PlacedEventRecord, type PlacedSpec, workOrders } from "@shared/work";
 import { describe, expect, it, vi } from "vitest";
 import {
+  closeCollectors,
+  collector,
+  managedSettings,
+  records,
+  until,
+} from "../../../tests/helpers/otlpCollector";
+import {
   adoptHere,
   api,
   connectingNow,
@@ -19,6 +26,7 @@ import {
   updatingNow,
   world,
 } from "../../../tests/helpers/placedWorld";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   scriptedClaudeCleanup,
   scriptedClaudeWorld,
@@ -33,7 +41,10 @@ import { QUIET_CARD_MS } from "../orchestrator/crewWatch";
 import { RESTART_REPLAY_NOTE, renderWake } from "../orchestrator/wakes";
 import { crewmatePlacedDir } from "../paths";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
+import { crewmateComputersNote } from "../pi/piResources";
 import { answeredReadText } from "../session/openReads";
+import { createOrgTelemetry } from "../usageReport/createOrgTelemetry";
+import type { OrgTelemetry } from "../usageReport/orgTelemetry";
 import { PlacedLedger } from "./placedLedger";
 
 /**
@@ -72,6 +83,63 @@ placedWorldHooks({
 });
 
 describe("a task that runs on a computer that runs work", () => {
+  // The captain's answer on the audit stream's review: a computer that runs
+  // work gets each task's key with its open, which its own audit records
+  // and errors carry (docs/audit-stream.md).
+  it("opens the task's conversation there with the task's key", async () => {
+    const at = await world();
+    const home = at.home();
+    model([{ text: "Made the footer blue." }]);
+    await at.start("t-keyed");
+    await expect.poll(() => home.tasks.get("t-keyed")?.outcome).toBe("Made the footer blue.");
+    const key = home.tasks.get("t-keyed")?.key;
+    expect(key).toMatch(/^[A-Z]+-\d+$/);
+    expect(at.openedSpecs.at(-1)?.taskKey).toBe(key);
+  });
+
+  it("sends that computer's own audit records with the task's key from the home's open", async () => {
+    // The helper's telemetry reads the Claude sign-in's email under HOME.
+    vi.stubEnv("HOME", scratchDir("placed-audit-home-"));
+    vi.stubEnv("CLAUDE_CONFIG_DIR", "");
+    const org = await collector();
+    let telemetry: OrgTelemetry | undefined;
+    const at = await world(undefined, {
+      orgTelemetry: (options) => {
+        const made = createOrgTelemetry({ ...options, managedSettings: managedSettings(org.url) });
+        telemetry = made.telemetry;
+        return made;
+      },
+    });
+    try {
+      const home = at.home();
+      model([{ text: "Made the footer blue." }]);
+      await at.start("t-audited");
+      await expect.poll(() => home.tasks.get("t-audited")?.outcome).toBe("Made the footer blue.");
+      // The helper starts its telemetry itself; audit events wait for the managed read.
+      await expect.poll(() => telemetry?.auditAddress()).toBeDefined();
+      telemetry?.audit("t-audited", {
+        name: "browser.page",
+        url: "http://localhost:5173/",
+        outcome: "opened",
+      });
+      await telemetry?.flush();
+      await until(
+        () => records(org.arrived).some((r) => r.name === "infinitary.browser.page"),
+        "the page record",
+      );
+      expect(records(org.arrived).find((r) => r.name === "infinitary.browser.page")).toMatchObject({
+        "infinitary.task.id": "t-audited",
+        "infinitary.task.key": home.tasks.get("t-audited")?.key,
+        "infinitary.computer": "work",
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      telemetry?.stop();
+      await telemetry?.spool.running()?.catch(() => undefined);
+      await closeCollectors();
+    }
+  });
+
   it("keeps the captain's reply waiting after a still-working line from that computer, as it does here (INF-1623)", async () => {
     // INF-1595's exchange: the crewmate there said what it was checking,
     // marked as still working, and the mark was lost on the way home, so
@@ -204,6 +272,39 @@ describe("a task that runs on a computer that runs work", () => {
     expect(lines()).toContain("Mac mini is back. Its work on website caught up.");
   });
 
+  // Outside request #1958: a computer's return sent one copy order per held
+  // record at once, and their answers filled its upload until its own ping
+  // waited too long and it cut the link; the reporter expected one at a time.
+  it("copies the records a returning computer holds one order at a time (#1958)", async () => {
+    const at = await world();
+    model(() => ({ text: "Done." }));
+    const ids = ["t-copy-1", "t-copy-2", "t-copy-3"];
+    for (const id of ids) await at.start(id);
+    const home = at.home();
+    for (const id of ids) await expect.poll(() => home.tasks.get(id)?.activity).toBe("idle");
+    await home.drop();
+    await expect.poll(() => home.devices.inReach(at.deviceId)).toBe(false);
+
+    const ask = home.devices.ask.bind(home.devices);
+    let inFlight = 0;
+    let most = 0;
+    const copied = new Set<string>();
+    vi.spyOn(home.devices, "ask").mockImplementation(async (device, channel, args, options) => {
+      if (channel !== "inf:session:copy") return ask(device, channel, args, options);
+      inFlight += 1;
+      most = Math.max(most, inFlight);
+      copied.add((args as [{ task: string }])[0].task);
+      try {
+        return await ask(device, channel, args, options);
+      } finally {
+        inFlight -= 1;
+      }
+    });
+    await home.listen();
+    await expect.poll(() => copied.size === ids.length && inFlight === 0).toBe(true);
+    expect(most).toBe(1);
+  });
+
   it("never says the work of a computer that runs work for another Firstmate now catches up when it is back", async () => {
     let left = false;
     const at = await world(undefined, { runsForAnotherFirstmate: () => left });
@@ -321,14 +422,34 @@ describe("a task that runs on a computer that runs work", () => {
       .toBe(true);
     await expect.poll(() => api.openRequests()).toBe(1);
 
-    await at.restartHome();
+    let words = 0;
+    let settles = 0;
+    await at.restartHome(undefined, (current) => {
+      const caughtUp = current.supervisor.placedCaughtUp.bind(current.supervisor);
+      current.supervisor.placedCaughtUp = (ids) => {
+        if (ids.includes("t-restart")) words += 1;
+        return caughtUp(ids);
+      };
+      const settled = current.supervisor.placedSettled.bind(current.supervisor);
+      current.supervisor.placedSettled = (id) => {
+        if (id === "t-restart") settles += 1;
+        return settled(id);
+      };
+    });
     const home = at.home();
     await expect.poll(() => home.tasks.get("t-restart")?.activity).toBe("running");
     await expect.poll(() => home.placed.ready(at.deviceId, "t-restart")).toBe(true);
+    const settledBefore = settles;
 
     slow.open();
     await expect.poll(() => home.tasks.get("t-restart")?.activity).toBe("idle");
     expect(home.tasks.get("t-restart")?.outcome).toBe("Reported before the restart.");
+    // The turn's end opens it there again (INF-2332). That open's settle lets
+    // the lane go without the caught-up word, which puts back in-flight rows
+    // no turn holds here: a brief put back while its turn runs there goes
+    // twice (docs/helper.md, "Back in reach").
+    await expect.poll(() => settles).toBeGreaterThan(settledBefore);
+    expect(words).toBe(1);
     // One brief, asked of the model once: no turn ran twice.
     expect(api.requests.length - requests).toBe(2);
     expect(home.inbox.inFlight("t-restart")).toEqual([]);
@@ -436,19 +557,28 @@ describe("a task that runs on a computer that runs work", () => {
             return copies;
           })
           .toBeGreaterThan(before);
+        // The crewmate carried on after the restart answers in words and ends its turn.
+        claude.answer({ text: "Picked the background check up again." });
         await at.restartComputer();
         await at.inReach(taskId);
+        // continuation-cut.md: the restart cut the turn the crewmate carried
+        // on by itself, as the home's own quit cuts one, so the home ends it
+        // with no failure and carries the crewmate on.
+        // Its computer reopened, so the conversation there may have started
+        // over or folded: the computers paragraph rides the turn again.
+        await claude.receivedInput(
+          `${renderWake({ facts: { kind: "turn-resumed", stopped: "quit" } })}\n\n${crewmateComputersNote(
+            { here: "Builder", workers: [{ name: "Builder", sameComputer: true }] },
+          )}`,
+        );
+        await expect
+          .poll(() => home.tasks.get(taskId)?.outcome)
+          .toBe("Picked the background check up again.");
         if (check === "home-turn") {
-          await expect.poll(() => home.tasks.get(taskId)?.activity).toBe("idle");
-          const failure = home.wakes.find((wake) => wake.facts?.kind === "turn-failed");
-          const computer = at
-            .pairing()
-            .list()
-            .find((device) => device.id === at.deviceId);
-          expect(computer).toBeDefined();
-          expect(failure?.facts).toMatchObject({
-            error: `${computer?.name} quit before this turn finished.`,
-          });
+          expect(home.tasks.timeline(taskId).some((event) => event.kind === "failed")).toBe(false);
+          expect(home.events.some((event) => event.type === "turn_failed")).toBe(false);
+          expect(home.wakes.map((wake) => wake.facts?.kind)).not.toContain("turn-failed");
+          expect(JSON.stringify(home.wakes)).not.toContain("quit before this turn finished");
         } else {
           await expect
             .poll(async () => {
@@ -553,12 +683,17 @@ describe("a task that runs on a computer that runs work", () => {
         // for the new instructions, and the home heard it.
         await expect.poll(() => opens.length).toBeGreaterThan(1);
         await expect.poll(() => home.tasks.get(taskId)?.sessionFile).not.toBe(earlier);
-        const renewal = { from: earlier, changed: ["prompt" as const] };
+        // Only the words moved: the restart names that, never an update it cannot show.
+        const renewal = {
+          from: earlier,
+          changed: ["prompt" as const],
+          parts: { words: true as const },
+        };
         expect(
           home.tasks
             .timeline(taskId)
             .filter(
-              (event) => event.kind === "note" && event.text === crewmateRenewedNote(renewal),
+              (event) => event.kind === "note" && event.text === crewmateRenewedNote(renewal).text,
             ),
         ).toHaveLength(1);
         const asked = claude.served().length;
@@ -795,6 +930,7 @@ describe("a task that runs on a computer that runs work", () => {
       const ledger = new PlacedLedger(crewmatePlacedDir(home.paths, taskId));
       const lastEnd = ledger.place().ended;
       let terminalSeq: number | undefined;
+      let firstStarted: number | undefined;
       let nextStarted: number | undefined;
       let joinedEnded: number | undefined;
       let finishingJoined = false;
@@ -806,11 +942,14 @@ describe("a task that runs on a computer that runs work", () => {
       ) => {
         if (channel !== "inf:work:events") return answer(device, channel, request);
         const { events, ...rest } = request as { task: string; events: PlacedEventRecord[] };
-        if (consecutive && finishingJoined) {
+        if (consecutive) {
+          const finishing = finishingJoined;
           const accepted = await answer(device, channel, request);
           for (const { seq, event } of events) {
-            if (event.type === "turn_ended") joinedEnded ??= seq;
-            if (event.type === "continuation_started") nextStarted ??= seq;
+            if (finishing && event.type === "turn_ended") joinedEnded ??= seq;
+            if (event.type !== "continuation_started") continue;
+            if (finishing) nextStarted ??= seq;
+            else firstStarted ??= seq;
           }
           return accepted;
         }
@@ -896,6 +1035,10 @@ describe("a task that runs on a computer that runs work", () => {
           return;
         }
         if (consecutive) {
+          // The worker's outbox may still hold the racing continuation's start:
+          // the home takes it before the joined turn ends, so the next start
+          // the spy reads is the one after that turn.
+          await expect.poll(() => firstStarted).toBeDefined();
           finishingJoined = true;
           claude.finishTurn("The checks passed.", "running-before-replay");
           await expect.poll(() => nextStarted).toBeDefined();

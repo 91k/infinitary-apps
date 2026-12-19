@@ -11,15 +11,17 @@ source:
   "#take-back-a-message":
     "582900af3a0f234f"
   "#add-pictures-and-files":
-    "0e262ac8b7be877a"
+    "87bff9dba19626ee"
   "#talk-instead-of-typing":
-    "78d2c6a8f9f154f6"
+    "3adc744187b46873"
+  "#call-your-first-mate":
+    "46c8283e108c757a"
   "#answer-it-on-a-card":
-    "82d07dfd17f22414"
+    "677d2fa50dbf1d37"
   "#the-whole-conversation":
-    "263cf06d77e02559"
+    "4b139bdd46dd4da0"
   "#choosing-its-model":
-    "72df05391e84e110"
+    "1c170c380fa1cb10"
   "#keep-its-computer-on":
     "08c683de7b7b2fe4"
 title: Le second
@@ -82,7 +84,14 @@ Maintenez le doigt sur le message pour **Annuler votre dernier message** ou **Mo
 Faites glisser des fichiers sur la zone de message, ou appuyez sur **Ajouter des fichiers**.
 Les images partent avec votre message jusqu’à 25 Mo au total, 5 Mo chacune, et les fichiers texte jusqu’à quatre.
 Le second voit les quatre premières images ; un équipier qu’il lance ou oriente depuis votre message les reçoit toutes.
-Pour les autres types de fichiers, comme un PDF, la zone ajoute l’emplacement du fichier sur votre ordinateur sous forme de texte, pour qu’un équipier puisse l’ouvrir là.
+Pour les autres types de fichiers, comme un PDF ou un fichier texte de plus de 5 Mo, la zone ajoute une pastille de fichier (jusqu’à 25 Mo au total) et garde une copie avec votre message ; un équipier lancé ou orienté depuis le message reçoit cette copie sur l’ordinateur où il tourne. Sur l’ordinateur de votre second ou sur un autre ordinateur qui exécute le travail, un fichier de plus de 25 Mo jusqu’à 1 Go (ou qui dépasse le budget de 25 Mo) devient une pastille qui reste sur son ordinateur sans rien copier à l’envoi, et l’équipier le copie à la demande depuis son emplacement ; sur un ordinateur qui contrôle seulement votre second, il est refusé avec un avis indiquant la limite de 25 Mo.
+
+Avant l'envoi, chaque image attend dans la zone avec un aperçu, son nom et sa taille.
+Laissez le pointeur sur l'aperçu, ou atteignez-le avec Tab, pour voir l'image en plus grand juste au-dessus de la zone.
+Cliquez dessus ou appuyez sur Entrée pour l'ouvrir en grand : les flèches parcourent les autres images en attente, **Retirer du message** retire de votre message celle qui est affichée, et Échap la ferme.
+
+Un long texte collé ou un fichier texte en attente dans la zone s’ouvre aussi : cliquez sur son nom, ou atteignez-le avec Tab et appuyez sur Entrée, pour le lire en entier avant l’envoi.
+Son nombre de lignes et sa taille s’affichent en haut, avec **Retirer du message**, et Échap le ferme ; les autres fichiers, comme un PDF, ne s’ouvrent pas depuis la zone.
 
 ### Parler au lieu de taper {#talk-instead-of-typing}
 
@@ -90,9 +99,36 @@ Appuyez sur la touche de dictée, ou maintenez-la, pour parler.
 L’indication dans la zone de message la nomme : « tapez, ou appuyez/maintenez ⌥ droite pour parler ».
 Sous Linux et Windows, la touche est Ctrl droite.
 Ce que vous dites est transformé en texte sur votre ordinateur, et vous pouvez le modifier avant de l’envoyer.
+Vous pouvez parler aussi longtemps qu'il le faut : toutes les deux minutes environ, les mots déjà dits entrent dans le message pendant qu'Infinitary continue d'écouter. Après 20 minutes, il arrête d'écouter, garde chaque mot et l'indique sous la zone du message ; l'appui que vous vouliez pour arrêter ne relance rien.
 Pour changer la touche, ou désactiver la dictée, utilisez **Dictée** dans [Réglages → Général](/fr/settings/#general).
 
+### Appeler votre second {#call-your-first-mate}
+
+Pendant un appel, vous parlez à voix haute avec votre second, et il vous répond à voix haute.
+Il sait quelle carte est devant vous et fait ce que vous demandez, comme pour un message tapé.
+
+Choisissez d’abord un modèle de voix en direct dans Réglages → **Intelligence** → **Modèles** → **Voix en direct**.
+On y trouve les voix que vos connexions atteignent : Grok Voice avec un abonnement Grok, les modèles en direct de Gemini avec une clé Gemini que vous y ajoutez, GPT-Live et GPT-Realtime avec une [API personnalisée](/fr/subscriptions-and-quota/#custom-api) qui utilise votre clé OpenAI à `https://api.openai.com/v1`, Nova Sonic avec un compte Amazon Bedrock, et Grok Voice via OpenRouter.
+Votre premier choix chez chaque fournisseur montre ce qui lui est envoyé et qui facture l’appel.
+Chaque choix passe ensuite un court appel de test, et le modèle n’est gardé que si cet appel fonctionne.
+**Désactiver les appels**, au même endroit, oublie ce choix.
+
+Pour appeler, appuyez sur l’icône de téléphone au bout de la zone de message vide, ou appuyez sur ⌥⌘C (Ctrl+Alt+C sous Linux et Windows).
+Pendant l’appel :
+
+- La zone de message gagne une ligne avec **Raccrocher**, le niveau de la voix, la durée de l’appel et **Couper le micro**, et vous pouvez toujours taper.
+- Appuyez brièvement sur la touche de dictée pour couper ou rétablir le micro ; micro coupé, maintenez-la pour parler.
+- Quand les Réglages ou une [carte agrandie](/fr/cards-and-decisions/#maximizing-a-card) couvrent la zone de message, la barre du haut garde la durée de l’appel, **Couper le micro** et **Raccrocher**.
+- Ce que vous avez dit et ce que votre second répond s’affichent au-dessus de la zone de message, et restent dans la conversation sous forme de texte ; le son n’est jamais gardé.
+
+Pour raccrocher, appuyez sur **Raccrocher** ou de nouveau sur ⌥⌘C ; Échap ne termine jamais un appel.
+Si un appel est coupé ou ne peut pas démarrer, une ligne sous la zone de message dit pourquoi, avec un bouton pour la suite.
+Les apps iPhone, iPad et Android appellent votre second de la même façon, en passant par votre ordinateur ([iPhone et iPad](/fr/iphone-and-ipad/#talk-to-your-first-mate)).
+Ce qu’un appel envoie, et à qui, se trouve dans [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/#calls-with-your-first-mate).
+
 ### Lui répondre sur une carte {#answer-it-on-a-card}
+
+L’en-tête d’une carte de votre second indique le modèle qui a rédigé cette version et, s’il est connu, son niveau de raisonnement.
 
 Quand votre second ou un équipier apporte une carte, répondez sur la carte elle-même.
 Ce que vous tapez sous une carte va à celui qui l’a écrite.
@@ -100,8 +136,8 @@ Voir [Cartes et décisions](/fr/cards-and-decisions/).
 
 ### Toute la conversation {#the-whole-conversation}
 
-Appuyez sur les lignes au-dessus de la zone de message pour ouvrir la carte **Conversation**.
-**Ouvrir la conversation** dans la recherche de commandes l’ouvre aussi.
+Appuyez sur les lignes au-dessus de la zone de message pour ouvrir la vue **Conversation**, à côté de la liste et de la pile de cartes.
+**Conversation** dans le sélecteur à gauche des numéros de carte, ou **Ouvrir la conversation** dans la recherche de commandes, l’ouvre aussi.
 
 Elle se lit comme une discussion, le plus ancien en haut, avec une ligne pour chaque jour :
 
@@ -110,13 +146,13 @@ Elle se lit comme une discussion, le plus ancien en haut, avec une ligne pour ch
 - chaque ligne que vous avez tapée sous une carte, avec la première réponse de son auteur.
 
 Faites défiler vers le haut pour lire les messages plus anciens.
-La carte a deux vues, **Tout** et **Cartes**.
+Elle affiche **Tout** ou **Cartes**.
 **Cartes** liste les cartes en attente de vous, puis celles auxquelles vous avez répondu, les plus récentes d’abord.
-Appuyez sur la vignette d’une carte pour ouvrir cette carte.
-Quand vous y répondez ou la mettez de côté, la conversation revient là où vous lisiez.
+Appuyez sur la vignette d’une carte, ou allez dessus avec ↑ et ↓ puis appuyez sur Entrée, pour ouvrir cette carte.
+Quand vous y répondez, la mettez de côté ou appuyez sur Échap, la conversation revient là où vous lisiez.
 
 Un message que vous envoyez pendant que la conversation est ouverte s’y ajoute, et la réponse suit.
-Échap range la conversation.
+Échap ferme la conversation et affiche de nouveau vos cartes.
 L’ouvrir et la lire ne dit rien à votre second.
 
 ## Choisir son modèle {#choosing-its-model}
@@ -125,6 +161,8 @@ Votre second répond grâce à l’un de vos abonnements.
 Pour choisir le modèle, ouvrez Réglages → Intelligence et utilisez **Modèle du second**.
 **Auto (selon les abonnements)** laisse Infinitary choisir parmi ce que proposent vos abonnements.
 Un changement s’applique la prochaine fois que votre second est inactif.
+Passer d’un modèle à un autre de votre abonnement Claude, ou entre deux de vos autres abonnements comme Codex et GitHub Copilot, garde sa conversation.
+Passer de votre abonnement Claude à un autre commence une nouvelle conversation : votre second reçoit un court résumé de ses derniers tours, et Activité indique qu’il commence une nouvelle conversation.
 
 Si vous avez deux comptes chez le même fournisseur, la ligne indique **Modèle et compte du second**, et vous pouvez aussi choisir le compte.
 Le travail de votre équipage peut privilégier un autre compte : utilisez **Privilégier pour le travail de l’équipage** dans le menu de ce compte.

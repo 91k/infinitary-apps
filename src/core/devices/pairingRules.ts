@@ -1,6 +1,13 @@
 import type { DeviceUser, PairRefusal } from "@shared/connection";
-import { HERE } from "@shared/deviceNames";
-import { type DeviceKind, type DeviceSystem, isPhone, systemRunsWork } from "@shared/devices";
+import { type DeviceAbility, grantOnly } from "@shared/deviceAbilities";
+import { COMPUTER, HERE } from "@shared/deviceNames";
+import {
+  type DeviceInviteRequest,
+  type DeviceKind,
+  type DeviceSystem,
+  isPhone,
+  systemRunsWork,
+} from "@shared/devices";
 
 /** What pairing decides from what a device said, with no files or links in it (`./pairing.ts`). */
 
@@ -35,20 +42,36 @@ export function sameUser(
  * was made for, but a link for a Mac used from this Mac itself - as another
  * macOS user by its command, or by a second app at its first launch - joins
  * as another user here, which only runs work, or as a second app, which
- * only controls. A phone only controls.
+ * only controls. A phone only controls, and so does a computer that says
+ * it only controls (`controls`).
  */
 export function joinedKind(
   link: DeviceKind,
   onThisMac: boolean,
   window: boolean,
   system?: DeviceSystem,
+  controls = false,
 ): DeviceKind {
   // A phone only controls, whichever link it used.
   if (isPhone({ system })) return "view";
+  // A computer that hosts its own first mate or runs work for another only controls.
+  if (controls && link === "mac") return "view";
   // A device whose system runs no work only controls (`systemRunsWork`).
   if (window && !systemRunsWork(system) && link === "mac") return "view";
   if (link !== "mac" || !onThisMac) return link;
   return window ? "view" : "work";
+}
+
+/**
+ * The one switch the add form left on for the computer a link adds, or
+ * undefined for both. Only a link for another computer offers the switches;
+ * a phone's only controls.
+ */
+export function linkOnly(request: DeviceInviteRequest): DeviceAbility | undefined {
+  if (!request.abilities) return undefined;
+  if (request.kind !== "mac" || request.phone)
+    throw new Error(`Only a link that adds another ${COMPUTER.one} says what it can do.`);
+  return grantOnly(request.abilities);
 }
 
 /** Where a device reached this Mac on a socket: the address and port it dialed. */

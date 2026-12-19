@@ -1,5 +1,5 @@
 import { createDecipheriv, randomBytes } from "node:crypto";
-import { readFileSync, rmSync } from "node:fs";
+import { cpSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Card } from "@shared/cards";
@@ -18,6 +18,7 @@ import {
   waitFor,
 } from "../../tests/helpers/bootedCore";
 import { connectClient } from "../../tests/helpers/connectionClient";
+import { startPhonePushRelay } from "../../tests/helpers/phonePushRelay";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import type { BrowserViewer } from "./browser/browserViews";
 import type { startConnection } from "./connection/connection";
@@ -129,8 +130,8 @@ describe("a phone's usage events reach Diagnostics through its computer", () => 
 
 // INF-4774's plan, approved by the captain: a paired phone gets the cards the
 // Mac's own notifications show, sealed under its own key through Infinitary's
-// relay, quiet while the Notifications switch is off or this computer's
-// window is in front, and nothing once the phone is removed or leaves. The
+// relay, quiet while this computer's window is in front, and nothing once the
+// phone is removed or leaves. The
 // relay is a stand-in on loopback; the phone opens what it was posted as
 // docs/phone-push.md says a phone does.
 /** Letters the phone's own code sealed (INF-5275), which the computer opens. */
@@ -154,8 +155,13 @@ describe("a phone's cards reach it sealed through the push relay", () => {
   let relay: import("node:http").Server;
   let relayStatus = 204;
   let focused = false;
+  // Whether this computer can show its own notifications, and the cards it showed.
+  let macShows = false;
+  const macShown: string[] = [];
+  let relayUrl: string;
   const posted: string[] = [];
   const withdrawals: string[] = [];
+  const letterReads: string[] = [];
   // INF-5275: the stand-in relay keeps letters by box, as the relay's
   // letter requests do, and refuses the grants named here with a 403.
   const letters = new Map<string, string>();
@@ -170,6 +176,7 @@ describe("a phone's cards reach it sealed through the push relay", () => {
       });
       request.on("end", () => {
         if (request.method === "POST" && request.url === "/v1/letter/read") {
+          letterReads.push(raw);
           const sealed = letters.get(JSON.parse(raw).box);
           response.statusCode = sealed ? 200 : 204;
           response.end(sealed ? JSON.stringify({ sealed }) : undefined);
@@ -185,14 +192,22 @@ describe("a phone's cards reach it sealed through the push relay", () => {
     const { port } = relay.address() as import("node:net").AddressInfo;
     userDataDir = scratchDir("infinitary-core-phone-push-");
     process.env.PI_OFFLINE = "1";
-    process.env.INFINITARY_PUSH_RELAY_URL = `http://127.0.0.1:${port}/v1/push`;
+    relayUrl = `http://127.0.0.1:${port}/v1/push`;
+    process.env.INFINITARY_PUSH_RELAY_URL = relayUrl;
     const shell = fakeHost(userDataDir).host;
     try {
       // This computer cannot show notifications itself, as one with no
-      // window cannot: the phone still hears its cards.
+      // window cannot, unless a test says it can: the phone still hears its cards.
       core = await startCore({
         ...shell,
-        notifications: { ...shell.notifications, supported: () => false, focused: () => focused },
+        notifications: {
+          ...shell.notifications,
+          supported: () => macShows,
+          focused: () => focused,
+          show: (notice) => {
+            if (notice.cardId) macShown.push(notice.cardId);
+          },
+        },
       });
     } finally {
       delete process.env.INFINITARY_PUSH_RELAY_URL;
@@ -251,7 +266,7 @@ describe("a phone's cards reach it sealed through the push relay", () => {
   const pushesFile = () =>
     JSON.parse(readFileSync(join(userDataDir, "devices", "pushes.json"), "utf8")).devices;
 
-  it("seals each new card for the phone that asked, only while the switch is on and the window is not in front", async () => {
+  it("seals each new card for the phone that asked, only while the window is not in front", async () => {
     const { link } = await core.dispatch("inf:devices:invite", [{ kind: "mac", at }]);
     await connection.settled();
     const grant = await claimLink(link, { ...AT_FIRST_LAUNCH, name: "iPhone" });
@@ -303,9 +318,6 @@ describe("a phone's cards reach it sealed through the push relay", () => {
     });
     for (const word of ["launch", "Three dates", pushes.key]) expect(posted[0]).not.toContain(word);
 
-    await core.dispatch("inf:settings:notifications:set", [false]);
-    await card("card-while-off", "Sent while off");
-    await core.dispatch("inf:settings:notifications:set", [true]);
     focused = true;
     await card("card-while-focused", "Sent while in front");
     focused = false;
@@ -669,11 +681,17 @@ describe("a phone's cards reach it sealed through the push relay", () => {
     const phone = await connectClient(grant, { system: { system: "ios" } });
     const pushes = registration();
     expect(await phone.invoke("inf:devices:push", [pushes])).toEqual({ kept: true });
+    // The widget counts only work its row marks working now (INF-9261). A
+    // crewmate seeded running has no live turn here, so its row reads idle;
+    // work the first mate holds reads working now without a live session.
     const working = seedTask(core.services.tasks, {
       id: "glance-working",
       title: "Compress the hero images",
-      status: "running",
+      shape: { kind: "unclear", doer: "firstmate" },
+      status: "queued",
+      startPolicy: "on-request",
     });
+    expect(core.services.tasks.starts.handToFirstmate(working.id, "captain")).toBe(true);
     const before = posted.length;
     await card("card-glance-venue", "Pick a venue");
     // A phone an earlier test left paired hears it too: read this phone's.
@@ -690,4 +708,378 @@ describe("a phone's cards reach it sealed through the push relay", () => {
     await phone.close();
     await core.dispatch("inf:devices:remove", [grant.deviceId]);
   }, 60_000);
+
+  // INF-9451's accepted app change: a copied data folder (such as a lab copy
+  // or backup opened elsewhere) sends no card pushes and reads no letters
+  // until the phone connects to it and hands its registration again.
+  it("sends no push and reads no letters from a copied data folder until the phone hands its registration there", async () => {
+    const { link } = await core.dispatch("inf:devices:invite", [{ kind: "mac", at }]);
+    await connection.settled();
+    const grant = await claimLink(link, { ...AT_FIRST_LAUNCH, name: "iPhone" });
+    const phone = await connectClient(grant, { system: { system: "ios" } });
+    const pushes = registration();
+    expect(await phone.invoke("inf:devices:push", [pushes])).toEqual({ kept: true });
+    await phone.close();
+
+    // Copy the paired home's devices folder into a second data folder and boot a new core there.
+    const copiedDir = scratchDir("infinitary-core-phone-push-copy-");
+    cpSync(join(userDataDir, "devices"), join(copiedDir, "devices"), { recursive: true });
+    const beforePosts = posted.length;
+    const beforeReads = letterReads.length;
+    const emitOnCopy = async (targetCore: Core, id: string, title: string, body: string) => {
+      let seen = false;
+      const detach = targetCore.events.subscribe((channel, payload) => {
+        if (channel === "inf:cards" && (payload as Card[]).some((entry) => entry.id === id))
+          seen = true;
+      });
+      targetCore.services.supervisor.cards.hostCards.addSystemNoteCard(id, title, body);
+      try {
+        await waitFor(() => seen, 10_000);
+      } finally {
+        detach();
+      }
+    };
+    const copyShell = fakeHost(copiedDir).host;
+    process.env.INFINITARY_PUSH_RELAY_URL = relayUrl;
+    let copiedCore: Core | undefined;
+    let copiedConnection:
+      | (ReturnType<typeof serveConnection> extends Promise<infer T> ? T : never)
+      | undefined;
+    try {
+      copiedCore = await startCore({
+        ...copyShell,
+        notifications: { ...copyShell.notifications, supported: () => false, focused: () => false },
+      });
+    } finally {
+      delete process.env.INFINITARY_PUSH_RELAY_URL;
+    }
+    try {
+      copiedConnection = await serveConnection(copiedCore);
+      // Emit a card on the copied home: nothing reaches the relay, and startup read no letter boxes.
+      await emitOnCopy(
+        copiedCore,
+        "card-copied-home-quiet",
+        "Copied home card",
+        "<p>This copy must not push to the phone.</p>",
+      );
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(posted.slice(beforePosts)).toEqual([]);
+      expect(letterReads.slice(beforeReads)).toEqual([]);
+
+      // Once the phone connects to the copied home and hands its registration there, pushes resume.
+      const phoneOnCopy = await connectClient(
+        { ...grant, at: copiedConnection.at },
+        { system: { system: "ios" } },
+      );
+      try {
+        expect(await phoneOnCopy.invoke("inf:devices:push", [pushes])).toEqual({ kept: true });
+        await emitOnCopy(
+          copiedCore,
+          "card-copied-home-after-hand",
+          "After phone connected",
+          "<p>Now this home may push.</p>",
+        );
+        await waitFor(
+          () =>
+            posted
+              .slice(beforePosts)
+              .some(
+                (raw) => phonePushRelayRequestSchema.parse(JSON.parse(raw)).token === pushes.token,
+              ),
+          10_000,
+        );
+      } finally {
+        await phoneOnCopy.close();
+      }
+    } finally {
+      await copiedConnection?.connection.close();
+      await copiedCore?.dispose();
+      rmSync(copiedDir, { recursive: true, force: true });
+      await core.dispatch("inf:devices:remove", [grant.deviceId]);
+    }
+  }, 60_000);
+
+  // The captain's ask: "ever since i moved first mate to the mac mini, my
+  // phone app's push notifications stopped working"; the cause was the
+  // Notifications switch, and their answer to that finding: a phone follows
+  // only its own notification setting, and the switch covers computers only.
+  // A phone whose own setting is off hands null, so nothing goes to it; the
+  // hold while someone is at a computer stays.
+  it("pushes to the phone with the Notifications switch off, while the computer shows nothing, and withdraws and holds as before", async () => {
+    const pair = async (name: string) => {
+      const { link } = await core.dispatch("inf:devices:invite", [{ kind: "mac", at }]);
+      await connection.settled();
+      const grant = await claimLink(link, { ...AT_FIRST_LAUNCH, name });
+      const phone = await connectClient(grant, { system: { system: "ios" } });
+      return { grant, phone };
+    };
+    const iphone = await pair("iPhone");
+    const ipad = await pair("iPad mini");
+    const pushes = { ...registration(), withdrawals: true as const };
+    const ipadPushes = registration();
+    expect(await iphone.phone.invoke("inf:devices:push", [pushes])).toEqual({ kept: true });
+    expect(await ipad.phone.invoke("inf:devices:push", [ipadPushes])).toEqual({ kept: true });
+    // The iPad's own notifications are turned off: it hands null.
+    expect(await ipad.phone.invoke("inf:devices:push", [null])).toEqual({ kept: false });
+    const macGrant = await claimLink(
+      (await core.dispatch("inf:devices:invite", [{ kind: "mac", at }])).link,
+      { ...AT_FIRST_LAUNCH, name: "MacBook Air" },
+    );
+    const mac = await connectClient(macGrant, { system: { system: "macos", chip: "arm64" } });
+    const shown = new Map<string, Card>();
+    const detach = core.events.subscribe((channel, payload) => {
+      if (channel === "inf:cards")
+        for (const entry of payload as Card[]) shown.set(entry.id, entry);
+    });
+    const before = posted.length;
+    const withdrawnBefore = withdrawals.length;
+    const tokens = () =>
+      posted.slice(before).map((raw) => phonePushRelayRequestSchema.parse(JSON.parse(raw)).token);
+    const toIphone = () =>
+      posted
+        .slice(before)
+        .filter((raw) => phonePushRelayRequestSchema.parse(JSON.parse(raw)).token === pushes.token)
+        .map((raw) => opened(pushes.key, raw).card.cardId);
+    macShows = true;
+    try {
+      await core.dispatch("inf:settings:notifications:set", [false]);
+      await card("card-switch-off", "Sent with the switch off");
+      await card("card-switch-off-next", "Sent next with the switch off");
+      await waitFor(() => toIphone().length === 2, 10_000);
+      expect(toIphone()).toEqual(["card-switch-off", "card-switch-off-next"]);
+      expect(tokens()).not.toContain(ipadPushes.token);
+      expect(macShown).toEqual([]);
+
+      // Seen on a computer with the switch off: the withdrawal still goes.
+      const seen = shown.get("card-switch-off");
+      if (!seen?.lifecycleId || !seen.currentUpdateId) throw new Error("the card has an update");
+      await mac.invoke("inf:cards:seen-update", [seen.id, seen.lifecycleId, seen.currentUpdateId]);
+      await waitFor(() => withdrawals.length === withdrawnBefore + 1, 10_000);
+      const withdrawal = phonePushRelayRequestSchema.parse(
+        JSON.parse(withdrawals[withdrawnBefore] ?? ""),
+      );
+      expect(withdrawal.token).toBe(pushes.token);
+      const bytes = Buffer.from(withdrawal.sealed, "base64url");
+      const decipher = createDecipheriv(
+        "aes-256-gcm",
+        Buffer.from(pushes.key, "base64url"),
+        bytes.subarray(0, 12),
+      );
+      decipher.setAuthTag(bytes.subarray(bytes.length - 16));
+      const text = Buffer.concat([
+        decipher.update(bytes.subarray(12, bytes.length - 16)),
+        decipher.final(),
+      ]).toString("utf8");
+      expect(phonePushWithdrawalSchema.parse(JSON.parse(text)).cards).toEqual([
+        { cardId: "card-switch-off", pushes: [expect.any(String)] },
+      ]);
+
+      // Someone at a computer still holds the phone's push with the switch off:
+      // a card seen there meanwhile never reaches the phone, so a push that
+      // went while they were there shows up in the list.
+      await mac.invoke("inf:window:someone-here", [true]);
+      await card("card-switch-off-held", "Held while someone is here");
+      await card("card-switch-off-held-seen", "Seen while someone is here");
+      const heldSeen = shown.get("card-switch-off-held-seen");
+      if (!heldSeen?.lifecycleId || !heldSeen.currentUpdateId)
+        throw new Error("the card has an update");
+      await mac.invoke("inf:cards:seen-update", [
+        heldSeen.id,
+        heldSeen.lifecycleId,
+        heldSeen.currentUpdateId,
+      ]);
+      await waitFor(
+        () => shown.get("card-switch-off-held-seen")?.currentUpdateSeen === true,
+        10_000,
+      );
+      await mac.invoke("inf:window:someone-here", [false]);
+      await waitFor(() => toIphone().length >= 3, 10_000);
+      expect(toIphone().slice(2)).toEqual(["card-switch-off-held"]);
+      expect(tokens()).not.toContain(ipadPushes.token);
+      expect(macShown).toEqual([]);
+
+      // The switch on again: this computer shows its own notifications.
+      await core.dispatch("inf:settings:notifications:set", [true]);
+      await card("card-switch-on", "Shown here with the switch on");
+      await waitFor(() => toIphone().includes("card-switch-on"), 10_000);
+      expect(toIphone()).toEqual([
+        "card-switch-off",
+        "card-switch-off-next",
+        "card-switch-off-held",
+        "card-switch-on",
+      ]);
+      expect(macShown).toEqual(["card-switch-on"]);
+    } finally {
+      macShows = false;
+      detach();
+      await core.dispatch("inf:settings:notifications:set", [true]);
+      await mac.close();
+      await iphone.phone.close();
+      await ipad.phone.close();
+      await core.dispatch("inf:devices:remove", [iphone.grant.deviceId]);
+      await core.dispatch("inf:devices:remove", [ipad.grant.deviceId]);
+      await core.dispatch("inf:devices:remove", [macGrant.deviceId]);
+    }
+  }, 60_000);
+});
+
+// The plan's builder's spec for Android phones (contract change
+// phone-push-fcm): over the real core and connection, an Android phone asks
+// the stand-in relay for its grant through FCM, hands its registration with
+// service fcm, and each card and withdrawal reaches the relay naming that
+// service; the stand-in records the FCM message the relay would send, whose
+// data holds only the sealed text and a format number.
+describe("an Android phone's cards reach it sealed through the relay's FCM path", () => {
+  let userDataDir: string;
+  let core: Core;
+  let connection: ReturnType<typeof startConnection>;
+  let at: string;
+  let relay: Awaited<ReturnType<typeof startPhonePushRelay>>;
+
+  beforeAll(async () => {
+    relay = await startPhonePushRelay();
+    userDataDir = scratchDir("infinitary-core-phone-push-fcm-");
+    process.env.PI_OFFLINE = "1";
+    process.env.INFINITARY_PUSH_RELAY_URL = relay.url;
+    const shell = fakeHost(userDataDir).host;
+    try {
+      core = await startCore({
+        ...shell,
+        notifications: { ...shell.notifications, supported: () => false, focused: () => false },
+      });
+    } finally {
+      delete process.env.INFINITARY_PUSH_RELAY_URL;
+    }
+    ({ connection, at } = await serveConnection(core));
+  }, 60_000);
+
+  afterAll(async () => {
+    await connection?.close();
+    await core?.dispose();
+    await relay?.close();
+    rmSync(userDataDir, { recursive: true, force: true });
+  });
+
+  const openedWith = (key: string, sealed: string) => {
+    const bytes = Buffer.from(sealed, "base64url");
+    const decipher = createDecipheriv(
+      "aes-256-gcm",
+      Buffer.from(key, "base64url"),
+      bytes.subarray(0, 12),
+    );
+    decipher.setAuthTag(bytes.subarray(bytes.length - 16));
+    return JSON.parse(
+      Buffer.concat([
+        decipher.update(bytes.subarray(12, bytes.length - 16)),
+        decipher.final(),
+      ]).toString("utf8"),
+    );
+  };
+
+  it("hands an fcm registration, and each card and withdrawal goes through FCM within a minute", async () => {
+    const { link } = await core.dispatch("inf:devices:invite", [{ kind: "mac", at }]);
+    await connection.settled();
+    const grant = await claimLink(link, { ...AT_FIRST_LAUNCH, name: "Pixel" });
+    const phone = await connectClient(grant, { system: { system: "android" } });
+    // The computer lists the change, so the phone may name its service.
+    expect(phone.welcome.changes).toContain("phone-push-fcm");
+
+    // The phone asks the relay for a grant for its FCM token, as the relay's register request takes it.
+    const token = `dGhpc2lzYW5pZDpB:APA91b${randomBytes(105).toString("base64url")}`;
+    const registered = await fetch(new URL("register", relay.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ service: "fcm", token, environment: "production" }),
+    });
+    expect(registered.status).toBe(202);
+    const { grant: relayGrant } = (await registered.json()) as { grant: string };
+    const pushes = {
+      service: "fcm" as const,
+      token,
+      environment: "production" as const,
+      grant: relayGrant,
+      key: randomBytes(32).toString("base64url"),
+      withdrawals: true as const,
+    };
+    // An Android phone's address is always production.
+    await expect(
+      phone.invoke("inf:devices:push", [{ ...pushes, environment: "development" } as never]),
+    ).rejects.toThrow();
+    expect(await phone.invoke("inf:devices:push", [pushes])).toEqual({ kept: true });
+    // pushes.json keeps the shape an older app reads, without this phone.
+    const devices = join(userDataDir, "devices");
+    expect(JSON.parse(readFileSync(join(devices, "pushes.json"), "utf8")).devices).toEqual({});
+    expect(
+      Object.keys(JSON.parse(readFileSync(join(devices, "push-fcm.json"), "utf8")).devices),
+    ).toEqual([grant.deviceId]);
+
+    const shown = new Map<string, Card>();
+    const detach = core.events.subscribe((channel, payload) => {
+      if (channel === "inf:cards")
+        for (const entry of payload as Card[]) shown.set(entry.id, entry);
+    });
+    const sent = (kind: "push" | "withdraw") =>
+      relay.fcm().filter((message) => message.kind === kind);
+    const see = async (id: string) => {
+      await waitFor(() => shown.get(id)?.currentUpdateId !== undefined, 10_000);
+      const card = shown.get(id);
+      if (!card?.lifecycleId || !card.currentUpdateId) throw new Error("the card has an update");
+      await phone.invoke("inf:cards:seen-update", [id, card.lifecycleId, card.currentUpdateId]);
+      return Date.now();
+    };
+    try {
+      core.services.supervisor.cards.hostCards.addSystemNoteCard(
+        "card-android-venue",
+        "Pick a venue",
+        "<p>Three dates fit; pick one.</p>",
+      );
+      core.services.supervisor.cards.hostCards.addSystemNoteCard(
+        "card-android-footer",
+        "Review the footer links",
+        "<p>Two links open the old docs.</p>",
+      );
+      await waitFor(() => sent("push").length === 2, 10_000);
+      for (const { posted } of sent("push")) {
+        // The computer names FCM, this phone's token and the grant the phone handed it.
+        expect(posted).toMatchObject({
+          service: "fcm",
+          token,
+          environment: "production",
+          grant: relayGrant,
+        });
+        // The relay sends FCM data of the sealed text and a format number, which fits FCM's 4,096 bytes.
+        const sealed = String(posted?.sealed);
+        expect(Buffer.byteLength(JSON.stringify({ sealed, v: "1" }))).toBeLessThanOrEqual(4096);
+        for (const word of ["venue", "footer", "Three dates", pushes.key])
+          expect(JSON.stringify(posted)).not.toContain(word);
+      }
+      const cards = sent("push").map(
+        ({ posted }) => openedWith(pushes.key, String(posted?.sealed)).cardId,
+      );
+      expect(cards.sort()).toEqual(["card-android-footer", "card-android-venue"]);
+
+      // The captain reads one card, then the other: each withdrawal goes within a minute, not 20 apart.
+      const firstSeen = await see("card-android-venue");
+      await waitFor(() => sent("withdraw").length === 1, 10_000);
+      const secondSeen = await see("card-android-footer");
+      await waitFor(() => sent("withdraw").length === 2, 60_000);
+      expect(Date.now() - secondSeen).toBeLessThanOrEqual(60_000);
+      expect(secondSeen - firstSeen).toBeLessThan(60_000);
+      const named = sent("withdraw").map(({ posted }) => {
+        expect(posted).toMatchObject({ service: "fcm", token, grant: relayGrant });
+        const sealed = String(posted?.sealed);
+        expect(Buffer.byteLength(JSON.stringify({ sealed, v: "1" }))).toBeLessThanOrEqual(4096);
+        return openedWith(pushes.key, sealed).cards.map((card: { cardId: string }) => card.cardId);
+      });
+      expect(named).toEqual([
+        ["card-android-venue"],
+        ["card-android-footer", "card-android-venue"],
+      ]);
+      expect(relay.state().problems).toEqual([]);
+    } finally {
+      detach();
+      await phone.close();
+      await core.dispatch("inf:devices:remove", [grant.deviceId]);
+    }
+  }, 90_000);
 });

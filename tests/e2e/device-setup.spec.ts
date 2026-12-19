@@ -6,7 +6,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { startComputerAccounts } from "../../src/core/helper/accounts";
 import { joinHome } from "../../src/core/helper/join";
 import { startSignIns } from "../../src/core/helper/signIns";
-import { configureGitSignIn } from "../../src/core/hostEnv";
+import { configureGitRoute } from "../../src/core/hostEnv";
 import { catalogRefreshesSettled } from "../../src/core/pi/modelRuntime";
 import {
   DEVICE_SETUP_ACTIONS,
@@ -46,7 +46,7 @@ import { expectNoCard, shownCard } from "./stack";
  */
 
 const KEY = "sk-or-v1-e2e-setup-key-1350";
-const ASKPASS = join(process.cwd(), "resources", "git-askpass");
+const HELPER = join(process.cwd(), "resources", "git-credential-infinitary");
 const BUILDER = { name: "builder", uid: (process.getuid?.() ?? userInfo().uid) + 1000 };
 const PLACE = signInPlace({ name: "Mac mini", user: BUILDER.name, onThisMac: true });
 const CARD = deviceSetupTitle(PLACE);
@@ -62,7 +62,7 @@ test.afterEach(async () => {
   github = undefined;
   delete process.env.INFINITARY_GITHUB_OAUTH_URL;
   delete process.env.INFINITARY_GITHUB_API_URL;
-  configureGitSignIn(undefined);
+  configureGitRoute(undefined);
 });
 
 function githubProject(): string {
@@ -101,7 +101,7 @@ async function homeAndComputer() {
       say: () => {},
       retryMs: [50],
       log: () => {},
-      gitAskpass: ASKPASS,
+      gitHelper: HELPER,
       signIns: (start) =>
         startSignIns({
           ...start,
@@ -208,7 +208,7 @@ test("a computer that joins gets its setup card, whose buttons open each step, r
     const group = page.locator(`[data-device-sign-ins="${deviceId}"]`);
     await group.locator('[data-connect-provider="openrouter"]').click();
     await group.getByRole("button", { name: "API key", exact: true }).click();
-    const aside = group.locator('[data-device-sign-in-provider="openrouter"]');
+    const aside = group.locator('[data-sign-in-step="openrouter"]');
     await aside.getByLabel(`The key for ${PLACE.who}`).fill(KEY);
     await aside.getByRole("button", { name: `Send to ${PLACE.who}`, exact: true }).click();
     await expect(group.locator("[data-account-row]")).toHaveCount(1);
@@ -230,8 +230,8 @@ test("a computer that joins gets its setup card, whose buttons open each step, r
       page.getByRole("tab", { name: INTEGRATIONS_WORDS.title, exact: true }),
     ).toHaveAttribute("aria-selected", "true");
     const forgeRow = page.locator(`[data-device-forge-row="${deviceId}"]`);
-    const aside = page.locator('[data-device-sign-in-provider="github.com"]');
-    await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+    const aside = page.locator('[data-sign-in-step="github.com"]');
+    await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
     github?.device.approve("gho_e2e_computer_1350");
     await expect(forgeRow).toHaveAttribute("data-forge-state", "ok");
     await page.keyboard.press("Escape");
@@ -300,8 +300,8 @@ test("Not now takes the setup card down for good, and a GitHub project set to ru
   await expect(
     page.getByRole("tab", { name: INTEGRATIONS_WORDS.title, exact: true }),
   ).toHaveAttribute("aria-selected", "true");
-  const aside = page.locator('[data-device-sign-in-provider="github.com"]');
-  await expect(aside.locator("[data-device-sign-in-code]")).toHaveText(STUB_USER_CODE);
+  const aside = page.locator('[data-sign-in-step="github.com"]');
+  await expect(aside.locator("[data-code-step-code]")).toHaveText(STUB_USER_CODE);
   github?.device.approve("gho_e2e_computer_1350");
   await expect(page.locator(`[data-device-forge-row="${deviceId}"]`)).toHaveAttribute(
     "data-forge-state",

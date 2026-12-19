@@ -7,7 +7,13 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { integrationNameSchema } from "../../shared/integrations";
-import { githubIntegration, IntegrationSettingsStore, IntegrationsService, PanelAsks } from ".";
+import {
+  GMAIL_ACTIONS,
+  githubIntegration,
+  IntegrationSettingsStore,
+  IntegrationsService,
+  PanelAsks,
+} from ".";
 import { APP_EVENTS, TASK_CLOSED_EVENT, TASK_EVENTS_ID, TASK_TAGGED_EVENT } from "./appEvents";
 import type { IntegrationActionSpec, IntegrationBinding } from "./binding";
 import { IntegrationOutcomeUnknown } from "./binding";
@@ -44,8 +50,15 @@ function github(signIns: Map<string, { state: ForgeSignInState; login: string | 
 function mcpNames(names: { id: string; name: string }[]): IntegrationBinding {
   return {
     kind: "mcp",
-    many: true,
-    connections: () => names.map((row) => ({ ...row, account: null, health: "ok", actions: [] })),
+    // Each row is a server of its own, as the MCP binding names one by what it runs.
+    connections: () =>
+      names.map((row) => ({
+        ...row,
+        account: null,
+        health: "ok",
+        actions: [],
+        service: { key: row.id },
+      })),
     add: vi.fn(async () => {
       throw new Error("a reserved name must never reach the server");
     }),
@@ -225,6 +238,7 @@ describe("IntegrationsService", () => {
           account: "octo",
           health: "ok",
           paused: false,
+          groupRules: [],
           actions: [
             {
               name: "read",
@@ -348,7 +362,6 @@ describe("One owner for integration names (INF-946)", () => {
     const waiting: (() => void)[] = [];
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => rows.map((row) => ({ ...row, account: null, health: "ok", actions: [] })),
       add: async (input, claim) => {
         const { name } = input as { name: string };
@@ -463,7 +476,6 @@ describe("One owner for integration names (INF-946)", () => {
     const reopened: string[] = [];
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => [],
       add: (input, _claim, handle) =>
         new Promise<string>((_resolve, reject) => {
@@ -1227,7 +1239,6 @@ describe("off actions past an older build's count (INF-1407)", () => {
     }));
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => [
         { id: "mcp-github", name: "GitHub MCP server", account: "octo", health: "ok", actions },
         { id: "mcp-notes", name: "Notes", account: null, health: "ok", actions: [] },
@@ -1493,5 +1504,75 @@ describe("a panel is one more caller (INF-2334 piece 1)", () => {
       [read, null],
     ]);
     expect(failed.text).toContain("429 Too Many Requests");
+  });
+});
+
+// Source: INF-10198, finding 5, the captain's pick to build it.
+describe("the integrations list names each action's required inputs", () => {
+  it("reads them from the input schema each action declares, Gmail's and an MCP server's own", async () => {
+    const getIssue: IntegrationActionSpec = {
+      name: "get_issue",
+      label: "get issue",
+      effect: "reads",
+      description: "The GitHub MCP server's get_issue tool.",
+      input: z.unknown(),
+      schema: {
+        type: "object",
+        properties: {
+          owner: { type: "string" },
+          repo: { type: "string" },
+          issue_number: { type: "number" },
+        },
+        required: ["owner", "repo", "issue_number"],
+      },
+    };
+    const binding: IntegrationBinding = {
+      kind: "mcp",
+      connections: () => [
+        { id: "mcp-mail", name: "Mail", account: null, health: "ok", actions: GMAIL_ACTIONS },
+        {
+          id: "mcp-github",
+          name: "GitHub MCP server",
+          account: null,
+          health: "ok",
+          actions: [getIssue],
+        },
+      ],
+      check: async () => {},
+      remove: () => {},
+      call: async () => {
+        throw new Error("listing calls no tool");
+      },
+    };
+    const service = new IntegrationsService({
+      bindings: [binding],
+      store: new IntegrationSettingsStore(
+        join(scratchDir("fm-integration-required-"), "integrations"),
+      ),
+    });
+    const actionsOf = (list: Record<string, unknown>[], id: string) =>
+      list.find((entry) => entry.id === id)?.actions as Record<string, unknown>[];
+    for (const list of [
+      service.roster(),
+      await service.forTask("task-1").list(),
+      await service.forReader("reader").list(),
+    ]) {
+      const mail = actionsOf(list, "mcp-mail");
+      expect(mail.find((action) => action.name === "search_mail")).toMatchObject({
+        required: ["max"],
+      });
+      expect(mail.find((action) => action.name === "send_message")).toMatchObject({
+        required: ["to", "body"],
+      });
+      // read_message takes an id or a thread, neither one required alone.
+      expect(mail.find((action) => action.name === "read_message")).not.toHaveProperty("required");
+      expect(actionsOf(list, "mcp-github")).toEqual([
+        {
+          name: "get_issue",
+          rule: expect.any(String),
+          required: ["owner", "repo", "issue_number"],
+        },
+      ]);
+    }
   });
 });

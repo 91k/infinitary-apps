@@ -79,7 +79,8 @@ public enum PhoneRecord {
             : mark == "starting" ? .starting
             : !work ? nil
             : startable ? (task.startNotice != nil ? .tryAgain : .start)
-            : mark == "interrupted" ? .continue : nil
+            // A held turn crashed the app twice: Continue would replay it, as the Mac's `recordBarOf` says.
+            : mark == "interrupted" && task.workPosture?.crashHeld != true ? .continue : nil
         return Bar(end: mark == "starting" ? nil : end, next: next,
                    blocked: next == .starting || ((next == .start || next == .tryAgain) && blocked))
     }
@@ -115,7 +116,10 @@ public enum PhoneRecord {
     /// Why a start could not begin, which the bar says above its buttons, as the Mac's says it between Drop task and
     /// Try again; nil when no start failed.
     public static func startNotice(_ task: PhoneTask) -> String? {
-        task.startNotice.map { PhoneMessages.phoneRecordStartFailed(reason: $0.reason) }
+        task.startNotice.map {
+            $0.retries == true ? PhoneMessages.taskQueueWaitCouldNotStartRetries(reason: $0.reason)
+                : PhoneMessages.phoneRecordStartFailed(reason: $0.reason)
+        }
     }
 
     /// `plain` for a start in flight, `quiet` for every other reason.
@@ -127,7 +131,7 @@ public enum PhoneRecord {
     static func waitStatus(_ task: PhoneTask, _ reading: PhoneTaskFacts.Status, now: Double, zone: TimeZone) -> PhoneTaskFacts.Status {
         guard let waits = task.waits, !waits.isEmpty, reading.mark != "done", reading.mark != "dropped" else { return reading }
         let owned = Set(attentionWaits(task).map(\.id))
-        let remaining = waits.filter { !checksWait($0) && !owned.contains($0.id) }
+        let remaining = waits.filter { !checksWait($0) && !owned.contains($0.id) && !noticeOwns($0, task) }
         let reason = remaining.map { wait in
             let named = wait.kind == "decision" && reading.mark == "waiting" && !reading.reason.isEmpty
                 ? PhoneTask.Wait(id: wait.id, kind: wait.kind, label: reading.reason, since: wait.since, next: wait.next) : wait
@@ -146,9 +150,15 @@ public enum PhoneRecord {
 
     static func checksWait(_ wait: PhoneTask.Wait) -> Bool { wait.kind == "checks" || wait.kind == "run" }
 
-    /// The waits the attention sentence says: all but checks, and a decision whose card is up, once the box shows.
+    /// `noticeOwns`: a failed start's Could not start notice owns its Waiting for Start wait, as on the Mac.
+    static func noticeOwns(_ wait: PhoneTask.Wait, _ task: PhoneTask) -> Bool {
+        wait.kind == "backlog" && task.startNotice != nil
+    }
+
+    /// The waits the attention sentence says: all but checks, a decision whose card is up, and a failed start's
+    /// Waiting for Start, which its notice owns, once the box shows.
     public static func attentionWaits(_ task: PhoneTask) -> [PhoneTask.Wait] {
-        let waits = (task.waits ?? []).filter { !checksWait($0) && ($0.kind != "decision" || task.waitingCardId == nil) }
+        let waits = (task.waits ?? []).filter { !checksWait($0) && !noticeOwns($0, task) && ($0.kind != "decision" || task.waitingCardId == nil) }
         let box = task.hold != nil || task.queueWait != nil || !task.blockedBy.isEmpty || task.activity == "interrupted"
             || waits.contains { $0.kind != "job" }
         return box ? waits : []
@@ -198,11 +208,13 @@ public enum PhoneRecord {
     // MARK: The tabs
 
     public enum Tab: Hashable, Sendable {
-        case info, cards(Int), activity, crewmate
+        case info, timeline, cards(Int), files(Int), activity, crewmate
         public var label: String {
             switch self {
             case .info: PhoneRecordWords.info
+            case .timeline: PhoneMessages.taskTabTimeline()
             case .cards: PhoneRecordWords.cards
+            case .files: PhoneMessages.taskTabFiles()
             case .activity: PhoneRecordWords.activity
             case .crewmate: PhoneRecordWords.crewmate
             }
@@ -210,19 +222,34 @@ public enum PhoneRecord {
         public var id: String {
             switch self {
             case .info: "info"
+            case .timeline: "timeline"
             case .cards: "cards"
+            case .files: "files"
             case .activity: "activity"
             case .crewmate: "crewmate"
             }
         }
+        /// The number beside a tab's name: Cards' and Files'.
+        public var count: Int? {
+            switch self {
+            case .cards(let count), .files(let count): count
+            default: nil
+            }
+        }
     }
 
-    /// Info, then Cards with its count once the task showed one, Activity once it has a line, Crewmate once a crewmate
-    /// ran it; none while there is only Info.
+    /// Info, then Timeline once the record has an Activity line and the computer sent where its time went, Cards with
+    /// its count once the task showed one, Files with its count once a card held a file, picture, recording or sound
+    /// clip, Activity once it has a line, Crewmate once a crewmate ran it; none while there is only Info. The captain
+    /// placed Files on INF-9315: "Info, Cards, Files, Activity, Crewmate, Browser", and Timeline next to Info on the
+    /// plan for outside request #457. A computer on an older app sends no time, so its records show no Timeline.
     public static func tabs(_ task: PhoneTask) -> [Tab] {
         var tabs: [Tab] = [.info]
+        let activity = !(task.activityLog ?? []).isEmpty
+        if activity && task.timeRead != nil { tabs.append(.timeline) }
         if let count = task.cards?.count, count > 0 { tabs.append(.cards(count)) }
-        if !(task.activityLog ?? []).isEmpty { tabs.append(.activity) }
+        if case let count = PhoneTaskFiles.list(task.cards ?? []).count, count > 0 { tabs.append(.files(count)) }
+        if activity { tabs.append(.activity) }
         if task.startedAt != nil { tabs.append(.crewmate) }
         return tabs.count > 1 ? tabs : []
     }
@@ -241,14 +268,18 @@ public enum PhoneRecord {
     public static func attention(_ task: PhoneTask, now: Double, zone: TimeZone = .current) -> Attention? {
         let live = task.status != "done" && task.status != "dropped"
         var title = "", guidance = "", urgent = false, danger = false
-        if task.closedReason == "failed" || (live && task.activity == "interrupted") {
+        // As the Mac's `recordAttentionOf`: a lane held after the app stopped under
+        // its turn twice was left interrupted by the second stop, and the hold says why.
+        let crashHeld = live && task.workPosture?.crashHeld == true
+        if task.closedReason == "failed" || (live && task.activity == "interrupted" && !crashHeld) {
             title = task.closedReason == "failed" ? PhoneMessages.phoneRecordAttentionFailed() : PhoneMessages.phoneRecordAttentionInterrupted()
-            guidance = task.problem ?? PhoneMessages.phoneRecordAttentionInterruptedGuidance()
+            guidance = task.problem?.text ?? PhoneMessages.phoneRecordAttentionInterruptedGuidance()
             urgent = true
             danger = true
         } else if let parent = partsAttention(task) {
             (title, guidance) = parent
-        } else if let wait = task.queueWait {
+        } else if let wait = task.queueWait, task.startNotice == nil {
+            // A failed start's wait line repeats the bar's Could not start notice, which says it once.
             title = wait.line
             guidance = task.hold?.text ?? ""
             urgent = task.flags?.blocked == true
@@ -261,6 +292,10 @@ public enum PhoneRecord {
         } else if task.status == "open" && task.flags?.blocked == true {
             title = PhoneMessages.phoneRecordAttentionDependencyDropped()
             guidance = PhoneMessages.phoneRecordAttentionDependencyDroppedGuidance()
+        } else if crashHeld {
+            title = PhoneMessages.taskPostureCrashHeld()
+            guidance = PhoneMessages.taskRecordCrashHeldGuidance()
+            urgent = true
         } else if live && task.workPosture?.state == "active" {
             // Checks, jobs and replies still move without the captain.
         } else if live, let hold = task.hold {
@@ -284,19 +319,20 @@ public enum PhoneRecord {
         return title.isEmpty ? nil : Attention(title: title, guidance: guidance, urgent: urgent, danger: danger)
     }
 
-    /// `partsAttentionOf`: what an unstarted parent waits on, from what its open parts are doing, most pressing first;
-    /// nil on any other task, on a parent a blocker holds, and from an older Mac that sends no parts.
+    /// `partsAttentionOf`: what an unstarted parent waits on, from what its open parts and the open work under its
+    /// finished parts are doing, most pressing first; nil on any other task, on a parent a blocker holds, and from an
+    /// older Mac that sends no parts.
     static func partsAttention(_ task: PhoneTask) -> (String, String)? {
         // Only a parent that never runs itself: a program runs while open, and a when-ready parent starts later.
         guard task.status == "open", task.startPolicy == "on-request", task.program != true,
               task.blockedBy.isEmpty, task.flags?.blocked != true else { return nil }
         let parts = task.parts ?? []
         let open = parts.filter { $0.status == "open" || $0.status == "active" }
-        if open.isEmpty { return nil }
-        let marks = open.map { PhoneTaskFacts.status($0).mark }
-        if open.count == 1, let part = open.first, let mark = marks.first {
+        let deeper = task.partsUnderFinished ?? []
+        if open.isEmpty && deeper.isEmpty { return nil }
+        if open.count == 1, deeper.isEmpty, let part = open.first {
             let key = part.key.isEmpty ? part.id : part.key
-            switch mark {
+            switch PhoneTaskFacts.status(part).mark {
             case "backlog": return (PhoneMessages.recordPartsLastBacklog(), PhoneMessages.recordPartsLastBacklogGuidance(key: key))
             case "waiting": return (PhoneMessages.recordPartsLastWaiting(), PhoneMessages.recordPartsLastWaitingGuidance(key: key))
             case "interrupted": return (PhoneMessages.recordPartsLast(), PhoneMessages.recordPartsLastInterrupted(key: key))
@@ -316,12 +352,20 @@ public enum PhoneRecord {
             ("queued", { PhoneMessages.recordPartsCountQueued(count: $0) }),
             ("backlog", { PhoneMessages.recordPartsCountBacklog(count: $0) }),
         ]
-        let counts = said.compactMap { mark, words in
-            let count = marks.filter { $0 == mark }.count
-            return count > 0 ? words(count) : nil
+        let countsOf = { (tasks: [PhoneTask]) -> String in
+            let marks = tasks.map { PhoneTaskFacts.status($0).mark }
+            return PhoneFormats.list(said.compactMap { mark, words in
+                let count = marks.filter { $0 == mark }.count
+                return count > 0 ? words(count) : nil
+            })
         }
-        return (PhoneMessages.recordPartsOpen(open: open.count.formatted(.number.locale(PhoneFormats.locale)), total: parts.count),
-                PhoneMessages.recordPartsOpenGuidance(counts: PhoneFormats.list(counts)))
+        if open.isEmpty {
+            return (PhoneMessages.recordPartsUnderFinished(), PhoneMessages.recordPartsUnderFinishedGuidance(under: countsOf(deeper)))
+        }
+        let guidance = deeper.isEmpty
+            ? PhoneMessages.recordPartsOpenGuidance(counts: countsOf(open))
+            : PhoneMessages.recordPartsOpenUnderFinishedGuidance(counts: countsOf(open), under: countsOf(deeper))
+        return (PhoneMessages.recordPartsOpen(open: open.count.formatted(.number.locale(PhoneFormats.locale)), total: parts.count), guidance)
     }
 
     static var closeWords: [String: String] {
@@ -456,6 +500,7 @@ public enum PhoneRecord {
                  task.modelLabel.map { PhoneMessages.phoneRecordFactCrewmateOn(crewmate: assignee, model: $0) } ?? assignee)
         }
         if let branch = task.repo?.branch, !branch.isEmpty { fact("branch", PhoneMessages.phoneRecordFactBranch(), branch) }
+        if let into = task.repo?.into, !into.isEmpty { fact("into", PhoneMessages.recordFactGoesInto(), into) }
         let lands = (task.delivery?.mode.map { [modeWords[$0] ?? $0] } ?? [])
             + (task.delivery?.landedMode != nil ? [PhoneMessages.phoneRecordLandsMerged()] : [])
             + (task.rigor.map { [PhoneMessages.phoneRecordLandsRigor(care: PhoneRecordWords.care[$0] ?? $0)] } ?? [])

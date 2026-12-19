@@ -1,18 +1,29 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { belowTaskScore } from "../../../tests/helpers/belowTaskScore";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { captureLoginPath, resetLoginPathForTests } from "../hostEnv";
 import { plantProgram, writeLoginShellStub } from "../loginShellStub";
 import { renderWake } from "../orchestrator/wakes";
 import { initOverflowDir } from "../overflow";
 import { windowsBash } from "../pi/windowsBash";
+import { processesFromPs } from "../placed/processResources";
 import { JobEnds } from "../session/conversationRules";
 import { openInMemoryDatabase } from "../storage/db";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { JobStore } from "../storage/jobStore";
-import { type JobExit, JobManager, jobExitWake, NO_GIT_BASH } from "./jobManager";
+import { TASK_OOM_SCORE_ADJ } from "../taskPrograms";
+import {
+  type JobExit,
+  JobManager,
+  jobExitWake,
+  NO_BASH,
+  NO_GIT_BASH,
+  posixBash,
+  stillRunning,
+} from "./jobManager";
 
 // A command JobManager runs below the UI carries the real utility clamp and
 // says so in its own environment, so the clamp test below can tell it apart
@@ -83,6 +94,53 @@ describe("JobManager (R2: the exit is the wake)", () => {
       expect(existsSync(join(cwd, "ran"))).toBe(false);
       expect(jobs.hasRunningJobs("t1")).toBe(false);
     }
+  });
+
+  it("keeps /bin/bash where it exists, so a Mac never switches to Homebrew's bash first on the search path", () => {
+    const present = new Set(["/bin/bash", "/opt/homebrew/bin/bash"]);
+    expect(posixBash("/opt/homebrew/bin:/usr/bin", (path) => present.has(path))).toBe("/bin/bash");
+  });
+
+  it("on NixOS, with no /bin/bash, runs the command in the bash its search path finds (#363)", async () => {
+    // INF-10275: NixOS keeps bash in the system profile, never at /bin/bash,
+    // so `sh` failed to exec it and every command answered exit 127.
+    const profile = join(scratchDir("infinitary-job-nixos-"), "run/current-system/sw/bin");
+    mkdirSync(profile, { recursive: true });
+    symlinkSync("/bin/bash", join(profile, "bash"));
+    const noBinBash = (path: string) => path !== "/bin/bash" && existsSync(path);
+    expect(posixBash(`relative/bin:/missing/bin:${profile}`, noBinBash)).toBe(
+      join(profile, "bash"),
+    );
+    const jobs = new JobManager({
+      onExit: () => {},
+      platform: "linux",
+      belowUi: false,
+      posixBash: (searchPath) => posixBash(searchPath, noBinBash),
+    });
+    const outcome = await jobs.run({
+      ownerId: "t1",
+      command: 'echo alive; echo "$BASH"',
+      cwd: "/tmp",
+      shell: { env: {}, path: [profile] },
+    });
+    expect(outcome).toEqual({
+      kind: "done",
+      exitCode: 0,
+      output: `alive\n${join(profile, "bash")}`,
+    });
+  });
+
+  it("with no bash at all, answers that bash is needed without running anything", async () => {
+    const cwd = scratchDir("infinitary-job-no-bash-");
+    const jobs = new JobManager({
+      onExit: () => {},
+      platform: "linux",
+      posixBash: () => undefined,
+    });
+    const outcome = await jobs.run({ ownerId: "t1", command: "touch ran", cwd });
+    expect(outcome).toEqual({ kind: "done", exitCode: 127, output: NO_BASH });
+    expect(existsSync(join(cwd, "ran"))).toBe(false);
+    expect(jobs.hasRunningJobs("t1")).toBe(false);
   });
 
   it("tells a command the cap it answers within, and lays the session's shell over the host's", async () => {
@@ -218,6 +276,29 @@ describe("JobManager (R2: the exit is the wake)", () => {
       expect(own.risesTo > UTILITY, `the run itself rises to ${runRisesTo}`).toBe(
         runRisesTo > UTILITY,
       );
+    },
+  );
+
+  // #480: one crewmate's runaway command used up memory and swap until the kernel's
+  // out-of-memory killer stopped the app; on Linux every command starts as a task's program,
+  // which the killer stops first, below the UI or at the run's own priority alike.
+  it.runIf(process.platform === "linux")(
+    "runs a command at a task program's out-of-memory score",
+    async () => {
+      belowTaskScore();
+      for (const belowUi of [true, false]) {
+        const jobs = new JobManager({ onExit: () => {}, belowUi });
+        const outcome = await jobs.run({
+          ownerId: "t1",
+          command: "cat /proc/self/oom_score_adj",
+          cwd: "/tmp",
+        });
+        expect(outcome).toEqual({
+          kind: "done",
+          exitCode: 0,
+          output: String(TASK_OOM_SCORE_ADJ),
+        });
+      }
     },
   );
 
@@ -446,6 +527,25 @@ describe("JobManager (R2: the exit is the wake)", () => {
     expect(calls).toEqual(["keep true"]);
   });
 
+  // #2093: every foreground command's close asked the home for a presentation
+  // pass, about 60 a minute that moved nothing; only a job's start and end do.
+  it("tells a change only when a command becomes a job and when that job ends", async () => {
+    const exits: JobExit[] = [];
+    let changes = 0;
+    const jobs = new JobManager({
+      onChange: () => void changes++,
+      onExit: (exit) => void exits.push(exit),
+    });
+    expect(await jobs.run({ ownerId: "t1", command: "true", cwd: "/tmp" })).toMatchObject({
+      kind: "done",
+    });
+    expect(changes).toBe(0);
+    await jobs.run({ ownerId: "t1", command: "true", cwd: "/tmp", background: true });
+    expect(changes).toBe(1);
+    await expect.poll(() => exits).toHaveLength(1);
+    expect(changes).toBe(2);
+  });
+
   it("caps captured output at the tail", async () => {
     const { jobs } = manager();
     const outcome = await jobs.run({
@@ -545,6 +645,26 @@ describe("a job's exit wake", () => {
     );
   });
 
+  // INF-11899 part H: the crewmate stopped the job itself, so its end says so.
+  it("says a job its owner stopped was stopped by it", () => {
+    expect(
+      served(
+        {
+          jobId: "30d411a0",
+          ownerId: "t1",
+          command: "pnpm test:repeats",
+          exitCode: 143,
+          durationMs: 2 * 60_000 + 5_000,
+          tail: "",
+          stopped: "owner",
+        },
+        "crewmate",
+      ),
+    ).toBe(
+      '[job] background job 30d411a0 stopped: you stopped "pnpm test:repeats" after 2m 5s, and it exited 143 with no output',
+    );
+  });
+
   // INF-405: a Claude client's background task ends with its client, so its
   // crewmate hears that no end will come and does not wait for one.
   it("says a Claude client's background task did not finish when the client it ran in ended", () => {
@@ -566,6 +686,139 @@ describe("a job's exit wake", () => {
     );
   });
 });
+
+/** Whether a process group still has a program in it. */
+function groupAlive(group: number): boolean {
+  try {
+    process.kill(-group, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code !== "ESRCH";
+  }
+}
+
+// INF-11899 part H: a crewmate waited an hour on its own earlier test job,
+// which held its working copy, because nothing it could run stopped one job.
+// That job's heavy run had taken its own place in the line, so it ran in a
+// process group of its own under the job's shell: the stand-in below starts
+// such a group the same way and stays its parent, as the run's wrapper does.
+describe.skipIf(process.platform === "win32")(
+  "stopping one of an owner's own jobs by its id",
+  () => {
+    const ownGroup = (pidFile: string) =>
+      `"${process.execPath}" -e "const c=require('child_process').spawn('sleep',['60'],{detached:true,stdio:'ignore'});require('fs').writeFileSync(process.argv[1],String(c.pid));c.on('exit',()=>process.exit())" "${pidFile}"`;
+
+    async function startJob(jobs: JobManager): Promise<{ jobId: string; group: number }> {
+      const pidFile = join(scratchDir("infinitary-job-stop-"), "group");
+      const outcome = await jobs.run({
+        ownerId: "t1",
+        command: ownGroup(pidFile),
+        cwd: "/tmp",
+        background: true,
+      });
+      if (outcome.kind !== "job")
+        throw new Error(`the command did not become a job: ${outcome.output}`);
+      await expect
+        .poll(() => existsSync(pidFile) && readFileSync(pidFile, "utf8"), { timeout: 10_000 })
+        .toBeTruthy();
+      return { jobId: outcome.jobId, group: Number(readFileSync(pidFile, "utf8")) };
+    }
+
+    it("stops the job and the group a program it started leads, and tells its end once, as its owner's stop", async () => {
+      const { jobs, exits } = manager();
+      const { jobId, group } = await startJob(jobs);
+      expect(groupAlive(group)).toBe(true);
+
+      // A second stop while the first waits for the end says it was already stopped.
+      const [stop, again] = await Promise.all([
+        jobs.stopOwned("t1", jobId),
+        jobs.stopOwned("t1", jobId),
+      ]);
+      // #2088: it answers once it saw what it stopped end, naming none still running.
+      expect(stop).toEqual(
+        expect.objectContaining({ jobId, already: false, groups: 2, signal: "TERM", left: [] }),
+      );
+      expect(groupAlive(group)).toBe(false);
+      expect(again).toEqual({ jobId, already: true, groups: 0 });
+
+      await expect.poll(() => jobs.hasRunningJobs("t1"), { timeout: 5_000 }).toBe(false);
+      expect(exits).toHaveLength(1);
+      expect(exits[0]).toMatchObject({ jobId, ownerId: "t1", stopped: "owner" });
+      expect(await jobs.stopOwned("t1", jobId)).toBeUndefined();
+    });
+
+    // #2088: a stop names the processes it found that the table still lists after it, and only those.
+    it("counts a found process as still running only by its number and birth, and never once it has exited", () => {
+      // The Mac's own reading (`ps -axo pid=,ppid=,pgid=,time=,rss=,lstart=,stat=`) before the stop and after it.
+      const before = processesFromPs(
+        [
+          " 4101 977 4101 0:00.02 3120 Thu Dec 18 10:02:11 2026 Ss",
+          " 4102 4101 4101 0:00.00 880 Thu Dec 18 10:02:11 2026 S",
+          " 4103 4101 4103 0:00.01 1024 Thu Dec 18 10:02:12 2026 Ss",
+        ].join("\n"),
+      );
+      const after = processesFromPs(
+        [
+          " 4102 1 4101 0:00.00 880 Thu Dec 18 10:02:11 2026 S",
+          " 4103 1 4103 0:00.01 0 Thu Dec 18 10:02:12 2026 Z",
+          " 4101 977 4101 0:00.00 700 Thu Dec 18 10:02:19 2026 S",
+        ].join("\n"),
+      );
+      if (!before || !after) throw new Error("the readings did not parse");
+      expect(stillRunning(before, after)).toEqual([4102]);
+    });
+
+    it("answers another owner's stop as no job at all, and the job runs on", async () => {
+      const { jobs, exits } = manager();
+      const { jobId, group } = await startJob(jobs);
+
+      expect(await jobs.stopOwned("t2", jobId)).toBeUndefined();
+      expect(await jobs.stopOwned("t2", "0000beef")).toBeUndefined();
+      expect(jobs.hasRunningJobs("t1")).toBe(true);
+      expect(groupAlive(group)).toBe(true);
+      expect(exits).toEqual([]);
+
+      jobs.killForOwner("t1");
+      process.kill(-group, "SIGTERM");
+      await expect.poll(() => jobs.hasRunningJobs("t1"), { timeout: 5_000 }).toBe(false);
+    });
+
+    it("keeps the stop on the job's row, so an end its home has not kept is told again as the owner's stop, until kept", () => {
+      const db = openInMemoryDatabase();
+      const told: JobExit[] = [];
+      const options = {
+        store: new JobStore(db),
+        tell: (end: JobExit) => {
+          told.push(end);
+          return "later" as const;
+        },
+        now: () => 65_000,
+      };
+      new JobEnds(options).exited({
+        jobId: "30d411a0",
+        ownerId: "t1",
+        command: "pnpm test:repeats",
+        exitCode: 143,
+        durationMs: 60_000,
+        tail: "",
+        stopped: "owner",
+      });
+      const kept = {
+        ...options,
+        tell: (end: JobExit) => {
+          told.push(end);
+          return "kept" as const;
+        },
+      };
+      new JobEnds(kept).recover();
+      new JobEnds(kept).recover();
+      expect(told).toEqual([
+        expect.objectContaining({ jobId: "30d411a0", stopped: "owner" }),
+        expect.objectContaining({ jobId: "30d411a0", stopped: "owner" }),
+      ]);
+    });
+  },
+);
 
 describe("a crewmate's shell from a Dock launch (the person's search path)", () => {
   const saved = { PATH: process.env.PATH, SHELL: process.env.SHELL };

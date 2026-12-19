@@ -184,7 +184,10 @@ export const STARTER_SLOTS: StarterMap = {
   // Antigravity's Gemini 4 models start one per crewmate level (captain,
   // INF-9032: "hydrogen on simple, neon on normal, carbon on hard"). A
   // plan that offers only Hydrogen seeds only that row; the Orchestrator
-  // models start in no level.
+  // models are never offered. The Claude and GPT models a paid Google AI
+  // plan offers start in no level, so a person's crew spends that group's
+  // limit only once they place one (captain, #982: "default assignments
+  // from antigravity should be just the gemini models").
   "google-antigravity": {
     "gemini-4-carbon": ["high"],
     "gemini-4-neon": ["medium"],
@@ -221,9 +224,10 @@ export const TRACKED_FAMILIES: Readonly<
   // Kimi Code lists only its two starter rows; k3-256k and the highspeed
   // row stay reachable by name.
   "kimi-coding": { ids: ["k3", "kimi-for-coding"] },
-  // Antigravity serves the Gemini models the person's plan offers, and
-  // Infinitary runs only those (INF-3776): each family's newest generation
-  // is its row, so a person can place one.
+  // Antigravity serves the models the person's plan offers, Claude's on a
+  // paid plan included, and Infinitary runs every one but its Orchestrator
+  // pairings: each family's newest generation is its row, so a person can
+  // place one.
   "google-antigravity": "every",
   // Copilot serves several makers' families, filtered to what the account
   // may use; each family's newest generation is its row, as elsewhere.
@@ -256,39 +260,47 @@ export const TRACKED_FAMILIES: Readonly<
 export const HELD_BACK: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "openai-codex": {
     "gpt-6.1-sol":
-      "Pi 1.8.0 bundles gpt-6.2-sol, but moving the high starter to it is a captain call, not part of a Pi update",
+      "Pi 1.10.0 bundles gpt-6.2-sol, but moving the high starter to it is a captain call, not part of a Pi update",
     "gpt-6-astra":
-      "Pi 1.8.0 bundles gpt-6.2-astra, but moving the premium starter to it is a captain call, not part of a Pi update",
+      "Pi 1.10.0 bundles gpt-6.3-astra, but moving the premium starter to it is a captain call, not part of a Pi update",
   },
   "github-copilot": {
     "claude-fable-5.1":
-      "Pi 1.8.0 bundles claude-fable-5.2 for Copilot, but moving the premium starter to it is a captain call, not part of a Pi update",
+      "Pi 1.10.0 bundles claude-fable-5.2 for Copilot, but moving the premium starter to it is a captain call, not part of a Pi update",
   },
 };
 
 /** A starter map's shape: provider, then model id, then its starting slots. */
 export type StarterMap = Readonly<Record<string, Readonly<Record<string, readonly Slot[]>>>>;
 
+/** A Codex client version as Codex's model list takes it: three dotted numbers. */
+export const CODEX_CLIENT_VERSION_PATTERN = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
+
 /**
  * The starter list served beside the update feed (docs/model-lists.md,
  * "The served starter list"): per provider, the rows that replace
  * `STARTER_SLOTS` for that provider. A provider it leaves out keeps the
- * shipped rows.
+ * shipped rows. `codexClientVersion` is the Codex client version to ask
+ * Codex's model list as; a value that is not a version is dropped rather
+ * than failing the whole file, so a typo there never stops the starters.
  */
 export const servedStartersSchema = z.object({
   schema: z.literal(1),
   starters: z.record(z.string(), z.record(z.string(), z.array(slotSchema))),
+  codexClientVersion: z.string().regex(CODEX_CLIENT_VERSION_PATTERN).optional().catch(undefined),
 });
 export type ServedStarters = z.infer<typeof servedStartersSchema>;
 
 /**
  * The served list as this install last read it, kept so a start with no
  * network keeps it. `starters` is null when the feed answered that it has
- * no list; `checkedAt` is when that answer came.
+ * no list; `checkedAt` is when that answer came; `codexClientVersion` is
+ * the version that answer named, if any.
  */
 export const savedServedStartersSchema = z.object({
   starters: servedStartersSchema.shape.starters.nullable(),
   checkedAt: z.number(),
+  codexClientVersion: z.string().regex(CODEX_CLIENT_VERSION_PATTERN).optional(),
 });
 export type SavedServedStarters = z.infer<typeof savedServedStartersSchema>;
 
@@ -420,6 +432,12 @@ export const slotModelViewSchema = z.object({
   speed: crewSpeedSchema.optional(),
   /** Union of fresh account capabilities, not a promise about a routed account. */
   speeds: z.array(crewSpeedSchema).optional(),
+  /**
+   * The speed this model's newest reply to a faster crew request served, on
+   * any account, within the last 24 hours, for a provider whose replies are
+   * its speed availability (Grok). Absent: no such reply is fresh.
+   */
+  servedSpeed: crewSpeedSchema.optional(),
   reasoning: z
     .partialRecord(
       slotSchema,
@@ -455,6 +473,15 @@ export const modelSlotsViewSchema = z.object({
   usingDefaults: z.boolean(),
 });
 export type ModelSlotsView = z.infer<typeof modelSlotsViewSchema>;
+
+/**
+ * Every offered model in no level, listed and by-name alike: while anything
+ * is placed none of them is routed automatically, and each still runs when a
+ * task names it (`override_model_id`).
+ */
+export function offModelsOf(view: Pick<ModelSlotsView, "models" | "byName">): SlotModelView[] {
+  return [...view.models, ...view.byName].filter((row) => row.slots.length === 0);
+}
 
 export function providerLabel(providerId: string): string {
   return catalogEntry(providerId)?.name ?? providerId;

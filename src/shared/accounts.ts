@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { useOnSchema } from "./accountUseOn";
 import { CUT_OFF_CLASSES } from "./authFailure";
+import { accountBudgetSchema } from "./budget";
 import { CLAUDE_ACCESS_SOURCES } from "./claudeAccess";
 
 /**
@@ -48,6 +49,11 @@ export const accountViewSchema = z.object({
    */
   allowanceReader: z.string().optional(),
   /**
+   * The spending budget the person set for an account billed by use
+   * (docs/quota.md, "A spending budget"). Absent is none, and on an older side.
+   */
+  budget: accountBudgetSchema.optional(),
+  /**
    * Use saved resets on their own (docs/quota.md "Saved resets on their
    * own"): with work waiting on its spent Codex allowance, Infinitary may
    * use one of its saved resets without a click. Absent is off.
@@ -82,6 +88,13 @@ export const accountViewSchema = z.object({
    * (docs/claude-client.md). Absent for other accounts.
    */
   claudeLogin: z.enum(["own-folder", "terminal"]).optional(),
+  /**
+   * Which login an Antigravity account on this computer uses: its own folder
+   * in the vault, signed in for Infinitary only, or the Terminal's Keychain
+   * sign-in an account connected before each kept its own folder still uses
+   * (docs/antigravity-client.md). Absent for other accounts.
+   */
+  antigravityLogin: z.enum(["own-folder", "terminal"]).optional(),
   /**
    * Retired (`account-use-on`): a Claude subscription's plan kind, which a
    * side built before Use on may still send. Nothing reads it, and nothing
@@ -134,13 +147,50 @@ export const accountViewSchema = z.object({
    * each model id, when the hold began and when it resets (epoch ms). A
    * computer that runs work tells its home this with its sign-ins, so a
    * task there on that model waits as one on the home's own accounts does.
-   * Absent when none stands.
+   * Absent when none stands. `limit` names the model group whose own spent
+   * limit holds the model, as the provider names it, when that and not
+   * usage credits is what is spent (`model-hold-limits.md`).
    */
   modelHolds: z
-    .array(z.object({ model: z.string(), since: z.number(), resetsAt: z.number() }))
+    .array(
+      z.object({
+        model: z.string(),
+        since: z.number(),
+        resetsAt: z.number(),
+        limit: z.string().optional(),
+      }),
+    )
     .optional(),
 });
 export type AccountView = z.infer<typeof accountViewSchema>;
+
+/**
+ * Whether a Claude subscription asks for the one sign-in that moves it off
+ * the Terminal's login into a Claude Code folder of its own
+ * (docs/claude-client.md, "Accounts connected before the update"): it is
+ * on, it still runs on the Terminal's login, and it is not access set up
+ * for Claude Code, which has no sign-in. The once-more card is raised by
+ * it, on this computer and on a computer that runs work, and the account's
+ * row keeps its own Sign in by it, so the row and the card never disagree.
+ */
+export function asksOwnFolderSignIn(
+  account: Pick<AccountView, "enabled" | "claudeLogin" | "antigravityLogin" | "access">,
+): boolean {
+  return asksOwnFolderSignInOn({
+    enabled: account.enabled,
+    onTerminalLogin: account.claudeLogin === "terminal" || account.antigravityLogin === "terminal",
+    onAccess: account.access !== undefined,
+  });
+}
+
+/** `asksOwnFolderSignIn` over the three facts, as the account cards read them through the computer port. */
+export function asksOwnFolderSignInOn(facts: {
+  enabled: boolean;
+  onTerminalLogin: boolean;
+  onAccess: boolean;
+}): boolean {
+  return facts.enabled && facts.onTerminalLogin && !facts.onAccess;
+}
 
 /**
  * The cut-off an account row says stands at `now`: a spent allowance stands

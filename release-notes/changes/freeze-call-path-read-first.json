@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "freeze-call-path-read-first",
+      "reason": "Alpha-only freeze recorder diagnostics: the watchdog asks for a stall's call path before rewriting its record and marks a path read after the stall's ending heartbeat as late by the main thread's own stamp; nothing a person sees changes."
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import type { KeymapSnapshot } from "@shared/keymap";
 import type { FrameLibPins } from "@shared/plugins/frameLib";
-import type { ResourceMemory } from "@shared/resources";
+import type { ResourceMemory, ResourceMemoryGate } from "@shared/resources";
+import type { SecretsDesktop } from "@shared/secrets";
 import type { TaskBrowserInput } from "@shared/taskBrowser";
 import type { BuildFlavor } from "@shared/userDataFolders";
 import type { VoiceDownloadProgress } from "@shared/voice";
@@ -67,8 +68,34 @@ export type HostNotifications = {
   supported: () => boolean;
   /** True while a host window has focus - focused means stay quiet. */
   focused: () => boolean;
-  /** Shows one; a click opens the window with `cardId`'s card in front. */
-  show: (notification: { title: string; body: string; cardId?: string }) => void;
+  /**
+   * Shows one; a click opens the window with `cardId`'s card in front. A
+   * click runs `opening` first, which answers true when the windows start
+   * over, as they do for a switch to another first mate: each takes the card
+   * as it starts (docs/view.md, "Several first mates").
+   */
+  show: (notification: {
+    title: string;
+    /** Which first mate it is from, while this computer keeps more than one (docs/view.md, "Notifications"). */
+    subtitle?: string;
+    body: string;
+    cardId?: string;
+    opening?: () => Promise<boolean>;
+  }) => void;
+  /**
+   * Shows one that asks the person here a question with two buttons, such
+   * as Allow and Not now (docs/managed-policy.md, "A yes on this
+   * computer"): `onAction` hears the index of the button pressed, and a
+   * click on the notification itself opens the window, where the same
+   * question waits. Answers null where this computer's notifications draw
+   * no buttons; `close` takes it down once the question is answered elsewhere.
+   */
+  ask?: (notification: {
+    title: string;
+    body: string;
+    actions: readonly [string, string];
+    onAction: (index: number) => void;
+  }) => { close: () => void } | null;
 };
 
 /** Login item and dock: presence the shell owns and the core only toggles. */
@@ -142,18 +169,22 @@ export const absentKeychain: HostKeychain = {
   readGenericPassword: async () => ({ kind: "absent" }),
 };
 
+export type HostPanelShot = { png: Buffer; width: number; height: number };
+
 /**
  * A picture of one docked side panel as the captain sees it (talk-to-
  * personalize Step 4, `capture_panel`): the host finds `[data-side-panel]`
  * with that id and photographs a hidden copy in the asked-for token theme.
- * The live window's theme is not changed. Null when no such panel is
- * docked. An effect, not a policy: what to capture and when is the core's.
+ * The live window's theme is not changed. Null when the window draws no such
+ * panel; `no-window` when there is no window to look in, such as a first mate
+ * a command started with no window open beside it. An effect, not a policy:
+ * what to capture and when is the core's.
  */
 export type HostPanelCapture = {
   capturePanel: (input: {
     panelId: string;
     theme: "dark" | "light";
-  }) => Promise<{ png: Buffer; width: number; height: number } | null>;
+  }) => Promise<HostPanelShot | null | "no-window">;
 };
 
 /**
@@ -195,8 +226,12 @@ export type HostPageEvents = {
    * refused address"). It is no new document of the site's.
    */
   onLoadFailed: (url: string) => void;
-  /** The page raised a dialog; the host dismissed it. */
-  onDialog: (kind: string, message: string) => void;
+  /**
+   * The page raised a dialog (docs/task-browser.md, "A page's dialog"): the
+   * host holds the page's call until the core answers, then answers the
+   * dialog in the frame that raised it.
+   */
+  onDialog: (dialog: HostPageDialog) => Promise<HostDialogAnswer>;
   /**
    * The page asked for a file (docs/task-browser.md, "A page that asks for
    * a file"): the host took the request, so no picker of the Mac's opens on
@@ -230,6 +265,23 @@ export type HostPageEvents = {
    */
   onAsk: (ask: HostBrowserAsk) => Promise<boolean>;
 };
+
+/**
+ * A page's dialog (`HostPageEvents.onDialog`): its kind as the engine names
+ * it (`alert`, `confirm`, `prompt` or `beforeunload`), its message, the
+ * address of the frame that raised it, a prompt's own filled-in answer, and
+ * `ended`, which settles once the dialog is gone however it closed.
+ */
+export type HostPageDialog = {
+  kind: string;
+  message: string;
+  url: string;
+  text: string;
+  ended: Promise<void>;
+};
+
+/** The core's answer to a page's dialog: OK (`accept`) or Cancel, and a prompt's answer. */
+export type HostDialogAnswer = { accept: boolean; text?: string };
 
 /** What a page may ask for that needs a yes (`HostPageEvents.onAsk`). */
 export const HOST_ASK_KINDS = [
@@ -308,7 +360,14 @@ export type HostBrowserOpen = HostPageEvents & {
    * that its top-level move reached go through, and no other's
    * (docs/task-browser.md, "Where a page may go").
    */
-  allow: (request: { url: string; topLevel: boolean; page?: string }) => boolean;
+  allow: (request: { url: string; topLevel: boolean; frame?: boolean; page?: string }) => boolean;
+  /**
+   * The headers the organization adds to a request to `url` before it
+   * leaves (`browserRequestHeaders`, docs/task-browser.md, "An
+   * organization's rules"), each replacing a header of the same name the
+   * page set; none when absent.
+   */
+  headers?: (url: string) => readonly { name: string; value: string }[];
   proxy: HostBrowserProxy;
   onRefused: (refusal: HostBrowserRefusal) => void;
   /**
@@ -326,7 +385,34 @@ export type HostBrowserOpen = HostPageEvents & {
    * profile's own guard, the same for every browser in it.
    */
   kept?: true;
+  /**
+   * This computer's administrator turned off the built-in engine (the
+   * managed policy key `disableBuiltInBrowserEngine`, docs/managed-policy.md):
+   * the browser opens only in an installed Chrome or Edge, outside the kept
+   * profile in a fresh profile of its own that goes when it closes, so the
+   * organization's own policy for that browser applies to it. The host never
+   * opens it in the built-in engine; it throws `HostEngineRefused` instead.
+   */
+  installedOnly?: true;
 };
+
+/**
+ * No installed browser could open a browser the core asked for with
+ * `installedOnly`: the last installed browser's typed reason, which browser
+ * that was, and for `extension-missing` the force-listed extension that
+ * never started.
+ */
+export class HostEngineRefused extends Error {
+  constructor(
+    readonly reason: HostChromeFallback,
+    readonly browser?: InstalledBrowser,
+    readonly extension?: string,
+  ) {
+    // i18n-exempt: a log line; the person reads the catalog words for its reason
+    super(`No installed browser could open a task browser (${reason})`);
+    this.name = "HostEngineRefused";
+  }
+}
 
 /**
  * A computer's kept profiles, one per engine it has (docs/task-browser.md,
@@ -442,11 +528,12 @@ export type HostBrowserPage = {
   ) => Promise<HostBrowserInputAnswer>;
   /**
    * The captain holds the browser (docs/task-browser.md, "Copy"): from now
-   * until `revokeAsks`, a site of its pages may write the clipboard once his
-   * input reached it, as a site's copy button does in a person's browser.
-   * The grant is by site: in Chrome's kept profile it covers that site in
-   * every browser of the profile until `revokeAsks`. A page's own copy command
-   * is not held back by it.
+   * until `revokeAsks`, the page's copy commands run and a site of the page
+   * may write the clipboard once the captain's input reached it, as a site's
+   * copy button does in a person's browser. Until then, the page's guard
+   * refuses both. The write grant is by site: in Chrome's kept profile it
+   * covers that site in every browser of the profile until `revokeAsks`, and
+   * the guard still refuses a write in a page this was not called on.
    */
   allowCopies: () => void;
   /**
@@ -490,8 +577,18 @@ export type HostBrowserPage = {
   engine?: HostBrowserEngine;
 };
 
-/** Why an installed engine could not be used for a task browser. */
-export type HostChromeFallback = "not-installed" | "too-old" | "would-not-start";
+/**
+ * Why an installed engine could not be used for a task browser:
+ * `debugging-off` when that browser's own managed policy sets
+ * RemoteDebuggingAllowed to false, `extension-missing` when an extension its
+ * policy force-installs did not start in time.
+ */
+export type HostChromeFallback =
+  | "not-installed"
+  | "too-old"
+  | "would-not-start"
+  | "debugging-off"
+  | "extension-missing";
 export type InstalledBrowser = "chrome" | "edge";
 
 /** The selected engine, or the built-in engine with the last typed refusal if any. */
@@ -552,10 +649,10 @@ export type HostPageStorage = {
   clear: (origin: string) => Promise<void>;
 };
 
-/** The captain's input as the host sends it to a page: the shared shape, less navigation and page picks. */
+/** The captain's input as the host sends it to a page: the shared shape, less navigation, page picks and dialog answers. */
 export type HostBrowserInput = Exclude<
   TaskBrowserInput,
-  { kind: "go" } | { kind: "page" } | { kind: "open" } | { kind: "http" }
+  { kind: "go" } | { kind: "page" } | { kind: "open" } | { kind: "http" } | { kind: "dialog" }
 >;
 
 /** What the captain's input did that his view acts on (`HostBrowserPage.input`). */
@@ -589,8 +686,25 @@ export type HostSecretsRecovery = {
   chooseRestore: () => Promise<import("./secrets/recoveryArchive").RecoveryFiles | undefined>;
 };
 
+/** A process of the app's own that ended, as the host reports it. */
+export type ProcessGone = {
+  /** The host's kind of process, such as `renderer`, `Utility` or `GPU`. */
+  type: string;
+  /** Why it ended, in the host's words, such as `clean-exit`, `crashed`, `oom` or `abnormal-exit`. */
+  reason: string;
+  /** The utility process's own name, when it has one. */
+  name?: string;
+  exitCode?: number;
+};
+
 export type HostCapabilities = {
   readonly app: HostAppInfo;
+  /**
+   * Hands the listener each process of the app's own that ends: every
+   * window's and task browser's renderer and every utility or GPU process
+   * (docs/usage-report.md, "Errors"). Absent on a host that cannot tell.
+   */
+  processesGone?: (hear: (gone: ProcessGone) => void) => void;
   /** Opens an already-vetted url in the user's default browser. */
   openExternal: (url: string) => Promise<void>;
   /**
@@ -655,6 +769,25 @@ export type HostCapabilities = {
     authentication?: FreshAuthentication;
     /** The person's explicit Unlock gesture; ordinary reads must never prompt. */
     unlock?: () => Promise<boolean>;
+    /**
+     * GNOME Keyring's own password methods (docs/secrets.md, "From a window
+     * on another computer"), which Unlock and Set up keyring use with a
+     * password typed in a window on another computer; only Linux composes it.
+     */
+    keyringPassword?: import("./secrets/custody").KeyringPassword;
+    /**
+     * Whether the store's prompt has a screen to show on now, asked at each
+     * Unlock and ask card: on Linux, whether this user's desktop session has
+     * a display. Absent where there always is one.
+     */
+    screen?: () => Promise<boolean>;
+    /**
+     * Why this computer's own desktop is out of the system confirmation's
+     * reach, read from logind without a prompt (`SecretsDesktop`): only
+     * Linux composes it, and it answers undefined where the desktop is
+     * local or logind cannot say.
+     */
+    desktop?: () => Promise<SecretsDesktop | undefined>;
     recovery?: HostSecretsRecovery;
     /**
      * The private clipboard writer Copy value uses (docs/secrets.md, "Copying
@@ -700,8 +833,18 @@ export type HostCapabilities = {
    * is refused.
    */
   readonly typefaceProbe?: TypefaceProbe;
-  /** Physical memory facts in bytes; absent or unreadable is unknown, never zero. A Mac read awaits the system. */
-  readonly resourceMemory?: () => Promise<ResourceMemory | null>;
+  /**
+   * Physical memory facts in bytes; absent or unreadable is unknown, never zero.
+   * A Mac read awaits the system. On Windows, `gate` is this computer's heavy-run
+   * line: the WSL 2 machine is read inside only while it holds a run.
+   */
+  readonly resourceMemory?: (gate?: ResourceMemoryGate) => Promise<ResourceMemory | null>;
+  /**
+   * Whether someone is using this computer now: no away reason holds and the
+   * keyboard or mouse was touched in the last five minutes. Undefined, or
+   * absent, where the system cannot tell: Linux and an isolated run.
+   */
+  readonly someoneUsing?: () => boolean | undefined;
   /**
    * This process's physical footprint in bytes, compressed and swapped memory
    * included (docs/freeze-recorder.md, "The memory reading"); absent or null
@@ -740,6 +883,11 @@ export type HostCapabilities = {
   /** Read-only placement scoring and bounded task selection, apart from the window. */
   readonly recordProcess?: HostChildSpawner;
   readonly diskDiscovery?: import("./placed/diskVolumes").DiskDiscovery;
+  /**
+   * This computer's own way to stay awake while its crew works (docs/helper.md,
+   * "Staying awake while it works"); absent where nothing holds, as in a test.
+   */
+  readonly awake?: import("./placed/stayAwake").AwakePort;
   /**
    * Starts the process that runs one task command (`infinitary-browser-axi`,
    * src/core/axi/axiProcess.ts): axi-sdk-js writes `process.exitCode`, so

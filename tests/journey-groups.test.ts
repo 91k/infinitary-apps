@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DESKTOP_GROUPS, JOURNEY_GROUPS, PARALLEL_GROUPS } from "../scripts/check-lanes.mjs";
 import { timingsFromJourneyReports } from "../scripts/journey-group-timings.ts";
 import {
   fileArgument,
@@ -19,6 +20,8 @@ import { scratchDir } from "./helpers/scratchDirs";
 // and even out the three Mac jobs". The fixture is the committed record of
 // measured times the groups are balanced by and trimmed results from a passing full check.
 const timings = readJourneyTimings();
+const linuxGroups = (lane: JourneyLane) =>
+  JOURNEY_GROUPS.find((group) => group.lane === lane)?.groups ?? 0;
 const fixture = (name: string) =>
   JSON.parse(readFileSync(join(root, "tests/fixtures/journey-groups", name), "utf8"));
 
@@ -28,23 +31,30 @@ const splits: {
   count: number;
   jobs?: string[];
 }[] = [
-  // INF-9124: the Linux sweep balances both lanes six ways.
-  { platform: "linux", lane: "parallel", count: 6 },
-  { platform: "linux", lane: "desktop", count: 6 },
+  // The Linux sweep's groups (INF-9124), widened on GitHub's free hosted
+  // machines (INF-10880): the counts JOURNEY_GROUPS gives source-journeys.yml.
+  { platform: "linux", lane: "parallel", count: linuxGroups("parallel") },
+  { platform: "linux", lane: "desktop", count: linuxGroups("desktop") },
   // verify.yml: the parallel lanes between the parallel and mac jobs.
   { platform: "mac", lane: "parallel", count: 2, jobs: ["parallel", "mac"] },
   // verify.yml: the desktop lane in two jobs, each alone on its own Mac.
   { platform: "mac", lane: "desktop", count: 2 },
-  // verify.yml on GitHub's Macs (INF-6330's plan): the parallel lanes between
-  // four parallel jobs and the mac job, and the desktop lane as above.
+  // verify.yml on GitHub's Macs (INF-6330's plan; the captain's pick on
+  // INF-9932; widened in INF-10880): the parallel lanes between the parallel
+  // groups and the mac job, and the desktop lane in its groups, the last on
+  // the project's Mac.
   {
     platform: "mac-hosted",
     lane: "parallel",
-    count: 5,
-    jobs: ["parallel", "parallel", "parallel", "parallel", "mac"],
+    count: PARALLEL_GROUPS.length + 1,
+    jobs: [...PARALLEL_GROUPS.map(() => "parallel"), "mac"],
   },
-  { platform: "mac-hosted", lane: "desktop", count: 2 },
+  { platform: "mac-hosted", lane: "desktop", count: DESKTOP_GROUPS.length },
 ];
+// The groups a split balances: on GitHub's Mac the desktop lane's last group
+// is the project Mac's journeys, whatever their time.
+const balanced = (split: (typeof splits)[number]) =>
+  split.platform === "mac-hosted" && split.lane === "desktop" ? split.count - 1 : split.count;
 const fileTimes = (platform: JourneyPlatform) =>
   platform === "mac-hosted" ? timings.macHosted : timings[platform];
 const jobTimes = (platform: JourneyPlatform) =>
@@ -66,7 +76,7 @@ describe("journeyGroup", () => {
     "gives the $platform $lane groups about the same time, each job's own work counted",
     (split) => {
       const measured = fileTimes(split.platform);
-      const ends = Array.from({ length: split.count }, (_, at) => {
+      const ends = Array.from({ length: balanced(split) }, (_, at) => {
         const files = journeyGroup({ ...split, index: at + 1 }, timings);
         const own = split.jobs ? (jobTimes(split.platform)[split.jobs[at] ?? ""] ?? 0) : 0;
         return files.reduce((sum, file) => sum + (measured[file] ?? 0), own);
@@ -94,6 +104,76 @@ describe("journeyGroup", () => {
     expect(() =>
       journeyGroup({ ...split, index: 1, jobs: ["parallel", "unknown"] }, timings),
     ).toThrow("unknown");
+  });
+
+  // The captain's pick on INF-9932 moved the batch's desktop lane to GitHub's
+  // Macs, which had never run it, so the record held no GitHub time for its
+  // files: its groups there balance by the project Mac's times rather than
+  // weigh every file the same.
+  it("balances a lane GitHub's Mac has no times for by the project Mac's times", () => {
+    const split = {
+      platform: "mac-hosted",
+      lane: "desktop",
+      count: DESKTOP_GROUPS.length,
+    } as const;
+    const projectMac = journeyGroup({ ...split, index: split.count }, timings);
+    const files = laneFiles("desktop").filter((file) => !projectMac.includes(file));
+    const recorded = files.filter((file) => timings.mac[file] !== undefined);
+    expect(recorded.length).toBeGreaterThan(0);
+    const unrecorded = {
+      ...timings,
+      macHosted: Object.fromEntries(
+        Object.entries(timings.macHosted).filter(([file]) => !files.includes(file)),
+      ),
+    };
+    const ends = Array.from({ length: split.count - 1 }, (_, at) =>
+      journeyGroup({ ...split, index: at + 1 }, unrecorded)
+        .filter((file) => timings.mac[file] !== undefined)
+        .reduce((sum, file) => sum + timings.mac[file]!, 0),
+    );
+    const slowest = Math.max(...recorded.map((file) => timings.mac[file]!));
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThanOrEqual(slowest);
+    // Once a hosted run's times are in the record, they weigh the lane: a file
+    // that took longer there than all the rest together holds a group alone.
+    const [heavy = "", light = "", lighter = ""] = files;
+    const hosted = {
+      ...unrecorded,
+      macHosted: { ...unrecorded.macHosted, [heavy]: 100_000, [light]: 1, [lighter]: 1 },
+    };
+    expect(journeyGroup({ ...split, index: 1 }, hosted)).toContain(heavy);
+    expect(journeyGroup({ ...split, index: 1 }, hosted)).toHaveLength(1);
+  });
+
+  // Batches sent back the move of the desktop lane to GitHub's Macs twice:
+  // #796 because the freeze journey reached its 250 ms processor-time line
+  // there (275 ms) on main's code, while the project's Macs read 48 to 50 ms,
+  // and #805 because the quiet messages journey reached its 60-second limit
+  // there, against about 34 s on the project's Macs. The bedrock provider,
+  // ambient music and agent hover journeys took at least 54 s of that limit
+  // on GitHub's Mac in the same trials.
+  it("keeps the journeys GitHub's Mac runs too near a line in the last desktop group, and out of the rest", () => {
+    const kept = [
+      "tests/e2e/agent-hover-sidebar.spec.ts",
+      "tests/e2e/ambient-music.spec.ts",
+      "tests/e2e/bedrock-provider.spec.ts",
+      "tests/e2e/main-thread-freeze.spec.ts",
+      "tests/e2e/quiet-messages.spec.ts",
+    ];
+    for (const file of kept) expect(laneFiles("desktop")).toContain(file);
+    const split = {
+      platform: "mac-hosted",
+      lane: "desktop",
+      count: DESKTOP_GROUPS.length,
+    } as const;
+    expect(journeyGroup({ ...split, index: split.count }, timings)).toEqual(kept);
+    for (let index = 1; index < split.count; index += 1)
+      for (const file of kept)
+        expect(journeyGroup({ ...split, index }, timings), `group ${index}`).not.toContain(file);
+    // The project's own Macs keep them in their balanced desktop groups.
+    const project = [1, 2].flatMap((index) =>
+      journeyGroup({ platform: "mac", lane: "desktop", count: 2, index }, timings),
+    );
+    for (const file of kept) expect(project).toContain(file);
   });
 });
 
@@ -177,7 +257,10 @@ describe("timingsFromJourneyReports", () => {
     "tests/renderer/collapsedRailPanel.spec.ts": 2.4,
     "tests/renderer/detailsReveal.spec.ts": 1.2,
   };
-  const macJobs = { mac: 408, parallel: 87 };
+  // The native job's 408 seconds outside its journeys less its unit files'
+  // step, 18:19:57 to 18:22:56: those files left it for a job of their own
+  // (INF-10880), so the replay and package job's own work is the rest.
+  const macJobs = { mac: 408 - 179, parallel: 87 };
 
   it("reads each platform's file times and each Mac job's own work from the run", () => {
     const linux = fixture("linux-report.json");
@@ -208,7 +291,8 @@ describe("timingsFromJourneyReports", () => {
   });
 
   // INF-6330's plan: a run on GitHub's Macs writes their own times, whose
-  // parallel journeys ran in four groups, and keeps the project's Macs' times.
+  // parallel journeys ran in four groups, and keeps the project's Macs' times;
+  // the mac job is read by its name since the unit files left it too.
   it("writes a GitHub Mac run's times as GitHub's, each parallel group a parallel job", () => {
     const kept = readJourneyTimings();
     const mac = fixture("mac-report.json");
@@ -217,7 +301,9 @@ describe("timingsFromJourneyReports", () => {
     };
     const grouped = jobs.map((job) => ({
       ...job,
-      name: job.name.replace("Parallel journeys (Mac)", "Parallel journeys (Mac; group 3/4)"),
+      name: job.name
+        .replace("Parallel journeys (Mac)", "Parallel journeys (Mac; group 3/4)")
+        .replace("Native tests, replay and package (Mac)", "Replay and package (Mac)"),
     }));
     const written = timingsFromJourneyReports([mac], [grouped], kept, true);
     expect(written.mac).toBe(kept.mac);

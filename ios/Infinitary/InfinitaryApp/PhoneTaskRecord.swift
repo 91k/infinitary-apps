@@ -1,11 +1,10 @@
 import InfinitaryKit
-import PhotosUI
 import SwiftUI
 
 /// INF-2935 (INF-2928 piece 2, the captain's direction A): the task record as the Mac's record card draws it
 /// (src/renderer/src/cards/RecordCard.tsx, RecordPaneChrome.tsx, RecordHead.tsx and CrewmateView.tsx). The status pill,
-/// its reason and the key share the top row over the title; the tabs follow the Mac's (Info, Cards with its count,
-/// Activity, Crewmate), and a task with only Info has none. Info, Cards and Activity end with the Mac's record bar; the
+/// its reason and the key share the top row over the title; the tabs follow the Mac's (Info, Timeline, Cards and Files
+/// with their counts, Activity, Crewmate), and a task with only Info has none. Info, Cards and Activity end with the Mac's record bar; the
 /// Crewmate tab ends with its status line and Stop, then the message box, which a closed task does not have.
 /// What the record says and offers is `PhoneRecord`'s, replayed against the Mac's own readings.
 struct PhoneTaskRecord: View {
@@ -22,13 +21,18 @@ struct PhoneTaskRecord: View {
     @State private var crewUnreadable = false
     @State private var live: PhoneCrewLive?
     @State private var tab = "info"
+    /// The Files tab's thumbnails by served name, kept here so a return to the tab draws them without reading again.
+    @State private var fileThumbnails: [String: UIImage] = [:]
     @State private var draft = ""
     /// The photos waiting in the steer box, sent with its line to a home that takes a Crewmate tab line's pictures.
     @State private var steerPhotos: [PhonePhoto] = []
-    @State private var steerSelection: [PhotosPickerItem] = []
+    @State private var steerSelection: [NSItemProvider] = []
+    @State private var steerLibraryOpen = false
+    @State private var steerLook = PhonePhotoLook()
     @State private var steerLoading = false
     @FocusState private var steerFocused: Bool
     @Environment(\.phoneRecordInPlace) private var inPlace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var busy = false
     @State private var pressed: String?
     @State private var problem: String?
@@ -64,7 +68,11 @@ struct PhoneTaskRecord: View {
                     if let words = session.changesOffLine { Text(words).font(PhoneFont.callout).foregroundStyle(PhoneTheme.secondary) }
                     if let readProblem { Text(readProblem).foregroundStyle(PhoneTheme.warning) }
                     switch shown {
+                    case "timeline": if let time = task.timeRead { PhoneTaskTimelineView(time: time) }
                     case "cards": cardsContent
+                    case "files": PhoneTaskFilesView(task: task, session: session, thumbnails: $fileThumbnails) { id in
+                        if let card = task.cards?.first(where: { $0.id == id }) { show(card) }
+                    }
                     case "activity": activityContent
                     case "crewmate": crewContent
                     default: TimelineView(.periodic(from: .now, by: 60)) { clock in infoContent(now: clock.date.timeIntervalSince1970 * 1000) }
@@ -119,6 +127,7 @@ struct PhoneTaskRecord: View {
                         .foregroundStyle(PhoneRecord.reasonTone(status.reason) == "plain" ? PhoneTheme.secondary : PhoneTheme.muted)
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("task-record-reason")
                 }
+                if let priority = PhoneTaskList.priority(task) { PhoneTaskPriorityMark(level: priority) }
                 Text(task.key).font(PhoneFont.mono).foregroundStyle(PhoneTheme.muted).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("task-record-key")
             }
@@ -127,24 +136,35 @@ struct PhoneTaskRecord: View {
         }
     }
 
+    // Up to six tabs with their counts outgrow a phone's width: the strip scrolls sideways and keeps the shown
+    // tab in view, so no label breaks inside a word.
     private func tabStrip(_ tabs: [PhoneRecord.Tab], shown: String) -> some View {
+        ScrollViewReader { strip in
+            ScrollView(.horizontal, showsIndicators: false) {
+                tabButtons(tabs, shown: shown)
+            }
+            .onChange(of: shown) { _, now in withAnimation(reduceMotion ? nil : .default) { strip.scrollTo(now) } }
+        }.overlay(alignment: .bottom) { Rectangle().fill(PhoneTheme.line).frame(height: 1) }
+    }
+
+    private func tabButtons(_ tabs: [PhoneRecord.Tab], shown: String) -> some View {
         HStack(spacing: PhoneTheme.space5) {
             ForEach(tabs, id: \.id) { item in
                 let current = item.id == shown
                 Button { tab = item.id } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(item.label)
-                        if case .cards(let count) = item { Text("\(count)").font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted) }
-                    }.font(PhoneFont.callout).foregroundStyle(current ? PhoneTheme.text : PhoneTheme.secondary)
+                        Text(item.label).lineLimit(1)
+                        if let count = item.count { Text("\(count)").font(PhoneFont.micro).foregroundStyle(PhoneTheme.muted) }
+                    }.fixedSize().font(PhoneFont.callout).foregroundStyle(current ? PhoneTheme.text : PhoneTheme.secondary)
                         .frame(minHeight: 44)
                         .overlay(alignment: .bottom) { if current { Rectangle().fill(PhoneTheme.accent).frame(height: 2) } }
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel(item.label)
-                    .accessibilityValue({ if case .cards(let count) = item { "\(count)" } else { "" } }())
+                    .accessibilityValue(item.count.map { "\($0)" } ?? "")
                     .accessibilityAddTraits(current ? .isSelected : []).accessibilityIdentifier("record-tab-\(item.id)")
+                    .id(item.id)
             }
-            Spacer(minLength: 0)
-        }.overlay(alignment: .bottom) { Rectangle().fill(PhoneTheme.line).frame(height: 1) }
+        }
     }
 
     // MARK: Info (RecordHead and TaskFactRows)
@@ -687,12 +707,12 @@ struct PhoneTaskRecord: View {
         let sizes = steerPhotos.map(\.data.count)
         let sendable = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (photosOffered && !steerPhotos.isEmpty)
         return VStack(alignment: .leading, spacing: PhoneTheme.space2) {
-            if photosOffered && !steerPhotos.isEmpty { PhonePhotoChips(photos: $steerPhotos, identifier: "steer-photo-chip") }
+            if photosOffered && !steerPhotos.isEmpty {
+                PhonePhotoChips(photos: $steerPhotos, look: $steerLook, identifier: "steer-photo-chip", typing: steerFocused) { steerFocused = true }
+            }
             HStack(alignment: .center, spacing: PhoneTheme.space2) {
                 if photosOffered {
-                    PhotosPicker(selection: $steerSelection,
-                                 maxSelectionCount: PhonePictureBudget.selectionLimit(held: sizes, sets: session.homeTakesPictureSets),
-                                 matching: .images) {
+                    Button { steerLibraryOpen = true } label: {
                         Label(PhoneMessages.phoneComposerPhotos(), systemImage: "photo").labelStyle(.iconOnly)
                             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }.disabled(steerLoading || busy || !session.canChange
@@ -704,6 +724,11 @@ struct PhoneTaskRecord: View {
                     .lineLimit(1...4).accessibilityLabel(PhoneRecordWords.crewField).accessibilityIdentifier("steer-box")
                     // The captain: steering from a record in the panel's place brings the panel above the fold.
                     .focused($steerFocused).phonePanelField(steerFocused)
+                    // A copied picture goes in as the Photos button's do, only where that button shows and works.
+                    .pastesPhotos(when: photosOffered && !steerLoading && !busy && session.canChange) { pictures in
+                        Task { await pasteSteerPhotos(pictures) }
+                    }
+                    .tabReachesPhotos(photosOffered ? steerPhotos : [], $steerLook) { steerFocused = false }
                 Button { steer(photosOffered: photosOffered) } label: {
                     Label(PhoneMessages.phoneRecordSteer(), systemImage: "arrow.up.circle.fill").labelStyle(.iconOnly)
                         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
@@ -717,7 +742,12 @@ struct PhoneTaskRecord: View {
                 .padding(.leading, photosOffered ? 5 : PhoneTheme.space4).padding(.trailing, PhoneTheme.space2)
                 .background(PhoneTheme.surface, in: Capsule())
                 .overlay { Capsule().strokeBorder(PhoneTheme.line) }
-        }.task(id: steerSelection) { await loadSteerPhotos() }
+        }.photoLibrary(isPresented: $steerLibraryOpen,
+                       maxSelectionCount: PhonePictureBudget.selectionLimit(held: sizes, sets: session.homeTakesPictureSets)) {
+            steerSelection = $0
+        }
+        .task(id: steerSelection) { await loadSteerPhotos() }
+        .waitingPhotoViewer($steerPhotos, $steerLook, session: session) { steerFocused = true }
     }
 
     /// The line goes with the box's photos beside its words, as the Mac's box sends them (`inf:task:steer`'s third value).
@@ -737,6 +767,12 @@ struct PhoneTaskRecord: View {
                                              failed: PhoneMessages.phoneComposerPhotoFailed()) { problem = words }
     }
 
+    private func pasteSteerPhotos(_ pictures: [Data]) async {
+        problem = nil
+        if let words = await addPastedPhotos(pictures, to: $steerPhotos, sets: session.homeTakesPictureSets,
+                                             failed: PhoneMessages.phoneComposerPhotoFailed()) { problem = words }
+    }
+
     // MARK: Reading and changing
 
     private func refresh(crewmate: Bool) async {
@@ -746,10 +782,12 @@ struct PhoneTaskRecord: View {
             detail = next; readProblem = nil
             if crewmate && next.startedAt != nil {
                 do {
-                    let read = try await session.readCrew(initial.id)
+                    // Each second's read names the transcript the record draws, so an unmoved one comes back without lines.
+                    let read = try await session.readCrew(initial.id, holding: crew)
                     let running: PhoneCrewLive = try await session.request(.live, args: [initial.id])
                     guard !Task.isCancelled else { return }
-                    crew = read; live = running; crewUnreadable = false
+                    if let read { crew = read }
+                    live = running; crewUnreadable = false
                 } catch { if !Task.isCancelled && crew == nil { crewUnreadable = true } }
             }
         } catch { if !Task.isCancelled { readProblem = error.localizedDescription } }
@@ -780,7 +818,7 @@ struct PhoneTaskRecord: View {
             defer { busy = false }
             do {
                 let answer: PhoneAnswer = try await session.request(.run, args: args ?? [task.id, op])
-                if answer.ok { sent += 1; dropping = false } else { problem = answer.text ?? PhoneMessages.phoneTaskChangeRefused() }
+                if answer.ok { sent += 1; dropping = false } else { problem = answer.text ?? PhoneMessages.phoneTaskChangeRefused(computer: session.mac.name) }
             } catch { problem = error.localizedDescription }
             await refresh(crewmate: false)
         }
@@ -794,7 +832,7 @@ struct PhoneTaskRecord: View {
             defer { busy = false }
             do {
                 let answer: PhoneAnswer = try await session.request(.run, args: [task.id, "show-card"])
-                guard answer.ok else { problem = answer.text ?? PhoneMessages.phoneRecordShowCardRefused(); return }
+                guard answer.ok else { problem = answer.text ?? PhoneMessages.phoneRecordShowCardRefused(computer: session.mac.name); return }
                 if let card = try await session.readDetail(task.id).waitingCardId ?? task.waitingCardId {
                     messageContext.restoring = card
                     leave()

@@ -4,6 +4,8 @@ import { setTimeout as wait } from "node:timers/promises";
 import type { DiskObservation, DiskReceipt } from "@shared/diskResources";
 import {
   type FseventsdReading,
+  type MachineShare,
+  type ProcessResources,
   RESOURCE_MAX_SAMPLE_MS,
   RESOURCE_SAMPLE_MS,
   type ResourceMemory,
@@ -11,31 +13,49 @@ import {
   validResourceMemory,
 } from "@shared/resources";
 import { hostPlatform } from "../platform";
+import type { Repeat } from "../restClock";
+import { readStops } from "../tasks/taskStops";
 import { DiskBrake } from "./diskBrake";
 import type { DiskTaskFolders } from "./diskFolders";
-import { DiskVolumeReader, type VolumeRead } from "./diskVolumes";
-import { DiskWatch, type DiskWatchOptions, diskPaths } from "./diskWatch";
-import { ProcessAttribution, type ProcessReading, processResources } from "./processResources";
+import type { VolumeRead } from "./diskVolumes";
+import { DiskWatch, type DiskWatchOptions } from "./diskWatch";
+import { readMachinePrograms } from "./machinePrograms";
+import { tiedMachines } from "./machineTies";
+import { machineHoldings } from "./machineTrees";
+import {
+  ProcessAttribution,
+  type ProcessPass,
+  type ProcessReading,
+  processResources,
+} from "./processResources";
 import { processRoots } from "./processRoots";
-import { folderOwners, readWorkingFolders } from "./workingFolders";
+import { folderOwners, prefixesOf, readWorkingFolders } from "./workingFolders";
 
 export type CpuWindow = { epoch: string; start: number; end: number };
 
-/** `firstAt` is the wall-clock time just before the first reading, which process births compare against. */
+/**
+ * `firstAt` is the wall-clock time the first reading began, which process births
+ * compare against; `elapsedMs` runs from the first reading's end to the last's.
+ */
 export type ProcessWindow = { first: ProcessReading[]; firstAt: number; elapsedMs: number };
 
 export type ResourceSamplerOptions = {
   /** The host supplies memory facts; core never reaches into Electron. A Mac read is async. */
   memory?: () => ResourceMemory | null | Promise<ResourceMemory | null>;
   cpus?: () => CpuInfo[];
-  processes?: () => Promise<ProcessReading[] | null>;
+  /** Whether someone uses this computer now; undefined where the host cannot tell. */
+  someoneUsing?: () => boolean | undefined;
+  /** A pass carries when it began and ended, which the process window is measured from. */
+  processes?: () => Promise<ProcessPass>;
   fseventsd?: () => Promise<FseventsdReading | undefined>;
+  /** The machine programs and their open files (`readMachinePrograms`), given Linux's program names. */
+  machines?: (names?: ReadonlyMap<number, string>) => Promise<Map<number, string[]> | null>;
   /** Monotonic, so a clock correction cannot make an old reading new. */
   now?: () => number;
-  /** Wall clock, read beside each process reading so births inside the window count. */
-  wallNow?: () => number;
   wait?: (ms: number) => Promise<unknown>;
   disk?: DiskWatchOptions;
+  /** The clock the disk pause scan repeats on: the rest clock in the app, deadlines of its own unless told. */
+  repeat?: Repeat;
   /** Local owners reuse this completed window; process metadata never crosses the connection. */
   observed?: (
     observation: ResourceObservation,
@@ -61,36 +81,37 @@ export class ResourceSampler {
     | {
         cpus: CpuInfo[];
         at: number;
-        processes: ProcessReading[] | null;
-        processAt: number;
-        processWallAt: number;
+        processes: ProcessPass | undefined;
       }
     | undefined;
 
   constructor(private readonly options: ResourceSamplerOptions = {}) {
     const disk = options.disk;
-    this.disk = disk ? new DiskWatch(disk) : undefined;
+    const watch = disk ? new DiskWatch(disk) : undefined;
+    this.disk = watch;
     // Mac only. A pause needs every open writer of the file, and on Linux a program
     // that refuses to list its open files leaves that inventory incomplete.
-    if (disk?.pauses && hostPlatform() === "darwin") {
+    if (disk?.pauses && watch && hostPlatform() === "darwin") {
       this.brake = new DiskBrake({ pauses: disk.pauses, tasks: () => this.diskTasks() });
-      const reader = new DiskVolumeReader(disk.discovery);
       const attribution = new ProcessAttribution();
+      // The watch's reader: a pause scan and a warning reading at the same moment share one round.
       this.brake.start(
-        () => reader.read(diskPaths(disk.roots, this.diskTasks())),
+        () => watch.space(this.diskTasks()),
         async () => {
           const tasks = this.diskTasks();
-          const processes = (await options.processes?.()) ?? [];
+          const pass = await options.processes?.();
+          const processes = pass?.rows ?? [];
           return {
             processes,
             owners: attribution.owners(
               processes,
               processRoots.read(),
               processRoots.readGroups(),
-              await this.folderOwners(processes, tasks),
+              await this.folderOwners(processes, tasks, pass?.folders),
             ),
           };
         },
+        options.repeat,
       );
     }
   }
@@ -142,16 +163,17 @@ export class ResourceSampler {
     const at = (this.options.now ?? (() => performance.now()))();
     const disk = this.disk.observe(space, tasks, at, sequence, async () => {
       const platform = hostPlatform();
-      const processes =
+      const pass =
         platform === "darwin" || platform === "linux" || tasks.length
-          ? ((await this.options.processes?.()) ?? [])
-          : [];
+          ? await this.options.processes?.()
+          : undefined;
+      const processes = pass?.rows ?? [];
       const owners = processes.length
         ? this.attribution.owners(
             processes,
             processRoots.read(),
             processRoots.readGroups(),
-            await this.folderOwners(processes, tasks),
+            await this.folderOwners(processes, tasks, pass?.folders),
           )
         : new Map<number, string>();
       return { processes, owners };
@@ -159,18 +181,52 @@ export class ResourceSampler {
     return { epoch: this.epoch, sequence, disk };
   }
 
-  /** No open task here, or an unreadable listing, attributes nothing by folder. */
+  /**
+   * No open task here, or an unreadable listing, attributes nothing by folder.
+   * A pass that read the folders itself (`folders`, Linux) needs no second read.
+   */
   private async folderOwners(
     rows: ProcessReading[],
     diskTasks: readonly DiskTaskFolders[],
+    read?: ReadonlyMap<number, string>,
   ): Promise<Map<number, string>> {
     const tasks = diskTasks.map(({ taskId, work, temp }) => ({
       taskId,
       folders: work ? [work, temp] : [temp],
     }));
     if (tasks.length === 0) return new Map();
-    const folders = await readWorkingFolders(rows.map((row) => row.pid)).catch(() => null);
+    const folders =
+      read ?? (await readWorkingFolders(rows.map((row) => row.pid)).catch(() => null));
     return folders ? folderOwners(folders, tasks) : new Map();
+  }
+
+  /**
+   * The memory reading's owners: each program a task's tree or folder holds,
+   * and each machine program outside them that one open task ties
+   * (`machineTies`). The disk reading keeps its own owners, so no disk pause
+   * ever stops a machine by this tie.
+   */
+  private async withMachines(
+    rows: readonly ProcessReading[],
+    owners: Map<number, string>,
+    diskTasks: readonly DiskTaskFolders[],
+    names?: ReadonlyMap<number, string>,
+  ): Promise<{ owners: Map<number, string>; machines: MachineShare[] }> {
+    const none = { owners, machines: [] };
+    if (diskTasks.length === 0) return none;
+    const machines = await (this.options.machines ?? readMachinePrograms)(names).catch(() => null);
+    if (!machines?.size) return none;
+    const tasks = await Promise.all(
+      diskTasks.map(async ({ taskId, key, root, work, temp }) => ({
+        taskId,
+        ...(key ? { key } : {}),
+        prefixes: await prefixesOf(work ? [work, temp] : [temp]),
+        stops: readStops(root).stops.map((stop) => stop.command),
+      })),
+    );
+    const tied = tiedMachines(machines, tasks);
+    if (tied.length === 0) return none;
+    return machineHoldings(rows, owners, tied);
   }
 
   private diskTasks(): readonly DiskTaskFolders[] {
@@ -224,6 +280,15 @@ export class ResourceSampler {
       });
   }
 
+  /** Optional beside the reading: a failed one is unknown, and never costs the computer its sample. */
+  private readSomeoneUsing(): boolean | undefined {
+    try {
+      return this.options.someoneUsing?.();
+    } catch {
+      return undefined;
+    }
+  }
+
   private async sample(): Promise<ResourceObservation> {
     this.lastProcesses = null;
     this.processWindow = undefined;
@@ -242,14 +307,12 @@ export class ResourceSampler {
       const readCpus = this.options.cpus ?? cpus;
       const now = this.options.now ?? (() => performance.now());
       const readProcess = this.options.processes;
-      const wallNow = this.options.wallNow ?? Date.now;
       const previous = this.baseline;
       this.baseline = undefined;
       const elapsed = previous ? now() - previous.at : -1;
       const reuse = previous && elapsed >= 0 && elapsed <= RESOURCE_MAX_SAMPLE_MS;
-      const firstAt = reuse ? previous.processWallAt : wallNow();
-      const firstProcesses = reuse ? previous.processes : readProcess ? await readProcess() : null;
-      const processStart = reuse ? previous.processAt : now();
+      const firstPass = reuse ? previous.processes : readProcess ? await readProcess() : undefined;
+      const firstProcesses = firstPass?.rows ?? null;
       if (firstProcesses)
         this.attribution.owners(firstProcesses, processRoots.read(), processRoots.readGroups());
       const first = reuse ? previous.cpus : readCpus();
@@ -267,12 +330,13 @@ export class ResourceSampler {
         return unknown("interrupted");
       if (first.length === 0 || first.length !== last.length || last.length > 65_536)
         return unknown("interrupted");
-      const processWallAt = wallNow();
-      const lastProcesses = readProcess ? await readProcess() : null;
+      const lastPass = readProcess ? await readProcess() : undefined;
+      const lastProcesses = lastPass?.rows ?? null;
       this.lastProcesses = lastProcesses;
-      const processAt = now();
-      const processMs = processAt - processStart;
-      this.baseline = { cpus: last, at, processes: lastProcesses, processAt, processWallAt };
+      this.baseline = { cpus: last, at, processes: lastPass };
+      // Each pass's own times, never when this sample asked: a shared pass may begin later.
+      const firstAt = firstPass?.beganWall ?? 0;
+      const processMs = firstPass && lastPass ? lastPass.ended - firstPass.ended : 0;
       if (firstProcesses)
         this.processWindow = { first: firstProcesses, firstAt, elapsedMs: processMs };
       const diskAndProcessOwners = lastProcesses
@@ -280,19 +344,21 @@ export class ResourceSampler {
             lastProcesses,
             processRoots.read(),
             processRoots.readGroups(),
-            await this.folderOwners(lastProcesses, diskTasks),
+            await this.folderOwners(lastProcesses, diskTasks, lastPass?.folders),
           )
         : new Map<number, string>();
-      const processes =
+      const memoryOwners =
         firstProcesses && lastProcesses
-          ? processResources(
-              firstProcesses,
-              lastProcesses,
-              diskAndProcessOwners,
-              processMs,
-              firstAt,
-            )
-          : { status: "unknown" as const };
+          ? await this.withMachines(lastProcesses, diskAndProcessOwners, diskTasks, lastPass?.names)
+          : undefined;
+      const sampled =
+        firstProcesses && lastProcesses && memoryOwners
+          ? processResources(firstProcesses, lastProcesses, memoryOwners.owners, processMs, firstAt)
+          : undefined;
+      const processes: ProcessResources =
+        sampled?.status === "sampled" && memoryOwners?.machines.length
+          ? { ...sampled, machines: memoryOwners.machines }
+          : (sampled ?? { status: "unknown" as const });
       const memory = await this.options.memory();
       if (!memory || !validResourceMemory(memory)) return unknown("unavailable");
       const space = this.diskReading;
@@ -324,6 +390,7 @@ export class ResourceSampler {
           ? this.daemon.reading
           : undefined;
       this.cpuWindow = { epoch: this.epoch, start, end: at };
+      const someoneUsing = this.readSomeoneUsing();
       return {
         ...stamp,
         status: "sampled",
@@ -333,6 +400,7 @@ export class ResourceSampler {
         ...(disk ? { disk } : {}),
         ...(readProcess ? { processes } : {}),
         ...(fseventsd ? { fseventsd } : {}),
+        ...(someoneUsing !== undefined ? { someoneUsing } : {}),
       };
     } catch {
       return unknown("unavailable");

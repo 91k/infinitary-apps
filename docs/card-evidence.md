@@ -38,11 +38,23 @@ The seven kinds:
 |---|---|---|
 | `offer` | a version of the card is written whose content differs from the last | the whole version: author, title, meta, model, where its task runs, body, actions, pictures, width, its live attachment, a declared asking, design-only or continues fact, and its fingerprint |
 | `availability` | the stage's view of an offer changes | `available`, or `waiting` on `answer` or `close-out`, the cause, the offer it replaced, and whether this started or reopened the lifecycle |
-| `action` | an action is admitted | the action id and label as the offer declared them, closes / keeps open, the effect, the answers, the question definitions, the display fidelity and the task slice read before the choice |
+| `action` | an action is admitted | the action id and label as the offer declared them, closes / keeps open, the effect, the answers, the question definitions, the display fidelity and the task slice read before the choice; for the app's automatic choice (source and actor `host`), `automatic`: the Decision cards value, whether the task or the project set it, and the repository (`docs/fleet.md`, "Decision cards") |
 | `message_ref` | a thread line is written | the message id, who wrote it, and for a captain line the offer the captain was looking at |
 | `exit` | a lifecycle ends without an action | dismissed, author withdrawal, host withdrawal, task retired or duplicate |
 | `effect_receipt` | never, in capture 1 | the schema a D4 receipt will use |
 | `seen` | the window showed an offer on the stage, visible and focused - once per offer on the legacy path, or once per exact released update | optional `updateId` identifies a released update; source `stage`, actor `captain` |
+
+### Reading it back
+
+A task's evidence is read by `CardEvidenceStore.observationsForTask`, and one card's by `CardStore.observations`, each through one prepared statement (`prepared`, `src/core/storage/statements.ts`).
+Reading a row parses its payload and checks it against its kind's schema; a row that fails the check is left out.
+The task read keeps each row's checked payload by its `seq` for the `CONVERTED_TASKS_MAX` (16) tasks read most recently, the least recently read let go first, so reading a task's unchanged evidence again checks none of it (outside request #2092).
+A kept payload serves a row only while its kind and payload text are the same: a write rolled back gives its `seq` to the next row written.
+Each read replaces what its task kept, so a row gone since is let go, and `deleteForTask` or a purge of task-less evidence lets go of everything kept.
+Payloads a read returns are shared with later reads, so a reader reads them and never changes them.
+
+A task's record reads the task's evidence once (`TaskProtocolOptions.cards.observationsForTask`) and gives the same rows to its time, its unified timeline (`docs/task-record.md`) and its Cards row.
+A closed card in the Cards row reads its past card from those rows when every row of its own is filed under the task; a card with rows elsewhere, such as a first mate decision filed under no task, reads its own.
 
 ### Lifecycles and offers
 
@@ -56,7 +68,8 @@ Nothing older is invented.
 ### What the captain saw
 
 `seen` supplies the snapshot's legacy lifecycle-wide `seen` fact without changing its meaning.
-An availability observation's identifier supplies `currentUpdateId`; `currentUpdateSeen` is true only after a `seen` observation names that exact identifier.
+An availability observation's identifier supplies `currentUpdateId`; `currentUpdateSeen` is true once a `seen` observation names that exact identifier, or one earlier in the quiet run the update ends: decision revisions that each ask what the update before them asked, with nobody but the app writing in the thread between them (`QuietUpdates.read` in `src/core/storage/quietUpdates.ts`; `docs/card-threads.md`, "A quiet revision").
+A quiet update records no sighting of its own; the window reports one only for an update that does not read as seen.
 A released revision or final author answer gets a new identifier, including an unchanged-body, unchanged-offer answer; status pushes, repeated close-outs and redraws do not.
 `inf:cards:seen-update(cardId, lifecycleId, updateId)` rejects stale lifecycle/update reports, deduplicates accepted sightings and broadcasts the new snapshot.
 The existing `inf:cards:seen(cardId, offerId)` still records historical offers for revision highlights, but cannot acknowledge a released answer without its identifier.
@@ -70,7 +83,7 @@ The export reads past it: the episode schema does not carry it.
 
 `CardStore.past` reads a closed card back for the stage (`inf:cards:past`, FI3-579): the newest `seen` offer on the card's lifecycle, else the offer its closing interaction chose from, else the newest offer, else the row itself; how it ended from the closing `action` or `exit` observation; the answers from that action (the row's `answers_json` as a fallback); and the thread.
 Its ending's `by` is that observation's actor, so a choice the body's own script made stays `frame`.
-`pastCardEndingWords` (`src/shared/pastCard.ts`) credits such a choice to the card's author by `scriptChooser`, the rule its resolution follows, so the past card, the record's Cards row and the first mate's turn never say the captain chose it.
+`pastCardEndingWords` and its fact, `pastCardEndingSaid` (`src/shared/pastCard.ts`), credit such a choice to the card's author by `scriptChooser`, the rule its resolution follows, so the past card, the record's Cards row and the first mate's turn never say the captain chose it.
 Its actions travel without their `effect`.
 It is a pure read: it records no observation, takes no turn and never reopens the card.
 
@@ -80,7 +93,7 @@ The first mate's call leaves one feed line and operation record; the captain's o
 What's new brings a closed release note forward the same way, broadcasting `past_card_shown` from `inf:release-notes:show` (`docs/release-notes.md` "Reading a note again").
 
 The record's Cards row (FI3-579 piece 1) lists a task's cards through `TaskDetail.cards`: `CardStore.forTask` reads the rows filed under the task plus the card ids its timeline names (`card_raised` / `card_resolved` refs, which reach a first mate decision's card that carries no task id), newest first.
-A closed card reads as the version last seen with `pastCardEndingWords`; an open one reads "On the stage".
+A closed card reads as the version last seen, with how it ended as its past card's line says it: the home serves the fact (`endingSaid`, from `pastCardEndingSaid`) beside its English, its chosen label the fact the card's body saved it from, and the window and the phone word that fact in their own language; an open one reads "On the stage".
 A purged card is absent.
 The row's link goes through the one door above for a closed card (`window.infinitary.cards.showPast`) and `focusCard` for an open one.
 The shared minus puts a card aside or reads a note without writing a closing feed line.
@@ -195,6 +208,8 @@ Never drop the table or rewrite its rows to recover from a capture problem.
 - `src/renderer/src/app/cardActions.test.ts`, `src/renderer/src/plugins/frames/frameController.test.ts`, `src/shared/ipc.test.ts` - the gesture, the mounted offer and the definitions on the wire.
 - `tests/export-human-supervision.test.ts` - episodes, legacy strata, pictures and checksums, determinism, redaction, refusal, exclusions, and the CLI gate; `tests/export-corpus.test.ts` holds the default export's five files.
 - `cardEvidence.test.ts` "what changed since the captain looked" and `tests/e2e/card-changes.spec.ts` - the `seen` kind: once per offer, stale looks ignored, and the revised line and bars it drives.
+- `src/core/storage/cardEvidenceReuse.test.ts` - a task's evidence read back exactly after every sequence of up to four writes, reads, rolled-back writes and deletes; the kept payloads' bound; a closed card read from its task's rows or its own.
+- `src/core/core.taskDetailEvidence.test.ts` - through the booted core, a task's record read checks each observation once and an unchanged read checks none.
 - `tests/e2e/card-evidence.spec.ts` - the stale-offer journey through the app and the real export command, every question shape the bridge defines, and no draft kept on a close or a quit.
 
 Author-directed replies also commit their bounded named answers in the existing `message_ref` observation.

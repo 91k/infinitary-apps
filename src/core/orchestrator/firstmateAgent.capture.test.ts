@@ -1,5 +1,6 @@
 import { AsyncResource } from "node:async_hooks";
 import { DECLINE_ACTION_ID } from "@shared/cardLeave";
+import { type Card, withAnythingElse } from "@shared/cards";
 import { describe, expect, it, vi } from "vitest";
 import {
   crewCard,
@@ -193,7 +194,9 @@ describe("FirstmateAgent capture", () => {
         user_words: "review the queue",
         origin: "r-unknown",
       }),
-    ).rejects.toThrow(/origin must name/);
+    ).rejects.toThrow(
+      'origin "r-unknown" names no automation run, card choice or crewmate report this turn has read.',
+    );
     const audit = tasks.get("audit");
     await tools.get("create_task")?.execute("named", {
       title: "Read the slow journeys' logs",
@@ -209,6 +212,96 @@ describe("FirstmateAgent capture", () => {
       title: "Audit tonight's alpha",
     });
     session.emitTurnEnd("Filed the follow-ups.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  // INF-14715, the captain: "the "you asked" line is wrong here, right?" A
+  // turn woken by a notice heard of the captain's choice on INF-10103's
+  // crewmate card only in captain_resolutions, steered in after a fold, since
+  // the choice went to that crewmate. Its filing named the card as origin
+  // and was refused, the retry saved none, and the work's line quoted the
+  // message that started its group.
+  it("keeps a crewmate card's choice the turn was told of as the origin of work that names it", async () => {
+    const groupWords =
+      "the two big workstreams i just asked you to pin - there are no parents that group each of them?";
+    const card: Card = {
+      ...crewCard(
+        "card-sitting-result-public-place",
+        "sitting",
+        "Private benchmark sitting: Infinitary is first only on hello tokens",
+        "<p>Infinitary is first only on hello tokens.</p>",
+      ),
+      actions: [
+        { id: "later", label: "Decide later", variant: "secondary", declines: true },
+        { id: "send", label: "Send my choices", variant: "primary", default: true },
+      ],
+    };
+    const { agent, session, specs, tasks, supervisor, db } = setup({
+      seedTasks: [
+        { id: "group", title: "Lead every benchmark area", status: "idle" },
+        { id: "sitting", title: "Sit the private benchmark", parentId: "group", status: "idle" },
+      ],
+      seedCards: [card],
+    });
+    tasks.capture.openAsk({ id: "group-ask", text: groupWords });
+    tasks.capture.attachAsk("group-ask", "group", "tool:create_task");
+    tasks.capture.closeAsk("group-ask", "closed");
+    notifyProse(db, agent, "[fm-op] a heavy run found room and started.", "agent");
+    await drained(session, 1);
+    supervisor.cardActions.act(card.id, "send", "chrome", {
+      answers: [
+        {
+          name: "public",
+          values: ["wait"],
+          labels: [
+            "Not yet: fix relaunch, typing lag and memory, then sit again privately. Gets a stronger first showing; delays any public place.",
+          ],
+          changed: false,
+        },
+      ],
+    });
+    await tick();
+    session.emit({ type: "context_compacted", turn: "goes-on" });
+    await tick();
+    const told = decodeContext(session.steers.at(-1) ?? "").captain_resolutions as string[];
+    expect(told.some((line) => line.startsWith(`- card ${card.id} `))).toBe(true);
+    const createTask = toolsOf(specs).get("create_task");
+    const fixes = {
+      title: "Fix relaunch, typing lag and memory before the next sitting",
+      goal: "Relaunch, typing and memory are fixed, then the private sitting runs again.",
+      parent: "group",
+      basis: "sitting",
+    };
+    await expect(
+      createTask?.execute("unknown", { ...fixes, origin: "card-other" }),
+    ).rejects.toThrow(`This turn read ${card.id}; pass one of those as origin`);
+    await createTask?.execute("chose", { ...fixes, origin: card.id });
+    const filed = tasks.list().find((task) => task.title.startsWith("Fix relaunch"));
+    expect(tasks.capture.originAbout(filed?.id ?? "")).toMatchObject({
+      kind: "chose",
+      card: card.title,
+      choice: "Send my choices",
+    });
+    // The choice is never a filing's origin by default: work that names
+    // none keeps the message its group answers.
+    await createTask?.execute("part", {
+      title: "Pin the second workstream",
+      goal: "The second workstream has its own parent.",
+      parent: "group",
+    });
+    const part = tasks.list().find((task) => task.title === "Pin the second workstream");
+    expect(tasks.capture.originAbout(part?.id ?? "")).toMatchObject({ text: groupWords });
+    session.emitTurnEnd("Filed the fixes.");
+    session.resolveNextPrompt();
+    await tick();
+    // The next turn was not told of the choice, so it cannot name it.
+    notifyProse(db, agent, "[fm-op] the heavy run finished.", "agent");
+    await drained(session, 2);
+    await expect(
+      createTask?.execute("later", { ...fixes, title: "Sit again privately", origin: card.id }),
+    ).rejects.toThrow("this turn read none");
+    session.emitTurnEnd("Nothing to file.");
     session.resolveNextPrompt();
     await tick();
   });
@@ -385,6 +478,77 @@ describe("FirstmateAgent capture", () => {
       through: 1,
     });
     session.emitTurnEnd("Filed the stale picture fix.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  // INF-9547's approved plan (question 1: wake): words typed beside Merge on
+  // a crewmate's merge card while a report's turn runs wake the first mate
+  // with the choice, so a start from them names the card and keeps the
+  // choice and the words.
+  it("starts work naming a merge card whose Merge carried only typed words, after a report's turn", async () => {
+    const words =
+      "start another task to plan a more prominent entry point to wrapped than what's implemented here";
+    const card = {
+      ...crewCard(
+        "card-wrapped-merge",
+        "wrapped",
+        "feat(usage): draw a Wrapped picture to post from the Usage tab",
+        "<p>Usage draws a Wrapped picture.</p>",
+      ),
+      actions: [
+        { id: "merge", label: "Merge", default: true, effect: { kind: "merge", after: "close" } },
+      ],
+    } as Card;
+    const { agent, session, specs, tasks, db, supervisor } = setup({
+      seedTasks: [
+        { id: "wrapped", title: "Build the Wrapped view and picture in Usage", status: "idle" },
+        { id: "other", title: "Tighten source refusals", status: "idle" },
+      ],
+      seedCards: [card],
+    });
+    // As on Dec 5, a crewmate's report wakes a turn, and the captain's Merge
+    // lands while it runs.
+    new InboxStore(db).enqueueWake(
+      FIRSTMATE_RECIPIENT,
+      {
+        facts: {
+          kind: "report",
+          task: { id: "other", title: "Tighten source refusals" },
+          crewmate: "crewmate",
+          excerpt: "Ready to merge.",
+          filed: [],
+          cards: [],
+        },
+      } as unknown as TypedWake,
+      "crewmate-report",
+      "other",
+    );
+    agent.pokeInbox();
+    await drained(session, 1);
+    expect(session.prompts[0]).toContain("Ready to merge.");
+    supervisor.cardActions.act(card.id, "merge", "chrome", {
+      answers: withAnythingElse([], words),
+    });
+    session.emitTurnEnd("Noted the report.");
+    session.resolveNextPrompt();
+    await drained(session, 2);
+    expect(session.prompts[1]).toContain(words);
+    await toolsOf(specs).get("spawn_crewmate")?.execute("plan", {
+      title: "Plan a more prominent entry point to Wrapped",
+      goal: "A plan for an entry point to Wrapped people find without opening Usage.",
+      user_words: words,
+      origin: card.id,
+    });
+    const started = tasks.list().find((task) => task.title.startsWith("Plan a more prominent"));
+    expect(tasks.capture.savedOrigin(started?.id ?? "")).toEqual({
+      kind: "chose",
+      cardId: card.id,
+      card: card.title,
+      choice: "Merge",
+      written: words,
+    });
+    session.emitTurnEnd("Started the entry point plan.");
     session.resolveNextPrompt();
     await tick();
   });
@@ -883,11 +1047,18 @@ describe("FirstmateAgent capture", () => {
     await tick();
     const answering = turns.at(-1);
     expect(answering).toBeDefined();
+    // Beside the report, the settle names the message it answers (INF-11307, "Per action").
+    const steered = tasks.capture
+      .listAsks()
+      .find((ask) => ask.text === "finish the task write a short status note")?.id;
     await answering
       ?.runInAsyncScope(async () =>
-        toolsOf(specs)
-          .get("settle_task")
-          ?.execute("s1", { task_id: "t1", mode: "land", closing_sentence: "Merged." }),
+        toolsOf(specs).get("settle_task")?.execute("s1", {
+          task_id: "t1",
+          mode: "land",
+          closing_sentence: "Merged.",
+          ask_id: steered,
+        }),
       )
       .catch(() => undefined);
     session.emitTurnEnd("Done.");
@@ -1172,6 +1343,77 @@ describe("FirstmateAgent capture", () => {
       (await query?.execute("q5", { status: "open", next: nextOf(again) }))?.content[0]?.text,
     ).toContain("6 of 16 matching tasks");
     session.emitTurnEnd("Listed.");
+    session.resolveNextPrompt();
+    await tick();
+  });
+
+  // INF-9278: a turn woken by a crewmate's report accepts a mid-turn captain
+  // steer that the session has not yet marked read (as Antigravity reports
+  // steers only at turn end). Naming the steer attaches it; omitting both
+  // ask_id and origin is refused instead of silently saving the report;
+  // passing empty ask_id or origin saves the report.
+  it("refuses unnamed filing beside an unread mid-turn steer in a report turn, while allowing explicit ask_id or origin", async () => {
+    const { agent, db, session, specs, tasks } = setup({
+      seedTasks: [{ id: "reporter", title: "Make calm first mate the default", status: "idle" }],
+    });
+    const reporterKey = tasks.get("reporter")?.key ?? "";
+    const inbox = new InboxStore(db);
+    const report = {
+      facts: {
+        kind: "report",
+        task: { id: "reporter", title: "Make calm first mate the default" },
+        crewmate: "crewmate",
+        excerpt: "Ready to merge.",
+        filed: [],
+        cards: [],
+      },
+    } as unknown as TypedWake;
+    inbox.enqueueWake(FIRSTMATE_RECIPIENT, report, "crewmate-report", "reporter");
+    agent.pokeInbox();
+    await drained(session, 1);
+
+    session.holdSteers();
+    await agent.converse("actually i'd like to plan this one");
+    const [steered] = tasks.capture.listOpenAsks();
+    expect(steered?.text).toBe("actually i'd like to plan this one");
+
+    const tools = toolsOf(specs);
+    await expect(
+      tools.get("create_task")?.execute("unnamed", {
+        title: "Plan issue #287",
+        goal: "Plan the Decision cards setting.",
+        user_words: "actually i'd like to plan this one",
+      }),
+    ).rejects.toThrow(new RegExp(`${steered?.id}.*${reporterKey}`));
+    expect(tasks.list().some((task) => task.title === "Plan issue #287")).toBe(false);
+
+    await tools.get("create_task")?.execute("named-ask", {
+      ask_id: steered?.id,
+      title: "Plan issue #287",
+      goal: "Plan the Decision cards setting.",
+      user_words: "actually i'd like to plan this one",
+    });
+    const planned = tasks.list().find((task) => task.title === "Plan issue #287");
+    expect(planned).toBeDefined();
+    expect(tasks.capture.asksFor(planned?.id ?? "").map((ask) => ask.id)).toEqual([steered?.id]);
+    expect(tasks.capture.savedOrigin(planned?.id ?? "")).toBeUndefined();
+
+    await tools.get("create_task")?.execute("named-origin", {
+      origin: reporterKey,
+      title: "Follow up on calm default",
+      goal: "Check the default setting.",
+      user_words: "Ready to merge.",
+    });
+    const followUp = tasks.list().find((task) => task.title === "Follow up on calm default");
+    expect(followUp).toBeDefined();
+    expect(tasks.capture.asksFor(followUp?.id ?? "")).toEqual([]);
+    expect(tasks.capture.savedOrigin(followUp?.id ?? "")).toEqual({
+      kind: "report",
+      taskId: "reporter",
+    });
+
+    session.readSteers();
+    session.emitTurnEnd("Planned.");
     session.resolveNextPrompt();
     await tick();
   });

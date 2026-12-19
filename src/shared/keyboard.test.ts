@@ -83,19 +83,26 @@ describe("the command catalog", () => {
       "cards.done",
       "cards.decline",
       "cards.maximize",
+      "cards.link-input", // INF-14427's plan: a shared card's From the link view, chosen by name.
       "cards.find-or-task", // INF-8998's plan: Vim's / alone, no key in Legacy.
+      "cards.cursor", // INF-9440's plan: command search under every preset, tmux prefix [.
+      "cards.select-words", // INF-9001's plan: Vim's v alone, no key in Legacy.
       "cards.next-revision",
       "cards.unanswered-question", // INF-3963's plan: chosen by name.
       "cards.thread-new",
       "cards.sound", // INF-4543's plan: the sound strip's Play or Pause, chosen by name.
       "cards.show-info",
+      // The plan for outside request #457: the record's Timeline tab, chosen by name.
+      "cards.show-timeline",
       "cards.show-cards",
+      "cards.show-files", // INF-9315's plan: the record's Files tab, chosen by name.
       "cards.show-activity",
       "cards.show-crewmate",
       "browser.control",
       "browser.page",
       "browser.card", // INF-4578's direction A, piece 3: chosen by name.
       "task.move-computer",
+      "task.switch-model", // INF-11647's plan, the model menu: chosen by name.
       "task.close-done",
       "task.edit-tags",
       "cards.show-browser",
@@ -105,12 +112,12 @@ describe("the command catalog", () => {
       "settings.panels", // INF-2344: Arrange panels is chosen by name.
       "updates.show", // INF-640: the update notice is also chosen by name.
       "updates.later", // INF-2245: Update later is chosen by name while work saves.
-      "updates.now", // INF-7992: Update now is chosen by name once an update's save let it go.
       "updates.check", // INF-2073: Check for updates is chosen by name.
       "updates.home", // INF-4012: the first mate's computer's update row is chosen by name.
       "whats-new.show",
       "feedback.start", // INF-6172: /feedback in the message box, chosen by name or from the Help menu.
       "firstmate.reply",
+      "call.mute", // INF-13692: the dictation key mutes a call, so command search alone names this.
       "message.take-back", // INF-6763: taking back the newest message is chosen by name; its icon sits beside the message.
       // INF-1988: the approved Runbooks tab and folder are chosen by name.
       "settings.runbooks",
@@ -120,16 +127,22 @@ describe("the command catalog", () => {
       "settings.integrations",
       "settings.secrets",
       "secrets.move", // INF-4718 piece 2: starts the ask to move secrets in, chosen by name.
+      "projects.move-from-firstmate", // INF-9424 part 3: migrates a kunchenguid/firstmate setup, chosen by name.
       "automation.pause-all",
       "ambient.style", // INF-5610's plan: Choose ambient music is chosen by name.
-      "crew-grouping.toggle", // INF-6955's plan: a command search entry with no default key.
+      // INF-14053's plan: one command search entry for each choice, with no default key.
+      "crew-grouping.computer",
+      "crew-grouping.project",
+      "crew-grouping.none",
       "usage.unit",
+      "usage.wrapped",
       "allowance.recheck",
       "allowance.reader",
+      "allowance.budget",
       "models.check",
-      "devices.update-now", // INF-7992: Update now on Devices is chosen by name.
       "devices.try-again",
       "cards.go-to",
+      "settings.find", // #385's plan, part 3: Find a setting is chosen by name.
     ]);
   });
 
@@ -179,19 +192,32 @@ describe("the command catalog", () => {
       "computers.next",
       "project-focus.open",
       "project-focus.clear",
+      // The approved plan for several first mates on a desktop: the top line's switcher.
+      "first-mates.open",
       "cards.previous",
       "cards.next",
       "cards.next-new",
       "cards.view",
+      // INF-10197's approved plan: the conversation is the center's third view, stepped to by ⌥⌘← and ⌥⌘→.
+      "views.left",
+      "views.right",
       "cards.minimize",
       "cards.minimize-all",
       "cards.done",
       "cards.decline",
       "cards.maximize",
+      // INF-14427's plan: the shell opens the shown card's Share panel.
+      "cards.share",
+      // INF-14427's plan: the shell opens the shown card's From the link view.
+      "cards.link-input",
       "cards.find",
       "cards.find-next",
       "cards.find-previous",
       "cards.find-or-task",
+      // INF-9440's approved plan: moving a cursor in the shown card before selecting.
+      "cards.cursor",
+      // INF-9001's approved plan: picking words in the shown card by keys.
+      "cards.select-words",
       "cards.next-revision",
       // INF-3963's approved plan: the footer's stepper through a card's questions.
       "cards.next-question",
@@ -206,7 +232,11 @@ describe("the command catalog", () => {
       // INF-4543's plan: the shown card's sound strip.
       "cards.sound",
       "cards.show-info",
+      // The plan for outside request #457: a Show Timeline command reaches the record's Timeline tab.
+      "cards.show-timeline",
       "cards.show-cards",
+      // INF-9315's plan: a Show Files command reaches the record's Files tab.
+      "cards.show-files",
       "cards.show-activity",
       "cards.show-crewmate",
       "browser.control",
@@ -215,6 +245,7 @@ describe("the command catalog", () => {
       "browser.page",
       "browser.card", // INF-4578's direction A, piece 3: chosen by name.
       "task.move-computer",
+      "task.switch-model", // INF-11647's plan, the model menu: chosen by name.
       "task.close-done",
       "task.edit-tags",
       "cards.show-browser",
@@ -225,12 +256,13 @@ describe("the command catalog", () => {
       "settings.panels", // INF-2344: the shell opens Settings → Panels.
       "updates.show",
       "updates.later",
-      "updates.now",
       "updates.check",
       "updates.home",
       "whats-new.show",
       "feedback.start",
       "firstmate.reply",
+      "call.toggle",
+      "call.mute", // INF-13692: the shell mutes the call on.
       "message.take-back", // INF-6763: the shell takes back the newest message.
       // INF-1988: the shell opens the approved Runbooks tab and folder.
       "settings.runbooks",
@@ -240,17 +272,22 @@ describe("the command catalog", () => {
       "settings.integrations",
       "settings.secrets",
       "secrets.move",
+      "projects.move-from-firstmate",
       "automation.pause-all",
       "ambient.toggle",
       "ambient.style",
-      "crew-grouping.toggle",
+      "crew-grouping.computer",
+      "crew-grouping.project",
+      "crew-grouping.none",
       "usage.unit",
+      "usage.wrapped",
       "allowance.recheck",
       "allowance.reader",
+      "allowance.budget",
       "models.check",
-      "devices.update-now",
       "devices.try-again",
       "cards.go-to",
+      "settings.find", // #385's plan, part 3: Find a setting is chosen by name.
     ]);
     expect(MAIN_COMMAND_IDS).toEqual([
       "move.left",
@@ -597,5 +634,19 @@ describe("menu accelerators", () => {
     expect(menuAccelerator("size.reset", { ...DEFAULT_BINDINGS, "size.reset": [] })).toBe(
       undefined,
     );
+  });
+});
+
+describe("commandFor: the center views on ⌥⌘ arrows", () => {
+  // INF-10197's approved plan: ⌥⌘← and ⌥⌘→ walk List · Stack · Conversation on a
+  // Mac. As Ctrl+Alt and an arrow they would be a Linux desktop's workspace keys,
+  // so on a Ctrl system those presses reach no command.
+  it("walks the views on a Mac and leaves Ctrl+Alt arrows to the desktop elsewhere", () => {
+    expect(commandFor(press("ArrowLeft", { meta: true, alt: true }), {})).toBe("views.left");
+    expect(commandFor(press("ArrowRight", { meta: true, alt: true }), {})).toBe("views.right");
+    const ctrl = catalogBindings("ctrl");
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]) {
+      expect(commandFor(press(key, { ctrl: true, alt: true }), {}, ctrl), key).toBeUndefined();
+    }
   });
 });

@@ -1,5 +1,7 @@
 import { reviewerOverrideWords } from "@shared/holds";
+import { emptyValidation } from "@shared/liveValidation";
 import { describe, expect, it } from "vitest";
+import { FLEET_STARTED_ANSWER_WORDS } from "./crewStartedWords";
 import {
   AFTER_MERGE_DELIVERY_RULE,
   ANSWER_MARK_WORDS,
@@ -9,7 +11,6 @@ import {
   basisSectionParts,
   briefText,
   deliverableFor,
-  FLEET_STARTED_ANSWER_WORDS,
   LOOK_DEEPER_LABEL,
   NO_WORDS_FOR_THIS_TASK,
   parseSpawnIntent,
@@ -34,6 +35,7 @@ import {
   withoutDeliveryLine,
   withoutOriginReadLine,
 } from "./intentBrief";
+import { outgrownPlanRules } from "./reviewBrief";
 
 describe("parseSpawnIntent", () => {
   it("normalizes a full intent", () => {
@@ -435,10 +437,10 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     // INF-125 convergence, carried by the app since INF-993: the decided
     // history, and no verdict without a new proof pair.
     expect(brief).toContain(
-      "Every turn of yours carries what was decided so far on this change, when anything was, written by the app from the record: honor it, and do not re-report a finding the captain declined unless the current code genuinely introduces a new, materially different problem.",
+      "Your assignment carries what was decided so far on this change, when anything was, written by the app from the record, and a later handoff in this conversation carries what was decided since: honor it, and do not re-report a finding the captain declined unless the current code genuinely introduces a new, materially different problem.",
     );
     expect(brief).toContain(
-      "A message with no changed head, evidence revision or validation state needs no verdict: never restate one.",
+      "A message with no changed head, evidence revision or validation state needs no verdict: never restate one. A builder's report the host returns to you at the same version is its answer to your findings and takes a verdict.",
     );
     expect(brief).toContain(`The builder's report:\n${facts.builderReport}`);
     expect(brief).toContain(
@@ -507,6 +509,304 @@ describe("renderReviewBrief (delivery rigor phase 2, review-before-PR)", () => {
     expect(renderReviewBrief(intent, "direct-pr", { ...facts, passedHead: facts.headSha })).toBe(
       whole,
     );
+  });
+
+  // #411's plan, part outgrow-guidance: a code round weighs the whole change
+  // against its approved plan beside judging the code, whose size stays no
+  // measure of quality (INF-2645). The captain chose to serve that only once
+  // the change grew since its first reviewed round; a proof read or a
+  // re-review after a pass reads no whole change, so weighs no scope.
+  it("weighs the whole change against its plan once it grew, never on a proof read or after a pass", () => {
+    const intent = { goal: "g", userWords: "make the meter test stop flaking" };
+    const roundOne = {
+      kind: "round" as const,
+      at: 1,
+      review: "INF-2",
+      verdict: "findings",
+      head: "fedcba9876543210fedcba9876543210fedcba98",
+      lines: { added: 2933, deleted: 0 },
+      findings: [],
+    };
+    const grown = { ...facts, history: [roundOne], changeLines: { added: 4621, deleted: 0 } };
+    const codeRound = renderReviewBrief(intent, "direct-pr", grown);
+    expect(codeRound).toContain(outgrownPlanRules());
+    expect(codeRound).toContain(
+      "Judge the code as the change leaves it, whatever the size of the diff",
+    );
+    // No earlier round, or no growth since it: nothing to weigh yet.
+    expect(
+      renderReviewBrief(intent, "direct-pr", {
+        ...facts,
+        changeLines: { added: 4621, deleted: 0 },
+      }),
+    ).not.toContain(outgrownPlanRules());
+    expect(
+      renderReviewBrief(intent, "direct-pr", {
+        ...grown,
+        changeLines: { added: 2900, deleted: 33 },
+      }),
+    ).not.toContain(outgrownPlanRules());
+    const proofRead = renderReviewBrief(intent, "direct-pr", {
+      ...grown,
+      passedHead: facts.headSha,
+      validation: { ...emptyValidation(), scenarioRevision: 1 },
+    });
+    expect(proofRead).toContain("this turn is the proof read");
+    expect(proofRead).not.toContain(outgrownPlanRules());
+    // INF-401: after an earlier pass only the update's difference is read.
+    const afterPass = renderReviewBrief(intent, "direct-pr", {
+      ...grown,
+      passedHead: "fedcba9876543210fedcba9876543210fedcba98",
+    });
+    expect(afterPass).toContain("Review only the difference between that passed version");
+    expect(afterPass).not.toContain(outgrownPlanRules());
+  });
+
+  // INF-11899's plan, part c: a check the project requires before a push, such as the
+  // repeated rounds of edited tests, holds the push, never the code. A code round clears
+  // the code while it runs and names it owed; the read that hands the change to its
+  // delivery confirms it passed at that exact head, and a missing pass there is a finding.
+  describe("a check the project requires before a push", () => {
+    const intent = { goal: "g", userWords: "make the meter test stop flaking" };
+    const earlier = "fedcba9876543210fedcba9876543210fedcba98";
+    const run = {
+      kind: "run" as const,
+      id: "meter-live-1",
+      head: facts.headSha,
+      scenarioRevision: 1,
+      revision: 1,
+      deviceId: null,
+      at: 40,
+      completion: "complete" as const,
+      verdict: "go" as const,
+      reason: "The meter read the queue after its flush.",
+      observations: [],
+      evidence: [],
+    };
+    const proven = { ...emptyValidation(), scenarioRevision: 1, runs: [run] };
+
+    const owed =
+      "it is never a finding and never holds code clearance; name each such check once, in one line of your report text opening with Owed before the push:";
+    const confirm =
+      "A check whose result there is missing, still running, failed or from another version is a finding that blocks: severity error, action auto-fix";
+
+    // A planned round with no run yet passes only to a proof run, whose read confirms the check.
+    it("is named owed, never a finding, in a code round before any proof run", () => {
+      const rounds = [
+        renderReviewBrief(intent, "direct-pr", {
+          ...facts,
+          validation: { ...emptyValidation(), scenarioRevision: 1 },
+        }),
+        renderReviewBrief(intent, "direct-pr", {
+          ...facts,
+          passedHead: earlier,
+          validation: { ...emptyValidation(), scenarioRevision: 1 },
+        }),
+      ];
+      for (const brief of rounds) {
+        expect(brief).toContain(owed);
+        expect(brief).not.toContain(confirm);
+        expect(brief).toContain(
+          "report missing evidence as a finding instead of running anything yourself, except a check the project requires before a push, which the push condition below governs.",
+        );
+      }
+    });
+
+    // With no scenario recorded the host ships the change on a code pass, as after Review
+    // carefully on work already built, so that round is the read before the push.
+    it("is confirmed by a round with no live proof planned, whose pass ships the change", () => {
+      for (const validation of [undefined, emptyValidation()]) {
+        const brief = renderReviewBrief(intent, "direct-pr", { ...facts, validation });
+        expect(brief).toContain(
+          "No live proof is planned, so a pass in this round hands the change to its delivery",
+        );
+        expect(brief).toContain(confirm);
+        expect(brief).not.toContain(owed);
+      }
+    });
+
+    // A recorded run ships the change only when the verdict accepts it for this head; a
+    // difference that reaches a scenario sends a new proof run, whose read confirms instead.
+    it("is confirmed when the verdict accepts a recorded run, and owed when proof runs again", () => {
+      const rounds = [
+        renderReviewBrief(intent, "direct-pr", { ...facts, validation: proven }),
+        renderReviewBrief(intent, "direct-pr", {
+          ...facts,
+          passedHead: facts.headSha,
+          validation: proven,
+        }),
+        renderReviewBrief(intent, "direct-pr", {
+          ...facts,
+          passedHead: earlier,
+          validation: proven,
+        }),
+      ];
+      for (const brief of rounds) {
+        expect(brief).toContain(
+          "A pass whose live-proof verdict accepts the recorded run for your assigned head hands the change to its delivery; then confirm",
+        );
+        expect(brief).toContain(confirm);
+        expect(brief).toContain(
+          "When your verdict leaves proof to run again at this head, as when the difference since that run reaches a scenario, the proof read there confirms the check, so instead judge the code on the code",
+        );
+        expect(brief).toContain(owed);
+      }
+      expect(rounds[1]).toContain(
+        "keep code clear unless the proof shows a defect in the code or the push condition below makes a check's missing pass a finding.",
+      );
+    });
+  });
+
+  // INF-4201 piece 2 (the captain's approved plan): a reviewer reads the record's current
+  // entries and a count of its history, which made up most of a long record's bytes.
+  describe("the assigned live-validation record", () => {
+    const HEAD = facts.headSha;
+    const scenario = (signal: string) => ({
+      id: "off-inventory",
+      source: "Approved off-mode list in Settings, General",
+      importance: "required" as const,
+      action: "Open the list with panels switched off and in safe mode.",
+      expected: "Own and added titles appear without any custom panel starting.",
+      adverse: "Include a panel that cannot compile.",
+      environment: "Isolated Electron with a disposable workspace",
+      signal,
+      boundary: "Electron Settings, IPC and the core panel inventory",
+    });
+    const first = scenario("Titles appear and the runtime snapshot stays empty.");
+    const current = scenario(
+      "Titles appear, the runtime snapshot stays empty and the compile cache is unchanged.",
+    );
+    const review = (revision: number, at: number) => ({
+      kind: "review" as const,
+      head: HEAD,
+      revision,
+      code: "findings" as const,
+      findings: [
+        {
+          id: `empty-snapshot-${revision}`,
+          severity: "warning" as const,
+          text: "An empty snapshot does not show that compilation never started.",
+          action: "auto-fix" as const,
+        },
+      ],
+      coverage: "missing" as const,
+      coverageReason: "Proof runs after the code passes.",
+      effects: [],
+      omitted: [],
+      verdict: "inconclusive" as const,
+      reason: "Proof runs after the code passes.",
+      reviewer: "INF-77",
+      scenarioRevision: 3,
+      at,
+    });
+    const run = {
+      kind: "run" as const,
+      id: "off-panel-live-1",
+      head: HEAD,
+      scenarioRevision: 3,
+      revision: 1,
+      deviceId: null,
+      at: 40,
+      completion: "complete" as const,
+      verdict: "go" as const,
+      reason: "The manual-off leg passed.",
+      observations: [
+        {
+          scenario: "off-inventory",
+          result: "pass" as const,
+          live: true,
+          actual: "General listed six own panels with no custom panel mounted.",
+          evidence: ["manual-log"],
+          standIns: ["Disposable panels in an isolated Electron home"],
+          unproven: [],
+          attempted: [],
+        },
+      ],
+      evidence: [],
+    };
+    const permission = {
+      request: {
+        kind: "check" as const,
+        id: "electron-off-run",
+        head: HEAD,
+        scenario: "off-inventory",
+      },
+      scenario: first,
+      state: "approved" as const,
+      at: 12,
+    };
+    const latest = { ...review(1, 50), code: "clear" as const, findings: [] };
+    const record = {
+      stateRevision: 24,
+      scenarioRevision: 3,
+      scenarios: [current],
+      plans: [
+        {
+          revision: 1,
+          reason: "Approved piece B of the panel-removal plan.",
+          scenarios: [first],
+          at: 1,
+        },
+        {
+          revision: 2,
+          reason: "The review asked for the compile cache.",
+          scenarios: [current],
+          at: 20,
+        },
+        { revision: 3, reason: "Tie the fixture to the scenario.", scenarios: [current], at: 30 },
+      ],
+      runs: [run],
+      reviews: [review(0, 21), review(0, 31), latest],
+      permissions: [permission],
+    };
+    const served = (brief: string) => {
+      const line = brief
+        .split("\n")
+        .find((text) => text.startsWith("Assigned live-validation record: "));
+      return JSON.parse(line?.slice("Assigned live-validation record: ".length) ?? "undefined");
+    };
+    const intent = { goal: "g", userWords: "review this carefully" };
+
+    it("serves the current scenarios, runs, permissions and newest review, and counts the earlier plans and reviews", () => {
+      const brief = renderReviewBrief(intent, "queue-pr", { ...facts, validation: record });
+      expect(served(brief)).toEqual({
+        stateRevision: 24,
+        scenarioRevision: 3,
+        scenarios: [current],
+        runs: [run],
+        permissions: [permission],
+        reviews: [latest],
+      });
+      expect(brief).toContain(
+        "The builder's task record, this review's parent, also holds 2 earlier scenario revisions and 2 earlier reviews, left out here; read them with tasks only when a finding turns on them.",
+      );
+      // The check's approval keeps the words it was asked under, so a rewording stays judgeable.
+      expect(served(brief).permissions[0].scenario.signal).toBe(
+        "Titles appear and the runtime snapshot stays empty.",
+      );
+    });
+
+    it("adds no count for a record with no history or no review yet, and serves null with no record", () => {
+      const fresh = {
+        ...record,
+        scenarioRevision: 1,
+        plans: record.plans.slice(0, 1),
+        reviews: [latest],
+      };
+      const brief = renderReviewBrief(intent, "queue-pr", { ...facts, validation: fresh });
+      expect(served(brief).reviews).toEqual([latest]);
+      expect(brief).not.toContain("left out here");
+      // A record planned but not yet reviewed, as most are before their first review round.
+      const unreviewed = renderReviewBrief(intent, "queue-pr", {
+        ...facts,
+        validation: { ...fresh, reviews: [] },
+      });
+      expect(served(unreviewed).reviews).toEqual([]);
+      expect(unreviewed).not.toContain("left out here");
+      const none = renderReviewBrief(intent, "queue-pr", facts);
+      expect(none).toContain("Assigned live-validation record: null");
+      expect(none).not.toContain("left out here");
+    });
   });
 
   it("is byte-stable: the same facts render the same brief", () => {
@@ -955,6 +1255,21 @@ describe("the basis section (Task B, captain F3 A)", () => {
     );
   });
 
+  // INF-11899's plan, part b: a review's basis names where the builder's reports are instead of
+  // copying them, since its review assignment carries the newest.
+  it("copies none of a reviewed builder's reports and names how many its record holds", () => {
+    const reports = [
+      { event_id: 11, text: "Full specification: stable external pager." },
+      { event_id: 12, text: facts.outcome },
+    ];
+    const section = briefText(basisSectionParts({ ...facts, reports }, "basis", false, true));
+    expect(section).not.toContain("Full specification: stable external pager.");
+    expect(section).not.toContain(facts.outcome);
+    expect(section).toContain(
+      "Its reports are on its record, 2 so far: your review assignment carries the newest as the builder's report. Read earlier ones with the tasks query, key FM3K-12, field reports, only when a finding turns on them.",
+    );
+  });
+
   it("marks each report it copies as that task's event, serving the same text", () => {
     const reports = [
       { event_id: 11, text: "Full specification: stable external pager." },
@@ -1061,6 +1376,16 @@ describe("operations deliverable", () => {
     expect(renderOperationShapeSection()).toContain("effect is the deliverable");
     expect(renderOperationShapeSection()).toContain("stop and report if code must change");
     expect(renderOperationShapeSection()).toContain("Keychain and signing access");
+  });
+  // INF-9858, the captain: "i already said to submit it - that's my consent for all
+  // these subsequent must-have actions".
+  it("takes the captain's words as yes to every step the effect needs, and names them", () => {
+    const section = renderOperationShapeSection();
+    expect(section).toContain(
+      "The captain's own words naming an effect, never a goal standing in for them, are their yes to every step that effect needs, including steps the project's own instructions say to ask the captain before.",
+    );
+    expect(section).not.toContain("authorize only the effects the goal names");
+    expect(section).toContain("naming the steps that ran under the captain's ask");
   });
   it("refuses conflicting declarations, including read-only folder work", () => {
     expect(() =>

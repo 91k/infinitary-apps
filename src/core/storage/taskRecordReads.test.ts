@@ -28,7 +28,7 @@ describe("a read task's delivery facts", () => {
     try {
       const decodedEvidence = () =>
         parse.mock.calls.some(([text]) => typeof text === "string" && text.includes(PULL));
-      const [listed] = tasks.listLiveOrClosedSince(0);
+      const [listed] = tasks.getMany(tasks.liveOrClosedSinceIds(0));
       expect(listed?.title).toBe("Fix the gauge's reading");
       expect(decodedEvidence()).toBe(false);
       expect(listed?.delivery?.prUrl).toBe(PULL);

@@ -1,9 +1,10 @@
 import type { AlreadyAllowed, CaptainAllowance, ServedAllowance } from "@shared/captainAllowances";
 import { type HoldOverride, STANDING_WORDS_FROM, standingOverride } from "@shared/holds";
 import type { ValidationAllowance } from "@shared/liveValidation";
+import type { IntegrationAllowance } from "@shared/writeAsk";
 import type { StandingDirections } from "../knowledge/directions";
 import type { TaskRecord } from "../storage/taskRecords";
-import type { TaskService } from "./taskService";
+import { TaskService } from "./taskService";
 
 type AllowedReaderTasks = Pick<TaskService, "get" | "byKey"> & {
   graph: Pick<TaskService["graph"], "escalatedFrom">;
@@ -93,7 +94,10 @@ export function inheritedOverride(
  * Every consent source a validation request may rest
  * on (INF-4446): each kept yes by its card, the captain's standing
  * override by `standing` while it stands at `head`, the version under
- * validation, given when it was recorded, and each project direction whose
+ * validation, given when it was recorded, and each direction the task's
+ * crew reads - its project's and every everywhere one, a task with no
+ * project included (#395, the captain's pick "a yes in every project, like
+ * a project direction", and on its review "count a heard one as yes") - whose
  * current revision was heard from the captain (docs/knowledge.md, "Heard
  * from the captain"). One the first mate saved on its own judgment, or
  * from before heard marks were kept, is no yes until the captain is heard.
@@ -105,11 +109,11 @@ export function keptYeses(
   directions?: Pick<StandingDirections, "standing">,
 ): (ValidationAllowance & Pick<CaptainAllowance, "words">)[] {
   const override = standingOverride(record.delivery, head);
-  const projectDirections = record.repoId
-    ? (directions?.standing({ kind: "crewmate", taskId: record.id, repoId: record.repoId }) ?? [])
-    : [];
+  const crewDirections =
+    directions?.standing({ kind: "crewmate", taskId: record.id, repoId: record.repoId ?? "" }) ??
+    [];
   return [
-    ...projectDirections
+    ...crewDirections
       .filter((row) => row.origin === "captain-turn" && row.heard)
       .map((row) => ({
         card: `d:${row.id}`,
@@ -120,4 +124,27 @@ export function keptYeses(
     ...alreadyAllowed(tasks, record, head).allowances,
     ...(override ? [{ card: STANDING_WORDS_FROM, words: override.words, at: override.at }] : []),
   ];
+}
+
+/**
+ * A task's Allow for the rest of this task yeses, and those of every task
+ * whose work it does again (`sameWorkLineage`, INF-8232 part 3): none once
+ * the task itself closed. An earlier task closed with its yeses kept on its
+ * record, so a retry or takeover of its work reads them.
+ */
+export function sameWorkAllowances(
+  tasks: AllowedReaderTasks,
+  taskId: string,
+): IntegrationAllowance[] {
+  const record = tasks.get(taskId);
+  if (!record || TaskService.isClosed(record)) return [];
+  const seen = new Set<string>();
+  return sameWorkLineage(tasks, record).flatMap((task) =>
+    (task.delivery?.integrationAllowances ?? []).filter((allowance) => {
+      const key = `${allowance.card}\n${allowance.ask ?? ""}\n${allowance.connection}\n${allowance.action}\n${allowance.scope}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }),
+  );
 }

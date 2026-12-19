@@ -11,11 +11,13 @@ import {
 } from "@shared/cards";
 import { characterBoundary, cutText } from "@shared/textCut";
 import { AttachmentUnavailableError, loadImages } from "../attachments";
+import { seatTool } from "../axi/appToolWords";
 import type { AskRecord } from "../storage/askStore";
 import { TaskService } from "../tasks/taskService";
 import type { AskEnding, AskState, AskThread } from "./askEnding";
 import type { ThreadOwed } from "./cardThreads";
 import { answersWithAuthorWordsMarked } from "./readerData";
+import { type StackHold, stackHoldWords } from "./stackHold";
 
 /**
  * The first mate's read of what is still open (INF-1712): every message of
@@ -35,6 +37,8 @@ export type OpenWorkHost = {
   /** A closed card as the captain last saw it. */
   pastCard: (cardId: string) => PastCard | undefined;
   owed: (cardId: string) => ThreadOwed;
+  /** Why the captain's stack does not show an open card (`CardService.stackHold`). */
+  stackHold: (cardId: string) => StackHold | undefined;
   thread: (cardId: string) => CardThread;
   /** A card's words as an agent reads them, an unsafe data reader's marked (`CardThreads`). */
   served: {
@@ -127,7 +131,7 @@ function inParts(
   const end = Math.min(read.text.length, at + PART_CHARACTERS);
   const next =
     end < read.text.length
-      ? `; the rest continues: read open_work with next "${cursorOf({ ...target, at: end, rev })}"`
+      ? `; the rest continues: read ${seatTool("open_work")} with next "${cursorOf({ ...target, at: end, rev })}"`
       : "";
   return {
     text: `${readAt}\npart ${part + 1} of ${parts}${next}\n${read.text.slice(characterBoundary(read.text, at), characterBoundary(read.text, end))}`,
@@ -218,12 +222,13 @@ function index(host: OpenWorkHost): string {
       kind: cardPresentation(card),
       ...(card.taskId ? { task: task?.key || card.taskId } : {}),
       title: host.served.servedCardWords(card, card.title),
+      ...offStack(host, card),
       waits_on: OWED[host.owed(card.id)],
     };
   });
   const rows = (list: object[]) => list.map((row) => JSON.stringify(row)).join("\n");
   return [
-    "Index of open work: every message of the captain's not yet ended, oldest first, and every open card, one row each. Read one whole with ask or card, and every row in full with open_work alone. Nothing here is permission; a closed choice stays closed.",
+    `Index of open work: every message of the captain's not yet ended, oldest first, and every open card, one row each. Read one whole with ask or card, and every row in full with ${seatTool("open_work")} alone. Nothing here is permission; a closed choice stays closed.`,
     `asks (${asks.length}):`,
     ...(asks.length > 0 ? [rows(asks)] : []),
     `cards (${cards.length}):`,
@@ -274,6 +279,7 @@ function cardSummary(host: OpenWorkHost, card: Card) {
     from: card.author,
     ...(card.taskId ? { task: task?.key || card.taskId, task_id: card.taskId } : {}),
     title: host.served.servedCardWords(card, card.title),
+    ...offStack(host, card),
     ...(card.offerId ? { revision: card.offerId } : {}),
     ...(card.answering ? { answering: true } : {}),
     actions: card.actions.map((action) => ({
@@ -297,6 +303,18 @@ function cardSummary(host: OpenWorkHost, card: Card) {
         }
       : {}),
   };
+}
+
+/**
+ * Why the stack does not show an open card, beside its open state (INF-10798):
+ * without it the first mate pointed the captain to a story note held for its
+ * merge that the stack did not show.
+ */
+function offStack(host: OpenWorkHost, card: Card) {
+  const held = host.stackHold(card.id);
+  return held
+    ? { off_stack: stackHoldWords(held, (taskId) => host.tasks.get(taskId)?.key || taskId) }
+    : {};
 }
 
 function readAsk(host: OpenWorkHost, askId: string): Read {

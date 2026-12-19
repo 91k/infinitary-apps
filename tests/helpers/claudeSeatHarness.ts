@@ -1,6 +1,7 @@
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import { join } from "node:path";
+import { type ResolveClaudeSettings, resolveSettings } from "../../src/core/claude/claudeAccess";
 import type { ClaudeRateLimit } from "../../src/core/claude/claudeEvents";
 import { locateClaudeTranscript } from "../../src/core/claude/claudeTranscript";
 import { createClaudeSessionFactory } from "../../src/core/claude/session";
@@ -8,7 +9,7 @@ import { TICK_PERIOD_MS } from "../../src/core/orchestrator/ticker";
 import { appPathsFor } from "../../src/core/paths";
 import type { ModelSession, SessionFactory } from "../../src/core/session/session";
 import { SessionRecordStore } from "../../src/core/storage/sessionRecordStore";
-import { writeMockClaudeClient } from "../e2e/mockClaudeClient";
+import { sdkBundledClaudeClient, writeMockClaudeClient } from "../e2e/mockClaudeClient";
 import {
   beginAnthropicStream,
   finishAnthropicStream,
@@ -16,6 +17,7 @@ import {
   type StubRequest,
   writeAnthropicToolUse,
 } from "./anthropicDialect";
+import { entriesOf } from "./claudeQueue";
 import { scratchDir } from "./scratchDirs";
 import type { ScriptedArgs, ScriptedCall } from "./scriptedCalls";
 import { type SeatTestSpec, seatSpec } from "./seatSession";
@@ -78,6 +80,15 @@ export function clientRecords(
   sessionId: string,
   match: (entry: Record<string, unknown>) => boolean,
 ): Promise<void> {
+  return clientTranscript(b, sessionId, (entries) => entries.some(match));
+}
+
+/** As `clientRecords`, for a fact about the transcript's entries taken together. */
+export function clientTranscript(
+  b: Pick<ClaudeSeatBox, "configDir" | "cwd"> & Partial<Pick<ClaudeSeatBox, "onCleanup">>,
+  sessionId: string,
+  holds: (entries: Record<string, unknown>[]) => boolean,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     let timer: NodeJS.Timeout | undefined;
     let done = false;
@@ -88,15 +99,7 @@ export function clientRecords(
     const found = () => {
       const file = locateClaudeTranscript({ configDir: b.configDir, cwd: b.cwd, sessionId });
       if (!file) return false;
-      return readFileSync(file, "utf8")
-        .split("\n")
-        .some((line) => {
-          try {
-            return match(JSON.parse(line) as Record<string, unknown>);
-          } catch {
-            return false;
-          }
-        });
+      return holds(entriesOf(readFileSync(file, "utf8")));
     };
     const look = () => {
       if (done) return;
@@ -158,13 +161,70 @@ export async function seatBoxesFlushed(): Promise<void> {
   await Promise.all(boxedCleanups.splice(0).map((cleanup) => cleanup()));
 }
 
+/** A Claude Code policy tier, in the settings reader's own shape. */
+type Settings = NonNullable<Parameters<ResolveClaudeSettings>[0]["serverManagedSettings"]>;
+
+/**
+ * The SDK's own client started with a Claude Code policy tier through its
+ * own `--managed-settings` flag, the way an administrator's managed settings
+ * reach it.
+ */
+export function claudePolicyClient(policy: Settings): string {
+  const path = join(scratchDir("infinitary-claude-policy-client-"), "claude");
+  writeFileSync(
+    path,
+    `#!/bin/sh\nexec '${sdkBundledClaudeClient()}' --managed-settings '${JSON.stringify(policy)}' "$@"\n`,
+  );
+  chmodSync(path, 0o755);
+  return path;
+}
+
+/**
+ * The SDK's own client as a Claude organization's sign-in runs it: one that
+ * applies the organization's server-managed policy from its own copy,
+ * `remote-settings.json` in its configuration folder, at start.
+ * `_CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL` has it take the local stub for
+ * Anthropic's own address, which such a sign-in needs, and every outside
+ * address goes to a closed local port, so its own fetch of the policy fails
+ * and it keeps its copy (INF-12340's reproduction of #877). It also keeps a
+ * copy of the limits its organization puts on the client's features
+ * (`policy-limits.json`), none, as such a sign-in does after its first
+ * start; without one the client waits up to 5 s for them at every start
+ * (read from the SDK's 2.1.234 client). With `saves`, it
+ * saves that policy as its copy as it starts, after the app's read, as its
+ * first fetch does.
+ */
+export function claudeOrganizationClient(saves?: Settings): string {
+  const path = join(scratchDir("infinitary-claude-organization-client-"), "claude");
+  writeFileSync(
+    path,
+    [
+      "#!/bin/sh",
+      "export _CLAUDE_CODE_ASSUME_FIRST_PARTY_BASE_URL=1",
+      "export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost",
+      `printf '%s' '{"restrictions":{}}' > "$CLAUDE_CONFIG_DIR/policy-limits.json"`,
+      ...(saves
+        ? [`printf '%s' '${JSON.stringify(saves)}' > "$CLAUDE_CONFIG_DIR/remote-settings.json"`]
+        : []),
+      `exec '${sdkBundledClaudeClient()}' "$@"`,
+      "",
+    ].join("\n"),
+  );
+  chmodSync(path, 0o755);
+  return path;
+}
+
 /**
  * One throwaway HOME with the boxed client in it, and a seat factory over
  * it. The HOME doubles as the app's userData: the seat's record lands in
  * `appPathsFor(home).firstmateClaudeDir`. The boxed client is the SDK's own
  * unless `client` names another, such as the one the machine has installed.
+ * A `policy` is the Claude Code policy both sides read: the client through
+ * `claudePolicyClient`, and the app's settings reader as the organization's
+ * server-managed settings, so the mode the session asks for follows it.
  */
-export function claudeSeatBox(api: StubApi, client?: string): ClaudeSeatBox {
+export function claudeSeatBox(api: StubApi, client?: string, policy?: Settings): ClaudeSeatBox {
+  if (policy && !client) client = claudePolicyClient(policy);
   const home = scratchDir("infinitary-claude-seat-home-");
   const stub = writeMockClaudeClient(home, {
     turns: {
@@ -222,6 +282,12 @@ export function claudeSeatBox(api: StubApi, client?: string): ClaudeSeatBox {
     onBypassWithheld: (accountId) => withheld.push(accountId),
     log: (line) => logs.push(line),
     env: () => env,
+    ...(policy
+      ? {
+          resolveWorkSettings: (options) =>
+            resolveSettings({ ...options, serverManagedSettings: policy }),
+        }
+      : {}),
   });
   const sessions: SessionFactory = {
     backend: rawSessions.backend,

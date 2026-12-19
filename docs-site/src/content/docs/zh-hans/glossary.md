@@ -33,9 +33,9 @@ source:
   "#computer-where-your-first-mate-lives":
     "83a7f690d4e71aa8"
   "#controlling":
-    "99168d68de8647f8"
+    "25ff0e7c86001454"
   "#copy-of-your-first-mate":
-    "695c98fdc43cff7a"
+    "be61dea015d1c5e3"
   "#crews-browser":
     "0349846d2bc43163"
   "#crewmate":
@@ -92,6 +92,8 @@ source:
     "d242df58a8ef70b9"
   "#project":
     "7b6ff2df7e14b465"
+  "#project-files":
+    "fbd3d089994fe8b8"
   "#pull-request":
     "72007872944e1c2d"
   "#put-aside":
@@ -117,7 +119,7 @@ source:
   "#signed-in-sites":
     "2351c3627608cfc8"
   "#standing-direction":
-    "5affcc95f6955429"
+    "d15c59cf2426df2f"
   "#subscription":
     "d90a3416b6a35fd7"
   "#t":
@@ -125,7 +127,7 @@ source:
   "#tag":
     "4a071ee377be71e9"
   "#take-over":
-    "876b1dddc75c5b20"
+    "15b808858a363fc6"
   "#task":
     "bc882632075774be"
   "#task-board":
@@ -224,12 +226,12 @@ description: Infinitary 中带有特定含义的词，每个词用一两句话�
 ### 控制中（Controlling） {#controlling}
 
 你添加的另一台电脑在那里打开 Infinitary 时所做的事：它显示大副所在电脑上的大副。
-它窗口顶部会显示“控制大副：”和那台电脑的名称。
+它窗口顶部会在一个圆点后显示那台电脑的名称；把指针停在圆点上，或用 Tab 移到它上面，就能看到“正在控制”和那个名称。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/#control-your-first-mate-from-another-computer)。
 
 ### 大副的副本（Copy of your first mate） {#copy-of-your-first-mate}
 
-由一台运行工作的电脑保存的、你的大副记录的实时副本，使那台电脑可以[接手](#take-over)。
+由一台打开了 **可以运行你的大副** 的电脑保存的、你的大副记录的实时副本，使那台电脑可以[接手](#take-over)。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/#keep-a-copy-on-another-computer)。
 
 ### 船员的浏览器（Crew's browser） {#crews-browser}
@@ -360,6 +362,12 @@ description: Infinitary 中带有特定含义的词，每个词用一两句话�
 每个任务都属于一个项目。
 请参阅[项目](/zh-hans/projects/)。
 
+### 项目文件（Project files） {#project-files}
+
+仓库顶层的 `.infinitary` 文件夹，里面是参与这个仓库的每个人共用的设置和自动化。
+Infinitary 从默认分支读取它，其中的新自动化会等你把它打开。
+请参阅[项目文件](/zh-hans/project-files/)。
+
 ### 拉取请求（Pull request） {#pull-request}
 
 在你的项目托管处（例如 GitHub 或 GitLab）提出的、请求合并的改动，它的检查在那里运行。
@@ -422,7 +430,9 @@ Infinitary 不会再次显示它的值，你的大副和你的船员也都拿不
 ### 长期指引（Standing direction） {#standing-direction}
 
 用你自己的话说明从现在起你希望工作怎样进行，由你的大副保存并遵循。
-它适用于所有地方，或只适用于一个项目。
+适用于一个项目的指引，由大副和该项目任务上的每个船员阅读。
+**仅限大副** 的指引只由大副阅读。
+**所有地方** 的指引由大副和每个项目的每位船员阅读。
 请参阅[知识](/zh-hans/knowledge/#give-a-standing-direction)。
 
 ### 订阅（Subscription） {#subscription}
@@ -441,7 +451,7 @@ Infinitary 不会再次显示它的值，你的大副和你的船员也都拿不
 
 ### 接手（Take over） {#take-over}
 
-在大副所在的电脑无法联系时，在保存着它副本的电脑上启动你的大副。
+在运行你的大副的电脑无法联系时，在一台可以运行它的电脑上，从它保存的副本启动你的大副。
 只有你的点击才会启动它。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/#take-over)。
 

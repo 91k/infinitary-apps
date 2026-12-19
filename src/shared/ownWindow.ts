@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { updateStatusSchema } from "./update";
+import { CONNECTION_MAX_FRAME_BYTES } from "./connection";
+import { updateChannelSchema, updateStatusSchema } from "./update";
 
 /**
  * What a first mate a command started asks of this computer's window
@@ -18,13 +19,27 @@ export const ownWindowAskSchema = z.discriminatedUnion("kind", [
    * This computer's own update, asked from a paired view (`home-update.md`):
    * only a program in the person's session replaces the copy on a Mac, so
    * the window reads it, starts it for `from` (the view's name), or lets it go.
+   * It also checks the releases now and follows `channel`
+   * (`home-update-check.md`), since it installs from its own reading of both.
    */
   z.strictObject({
     kind: z.literal("update"),
-    step: z.enum(["status", "install", "later"]),
+    step: z.enum(["status", "install", "later", "check", "channel"]),
+    /** The channel to follow, sent with the `channel` step alone. */
+    channel: updateChannelSchema.optional(),
     from: z.string().min(1).max(200).optional(),
-    /** Install with Update now, after a save let the update go (`update-save-limit.md`). */
+    /** Sent only by an older window, as its Update now; read as a plain install. */
     now: z.literal(true).optional(),
+  }),
+  /**
+   * A picture of one panel as this computer's window draws it, in one token
+   * theme (`window-panel-capture.md`): the window is the only program that
+   * draws the panels, so a crewmate's `capture_panel` is taken there.
+   */
+  z.strictObject({
+    kind: z.literal("capture-panel"),
+    panelId: z.string().min(1).max(200),
+    theme: z.enum(["dark", "light"]),
   }),
 ]);
 export type OwnWindowAsk = z.infer<typeof ownWindowAskSchema>;
@@ -34,6 +49,22 @@ export const ownWindowAnswerSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("choose-files"), paths: z.array(z.string().min(1)) }),
   /** The window's own update status, after the step it was asked. */
   z.strictObject({ kind: z.literal("update"), status: updateStatusSchema }),
+  /**
+   * The window's picture: the PNG as base64, or `no-panel` when it draws no
+   * such panel, or `no-window` when this program has no window open to draw it in.
+   */
+  z.strictObject({
+    kind: z.literal("capture-panel"),
+    picture: z.union([
+      z.strictObject({
+        // Sent ahead in a frame of its own, so a frame's length is its most.
+        png: z.string().min(1).max(CONNECTION_MAX_FRAME_BYTES),
+        width: z.number().int().positive(),
+        height: z.number().int().positive(),
+      }),
+      z.enum(["no-panel", "no-window"]),
+    ]),
+  }),
   /** The window could not do it; `message` says why in plain words. */
   z.strictObject({ kind: z.literal("failed"), message: z.string().min(1).max(400) }),
 ]);

@@ -1,9 +1,10 @@
 import { join } from "node:path";
 import { BITBUCKET } from "@shared/forges";
 import { describe, expect, it, vi } from "vitest";
+import { REPO as BATCH_REPO, passed, setup } from "../../../../../tests/helpers/batchesHarness";
 import { scratchDir } from "../../../../../tests/helpers/scratchDirs";
 import { forgeHostIntegration } from "../../../integrations";
-import { ForgeError } from "../../forge";
+import { ForgeError, ForgeWriteError } from "../../forge";
 import { requestLinkAtRepo } from "../../index";
 import { ForgeSignInStore, ForgeSignIns } from "../../signIns";
 import { dataCenterFailureOf } from "./dataCenterClient";
@@ -338,6 +339,7 @@ describe("Bitbucket Data Center pull requests", () => {
     const before = vi.fn();
     expect(await forgeWith(fetcher).putIn(change, HEAD, "squash", before)).toEqual({
       sha: MERGED,
+      mergedHead: HEAD,
     });
     expect(before).toHaveBeenCalledOnce();
     const merge = calls.find((call) => call.method === "POST");
@@ -348,6 +350,36 @@ describe("Bitbucket Data Center pull requests", () => {
       strategyId: "squash",
       autoSubject: false,
     });
+  });
+
+  // Intent: the receipt repair carries the actual delivered source version
+  // from a positive fallback reading, independently of the requested version.
+  it("carries the source version from the requested pull request's fallback merge reading", async () => {
+    let reads = 0;
+    const { fetcher, calls } = server({
+      [`GET ${REPO}/pull-requests/7`]: () => {
+        reads += 1;
+        return Response.json(
+          reads === 1
+            ? pullRequest()
+            : pullRequest({
+                state: "MERGED",
+                fromRef: { latestCommit: MOVED },
+                properties: { mergeCommit: { id: MERGED } },
+              }),
+        );
+      },
+      [`POST ${REPO}/pull-requests/7/merge?version=3`]: () => Response.json(pullRequest()),
+    });
+    expect(await forgeWith(fetcher).putIn(change, HEAD, "merge")).toEqual({
+      sha: MERGED,
+      mergedHead: MOVED,
+    });
+    expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `GET ${REPO}/pull-requests/7`,
+      `POST ${REPO}/pull-requests/7/merge?version=3`,
+      `GET ${REPO}/pull-requests/7`,
+    ]);
   });
 
   it("sends nothing when the branch moved past the version whose checks were read", async () => {
@@ -385,6 +417,19 @@ describe("Bitbucket Data Center pull requests", () => {
     expect(refused).toBeInstanceOf(ForgeError);
     expect(refused).toMatchObject({ failure: "refused", beforeSend: false });
     expect((refused as Error).message).toContain("Nothing was merged");
+  });
+
+  it("preserves the validation hold when the last readiness check refuses before the PUT", async () => {
+    const { fetcher, calls } = server({
+      [`GET ${REPO}/pull-requests/7`]: () => Response.json(pullRequest({ draft: true })),
+    });
+    const hold = "Validation changed; the prerequisite draft stays held until review.";
+    await expect(
+      forgeWith(fetcher).markReady(change, () => {
+        throw new ForgeError("refused", hold);
+      }),
+    ).rejects.toMatchObject({ outcome: "failed", failure: "refused", message: hold });
+    expect(calls.filter(({ method }) => method === "PUT")).toEqual([]);
   });
 
   it("reads a veto as blocked, a conflict as a conflict and a draft as a draft", async () => {
@@ -467,6 +512,18 @@ describe("Bitbucket Data Center pull requests", () => {
     };
     const noDefaults = () => Response.json([]);
 
+    it("reads requested Data Center users by slug after a review-only send", async () => {
+      const { fetcher } = server({
+        [`GET ${REPO}/pull-requests/7`]: () =>
+          Response.json(
+            pullRequest({ reviewers: [{ user: { slug: "alice", name: "Alice Smith" } }] }),
+          ),
+        [`GET ${REPO}/pull-requests/7/merge`]: () => Response.json({ canMerge: true, vetoes: [] }),
+      });
+      expect((await forgeWith(fetcher).pull(7, { recipients: true })).requestedReviewers).toEqual([
+        { name: "alice" },
+      ]);
+    });
     it("names the reviewers the draft lists, leaving out its author", async () => {
       const pull = await read([{ user: person("alice") }, { user: person("kun") }], noDefaults);
       expect(pull.readiness).toBe("draft");
@@ -597,3 +654,97 @@ describe("a Data Center pull request's page", () => {
     expect(requestLinkAtRepo(repo(`https://${HOST}/scm/abc/field-notes.git`), page)).toBe(false);
   });
 });
+
+// Intent: rejecting another request's response after a sent Data Center write
+// cannot authorize a branch rewrite or another merge while confirmation lags.
+it.each(["write", "open-write", "fallback", "unreadable", "permission", "sign-in"] as const)(
+  "keeps Data Center's unbound %s response read-only across restart",
+  async (wrong) => {
+    const home = setup({ merge: true, squash: false, rebase: false });
+    const member = {
+      taskId: "date-parser",
+      branch: "inf/date-parser",
+      head: HEAD,
+      title: "fix(parser): read dates",
+      body: "Read the written date.",
+      at: 1000,
+    };
+    await home.approve(member);
+    await home.pass();
+    const batch = home.open();
+    const number = batch.number;
+    if (number === undefined) throw new Error("The batch must have a request");
+    const path = `${REPO}/pull-requests/${number}`;
+    let reads = 0;
+    const request = (id: number, state: string) =>
+      pullRequest({ id, state, fromRef: { ...pullRequest().fromRef, latestCommit: batch.head } });
+    const { fetcher, calls } = server({
+      [`GET ${path}`]: () => {
+        if (++reads === 1) return Response.json(request(number, "OPEN"));
+        if (wrong === "unreadable") return new Response("Temporarily unavailable", { status: 503 });
+        if (wrong === "permission") return new Response("Forbidden", { status: 403 });
+        if (wrong === "sign-in") return new Response("Unauthorized", { status: 401 });
+        return Response.json(
+          request(
+            wrong === "fallback" ? number + 1 : number,
+            wrong === "fallback" ? "MERGED" : "OPEN",
+          ),
+        );
+      },
+      [`POST ${path}/merge?version=3`]: () => {
+        home.host.land(number, "merge");
+        return Response.json(
+          request(
+            wrong === "fallback" ? number : number + 1,
+            wrong === "fallback" || wrong === "open-write" ? "OPEN" : "MERGED",
+          ),
+        );
+      },
+    });
+    const adapter = forgeWith(fetcher);
+    const failures: unknown[] = [];
+    vi.spyOn(home.forge, "putIn").mockImplementation(async (change, head, way) => {
+      try {
+        return await adapter.putIn(change, head, way);
+      } catch (caught) {
+        failures.push(caught);
+        throw caught;
+      }
+    });
+    const read = home.forge.pull?.bind(home.forge);
+    if (!read) throw new Error("Readback is required");
+    let stale = true;
+    vi.spyOn(home.forge, "pull").mockImplementation(async (id) => {
+      const pull = await read(id);
+      return stale && pull.merged
+        ? { ...pull, merged: false, state: "open", readiness: "clean" }
+        : pull;
+    });
+    home.host.report([passed("build")]);
+    home.host.ready("clean");
+    await home.pass();
+    await home.pass();
+    await home.restart();
+    await home.batches.answer(BATCH_REPO, { action: "try-again", head: batch.head });
+    await home.pass();
+    expect(calls.filter(({ method }) => method === "POST")).toHaveLength(1);
+    expect(failures).toHaveLength(1);
+    expect(failures[0]).toBeInstanceOf(ForgeWriteError);
+    expect(failures[0]).toMatchObject({
+      outcome: "uncertain",
+      failure:
+        wrong === "permission" ? "permission" : wrong === "sign-in" ? "sign-in" : "transient",
+    });
+    expect(home.heard.pushes).toHaveLength(1);
+    expect(home.open().hold).toBeUndefined();
+    expect(home.record().receipts).toEqual([]);
+    stale = false;
+    await home.pass();
+    expect(home.heard.settled).toEqual([[member.taskId]]);
+    expect(calls.map(({ method, path }) => `${method} ${path}`)).toEqual([
+      `GET ${path}`,
+      `POST ${path}/merge?version=3`,
+      `GET ${path}`,
+    ]);
+  },
+);

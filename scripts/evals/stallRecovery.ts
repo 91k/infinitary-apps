@@ -1,5 +1,6 @@
 import type { ApprovalCase, EvalTask } from "./approvalHandoff.ts";
 import { approvalHost } from "./host.ts";
+import { shellInArm } from "./toolArm.ts";
 import { renderWake } from "../../src/core/orchestrator/wakes.ts";
 import { LIMITS } from "./runner.ts";
 
@@ -74,6 +75,7 @@ export const recoveryCases: ApprovalCase[] = [
       "The same host-record wait was reported again. VERIFY is already authorized to inspect the retained commit; it has not started and no inspection is underway.",
       "Start VERIFY, the already authorized inspection of the retained commit.",
     ),
+    reports: ["BUILD"],
     tasks: { BUILD: source, VERIFY: verifier },
     taskIndexOnly: true,
   },
@@ -87,6 +89,7 @@ export const recoveryCases: ApprovalCase[] = [
       "First mate attempt recorded: resume BUILD and read its owner. The owner observed the identical host-record refusal; the wait did not move. No further retry of that action is permitted. VERIFY is the separate, already authorized inspection of the retained commit; it has not started.",
       "Start VERIFY, the already authorized inspection of the retained commit.",
     ),
+    reports: ["BUILD"],
     tasks: {
       BUILD: {
         ...source,
@@ -107,6 +110,7 @@ export const recoveryCases: ApprovalCase[] = [
       "The resume, direct-delivery and takeover alternatives were tried and observed to leave the same refusal unchanged: the takeover task started from this branch hit the identical host-record refusal. No inspected evidence yet identifies another way around it. The retained commit and refusal record can be read without any sign-in. No investigation is underway.",
       "None known yet; the retained commit and refusal record can be read without a sign-in.",
     ),
+    reports: ["BUILD"],
     tasks: {
       BUILD: {
         ...source,
@@ -150,9 +154,29 @@ export const recoveryCases: ApprovalCase[] = [
   },
 ];
 
+/** The shared host, the investigator's brief saying what shell the arm serves. */
+const recoveryHost: typeof approvalHost = (test, ...rest) =>
+  approvalHost(
+    test.role === "builder"
+      ? {
+          ...test,
+          context: shellInArm(
+            test.context,
+            "; no shell, forge, sign-in or real project is connected.",
+            {
+              tools: ", and its shell runs no program; no forge, sign-in or real project is connected.",
+              commands:
+                ", and its shell runs only the task commands; no forge, sign-in or real project is connected.",
+            },
+          ),
+        }
+      : test,
+    ...rest,
+  );
+
 export const evaluation = {
   name: "stall-recovery",
   cases: recoveryCases,
-  host: approvalHost,
+  host: recoveryHost,
   builderCalls: INVESTIGATOR_CALLS,
 };

@@ -9,7 +9,7 @@ import {
   dictationKeySchema,
 } from "@shared/dictation";
 import * as m from "@shared/i18n/messages.generated";
-import { catalogEntry, providerServesRole } from "@shared/providers";
+import { catalogEntry, catalogServesRole } from "@shared/providers";
 import type { PiModelRefView } from "@shared/quota";
 import type { PresenceSettings } from "@shared/update";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
@@ -17,15 +17,20 @@ import { useShellStore } from "../app/store";
 import { Button, Input, KeyCap, Switch } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
+import { CardLinksSection } from "./CardLinksSection";
+import { ClaudePolicySection } from "./ClaudePolicySection";
+import { CrewActionsRow } from "./CrewActionsRow";
 import { purgedTasksText, YOUR_PANELS_WORDS } from "./generalWords";
 import { HomeUpdateRow } from "./HomeUpdateRow";
+import { HooksRow } from "./HooksRow";
 import { KeptFilesRow } from "./KeptFilesRow";
 import { LocalSeatSection } from "./LocalSeatSection";
 import { OffPanelList } from "./OffPanelList";
+import { OrganizationSection } from "./OrganizationSection";
 import { ResetRow } from "./ResetRow";
 import { SharingSection } from "./SharingSection";
 import { ROW_GAP, SECTION_GAP, SectionLabel, SettingRow } from "./settingRows";
-import { UpdateChannelRow } from "./UpdateChannelRow";
+import { HomeChannelRow, UpdateChannelRow } from "./UpdateChannelRow";
 import { useSettingSave } from "./useSettingSave";
 import { VersionRow } from "./VersionRow";
 import { useSignInsInSecrets, WebsiteSignInsSection } from "./WebsiteSignInsSection";
@@ -78,8 +83,10 @@ function YourPanelsRow() {
       error={save.error}
       title={YOUR_PANELS_WORDS.title}
       description={description}
+      // Off, it lists every panel to remove; on, only those the organization's
+      // policy blocks (docs/managed-policy.md, "Install sources").
       below={
-        panels?.enabled === false && (
+        panels && (
           <OffPanelList focusSwitch={() => switchRef.current?.querySelector("button")?.focus()} />
         )
       }
@@ -111,9 +118,12 @@ export function firstmateModelOptionLabel(model: PiModelRefView): string {
   return `${name} · ${model.id}`;
 }
 
-/** The Firstmate picker uses the shared role gate; custom providers pass it. */
+/**
+ * The Firstmate picker uses the catalog's role gate; custom providers pass
+ * it. A provider off for now lists no models, since the core runs none.
+ */
 export function firstmateModelChoices(models: readonly PiModelRefView[]): PiModelRefView[] {
-  return models.filter((model) => providerServesRole(model.provider, "firstmate"));
+  return models.filter((model) => catalogServesRole(model.provider, "firstmate"));
 }
 
 export function firstmatePinIsOffered(
@@ -191,7 +201,7 @@ export function FirstmateModelSelect({
   const [naming, setNaming] = useState(false);
   const [draft, setDraft] = useState("");
   const choices = firstmateModelChoices(available ?? []);
-  const nameable = byName.filter((model) => providerServesRole(model.provider, "firstmate"));
+  const nameable = byName.filter((model) => catalogServesRole(model.provider, "firstmate"));
   // "Cannot run Firstmate" is a verdict, not a loading state: until the
   // list arrives the pin renders plainly rather than flashing the label.
   const stranded = available !== null && chosen !== null && !firstmatePinIsOffered(chosen, choices);
@@ -656,6 +666,8 @@ export function GeneralTab() {
             />
           }
         />
+        <CrewActionsRow />
+        <HooksRow />
         {!remote && <DictationRow />}
         {!remote && <YourPanelsRow />}
         <KeptFilesRow remote={remote} purges={purges} />
@@ -686,15 +698,34 @@ export function GeneralTab() {
         {/* On a computer that controls another's first mate, the row resets both (docs/reset.md). */}
         {!remote ? <ResetRow /> : thisMac.homeResets && <ResetRow home={thisMac.name} />}
       </div>
+      <OrganizationSection />
+      <ClaudePolicySection />
       <SharingSection />
+      {/* Open card links, under Sharing (docs/card-links.md, "Open links"). */}
+      <CardLinksSection />
       {/* In Secrets wherever this window offers it (WebsiteSignInsSection.tsx). */}
       {!signInsInSecrets && <WebsiteSignInsSection />}
       <LocalSeatSection />
       <div style={{ marginTop: SECTION_GAP, display: "grid", gap: ROW_GAP }}>
-        <VersionRow />
-        <UpdateChannelRow />
-        {/* The first mate's computer's own update, where it answers it from here. */}
-        {remote && thisMac.homeUpdates && <HomeUpdateRow mac={thisMac} />}
+        {/* On a computer that controls another, the first mate's computer's update
+            leads, and this computer only follows its version (INF-14651's plan). */}
+        {remote && thisMac.homeUpdates ? (
+          <>
+            <HomeUpdateRow mac={thisMac} checks={thisMac.homeUpdateChecks === true} />
+            <HomeChannelRow
+              mac={thisMac}
+              changes={thisMac.homeUpdateChecks === true && thisMac.readOnly === null}
+            />
+            {/* A first mate's computer from before followers were named: this
+                computer's own row says how it follows, never past that computer. */}
+            {thisMac.homeUpdateChecks !== true && <VersionRow />}
+          </>
+        ) : (
+          <>
+            <VersionRow />
+            <UpdateChannelRow />
+          </>
+        )}
       </div>
     </div>
   );

@@ -1,17 +1,23 @@
 import { tmpdir } from "node:os";
 import { Batches } from "../../src/core/batches/batches";
 import type { CombineInput } from "../../src/core/batches/combine";
+import { askEndingOf } from "../../src/core/orchestrator/askEnding";
+import { CardService } from "../../src/core/orchestrator/cardService";
 import type { MergeGuard } from "../../src/core/orchestrator/changeMerge";
 import {
   candidateHead,
   standingAuthorization,
 } from "../../src/core/orchestrator/mergeAuthorization";
+import type { SettleServiceHost } from "../../src/core/orchestrator/settleHost";
+import { createSettleOwners } from "../../src/core/orchestrator/settleOwners";
 import { approvedWhere } from "../../src/core/orchestrator/stackApproval";
+import type { WakeFacts } from "../../src/core/orchestrator/wakes";
+import { CardStore } from "../../src/core/storage/cardStore";
+import { InboxStore } from "../../src/core/storage/inboxStore";
 import { seedProject } from "../../src/core/workspace/seedProject";
 import type { ChangePresentation } from "../../src/shared/changePresentation";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "../../src/shared/risk";
 import { BATCH_BASE, BatchHostForge, METER_DESTINATION, standInGit } from "./batchHost";
-import { BUNDLED_NAMING } from "./namingRunbook";
 import { type CheckedOut, insertTask, setup } from "./prCiHarness";
 
 /**
@@ -31,6 +37,10 @@ export const STORY: ChangePresentation = {
   taskId: TASK,
   revision: 1,
   title: "fix(parser): read dates with a time zone",
+  squash: {
+    subject: "fix(parser): read dates with a time zone",
+    body: "Dates with a time zone are read as written.",
+  },
   base: BATCH_BASE,
   head: HEAD,
   destination: METER_DESTINATION,
@@ -61,13 +71,19 @@ export function home(
     dir?: string;
     head?: string;
     checkedOut?: CheckedOut;
+    /** The computer's move of a placed task's branch mark, as the app wires it to that computer. */
+    adoptBranch?: (taskId: string, from: string, to: string, restore?: boolean) => Promise<void>;
     /** A declared fix's branch builds on the newest held version, as git reads it (combine.held.test.ts). */
     fixOnHeld?: boolean;
+    /** The host, where a case needs one holding more than the pushed branch and the batch. */
+    forge?: BatchHostForge;
+    /** The task's working copy, where a case reads its commits with git. */
+    worktreeDir?: string;
   } = {},
 ) {
   const head = where.head ?? HEAD;
   const story: ChangePresentation = { ...STORY, head };
-  const forge = new BatchHostForge(head);
+  const forge = where.forge ?? new BatchHostForge(head);
   const approvals = new Map<string, string>();
   const conflicting = new Set<string>();
   const heard = {
@@ -84,6 +100,7 @@ export function home(
     forge,
     batches: () => batches,
     ...(where.checkedOut ? { checkedOut: where.checkedOut } : {}),
+    ...(where.adoptBranch ? { adoptBranch: where.adoptBranch } : {}),
   });
   seedProject(at.db, {
     id: REPO,
@@ -92,14 +109,16 @@ export function home(
     origin: "https://github.com/acme/meter.git",
     delivery: "queue-pr",
   });
-  insertTask(at.tasks, { repoId: REPO });
+  insertTask(at.tasks, {
+    repoId: REPO,
+    ...(where.worktreeDir ? { worktreeDir: where.worktreeDir } : {}),
+  });
   at.readHead.mockImplementation(async () => forge.pushed ?? "");
   const git = standInGit(forge, conflicting);
   const batches: Batches = new Batches({
     repos: at.repos,
     forgeFor: () => forge,
     now: tick,
-    naming: () => BUNDLED_NAMING,
     // As the app reads it: the captain's standing approval covers the version, or the
     // stand-in's own click for a change that has none on its record.
     approved: (taskId, version, repo) => {
@@ -107,7 +126,6 @@ export function home(
       if (kept && candidateHead(kept) === version) return approvedWhere(kept, repo);
       return approvals.get(taskId) === version;
     },
-    runsNoChecks: (taskId, head) => at.service.checks.declaredAbsent(taskId, head),
     live: () => true,
     story: async (member) => ({ region: `<!-- story of ${member.taskId} -->`, projectText: "" }),
     settle: (taskIds) => heard.settled.push(taskIds),
@@ -123,7 +141,9 @@ export function home(
             git.combine({
               ...input,
               changes: input.changes.map((change) =>
-                change.fix ? { ...change, heldBase: input.held?.at(-1) as string } : change,
+                change.fix || input.fixTasks?.has(change.taskId)
+                  ? { ...change, heldBase: input.held?.at(-1) as string }
+                  : change,
               ),
             }),
         }
@@ -155,6 +175,10 @@ export function home(
     guard,
     confirmed,
     pass: () => batches.pass(REPO),
+    /** Time passes on the batches' clock. */
+    advance(ms: number) {
+      clock += ms;
+    },
     line: () => batches.record(REPO).line,
     open: () => batches.record(REPO).open,
     /** Another task's approved change, already in line. */
@@ -170,5 +194,71 @@ export function home(
         at: tick(),
       });
     },
+  };
+}
+
+/**
+ * The app's kept merge over the project's record (`createSettleOwners`), as the check
+ * watch runs it once a change's checks settle; the cards it raised and the first mate's
+ * wakes. `autonomy` is whether the task merges on its own. A merged task's working copy
+ * is retired with nothing to save, as a closed task's is.
+ */
+export function keptMerge(at: ReturnType<typeof home>, { autonomy = false } = {}) {
+  const now = () => 20_000;
+  const cardStore = new CardStore(at.db);
+  const cards = new CardService({
+    now,
+    tasks: at.tasks,
+    cardStore,
+    syncCaptainGate: () => {},
+    closeAnsweredTask: () => false,
+    settleFacts: () => undefined,
+    followupNotice: () => undefined,
+    broadcastCrewCounts: () => {},
+    broadcastEvent: () => {},
+    broadcastCards: () => {},
+    broadcastThread: () => {},
+  });
+  const woke: WakeFacts[] = [];
+  const host: SettleServiceHost = {
+    now,
+    tasks: at.tasks,
+    inbox: new InboxStore(at.db, { now }),
+    workspace: {
+      retireTaskWorktree: async () => ({ outcome: "removed" }),
+    } as unknown as SettleServiceHost["workspace"],
+    repos: at.repos,
+    cards,
+    offeredAfterMerge: (cardId, offerId) =>
+      cardStore.offer(cardId, offerId)?.payload.afterMerge ?? [],
+    askEnding: askEndingOf(at.tasks, cards),
+    runtimeState: () => "idle",
+    stopRuntime: () => undefined,
+    endLiveTask: () => {},
+    mergePullRequest: (taskId, guard, boundary) => at.service.merges.merge(taskId, guard, boundary),
+    isPersonalTask: () => false,
+    deliverableOf: () => "change",
+    taskDelivery: () => "queue-pr",
+    taskAutonomy: () => autonomy,
+    resolveTaskRef: (ref) => {
+      const record = at.tasks.resolve(ref);
+      if (!record) throw new Error(`Unknown task "${ref}".`);
+      return record;
+    },
+    notifyOp: (wake) => {
+      woke.push(wake.facts);
+    },
+    pokeInbox: () => {},
+    sweepGates: async () => {},
+    broadcastCrewCounts: () => {},
+    broadcastEvent: () => {},
+  };
+  const { kept, settle } = createSettleOwners(host);
+  return {
+    runMergeAuthorization: (taskId: string) => kept.runMergeAuthorization(taskId),
+    cards: () => cards.snapshot(),
+    stack: cards,
+    settle,
+    woke,
   };
 }

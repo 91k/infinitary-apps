@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as m from "./i18n/messages.generated.ts";
 import {
   type AnyCommandId,
   allCommandIds,
@@ -11,6 +12,7 @@ import {
   chordLabel,
   commandEntry,
   DEFAULT_BINDINGS,
+  DESKTOP_ARROW_CHORDS,
   isPanelCommandId,
   KEYBOARD_COMMANDS,
   type KeyBinding,
@@ -100,19 +102,22 @@ export const DEFAULT_SAVED_KEYMAP: SavedKeymap = presetKeymap("legacy");
 export type SavedKeymapRead = { saved: SavedKeymap; unreadable: boolean };
 
 /**
- * Catalog commands that became a panel's own (docs/keyboard.md, "A panel's
- * commands"): the Tasks panel's search and its board, once the catalog's
- * `tasks.*`, are the commands of its ordinary folder now. A key a person
- * saved under the old id is read as the new command's, so it carries over;
- * one saved under the new id already wins. Saved-data compatibility only:
- * nothing else in the app knows the panel by its id.
+ * Retired commands and the command a key saved under each now runs, so it
+ * carries over; one saved under the new id already wins. Saved-data
+ * compatibility only. Catalog commands that became a panel's own
+ * (docs/keyboard.md, "A panel's commands"): the Tasks panel's search and its
+ * board, once the catalog's `tasks.*`, are the commands of its ordinary folder
+ * now, and nothing else in the app knows the panel by its id. Group crew
+ * animation's switch became three choices (docs/keyboard.md), and its toggle
+ * mostly turned grouping by project on, so its key runs that choice.
  */
-export const RETIRED_COMMANDS: Readonly<Record<string, PanelCommandId>> = {
+export const RETIRED_COMMANDS: Readonly<Record<string, PanelCommandId | CommandId>> = {
   "tasks.find": "panel:now/find",
   "tasks.board": "panel:now/board",
   "tasks.board-find": "panel:now/board-find",
   "tasks.board-dropped": "panel:now/board-dropped",
   "tasks.board-move": "panel:now/board-move",
+  "crew-grouping.toggle": "crew-grouping.project",
 };
 
 function carriedOver(changed: SavedKeymap["keys"]): SavedKeymap["keys"] {
@@ -452,7 +457,13 @@ const CTRL_SYSTEM_KEYS: readonly ReservedKey[] = [
 ];
 
 export function reservedKeys(system: KeySystem): readonly ReservedKey[] {
-  return system === "mac" ? PLATFORM_KEYS : CTRL_SYSTEM_KEYS;
+  if (system === "mac") return PLATFORM_KEYS;
+  // The job is read on each call, not at load, so it follows the window's language.
+  const workspaces = m.settingsKeyboardJobSwitchesWorkspaces();
+  return [
+    ...CTRL_SYSTEM_KEYS,
+    ...DESKTOP_ARROW_CHORDS.map((chord) => ({ chord, job: workspaces })),
+  ];
 }
 
 /** A chord as the recorder makes it from a press: the letter in lower case, Shift as held. */

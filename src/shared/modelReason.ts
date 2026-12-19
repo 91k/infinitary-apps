@@ -1,8 +1,9 @@
 import { z } from "zod";
+import * as m from "./i18n/messages.generated.ts";
 import { levelModels } from "./levelWords";
 import { slotSchema } from "./modelSlots";
 import { type Reasoning, reasoningNote } from "./reasoning";
-import { ruleIdSchema } from "./routingPolicy";
+import { ruleIdSchema, workKindSchema } from "./routingPolicy";
 
 /**
  * Why a crewmate runs on its model, as its routing decision recorded it
@@ -25,10 +26,32 @@ export const modelReasonSchema = z.object({
   reviewOf: z.string().optional(),
   /** R9: another provider than the builder's serves the review. */
   elsewhere: z.boolean().optional(),
+  /**
+   * R9: the review stayed on the builder's provider because every other
+   * provider's model at its level was at or below the near-floor or on
+   * credits (INF-9161).
+   */
+  kept: z.boolean().optional(),
   /** R0: the served model is the one the captain named. */
   named: z.boolean().optional(),
   /** The served model is pinned in Settings, which outranks every slot. */
   pinned: z.boolean().optional(),
+  /**
+   * The kind of work as its shape saved it, for every rule (INF-11730): the
+   * Why this model drawing's first step names it in words.
+   */
+  work: workKindSchema.optional(),
+  /** The work is an operation (R12's deliverable), whatever its kind. */
+  operation: z.literal(true).optional(),
+  /**
+   * Why the level asked for could not serve, read from the outcomes the
+   * decision saved for the models placed there (INF-11730): none was
+   * offered there (`empty`), each had used up its allowance (`used-up`),
+   * each could not serve the turn (`cannot-serve`), or some of each
+   * (`mixed`). Absent when it served as asked, or on a decision saved before
+   * those outcomes, which says only that none could take it.
+   */
+  fell: z.enum(["empty", "used-up", "cannot-serve", "mixed"]).optional(),
 });
 export type ModelReason = z.infer<typeof modelReasonSchema>;
 
@@ -87,6 +110,10 @@ export function modelReasonLine(reason: ModelReason): string | null {
   if (reason.served !== reason.asked)
     return `None of your ${levelModels(reason.asked)} could take it`;
   if (reason.rule === "R1a") return "You asked for premium";
+  if (reason.rule === "R9" && reason.kept)
+    return reason.reviewOf
+      ? m.modelReasonReviewKept({ task: reason.reviewOf })
+      : m.modelReasonReviewKeptUnnamed();
   const work = workOf(reason);
   return work ? `${work.charAt(0).toUpperCase()}${work.slice(1)}` : null;
 }

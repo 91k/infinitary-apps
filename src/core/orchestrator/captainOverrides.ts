@@ -15,6 +15,7 @@ import {
 import { type SaidPart, said, saidLine, saidList } from "@shared/i18n/said";
 import type { KnowledgeDirectionHeard } from "@shared/knowledge";
 import { CREWMATE_TAB_VIA } from "@shared/provenance";
+import { formatRefusalList } from "@shared/refusalList";
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed, inheritedOverride, sameWorkLineage } from "../tasks/alreadyAllowed";
 import { TaskService } from "../tasks/taskService";
@@ -27,13 +28,13 @@ import type { SettleOwners } from "./settleOwners";
 export const OVERRIDE_REFUSED = "Override refused: nothing was recorded.";
 
 /**
- * The captain's own words a first mate tool cites (INF-1216): this turn's
- * (`from` omitted or `turn`), every message of his it carries, however it
- * began; or the words on the task `cite` reads from a card, the Crewmate
- * tab or the standing override. A scheduled check carries none of his
- * words, so it cites none; `scheduledElse` says what such a check may cite
- * instead, where the tool takes one. The host checks only that the words
- * are his.
+ * The captain's own words a first mate tool cites (INF-1216): those of the
+ * source the action names (`from` omitted or `turn`, read from the action's
+ * authority, INF-11307); or the words on the task `cite` reads from a card,
+ * the Crewmate tab or the standing override. A scheduled check carries none
+ * of his words, so it cites none; `scheduledElse` says what such a check may
+ * cite instead, where the tool takes one. The host checks only that the
+ * words are his.
  */
 export function captainWordsIn(
   turn: { canCreate: boolean; asked: readonly string[] },
@@ -96,10 +97,8 @@ const CITED_DIRECTION_WHY = {
     "The standing directions cannot be read here, so no direction can be cited; cite the captain's own words.",
   unreadable: (reason: string) =>
     `The standing directions cannot be read now (${reason}); cite the captain's own words.`,
-  noProject: (handle: string) =>
-    `${handle} belongs to no project, so no project direction reaches it; cite the captain's own words.`,
   notProject: (id: string, handle: string) =>
-    `d:${id} is not a direction of ${handle}'s project: one that applies everywhere, or to another project, passes no hold here. Cite a current direction of its project, or the captain's own words.`,
+    `d:${id} is not a direction ${handle}'s crew reads: a First mate only one, or one of another project, passes no hold here. Cite a current direction of its project or everywhere, or the captain's own words.`,
   missing: (id: string) =>
     `There is no current direction d:${id}: it is unknown or retired. Read your standing directions again, or cite the captain's own words.`,
   unheard: (id: string) =>
@@ -113,13 +112,16 @@ const CITED_DIRECTION_WHY = {
 /** What else a scheduled check may cite for an override, after its refusal of the captain's words. */
 // i18n-exempt: served to the first mate, never shown to a person
 export const SCHEDULED_CITES_DIRECTION =
-  "A heard direction of the task's project, cited by its d: id, may still record one.";
+  "A heard direction of the task's project or everywhere, cited by its d: id, may still record one.";
 
 /** How a direction change refused on its cited words begins. */
 // i18n-exempt: a refusal served to the first mate, never shown to a person
 export const DIRECTION_REFUSED = "Direction refused: nothing was saved.";
 // i18n-exempt: a refusal served to the first mate, never shown to a person
 const DIRECTION_CITES = `Cite turn for words the captain typed this turn, a card's id for the captain's reply or click there, or ${CREWMATE_TAB_VIA} or ${STANDING_WORDS_FROM} with task naming the task; or leave from out to save it on your own judgment, not heard.`;
+/** Refusal when `app_change` `direction` receives the read-side `heard` field instead of `from`. */
+// i18n-exempt: a refusal served to the first mate, never shown to a person
+export const DIRECTION_HEARD_FIELD_REFUSAL = `${DIRECTION_REFUSED} value has unrecognized field heard (the host sets heard from your citation). Pass from instead. ${DIRECTION_CITES}`;
 
 /** Why a direction change's citation is refused, after `DIRECTION_REFUSED`. */
 // i18n-exempt: refusals served to the first mate, never shown to a person
@@ -128,6 +130,8 @@ const DIRECTION_WHY = {
   noTurnWords: `This turn carries no words of the captain's. ${DIRECTION_CITES}`,
   choiceOnly:
     "This turn carries the captain's choice on a card, not words they typed: cite that card's id as from, so its check reads what they picked.",
+  spoken:
+    "This turn's words were spoken on a call, not typed: save the change on your own judgment by leaving from out, or ask the captain on a card and cite that card's id.",
   scheduled:
     "A scheduled wake carries no words of the captain's, so it cites none; leave from out to save it on your own judgment, not heard.",
   mergeClick:
@@ -149,6 +153,10 @@ const DIRECTION_WHY = {
       : `The captain's click on card "${title}" ticked no direction, so it heard none.`,
   standingClick: (title: string, label: string) =>
     `Card "${title}" offers a standing yes, so it hears a direction only from the captain's click on ${label}, and the captain did not choose it.`,
+  keepReach: (title: string, reach: string | null, scope: string | undefined) =>
+    reach === null
+      ? `The captain's click on card "${title}" kept no instruction, so it heard none.`
+      : `The captain's Keep on card "${title}" kept the instruction at scope ${reach}, not ${scope ?? "(none)"}: save it with scope ${reach}, or offer that reach again.`,
   standingWords: (title: string, covers: string, scope: string | undefined) =>
     `The captain's standing yes on card "${title}" heard only "${covers}" for project ${scope ?? "(none)"}: save those words as text, with that project as scope.`,
 };
@@ -163,22 +171,25 @@ function directionRefused(why: string): { ok: false; text: string } {
 /**
  * Where the captain's own words a direction change cites were heard
  * (docs/knowledge.md, "Heard from the captain"), by the rule an override's
- * citation keeps (`captainWordsIn`): words the captain typed this turn, or
- * words the record keeps, which a scheduled wake with none of its own cites
- * none of. A turn that carries only a card choice cites that card, never
+ * citation keeps (`captainWordsIn`): words the captain typed in the source
+ * the action names, or words the record keeps, which a scheduled wake with
+ * none of its own cites none of. An action on a card choice cites that card, never
  * `turn`: its words are the button's label, and the card's check is what
  * hears only the directions a click ticked. With no citation the change is
  * the first mate's own judgment and saves unheard; a citation the record
  * does not hold is refused, so nothing is saved under a mark it lacks.
  */
 export function heardDirection(
-  turn: { canCreate: boolean; asked: readonly string[]; typed: boolean },
+  turn: { canCreate: boolean; asked: readonly string[]; typed: boolean; spoken?: true },
   change: DirectionCitation & { id?: string; text?: string; scope?: string },
   overrides: Pick<CaptainOverrides, "directionWords">,
 ): { ok: true; heard?: KnowledgeDirectionHeard } | { ok: false; text: string } {
   const from = change.from?.trim();
   if (!from) return change.task ? directionRefused(DIRECTION_WHY.taskAlone) : { ok: true };
   if (from === "turn") {
+    // Words spoken on a call are a transcript, never the captain's own typed
+    // words, so they cite nothing a crewmate may take as the captain's yes.
+    if (turn.spoken) return directionRefused(DIRECTION_WHY.spoken);
     if (turn.typed && turn.asked.join("\n").trim()) return { ok: true, heard: { from: "turn" } };
     return directionRefused(
       turn.asked.length > 0 ? DIRECTION_WHY.choiceOnly : DIRECTION_WHY.noTurnWords,
@@ -217,7 +228,8 @@ export type CaptainOverridesHost = {
  */
 export class CaptainOverrides {
   constructor(
-    private readonly options: Pick<CrewSupervisorOptions, "inbox" | "tasks" | "knowledge">,
+    private readonly options: Pick<CrewSupervisorOptions, "inbox" | "tasks" | "knowledge"> &
+      Partial<Pick<CrewSupervisorOptions, "cardStore">>,
     private readonly host: CaptainOverridesHost,
   ) {}
 
@@ -329,7 +341,7 @@ export class CaptainOverrides {
 
   /**
    * The captain's standing direction an override cites by its `d:` id
-   * (INF-7021): a current direction of the task's project whose current
+   * (INF-7021): a current direction of the task's project or everywhere whose current
    * revision is the captain's own, heard from their words - the yes
    * `keptYeses` counts. Its words are the direction's text, kept with its
    * id and revision so the override ends when it changes
@@ -347,14 +359,13 @@ export class CaptainOverrides {
     const refused = (why: string) => ({ ok: false as const, text: `${OVERRIDE_REFUSED} ${why}` });
     const directions = this.options.knowledge?.directions;
     if (!directions) return refused(CITED_DIRECTION_WHY.noKnowledge);
-    if (!record.repoId) return refused(CITED_DIRECTION_WHY.noProject(handle));
     const all = directions.revisions();
     if (!(all instanceof Map)) return refused(CITED_DIRECTION_WHY.unreadable(all.reason));
     const known = all.get(id);
     if (!known || known.retired) return refused(CITED_DIRECTION_WHY.missing(id));
     // The directions this task's crew is served are the ones it may cite.
     const row = directions
-      .standing({ kind: "crewmate", taskId, repoId: record.repoId })
+      .standing({ kind: "crewmate", taskId, repoId: record.repoId ?? "" })
       .find((entry) => entry.id === id);
     if (!row) return refused(CITED_DIRECTION_WHY.notProject(id, handle));
     if (row.origin !== "captain-turn" || !row.heard)
@@ -612,7 +623,7 @@ export class CaptainOverrides {
       }
     }
     if (found.ok) {
-      const { at: _at, line: _line, ...words } = found;
+      const { at: _at, line: _line, actionId: _actionId, ...words } = found;
       return { ...words, ok: true };
     }
     switch (found.missing) {
@@ -674,6 +685,9 @@ export class CaptainOverrides {
         return directionRefused(DIRECTION_WHY.standingDirection(handle, standing.direction.id));
       return { ok: true, heard: { from: "standing", task: handle } };
     }
+    // A start of a direction's id names it as the change itself will (`StandingDirections.resolveId`).
+    const resolved = id ? this.options.knowledge?.directions.resolveId(id) : undefined;
+    const whole = resolved?.ok ? resolved.id : id;
     const card = this.host.cards.get(cited) ?? this.host.cards.stored(cited);
     if (!card) return directionRefused(DIRECTION_WHY.noCard(cited));
     const words = this.captainWordsOnCard(card);
@@ -692,22 +706,38 @@ export class CaptainOverrides {
       const covers = requestWriteEffectOf(standing)?.standing ?? "";
       const scope =
         (card.taskId ? this.options.tasks.get(card.taskId)?.repoId : undefined) ?? undefined;
-      // A revision names no scope: it keeps the one of the direction it revises.
+      // A revision that names no scope keeps the one of the direction it revises.
       const savedScope =
         saved.scope ??
-        (id && scope && card.taskId
+        (whole && scope && card.taskId
           ? this.options.knowledge?.directions
               .standing({ kind: "crewmate", taskId: card.taskId, repoId: scope })
-              .find((row) => row.id === id.replace(/^d:/, ""))?.scope
+              .find((row) => row.id === whole.replace(/^d:/, ""))?.scope
           : undefined);
       if (saved.text?.trim() !== covers || !scope || savedScope !== scope)
         return directionRefused(DIRECTION_WHY.standingWords(card.title, covers, scope));
+    } else if (
+      words.line === undefined &&
+      words.actionId !== undefined &&
+      this.host.cards.keepReach(card.id, words.actionId) !== undefined
+    ) {
+      // A click on a correction offer hears a direction only at the reach of
+      // the Keep pressed (docs/decision-models.md, "Optional reply checks").
+      const reach = this.host.cards.keepReach(card.id, words.actionId) ?? null;
+      const current =
+        saved.scope === undefined && whole
+          ? this.options.knowledge?.directions.read({ id: whole.replace(/^d:/, "") })
+          : undefined;
+      const scope =
+        saved.scope ?? (current?.state === "ready" ? current.direction.scope : undefined);
+      if (reach === null || scope !== reach)
+        return directionRefused(DIRECTION_WHY.keepReach(card.title, reach, scope));
     } else if (words.line === undefined) {
       const named = (this.host.cards.past(card.id)?.answers ?? [])
         .filter((answer) => !answer.skipped)
         .flatMap((answer) => answer.values)
         .filter((value) => value.startsWith("d:"));
-      const bare = id?.replace(/^d:/, "");
+      const bare = whole?.replace(/^d:/, "");
       const asked = named.length > 0 || OFFERED_DIRECTION.test(card.body ?? "");
       if (asked && !(bare && named.includes(`d:${bare}`)))
         return directionRefused(DIRECTION_WHY.unticked(card.title, named, bare));
@@ -741,29 +771,48 @@ export class CaptainOverrides {
         at: found.at,
         ...(found.line !== undefined ? { line: found.line } : {}),
       };
+    const validCards = this.cardsWithCaptainWords(taskId);
+    const available =
+      validCards.length > 0
+        ? // i18n-exempt: refusal served to a crewmate, never shown to a person
+          ` Cards on ${handle} holding the captain's words: ${formatRefusalList(
+            validCards.map((id) => `"${id}"`),
+            // i18n-exempt: refusal served to a crewmate, never shown to a person
+            `read ${handle} with tasks for the rest`,
+          )}.`
+        : // i18n-exempt: refusal served to a crewmate, never shown to a person
+          ` No card on ${handle} holds the captain's words.`;
     const fix = `name the id of your own card the captain replied under or clicked, or ${CREWMATE_TAB_VIA} for a line they typed in your Crewmate tab, or leave captain_words_from out.`;
     switch (found.missing) {
       case "tab":
         return {
           ok: false,
-          text: `Report refused: captain_words_from names ${CREWMATE_TAB_VIA}, but the record holds no words the captain typed in ${handle}'s Crewmate tab; ${fix}`,
+          text: `Report refused: captain_words_from names ${CREWMATE_TAB_VIA}, but the record holds no words the captain typed in ${handle}'s Crewmate tab; ${fix}${available}`,
         };
       case "card":
         return {
           ok: false,
-          text: `Report refused: there is no card "${cited}" for captain_words_from; ${fix}`,
+          text: `Report refused: there is no card "${cited}" for captain_words_from; ${fix}${available}`,
         };
       case "elsewhere":
         return {
           ok: false,
-          text: `Report refused: card "${found.card}" is not on ${handle}, so captain_words_from cannot name it; ${fix}`,
+          text: `Report refused: card "${found.card}" is not on ${handle}, so captain_words_from cannot name it; ${fix}${available}`,
         };
       case "silent":
         return {
           ok: false,
-          text: `Report refused: the record holds no words of the captain's on card "${found.card}" for captain_words_from: no reply in its thread and no click on its buttons; ${fix}`,
+          text: `Report refused: the record holds no words of the captain's on card "${found.card}" for captain_words_from: no reply in its thread and no click on its buttons; ${fix}${available}`,
         };
     }
+  }
+
+  /** Ids of cards on `taskId` that hold the captain's reply or button click, newest first. */
+  private cardsWithCaptainWords(taskId: string): string[] {
+    return (this.options.cardStore?.forTask(taskId) ?? []).flatMap((row) => {
+      const card = this.host.cards.get(row.id) ?? this.host.cards.stored(row.id);
+      return card && this.captainWordsOnCard(card) !== undefined ? [card.id] : [];
+    });
   }
 
   /**
@@ -775,7 +824,7 @@ export class CaptainOverrides {
     taskId: string,
     cited: string,
   ):
-    | { ok: true; words: string; at: number; line?: number; mergeClick?: true }
+    | { ok: true; words: string; at: number; line?: number; mergeClick?: true; actionId?: string }
     | { ok: false; missing: "tab" | "card" }
     | { ok: false; missing: "elsewhere" | "silent"; card: string } {
     if (cited === CREWMATE_TAB_VIA) {
@@ -806,7 +855,9 @@ export class CaptainOverrides {
    */
   private captainWordsOnCard(
     card: Card,
-  ): { words: string; at: number; line?: number; mergeClick?: true } | undefined {
+  ):
+    | { words: string; at: number; line?: number; mergeClick?: true; actionId?: string }
+    | undefined {
     const reply = this.host.cards
       .messages(card.id)
       .findLast((message) => message.who === "captain");
@@ -820,6 +871,7 @@ export class CaptainOverrides {
       past && ending?.how === "chose" && ending.by === "captain" && ending.label
         ? {
             at: ending.at,
+            ...(ending.actionId ? { actionId: ending.actionId } : {}),
             words: choiceWords(ending.label, past.title, anythingElseOf(past.answers)),
             ...(this.clickApprovesMerge(card, ending.actionId)
               ? { mergeClick: true as const }

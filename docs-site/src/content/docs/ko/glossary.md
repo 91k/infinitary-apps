@@ -33,9 +33,9 @@ source:
   "#computer-where-your-first-mate-lives":
     "83a7f690d4e71aa8"
   "#controlling":
-    "99168d68de8647f8"
+    "25ff0e7c86001454"
   "#copy-of-your-first-mate":
-    "695c98fdc43cff7a"
+    "be61dea015d1c5e3"
   "#crews-browser":
     "0349846d2bc43163"
   "#crewmate":
@@ -92,6 +92,8 @@ source:
     "d242df58a8ef70b9"
   "#project":
     "7b6ff2df7e14b465"
+  "#project-files":
+    "fbd3d089994fe8b8"
   "#pull-request":
     "72007872944e1c2d"
   "#put-aside":
@@ -117,7 +119,7 @@ source:
   "#signed-in-sites":
     "2351c3627608cfc8"
   "#standing-direction":
-    "5affcc95f6955429"
+    "d15c59cf2426df2f"
   "#subscription":
     "d90a3416b6a35fd7"
   "#t":
@@ -125,7 +127,7 @@ source:
   "#tag":
     "4a071ee377be71e9"
   "#take-over":
-    "876b1dddc75c5b20"
+    "15b808858a363fc6"
   "#task":
     "bc882632075774be"
   "#task-board":
@@ -224,12 +226,12 @@ Mac에서는 ⌘K, Linux와 Windows에서는 Ctrl+K를 누르세요.
 ### 제어 중 {#controlling}
 
 추가한 다른 컴퓨터에서 Infinitary가 열려 있는 동안 하는 일로, 일등항해사가 있는 컴퓨터의 일등항해사를 보여 줘요.
-그 창 맨 위에 "일등항해사 제어 중:"과 그 컴퓨터의 이름이 보여요.
+그 창 맨 위에 점 뒤로 그 컴퓨터의 이름이 보여요. 점 위에 포인터를 올려 두거나 Tab으로 점에 가면 그 이름과 "제어 중"이 보여요.
 [다른 컴퓨터](/ko/your-other-computers/#control-your-first-mate-from-another-computer)를 보세요.
 
 ### 일등항해사의 사본 {#copy-of-your-first-mate}
 
-일을 실행하는 컴퓨터가 보관하는 일등항해사 기록의 실시간 사본으로, 그 컴퓨터가 [이어받을](#take-over) 수 있게 해요.
+**일등항해사를 실행할 수 있음**이 켜진 컴퓨터가 보관하는 일등항해사 기록의 실시간 사본으로, 그 컴퓨터가 [이어받을](#take-over) 수 있게 해요.
 [다른 컴퓨터](/ko/your-other-computers/#keep-a-copy-on-another-computer)를 보세요.
 
 ### 선원들의 브라우저 {#crews-browser}
@@ -360,6 +362,12 @@ GitHub, Gmail, MCP 서버처럼 프로젝트 밖에 있는 것과의 연결로, 
 모든 작업은 프로젝트에 속해요.
 [프로젝트](/ko/projects/)를 보세요.
 
+### 프로젝트 파일 {#project-files}
+
+저장소 맨 위의 `.infinitary` 폴더로, 그 저장소에서 일하는 모두가 함께 쓰는 설정과 자동화가 들어 있어요.
+Infinitary는 이 폴더를 기본 브랜치에서 읽고, 여기서 온 새 자동화는 여러분이 켤 때까지 기다려요.
+[프로젝트 파일](/ko/project-files/)을 보세요.
+
 ### 끌어오기 요청 {#pull-request}
 
 GitHub나 GitLab처럼 프로젝트가 있는 곳에서 병합을 위해 제안한 변경으로, 그곳에서 검사가 실행돼요.
@@ -422,7 +430,9 @@ Infinitary는 그 값을 다시 보여 주지 않고, 일등항해사도 선원�
 ### 지침 {#standing-direction}
 
 앞으로 일을 어떻게 했으면 하는지 선장님의 말로 남긴 것으로, 일등항해사가 보관하고 따라요.
-모든 곳에, 또는 프로젝트 하나에 적용돼요.
+프로젝트 하나의 지침은 일등항해사와 그 프로젝트의 작업을 맡은 모든 선원이 읽어요.
+**일등항해사만** 지침은 일등항해사만 읽어요.
+**모든 곳** 지침은 일등항해사와 모든 프로젝트의 모든 선원이 읽어요.
 [지식](/ko/knowledge/#give-a-standing-direction)을 보세요.
 
 ### 구독 {#subscription}
@@ -441,7 +451,7 @@ Codex나 Claude처럼 선장님이 이미 가진 AI 플랜으로, 일등항해�
 
 ### 이어받기 {#take-over}
 
-일등항해사가 있는 컴퓨터에 연락이 닿지 않는 동안, 일등항해사의 사본을 둔 컴퓨터에서 일등항해사를 시작하는 것이에요.
+일등항해사를 실행하는 컴퓨터에 연락이 닿지 않는 동안, 일등항해사를 실행할 수 있는 컴퓨터에서 그곳에 둔 사본으로 일등항해사를 시작하는 것이에요.
 선장님의 클릭만이 시작해요.
 [다른 컴퓨터](/ko/your-other-computers/#take-over)를 보세요.
 

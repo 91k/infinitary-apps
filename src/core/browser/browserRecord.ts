@@ -1,6 +1,9 @@
+import { formatNumber } from "@shared/i18n/format";
+import * as m from "@shared/i18n/messages.generated";
 import type {
   TaskBrowserAskKind,
   TaskBrowserControl,
+  TaskBrowserDialogKind,
   TaskBrowserFact,
   TaskBrowserHandle,
   TaskBrowserRequest,
@@ -10,18 +13,23 @@ import type {
 import type {
   HostBrowserPage,
   HostBrowserViewport,
+  HostDialogAnswer,
+  HostEngineRefused,
   HostFileChooser,
   HostLoadOutcome,
 } from "../host";
 import { hideKeys } from "../keyFormats";
 import type { ConnectionGuardHandle, GuardRefusal } from "./connectionGuard";
 import type { CrewmateCommands } from "./crewmateCommands";
-import { originKey } from "./destinations";
+import { opensAnotherApp, originKey, type pageBlock } from "./destinations";
 import type { PageDiagnostics } from "./diagnostics";
+import { hidePageKeys } from "./keyShapes";
 import type { OutlineOptions, RefBook } from "./outline";
+import type { PageDialogs } from "./pageDialogs";
 import type { PageNotices } from "./pageNotices";
 import type { ProjectServer } from "./projectServer";
 import type { SavedSignInGrants } from "./savedSignInGrants";
+import type { SiteAsks } from "./siteAsks";
 import type { BrowserReturned, TaskBrowsersOptions } from "./taskBrowsers";
 
 /**
@@ -60,6 +68,22 @@ export type PageAsk = {
   entry: PageEntry;
   answer?: (allow: boolean) => void;
   shown?: boolean;
+};
+
+/**
+ * A page's dialog waiting on the captain (docs/task-browser.md, "A page's
+ * dialog"): `answer` sends the captain's OK or Cancel to the page that
+ * raised it, and is gone once the dialog is answered or closed.
+ */
+export type PageDialog = {
+  id: number;
+  kind: TaskBrowserDialogKind;
+  site: string;
+  message: string;
+  /** A prompt's own filled-in answer, which OK gives the page unless the captain wrote another. */
+  text?: string;
+  entry: PageEntry;
+  answer?: (answer: HostDialogAnswer) => void;
 };
 
 export type Browser = {
@@ -117,10 +141,29 @@ export type Browser = {
   here?: boolean;
   /** What a page asks the captain now, while the captain holds it: one ask at a time. */
   asking?: PageAsk;
-  /** The passkey request it last told a site no to while the captain held it. */
-  told?: TaskBrowserTold;
+  /**
+   * While the captain holds it, what it last told a site no to: a passkey
+   * request, or a move to another app (docs/task-browser.md, "A site's asks").
+   */
+  told?: TaskBrowserTold | AppTold;
+  /**
+   * The site whose page last asked for another app while the captain held
+   * it, which the crewmate's first look after the return names
+   * (docs/task-browser.md, "Taking control").
+   */
+  askedApp?: string;
   /** How many asks it put to the captain: the next one's number follows. */
   asks?: number;
+  /** What a page's dialog waits on the captain to answer now: one dialog at a time. */
+  dialog?: PageDialog;
+  /** How many dialogs it put to the captain: the next one's number follows. */
+  dialogs?: number;
+  /**
+   * Whether the captain's window that last took, drove or answered it shows
+   * a page's dialog (docs/task-browser.md, "A page's dialog"); until one
+   * says so, every dialog is Cancel.
+   */
+  showsDialogs?: boolean;
   /** How many times the captain handed it back: the next return's wake is named by it. */
   returns: number;
   /** Handed back and not read since: the crewmate's next read is its fresh look. */
@@ -135,8 +178,9 @@ export type Browser = {
   kept?: true;
   /**
    * The sites its pages may open in the kept profile beside `saved`: the
-   * sign-in pages the captain passed through, or those a signed-in site's
-   * entry names. They go when it leaves the kept profile.
+   * sign-in pages its entries name, and while the captain holds it every
+   * page passed through, until Return control leaves only the entries' own.
+   * They go when it leaves the kept profile.
    */
   passed?: Set<string>;
   /**
@@ -166,9 +210,10 @@ export type Browser = {
 export type HandBack = { notice: string; note: string; returned: BrowserReturned };
 
 /**
- * What the task browsers' owners share: `CrewmateCommands`, `PageActions`
- * and `SavedSignInGrants` each hold this one typed view of `TaskBrowsers`,
- * and reach its browsers, its lifecycle and each other through it.
+ * What the task browsers' owners share: each of them, such as
+ * `CrewmateCommands`, `SavedSignInGrants` or `BrowserControl`, holds this one
+ * typed view of `TaskBrowsers`, and reaches its browsers, its lifecycle and
+ * the others through it.
  */
 export type BrowsersCore = {
   readonly options: TaskBrowsersOptions;
@@ -196,8 +241,18 @@ export type BrowsersCore = {
     taskId: string,
     url: string,
     opened: string,
-    options?: { captains?: boolean; kept?: boolean },
+    options?: {
+      captains?: boolean;
+      kept?: boolean;
+      cancelled?: () => boolean;
+      stillOpening?: () => boolean;
+    },
   ): Promise<Browser | undefined>;
+  /**
+   * Why the task's last open failed under the managed key, once: the
+   * installed browser's typed refusal, or nothing when it failed otherwise.
+   */
+  engineRefusal(taskId: string): HostEngineRefused | undefined;
   /** The browser's pages reopen at `url` in the kept profile, or out of it; false when they could not. */
   moveProfile(
     taskId: string,
@@ -205,8 +260,12 @@ export type BrowsersCore = {
     kept: boolean,
     url: string,
   ): Promise<HostLoadOutcome | undefined>;
-  /** The browser goes; with a reason the captain keeps reading why. */
-  stop(taskId: string, why?: TaskBrowserStop): void;
+  /**
+   * The browser goes; with a reason the captain keeps reading why. `returned`: Return
+   * control of a page opened by the captain's own click, which leaves the
+   * signed-in sites the task may use as they were.
+   */
+  stop(taskId: string, why?: TaskBrowserStop, returned?: boolean): void;
   /** The page the crewmate's commands, the captain's input and every view go to. */
   select(taskId: string, browser: Browser, entry: PageEntry): void;
   /** Take a page another page opened off the browser. */
@@ -221,12 +280,22 @@ export type BrowsersCore = {
   serial<T>(taskId: string, run: () => Promise<T>): Promise<T>;
   /** Whether a name is on the captain's private sites list, as last read. */
   listed(hostname: string): boolean;
+  /** The organization's rules for this computer's browsers, as they stand now. */
+  rules(): import("@shared/browserRules").BrowserRules;
   /** Read the private sites list again, before a crewmate's open is checked. */
   readSites(taskId: string): Promise<void>;
   /** One click or resize at a time per browser, in the order they came. */
   steadily<T>(browser: Browser, run: () => Promise<T>): Promise<T>;
+  /** A new page's book of refs, numbered after every book its task has had in this run. */
+  newBook(taskId: string): RefBook;
+  /** Why a page's own address is refused, the current page's unless named; nothing otherwise. */
+  pageBlockOf(browser: Browser, entry?: PageEntry): ReturnType<typeof pageBlock>;
+  /** The captain's Open over http allowances go, and every connection carried for one ends. */
+  endHttp(browser: Browser): void;
   readonly commands: CrewmateCommands;
   readonly grants: SavedSignInGrants;
+  readonly asks: SiteAsks;
+  readonly dialogs: PageDialogs;
 };
 
 /**
@@ -252,10 +321,61 @@ export class Queues<K> {
   }
 }
 
-export const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
+/**
+ * A count of task browsers in words, up to the most a computer runs
+ * (`browserLimit.ts`), in the crewmate's refusal (`crewmateCommands.ts`).
+ */
+// i18n-exempt: served to the crewmate alone, which reads English; the captain's own refusals word the count from the catalog (`browserCountWord`).
+export const NUMBER_WORDS = [
+  "No",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+];
+
+const COUNT_WORDS = [
+  m.cardBrowserNumber1,
+  m.cardBrowserNumber2,
+  m.cardBrowserNumber3,
+  m.cardBrowserNumber4,
+  m.cardBrowserNumber5,
+  m.cardBrowserNumber6,
+  m.cardBrowserNumber7,
+  m.cardBrowserNumber8,
+  m.cardBrowserNumber9,
+  m.cardBrowserNumber10,
+  m.cardBrowserNumber11,
+  m.cardBrowserNumber12,
+  m.cardBrowserNumber13,
+  m.cardBrowserNumber14,
+  m.cardBrowserNumber15,
+  m.cardBrowserNumber16,
+];
+
+/** A count of task browsers in words in the captain's language, up to the most a computer runs; digits past it. */
+export function browserCountWord(count: number): string {
+  return COUNT_WORDS[count - 1]?.() ?? formatNumber(count);
+}
 
 export function quoted(text: string): string {
   return JSON.stringify(text);
+}
+
+export function sameSize(a: HostBrowserViewport, b: HostBrowserViewport): boolean {
+  return a.width === b.width && a.height === b.height;
 }
 
 /** The host and port an address names: the site the captain reads. */
@@ -266,6 +386,25 @@ export function siteOf(url: string): string {
   } catch {
     return url;
   }
+}
+
+/** A move to another app the browser refused while the captain held it, by the page's site. */
+export type AppTold = { kind: "app"; site: string };
+
+/**
+ * A page of the browser asked to go to `url`, which the core refused: while
+ * the captain holds the browser and it is an address only another app could
+ * open, the view says so under the row, by the page's site, and the
+ * crewmate's first look after the return names that site. True when the
+ * line changed.
+ */
+export function toldApp(browser: Browser, url: string): boolean {
+  if (browser.control !== "captain" || !opensAnotherApp(url)) return false;
+  const site = siteOf(addressOf(browser, browser.current));
+  browser.askedApp = site;
+  if (browser.told?.kind === "app" && browser.told.site === site) return false;
+  browser.told = { kind: "app", site };
+  return true;
 }
 
 /** The site a crewmate named, as `siteOf` would read it: its host and port, lower case. */
@@ -317,9 +456,9 @@ export function shown(browser: Browser, url: string, held = false): string {
   return held || signedIn(browser) ? hideKeys(bareAddress(url)) : url;
 }
 
-/** Words the page shows, as the crewmate reads them: with a key in a known format hidden once signed in (`held`: see `shown`). */
+/** Words the page shows, as the crewmate reads them: with a key, in a known format or shaped like one, hidden once signed in (`held`: see `shown`). */
 export function pageWords(browser: Browser, text: string, held = false): string {
-  return held || signedIn(browser) ? hideKeys(text) : text;
+  return held || signedIn(browser) ? hidePageKeys(text) : text;
 }
 
 /**

@@ -3,16 +3,23 @@ import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
 import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { type ComputerResourcesView, FSEVENTSD_NOTICE_BYTES } from "@shared/resources";
+import type { WorkPosture } from "@shared/workPosture";
+import type { CardService } from "../orchestrator/cardService";
+import type { ComputerMoveEligibility } from "../orchestrator/computerMoveEligibility";
+import { keptOn } from "../orchestrator/lineKeep";
 import type { TaskMoves } from "../orchestrator/taskMoves";
 import type { TypedWake } from "../orchestrator/wakes";
 import type { InboxStore } from "../storage/inboxStore";
+import type { TaskRecord } from "../storage/taskRecords";
 import type { LeftBehindHere } from "../tasks/leftBehind";
 import type { TaskService } from "../tasks/taskService";
 import type { ComputerResources } from "./computerResources";
+import { type CrewMemoryFacts, CrewMemoryNotices } from "./crewMemoryNotices";
 import { type DiskComputerSample, DiskWarning } from "./diskWarning";
 import { finishedTask, LineBlocked, leftBehindReader } from "./leftBehindNotices";
 import { LineWait } from "./lineWait";
 import { recordedPressureLeftovers, resolveClearedLeftovers } from "./pressureLeftovers";
+import { QuietRun } from "./quietRun";
 import { ResourcePressure } from "./resourcePressure";
 import type { WorkDevices } from "./workDevices";
 
@@ -33,14 +40,24 @@ export function attachComputerNotices(
       TaskService,
       "get" | "resolve" | "leftoverNotes" | "resolveLeftoverNote" | "note" | "together"
     >;
+    /** The move card's id in its series, past the ones the captain already answered. */
+    cards?: Pick<CardService, "offerCardId">;
     here: Pick<LeftBehindHere, "list">;
-    moves: Pick<TaskMoves, "readMoveOptions">;
+    moves: Pick<TaskMoves, "readMoveOptions"> & {
+      eligibility: Pick<ComputerMoveEligibility, "moveWouldWaitFor">;
+    };
     work: Pick<WorkDevices, "ask" | "inReach" | "takesCurrentWork">;
     /** Queues a first mate wake; answers null when nothing new was queued. */
     notify: (wake: TypedWake) => unknown;
-    inbox: Pick<InboxStore, "wokenNames" | "recordOnce">;
+    /** Sends a task's crewmate a wake through the task's own lane. */
+    steer: (taskId: string, wake: TypedWake) => unknown;
+    /** Tells a task's crewmate the kernel held or stopped its programs (`CrewMemoryNotices`). */
+    steerMemory?: (taskId: string, wake: TypedWake) => unknown;
+    inbox: Pick<InboxStore, "wokenNames" | "recordOnce" | "woken">;
     broadcast: (event: FmEvent) => void;
     observeDaemon?: (view: ComputerResourcesView) => void;
+    /** A task's work posture, so a memory warning reads a background job as working. */
+    workPosture?: (record: TaskRecord) => WorkPosture;
     onHomeMac?: (computerId: string) => boolean;
   },
 ): void {
@@ -56,6 +73,12 @@ export function attachComputerNotices(
   });
   const resourcePressure = new ResourcePressure({
     taskKey: (id) => tasks.resolve(id)?.key ?? id,
+    task: (id) => {
+      const record = tasks.get(id);
+      if (!record) return undefined;
+      const posture = options.workPosture?.(record);
+      return { status: record.status, activity: record.activity, ...(posture ? { posture } : {}) };
+    },
     leftovers: (computerId) => recordedPressureLeftovers(tasks, computerId),
     leftBehind,
     notify: options.notify,
@@ -123,6 +146,9 @@ export function attachComputerNotices(
         }
       );
     },
+    ...(options.cards
+      ? { cardId: (stable: string) => options.cards?.offerCardId(stable) ?? stable }
+      : {}),
     snapshot: () => feed.computerResourceFeed.snapshot(),
     takesWork: (id) => options.work.inReach(id) && options.work.takesCurrentWork(id),
     moveDestinations: async (taskId, computers) => {
@@ -139,9 +165,31 @@ export function attachComputerNotices(
         eligible.has(idOf(computerId)) ? [{ computerId, label }] : [],
       );
     },
+    kept: keptOn(tasks),
+    waitsFor: (taskId) => options.moves.eligibility.moveWouldWaitFor(taskId),
     notify: options.notify,
     heard,
   });
+  const quietRun = new QuietRun({
+    open: (id) => {
+      const status = tasks.get(id)?.status;
+      return status === "open" || status === "active";
+    },
+    woken: (taskId, once) => inbox.woken(taskId, once),
+    steer: options.steer,
+  });
+  const steerMemory = options.steerMemory;
+  const crewMemory = steerMemory
+    ? new CrewMemoryNotices({
+        open: (id) => {
+          const status = tasks.get(id)?.status;
+          return status === "open" || status === "active";
+        },
+        recordOnce: (taskId, once) => inbox.recordOnce(taskId, once),
+        activity: (taskId, facts) => crewMemoryActivity(tasks, taskId, facts),
+        steer: steerMemory,
+      })
+    : undefined;
   const observe = (view: ComputerResourcesView): void => {
     const home = view.computers.find(({ computerId }) => computerId === null);
     const homeHasDaemon = home?.reading.status === "fresh" && home.reading.observation.fseventsd;
@@ -178,6 +226,8 @@ export function attachComputerNotices(
     resourcePressure.observe(view);
     lineBlocked.observe(view);
     lineWait.observe(view);
+    quietRun.observe(view);
+    crewMemory?.observe(view);
     diskWarning.observe(view);
     for (const { computerId, label, reading } of view.computers)
       if (reading.status === "fresh" && reading.observation.disk)
@@ -191,4 +241,30 @@ export function attachComputerNotices(
     observePauses(sample.computerId, sample.label, sample.sample);
   });
   observe(now);
+}
+
+/** Writes a crew memory event's one Activity line on its task. */
+export function crewMemoryActivity(
+  tasks: Pick<TaskService, "note">,
+  taskId: string,
+  facts: CrewMemoryFacts,
+): void {
+  const line = saidLine(crewMemoryLine(facts));
+  tasks.note(taskId, line.text, { news: true, feed: true, data: { ...line, feedLine: true } });
+}
+
+/** A crew memory event's Activity line, naming the program where the computer could. */
+function crewMemoryLine(facts: CrewMemoryFacts) {
+  const { program } = facts;
+  if (facts.refused)
+    return program === undefined
+      ? said("feedCrewMemoryRefusedAny")
+      : said("feedCrewMemoryRefused", { program });
+  if (facts.event === "held")
+    return program === undefined
+      ? said("feedCrewMemoryHeldAny")
+      : said("feedCrewMemoryHeld", { program });
+  return program === undefined
+    ? said("feedCrewMemoryStoppedAny")
+    : said("feedCrewMemoryStopped", { program });
 }

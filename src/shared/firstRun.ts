@@ -19,6 +19,8 @@ export const firstRunRecordSchema = z.object({
   welcomedAt: z.number().nullable(),
   /** Durable delivery eligibility; absent on legacy profiles, which are skipped. */
   welcomeState: z.enum(["uninitialized", "pending", "skipped", "consumed"]).optional(),
+  /** Typed stage-greeting state for new profiles greeted on the empty stage instead of a welcome card. */
+  greetingState: z.enum(["stage"]).optional(),
   /** Identity of the once-only introduction, retained after dismissal or cleanup. */
   welcomeCardId: z.string().optional(),
   /** When the captain's first turn was accepted; null = not yet. */
@@ -53,6 +55,8 @@ export const firstRunRecordSchema = z.object({
   firstCrewmateAt: z.number().nullable().optional(),
   /** The note that start presented, when the profile had the welcome; kept after it is put away. */
   firstCrewmateNoteId: z.string().optional(),
+  /** The first crewmate's task whose first on-stage card lets the note step aside; cleared once decided. */
+  firstCrewmateTaskId: z.string().optional(),
 });
 export type FirstRunRecord = z.infer<typeof firstRunRecordSchema>;
 
@@ -90,49 +94,24 @@ export type FirstRunView = z.infer<typeof firstRunViewSchema>;
 export const crewWordSchema = z.enum(["working", "idle"]);
 export type CrewWord = z.infer<typeof crewWordSchema>;
 
-/**
- * The input's three placeholder states (design skill `VoiceInput`): the
- * standard hint, whose typed-only line is the catalog's
- * `shellPromptMessageFirstMate`; the first-run hint from the bind until the first captain
- * turn ("give your first mate a task" is the frame, and "give" is not "chat"); and
- * the gated line while the pill is disabled.
- */
-export const STANDARD_PLACEHOLDER = "type, or press/hold right ⌥ to talk";
-export const FIRST_RUN_PLACEHOLDER = "give your first mate a task, or press/hold right ⌥ to talk";
-export const FIRST_RUN_PLACEHOLDER_NO_VOICE = "give your first mate a task";
-export const GATED_PLACEHOLDER = "connect a subscription first";
-/** The gated line while the gate asks for a connection's fresh check instead. */
-export const GATED_CHECK_PLACEHOLDER = "check your connection first";
-
-/**
- * The shorter forms an input too narrow for a hint's one line shows instead
- * (docs/composer.md). Each keeps what the empty box does not already say;
- * the first-run hint's is `FIRST_RUN_PLACEHOLDER_NO_VOICE`, its frame. The
- * gated line fits the disabled input whole, which has no Add files button.
- */
-export const STANDARD_PLACEHOLDER_SHORT = "press/hold right ⌥ to talk";
-/**
- * The voice hint's shortest form, for an input its shorter form still
- * overflows because the key's name is longer than a Mac's glyph, as
- * Linux's "right Ctrl" is.
- */
-export const STANDARD_PLACEHOLDER_SHORTEST = "hold right ⌥ to talk";
-/**
- * The first-run hint's form for the same longer key name: at the default
- * window Linux's "give your first mate a task, or press/hold right Ctrl to
- * talk" is too wide, and this one keeps the key.
- */
-export const FIRST_RUN_PLACEHOLDER_SHORT = "give your first mate a task, or hold right ⌥ to talk";
-
-/**
- * A hint as this desktop shows it: the hints above name a Mac's default
- * dictation key, and the input names the key the person uses in its place,
- * in this desktop's words (`dictationKeyLabel`: "right Ctrl" on Linux).
- */
-export function withDictationKey(hint: string, keyLabel: string): string {
-  return hint.replace("right ⌥", keyLabel);
-}
-
 export function isFirstRunHint(view: Pick<FirstRunView, "welcomedAt" | "firstTurnAt">): boolean {
   return view.welcomedAt !== null && view.firstTurnAt === null;
+}
+
+/**
+ * Whether the empty stage shows the first-run greeting (INF-9573;
+ * docs/first-launch.md): only for a profile greeted by the stage, while the
+ * gate is closed, no captain turn has been accepted, and no card is up.
+ */
+export function showsStageGreeting(
+  view: Pick<FirstRunView, "gateOpen" | "greetingState" | "firstTurnAt"> | null | undefined,
+  cardUp: boolean,
+): boolean {
+  return (
+    view != null &&
+    !view.gateOpen &&
+    view.greetingState === "stage" &&
+    view.firstTurnAt === null &&
+    !cardUp
+  );
 }

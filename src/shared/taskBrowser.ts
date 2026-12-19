@@ -152,6 +152,31 @@ export const taskBrowserAskSchema = z.object({
 export type TaskBrowserAsk = z.infer<typeof taskBrowserAskSchema>;
 
 /**
+ * The dialogs a page raises with `alert`, `confirm` or `prompt`
+ * (docs/task-browser.md, "A page's dialog"): while the captain holds its
+ * browser, one waits at a time for the captain's OK or Cancel.
+ */
+export const TASK_BROWSER_DIALOG_KINDS = ["alert", "confirm", "prompt"] as const;
+export type TaskBrowserDialogKind = (typeof TASK_BROWSER_DIALOG_KINDS)[number];
+
+/** The most of a dialog's message, or of a prompt's answer, that crosses to a view: one frame holds it. */
+export const TASK_BROWSER_DIALOG_TEXT_MAX = 4_000;
+
+/**
+ * The page's one dialog waiting on the captain: its number, its kind, the
+ * site of the frame that raised it, its message and, for a prompt, the
+ * answer the page filled in.
+ */
+export const taskBrowserDialogSchema = z.object({
+  id: z.number().int().positive(),
+  kind: z.enum(TASK_BROWSER_DIALOG_KINDS),
+  site: z.string(),
+  message: z.string().max(TASK_BROWSER_DIALOG_TEXT_MAX),
+  text: z.string().max(TASK_BROWSER_DIALOG_TEXT_MAX).optional(),
+});
+export type TaskBrowserDialog = z.infer<typeof taskBrowserDialogSchema>;
+
+/**
  * A passkey request the browser told the site no to while the captain held
  * it (docs/task-browser.md, "A site's asks"): `engine` when the built-in
  * engine has no passkey to offer, `away` when Chrome would show its prompt
@@ -163,6 +188,13 @@ export const taskBrowserToldSchema = z.object({
   where: z.enum(["engine", "away"]),
 });
 export type TaskBrowserTold = z.infer<typeof taskBrowserToldSchema>;
+
+/**
+ * A page's move to another app the browser refused while the captain held
+ * it (docs/task-browser.md, "Where a page may go"), by the page's site.
+ */
+export const taskBrowserToldAppSchema = z.object({ site: z.string() });
+export type TaskBrowserToldApp = z.infer<typeof taskBrowserToldAppSchema>;
 
 /**
  * The captain's answer to a page's ask: let it once (Use passkey for a
@@ -285,8 +317,12 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
     offer: offeredSignInSchema.optional(),
     /** While the captain holds it, what its page asks the captain now (docs/task-browser.md, "A site's asks"). */
     ask: taskBrowserAskSchema.optional(),
+    /** While the captain holds it, the dialog its page waits on the captain to answer (docs/task-browser.md, "A page's dialog"). */
+    dialog: taskBrowserDialogSchema.optional(),
     /** While the captain holds it, the passkey request it last told the site no to. */
     told: taskBrowserToldSchema.optional(),
+    /** While the captain holds it, a move to another app it last refused, when no passkey was told since. */
+    toldApp: taskBrowserToldAppSchema.optional(),
     /**
      * Nothing answers at the loopback address its page is on: a connection
      * to it was refused (docs/task-browser.md, "When nothing answers"). It
@@ -307,6 +343,27 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      * it is now, so it goes once the page moves on.
      */
     blocked: z.enum(TASK_BROWSER_BLOCKS).optional(),
+    /**
+     * The page is on an address the organization's rules keep its browser
+     * from (docs/task-browser.md, "An organization's rules"), so it shows the
+     * browser's own refusal. Its own field rather than a kind of `blocked`,
+     * so a view that does not know it shows no line rather than failing to
+     * read the fact (`browser-policy-rules.md`).
+     */
+    policyBlocked: z.literal(true).optional(),
+    /**
+     * The page is Google's refusal of a sign-in in a browser built into an
+     * app, and the browser runs the built-in engine (docs/task-browser.md,
+     * "Google's sign-in"): the view says why and that Google Chrome on the
+     * browser's computer lets task browsers sign in. Read off the page's
+     * address as it is now, so it goes once the page moves on.
+     */
+    googleRefused: z.literal(true).optional(),
+    /**
+     * The organization turned Open over http off on the browser's computer
+     * (`disableBrowserHttpOverride`): the view never offers it.
+     */
+    httpLocked: z.literal(true).optional(),
     ...browserIdentity,
   }),
   z.object({
@@ -401,6 +458,17 @@ export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
    * control or a stop.
    */
   z.object({ kind: z.literal("http"), url: z.string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
+  /**
+   * The captain's OK (`accept`) or Cancel on the page's dialog numbered `id`
+   * (docs/task-browser.md, "A page's dialog"); with OK on a prompt, `text` is
+   * the answer the page gets.
+   */
+  z.object({
+    kind: z.literal("dialog"),
+    id: z.number().int().positive(),
+    accept: z.boolean(),
+    text: z.string().max(TASK_BROWSER_DIALOG_TEXT_MAX).optional(),
+  }),
 ]);
 export type TaskBrowserInput = z.infer<typeof taskBrowserInputSchema>;
 
@@ -520,6 +588,7 @@ export const computerSignInsSchema = z.object({
   name: z.string(),
   signIns: z.array(savedSignInSchema),
   unreachable: z.literal(true).optional(),
+  browserDisabled: z.literal(true).optional(),
 });
 export type ComputerSignIns = z.infer<typeof computerSignInsSchema>;
 
@@ -757,6 +826,29 @@ export function blockedWords(
 }
 
 /**
+ * The view's line while its page is Google's refusal of a sign-in in the
+ * built-in engine (docs/task-browser.md, "Google's sign-in"): why, and that
+ * Google Chrome on the browser's computer is the way, which takes the
+ * captain's return while he holds the page, since only a browser opened
+ * afterwards uses it.
+ */
+export function googleRefusedWords(driver: TaskBrowserDriver): string {
+  return driver === "captain" ? m.cardBrowserGoogleRefusedHeld() : m.cardBrowserGoogleRefused();
+}
+
+/**
+ * The address Open over http offers while the captain holds a page that
+ * rests on a website over plain http (docs/task-browser.md, "Open over
+ * http"): none when the organization removed Open over http
+ * (`disableBrowserHttpOverride`), or the page is anywhere else.
+ */
+export function heldHttpOffer(fact: TaskBrowserFact | null | undefined): string | undefined {
+  return fact?.state === "open" && fact.blocked === "insecure" && !fact.httpLocked
+    ? fact.url
+    : undefined;
+}
+
+/**
  * Whether a page's own address is a website over plain http, which the
  * view's address field marks Not secure (docs/task-browser.md, "Open over
  * http"): any http address but one on the page's own computer's loopback,
@@ -798,13 +890,20 @@ export function onTypedHttps(typed: string, url: string): boolean {
  * of the address, which may carry a sign-in's code.
  */
 export function addressRefusalWords(refusal: {
-  kind: "words" | "private" | "listener";
+  kind: "words" | "private" | "listener" | "policy" | "http-locked";
   host?: string | undefined;
 }): string {
   if (refusal.kind === "words" || !refusal.host) return m.cardBrowserAddressWords();
-  return refusal.kind === "private"
-    ? m.cardBrowserAddressPrivate({ site: refusal.host })
-    : m.cardBrowserAddressListener({ site: refusal.host });
+  switch (refusal.kind) {
+    case "private":
+      return m.cardBrowserAddressPrivate({ site: refusal.host });
+    case "listener":
+      return m.cardBrowserAddressListener({ site: refusal.host });
+    case "policy":
+      return m.cardBrowserAddressPolicy({ site: refusal.host });
+    case "http-locked":
+      return m.cardBrowserAddressHttpLocked({ site: refusal.host });
+  }
 }
 
 /**

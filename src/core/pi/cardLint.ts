@@ -16,11 +16,17 @@ import {
   optionValue,
   selectOptions,
 } from "@shared/cardQuestions";
-import { ANYTHING_ELSE_ANSWER, mergeEffectOf, settleEffectOf } from "@shared/cards";
+import {
+  ANYTHING_ELSE_ANSWER,
+  type CardAnswer,
+  mergeEffectOf,
+  settleEffectOf,
+} from "@shared/cards";
 import { hasHook } from "@shared/codeNames";
 import type { Rigor } from "@shared/rigor";
 import { tradeoffProblem } from "@shared/tradeoffChart";
 import { ElementType, parseDocument } from "htmlparser2";
+import { seatTool, seatWords } from "../axi/appToolWords";
 import { languageCompletionHeadings } from "../prompts/captainLanguage";
 import type { EmittedCard } from "./cardTool";
 
@@ -129,8 +135,9 @@ const DECISION_ACTIONS_MAX = 3;
 
 function decisionActionsRefusal(all: EmittedCard["actions"]): string | undefined {
   // The host's Review carefully rides beside its merge and discard
-  // (INF-562): it is the app's offer, never a choice the author counts.
-  const actions = all.filter((action) => !action.care);
+  // (INF-562), and its Critique beside a ready plan's choices (#426): each
+  // is the app's offer, never a choice the author counts.
+  const actions = all.filter((action) => !action.care && !action.critique);
   const count = actions.length;
   if (count >= DECISION_ACTIONS_MIN && count <= DECISION_ACTIONS_MAX) return undefined;
   const given = `a decision gives ${DECISION_ACTIONS_MIN} or ${DECISION_ACTIONS_MAX} actions, and this one gives ${count} (${actions
@@ -188,7 +195,9 @@ function passwordFieldRefusal(body: string): string | undefined {
         return true;
       return walk(node.children ?? []);
     });
-  return walk(parseDocument(body).children as DomNode[]) ? PASSWORD_FIELD_REFUSAL : undefined;
+  return walk(parseDocument(body).children as DomNode[])
+    ? seatWords(PASSWORD_FIELD_REFUSAL)
+    : undefined;
 }
 
 /** A product fact: the usual card's figure column, a 560 px card less its
@@ -414,6 +423,125 @@ export function cardChoiceQuestions(body: string): CardChoiceQuestion[] {
     legend: entry.legend,
     values: [...entry.values].sort(),
   }));
+}
+
+/**
+ * The answers a card proposes for every question it asks, as the frame
+ * bridge reads a skipped question's Default (`frameFormScript.ts`,
+ * `answerOf`): the options marked `data-inf-recommended`, else those
+ * written checked or selected, else a single-row select's first valued
+ * option; a text field's prefilled words; a hidden field's value. A
+ * Something else row is never proposed. Undefined when a required question
+ * proposes nothing, since no one but the captain can answer it; an optional
+ * question that proposes nothing sends no answer. Every answer is
+ * `changed: false`: it is the card's proposal, never anyone's pick.
+ */
+export function recommendedAnswers(body: string): CardAnswer[] | undefined {
+  const document = parseDocument(body, { decodeEntities: true });
+  type Entry = {
+    required: boolean;
+    values: string[];
+    labels: string[];
+    marked: { value: string; label: string }[];
+  };
+  const questions = new Map<string, Entry>();
+  const labelFor = new Map<string, string>();
+  const words = (node: DomNode) => textOf(node).replace(/\s+/g, " ").trim();
+  const collectLabels = (nodes: DomNode[]): void => {
+    for (const node of nodes as ControlNode[]) {
+      if (!ELEMENT_TYPES.has(node.type)) continue;
+      if (node.name?.toLowerCase() === "label" && node.attribs?.for)
+        labelFor.set(node.attribs.for, words(node));
+      collectLabels(node.children ?? []);
+    }
+  };
+  collectLabels(document.children as unknown as DomNode[]);
+  const labelOf = (control: ControlNode): string => {
+    const id = control.attribs?.id;
+    const bound = id ? labelFor.get(id) : undefined;
+    if (bound) return bound;
+    for (let up = control.parent; up; up = up.parent)
+      if (up.name?.toLowerCase() === "label") return words(up);
+    return "";
+  };
+  const question = (name: string): Entry => {
+    const known = questions.get(name);
+    if (known) return known;
+    const fresh: Entry = { required: false, values: [], labels: [], marked: [] };
+    questions.set(name, fresh);
+    return fresh;
+  };
+  const walk = (nodes: DomNode[]): void => {
+    for (const node of nodes as ControlNode[]) {
+      if (!ELEMENT_TYPES.has(node.type)) continue;
+      const tag = node.name?.toLowerCase() ?? "";
+      if (NON_COPY.has(tag)) continue;
+      const attrs = node.attribs ?? {};
+      const name = attrs.name;
+      if (tag === "fieldset" && attrs.disabled !== undefined) continue;
+      if ((tag === "input" || tag === "select" || tag === "textarea") && name) {
+        if (attrs.disabled !== undefined) continue;
+        const type = tag === "input" ? (attrs.type ?? "text").toLowerCase() : tag;
+        if (["submit", "button", "reset", "image", "file"].includes(type)) continue;
+        const entry = question(name);
+        if (attrs.required !== undefined) entry.required = true;
+        if (type === "radio" || type === "checkbox") {
+          if (hasHook(attrs, "write-in")) continue;
+          const value = attrs.value ?? "on";
+          if (value === "") continue;
+          const label = labelOf(node) || value;
+          if (hasHook(attrs, "recommended")) entry.marked.push({ value, label });
+          else if (attrs.checked !== undefined) {
+            entry.values.push(value);
+            entry.labels.push(label);
+          }
+          continue;
+        }
+        if (type === "select") {
+          const options = selectOptions(node).filter(
+            ({ option, disabled }) => !disabled && !hasHook(option.attribs, "write-in"),
+          );
+          for (const { option } of options) {
+            const value = optionValue(option);
+            if (value !== "" && hasHook(option.attribs, "recommended"))
+              entry.marked.push({ value, label: words(option) || value });
+          }
+          for (const option of openingOptions(node).options) {
+            const value = optionValue(option);
+            if (value === "" || hasHook(option.attribs, "write-in")) continue;
+            entry.values.push(value);
+            entry.labels.push(words(option) || value);
+          }
+          continue;
+        }
+        const value = type === "textarea" ? textOf(node).trim() : (attrs.value ?? "").trim();
+        if (value) {
+          entry.values.push(value);
+          entry.labels.push("");
+        }
+        continue;
+      }
+      walk(node.children ?? []);
+    }
+  };
+  walk(document.children as unknown as DomNode[]);
+  const answers: CardAnswer[] = [];
+  for (const [name, entry] of questions) {
+    // A marked recommendation outranks what the body wrote picked, as the bridge reads it.
+    const values = entry.marked.length ? entry.marked.map((item) => item.value) : entry.values;
+    const labels = entry.marked.length ? entry.marked.map((item) => item.label) : entry.labels;
+    if (values.length === 0) {
+      if (entry.required) return undefined;
+      continue;
+    }
+    answers.push({
+      name,
+      values,
+      ...(labels.some((label) => label !== "") ? { labels } : {}),
+      changed: false,
+    });
+  }
+  return answers;
 }
 
 /** A refusal's words for a pre-answered question; a scripted stand-in recognizes them. */
@@ -710,7 +838,8 @@ export const NOTE_NAMES_TASK_REFUSAL =
 
 /** A typed fact: a related task must name a record. */
 export function unknownRelatedRefusal(ref: string): string {
-  return `unknown related task "${ref}"; use a task id or key from the about line, the context's crew or open cards, crew_status, or the tasks tool.`;
+  // i18n-exempt: served to the first mate in English
+  return `unknown related task "${ref}"; use a task id or key from the about line, the context's crew or open cards, ${seatTool("crew_status")}, or ${seatWords("the tasks tool")}.`;
 }
 
 /**
@@ -719,7 +848,7 @@ export function unknownRelatedRefusal(ref: string): string {
  * names the ways out instead of putting up buttons that cannot work.
  */
 export function closedTaskChoiceRefusal(taskId: string): string {
-  return `task ${taskId} is closed, so a choice on a card about it cannot be taken. Either file the follow-up with create_task, with basis ${taskId} so its report and answers carry over, and pass the new task_id; or emit this decision without task_id (it becomes its own decision task and the choice comes back to you), then name basis ${taskId} on the work the choice starts. A note with no actions may still carry the closed task's id.`;
+  return `task ${taskId} is closed, so a choice on a card about it cannot be taken. Either file the follow-up with ${seatTool("create_task")}, with basis ${taskId} so its report and answers carry over, and pass the new task_id; or emit this decision without task_id (it becomes its own decision task and the choice comes back to you), then name basis ${taskId} on the work the choice starts. A note with no actions may still carry the closed task's id.`;
 }
 
 /** A typed fact: the one structural settle check - a settle effect must know its task. */
@@ -747,7 +876,7 @@ export function settleNeedsTaskRefusal(
  * out are a legitimate Firstmate card, and by then the completion card exists.
  */
 export function crewmateOwesCompletionRefusal(taskId: string): string {
-  return `task ${taskId} still has its own crewmate, and a crewmate's merge card is the one merge decision for each of its pull requests: steer it with steer_crewmate to emit that card (or revise it), instead of carrying a merge effect yourself.`;
+  return `task ${taskId} still has its own crewmate, and a crewmate's merge card is the one merge decision for each of its pull requests: steer it with ${seatTool("steer_crewmate")} to emit that card (or revise it), instead of carrying a merge effect yourself.`;
 }
 
 /**
@@ -770,7 +899,7 @@ export function steerNotAnswerRefusal(
     ? // i18n-exempt: a refusal served to the first mate model alone, which stays English
       " When this card answers the message the captain typed to you, send it again with answering true instead."
     : "";
-  return `task ${taskId} already has its crewmate's card "${card.title}" (${card.id}) on screen: write on that card instead of a second one beside it. Read it with tasks card, then emit_card with id ${card.id}: with its expected_revision to revise it, or with reply alone to answer in its thread. Steer the crewmate with steer_crewmate when the work is its to do.${answer}`;
+  return `task ${taskId} already has its crewmate's card "${card.title}" (${card.id}) on screen: write on that card instead of a second one beside it. Read it with ${seatTool("tasks")} card, then ${seatTool("emit_card")} with id ${card.id}: with its expected_revision to revise it, or with reply alone to answer in its thread. Steer the crewmate with ${seatTool("steer_crewmate")} when the work is its to do.${answer}`;
 }
 
 /**
@@ -785,7 +914,8 @@ export function lintFirstmateCard(card: EmittedCard, context: CardLintContext): 
   // the first mate's own card and names no task, apart from a review relay
   // (INF-2714); its tasks ride `related`, each of which must name a record.
   if (card.taskId && context.taskExists && !context.taskExists(card.taskId)) {
-    return `unknown task_id "${card.taskId}"; use a task id from the about line, the context's crew or open cards, crew_status, or the tasks tool.`;
+    // i18n-exempt: served to the first mate in English
+    return `unknown task_id "${card.taskId}"; use a task id from the about line, the context's crew or open cards, ${seatTool("crew_status")}, or ${seatWords("the tasks tool")}.`;
   }
   if (
     card.actions.length === 0 &&

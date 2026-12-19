@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { TaskPlan } from "@shared/taskPlan";
+import { appTool } from "../axi/appToolWords";
 import type { SessionEvent } from "../session/session";
 import { savedPlanText } from "./savedPlan";
 
@@ -82,16 +83,22 @@ export function foldRecoveryText(input: {
   saved?: string;
   /** The task's saved plan, and the time its age is told at. */
   plan?: { saved: TaskPlan; now: number };
+  /** The task's Already allowed list now, served after a fold the host heard (`foldStandingWords`). */
+  allowed?: string;
 }): string {
   // i18n-exempt: served to a crewmate, never shown to a person
-  const reread = `read your task's record with tasks (key ${input.taskKey}): your brief, the captain's replies under your cards, and the cards you still have open. Carry on from those, not from the summary alone, and do not redo work the record shows done.${input.saved ? ` Your whole conversation, before the summary too, is saved at ${input.saved}; read only the parts you need.` : ""}`;
+  const reread = `read your task's record with ${appTool("tasks")} (key ${input.taskKey}): your brief, the captain's replies under your cards, and the cards you still have open. Carry on from those, not from the summary alone, and do not redo work the record shows done.${input.saved ? ` Your whole conversation, before the summary too, is saved at ${input.saved}; read only the parts you need.` : ""}`;
   // i18n-exempt: served to a crewmate, never shown to a person
   const plan = input.plan
-    ? ` Your ${savedPlanText(input.plan.saved, input.plan.now)}. The summary may not hold it: if an item has moved, send the whole list with note_progress before you go on.`
+    ? ` Your ${savedPlanText(input.plan.saved, input.plan.now)}. The summary may not hold it: if an item has moved, send the whole list with ${appTool("note_progress")} before you go on.`
+    : "";
+  // i18n-exempt: served to a crewmate, never shown to a person
+  const allowed = input.allowed
+    ? `\n\nWhat the captain already allowed, as it stands now; it replaces any list your summary kept:\n\n${input.allowed}`
     : "";
   // i18n-exempt: served to a crewmate, never shown to a person
   return input.told === "folded"
-    ? `Your conversation was folded into a summary since your last input, so it may have lost details of your task. Before you go on, ${reread}${plan}`
+    ? `Your conversation was folded into a summary since your last input, so it may have lost details of your task. Before you go on, ${reread}${plan}${allowed}`
     : `This computer cannot tell the app when your conversation is folded into a summary. If yours was folded since your last input, then before you go on, ${reread}${plan}`;
 }
 

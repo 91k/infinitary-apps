@@ -28,7 +28,7 @@
   list-style: none;
 }
 
-/* Under the open batch's row: its checks bar, a failed count and a fix. */
+/* Under the open batch's row while a check runs: its checks bar and count. */
 .fm-batches-panel-detail {
   display: flex;
   flex-wrap: wrap;
@@ -54,25 +54,15 @@
   background: var(--ok);
 }
 
+/* At least 3px, so one failed check of 80 still shows in the 72px bar. */
 .fm-batches-panel-bar > .fm-batches-panel-bar-failed {
+  flex-shrink: 0;
+  min-inline-size: 3px;
   background: var(--danger);
 }
 
-.fm-batches-panel-failed {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--fg-2);
-}
-
-.fm-batches-panel-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding-block: 2px 6px;
-  padding-inline: 20px 6px;
-  list-style: none;
+.fm-batches-panel-count-failed {
+  color: var(--danger);
 }
 
 .fm-batches-panel-chip,
@@ -93,6 +83,12 @@
   margin-inline: 20px 6px;
   font-family: inherit;
   color: var(--fg-1);
+}
+
+.fm-batches-panel-controls .fm-batches-panel-answer {
+  margin: 0;
+  padding: 1px 8px;
+  line-height: 1.6;
 }
 
 .fm-batches-panel-chip:hover,
@@ -202,6 +198,33 @@
   font-weight: 500;
 }
 
+/* The batch the panel's row was pressed for: the card opens on it. A mark draws
+   around its group and takes no room. */
+.fm-batches-details-group[aria-current="true"] {
+  align-self: stretch;
+  border-radius: var(--radius-xs);
+  box-shadow: 0 0 0 4px var(--accent-dim);
+  background: var(--accent-dim);
+}
+
+.fm-batches-details-table tr[aria-current="true"] td {
+  background: var(--accent-dim);
+}
+
+/* A table row draws no box shadow, and the card's frame clips at its edge, so its
+   focus ring is the ring's line as an outline inside the row; the first column's
+   start padding keeps it clear of the row's words. */
+.fm-batches-details-table th:first-child,
+.fm-batches-details-table td:first-child {
+  padding-inline-start: 4px;
+}
+
+.fm-batches-details-table tr:focus-visible {
+  outline: 1px solid var(--line-2);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
 /* Under a held batch's row: who has the hold, bright while it is not the
    crew's, and its repair's latest report line, at most two lines. */
 .fm-batches-panel-who {
@@ -234,28 +257,6 @@
   -webkit-line-clamp: 2;
 }
 
-/* A failed check's name on one line, cut at its start so its end, which
-   names the job, shows. */
-.fm-batches-panel-failed {
-  flex: 1 1 100%;
-  min-inline-size: 0;
-}
-
-.fm-batches-panel-nowrap {
-  flex: none;
-  white-space: nowrap;
-}
-
-.fm-batches-panel-cut {
-  flex: 1 1 0;
-  min-inline-size: 0;
-  overflow: hidden;
-  direction: rtl;
-  text-align: end;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* The batch controls (docs/forge.md, "Batch controls"): quiet buttons under the row they act
    on, one leading when it is the captain's next step, and Stop's inline confirm. */
 .fm-batches-panel-controls {
@@ -267,8 +268,7 @@
   padding-inline: 20px 6px;
 }
 
-.fm-batches-panel-control,
-.fm-batches-panel-fold {
+.fm-batches-panel-control {
   margin: 0;
   padding: 1px 8px;
   border: 1px solid var(--line-1);
@@ -281,15 +281,17 @@
   cursor: pointer;
 }
 
-.fm-batches-panel-fold {
-  border-color: transparent;
-  padding-inline: 0;
-  color: var(--fg-2);
+.fm-batches-panel-control:hover {
+  background: var(--bg-3);
 }
 
-.fm-batches-panel-control:hover,
-.fm-batches-panel-fold:hover {
-  background: var(--bg-3);
+.fm-batches-panel-effect {
+  margin: 0;
+  padding-block: 0 4px;
+  padding-inline: 20px 6px;
+  color: var(--fg-3);
+  font-size: var(--text-xs);
+  line-height: 1.45;
 }
 
 .fm-batches-panel-control-lead {

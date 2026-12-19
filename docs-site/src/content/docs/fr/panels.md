@@ -6,6 +6,8 @@ source:
     "34f3e368de2569f9"
   "#arrange-your-panels":
     "03bec221a1bf3117"
+  "#show-a-panel-only-in-some-projects":
+    "64037fac2732e70e"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -14,8 +16,10 @@ source:
     "ff78e25c6348225f"
   "#files-a-panel-shows":
     "6168c3b263e83377"
+  "#panels-from-your-projects":
+    "ea85538008423599"
   "#turn-your-panels-off":
-    "eb9704164cae1067"
+    "8fe81eec21e4708d"
 title: Panneaux
 description: Les panneaux se trouvent sur les côtés gauche et droit de la fenêtre et affichent vos tâches, l’activité de votre équipage et tout ce que vous demandez à votre second de construire.
 ---
@@ -66,6 +70,24 @@ Un panneau que vous masquez reste dans la liste des **Réglages**, pour que vous
 Quand une colonne manque de place, les panneaux les plus proches de son milieu se replient d’abord.
 Si même leurs en-têtes ne tiennent pas, une ligne comme **2 de plus** liste les autres.
 Choisissez-en un là pour le ramener sur la colonne.
+
+## Afficher un panneau seulement dans certains projets {#show-a-panel-only-in-some-projects}
+
+Le filtre de projet en haut de la fenêtre la centre sur un projet.
+Vous pouvez choisir les projets auxquels appartient chaque panneau, pour que le filtre écarte les autres panneaux.
+
+1. Ouvrez **Réglages**, puis **Panneaux**.
+2. Cliquez sur **Projets** dans la ligne d’un panneau, ou appuyez sur P dans la ligne.
+3. Choisissez **Projets choisis** et cochez les projets du panneau.
+   Cherchez par le nom ou la clé d’un projet, ou utilisez **Choisir tous ceux affichés**.
+4. Cliquez sur **Enregistrer**.
+
+La ligne dit alors dans combien de projets le panneau s’affiche ; restez dessus pour voir lesquels.
+Tant que la fenêtre est centrée sur un autre projet, le panneau quitte sa colonne et sa ligne indique **Masqué dans** ce projet.
+Choisissez l’un de ses projets ou **Tous les projets** pour ramener le panneau à la même place.
+Chaque panneau commence sur **Tous les projets**, qui l’affiche avec n’importe quel filtre.
+Vous pouvez aussi le demander à votre second, par exemple « affiche Tâches seulement dans mon projet de site web ».
+Un nouveau panneau demandé pour certains de vos projets commence dans ceux-là seulement, et sa note dit comment changer cela.
 
 ## Retirer un panneau {#remove-a-panel}
 
@@ -122,9 +144,21 @@ Le panneau garde sa propre copie de chaque fichier, jusqu’à 2 Go, et laisse p
 Ses copies partent quand vous retirez le panneau.
 Sur votre iPhone ou iPad, le fichier s’ouvre plutôt dans le visualiseur de votre téléphone, comme [les fichiers d’une carte](/fr/iphone-and-ipad/#open-a-cards-files).
 
+## Les panneaux de vos projets {#panels-from-your-projects}
+
+Un dépôt peut apporter ses propres panneaux, dans son dossier `.infinitary/panels` (voir [Fichiers du projet](/fr/project-files/#panels)).
+Un tel panneau arrive désactivé.
+Ouvrez **Réglages**, puis **Panneaux**, et trouvez-le sous **De vos projets**, à son projet.
+Activez son interrupteur et choisissez **L’ajouter** sur la carte qui dit ce qu’il lit et fait.
+Il s’affiche ensuite uniquement dans son propre projet, avec le nom du projet dans son en-tête.
+
+Quand une version plus récente demande à lire ou à faire plus, la version que vous avez ajoutée continue de s’afficher et un petit point apparaît à côté de son nom.
+Appuyez sur le point, puis sur **Autoriser**, pour voir la nouvelle carte ; **L’ajouter** affiche la version plus récente.
+Retirer le dépôt d’Infinitary emporte ses panneaux avec leurs données enregistrées.
+
 ## Désactiver vos panneaux {#turn-your-panels-off}
 
-**Réglages**, **Général**, **Vos panneaux** désactive d’un coup tous les panneaux que votre second a construits pour vous.
+**Réglages**, **Général**, **Vos panneaux** désactive d’un coup tous les panneaux que votre second a construits pour vous, y compris les panneaux de vos projets.
 Les panneaux de l’app restent.
 Réactivez l’interrupteur pour ramener vos panneaux.
 
@@ -135,9 +169,9 @@ Réactivez-les quand vous êtes prêt.
 Si l’un de vos panneaux cesse de fonctionner, le panneau le signale, et le reste de la fenêtre continue.
 
 Quand l’un de vos panneaux demande un coup d’œil, un petit point apparaît à côté de son nom.
-Le point apparaît quand le travail en arrière-plan du panneau s’est arrêté ou est en pause, quand il attend votre accord pour joindre un service, ou quand ses lectures en arrière-plan continuent d’échouer.
+Le point apparaît quand le travail en arrière-plan du panneau s’est arrêté ou est en pause, quand il attend votre accord pour joindre un service, quand ses lectures en arrière-plan continuent d’échouer, ou quand une version plus récente venue de votre projet en demande plus.
 Laissez le pointeur sur le point, ou atteignez-le avec Tab, pour voir une ligne à son sujet.
-Appuyez sur le point, ou sur Entrée, pour ouvrir ses détails, puis utilisez le bouton qui s’y trouve : **Réessayer**, **Mettre à jour le panneau**, **Redemander** ou **Demander au second**.
+Appuyez sur le point, ou sur Entrée, pour ouvrir ses détails, puis utilisez le bouton qui s’y trouve : **Réessayer**, **Mettre à jour le panneau**, **Autoriser**, **Redemander** ou **Demander au second**.
 Appuyez sur Échap pour fermer les détails.
 L’app Infinitary sur votre iPhone ou votre iPad affiche le même point ; touchez-le pour lire les détails.
 

@@ -1,6 +1,9 @@
+import type { MergeWay } from "@shared/batches";
 import type { ChangePresentationDraft } from "@shared/changePresentation";
 import { DEFAULT_CONTRIBUTOR_DISCLOSURE } from "@shared/contributorDisclosure";
 import { fixedHoldWords } from "@shared/holds";
+import { inLanguage } from "@shared/i18n/current";
+import { wordSaid } from "@shared/i18n/said";
 import { type MergeReview, mergeRuleWords } from "@shared/mergeReview";
 import { RISK_DIMENSIONS, type RiskDeclaration } from "@shared/risk";
 import { describe, expect, it, vi } from "vitest";
@@ -33,6 +36,7 @@ import {
   parseApiRequest,
 } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
+import { captainMergeCommits } from "../projectFiles/captainMerges";
 import type { MergeGuard } from "./changeMerge";
 
 // Intent: an uncertain permission-classified write cannot become a refusal
@@ -616,6 +620,159 @@ describe("reviewed contributor changes", () => {
     expect(forks[0]?.receipt?.outcome).toBe("merged");
     expect(at.tasks.changeFor(at.task.id)?.receipt).toBeNull();
   });
+
+  // Intent: INF-14974, the captain's words "Autonomy merges should count the
+  // same as merges I clicked myself": a reviewed pull request the app merges
+  // on its own counts for project files as his click's merge does, and only
+  // the click names him; one already merged on the host counts as neither,
+  // and its change's receipt says so (INF-15113).
+  it.each([
+    { who: "the captain's click", guard: undefined, by: "captain", kept: true, approved: true },
+    {
+      who: "the app on its own",
+      guard: { unattended: true, beforeDispatch: () => undefined },
+      by: undefined,
+      kept: true,
+      approved: true,
+    },
+    {
+      who: "nobody: merged on the host",
+      guard: undefined,
+      by: undefined,
+      kept: undefined,
+      approved: false,
+    },
+  ])("marks a review merge $who sent as the app's", async ({ guard, by, kept, approved }) => {
+    const at = await onGitHub({ delivery_ask: "queue-pr" });
+    at.host.pull = openPull({ headRepo: "contributor/y" });
+    const review = await at.prepare();
+    if (!approved)
+      at.host.pull = openPull({
+        headRepo: "contributor/y",
+        state: "closed",
+        merged: true,
+        mergedSha: MERGED,
+      });
+    const outcome = await at.service.reviews.mergeReview(
+      at.task.id,
+      review.id,
+      guard && { ...guard, head: HEAD, prNumber: review.number },
+    );
+    expect(outcome, outcome.text).toMatchObject({ ok: true });
+    const stored = at.reviews().find((item) => item.id === review.id)?.receipt;
+    expect(stored?.by).toBe(by);
+    expect(stored?.approved).toBe(kept);
+    const fork = at.tasks
+      .changesFor(at.task.id)
+      .find((change) => change.handle?.number === review.number);
+    expect(fork?.receipt).toMatchObject({ outcome: "merged" });
+    expect(fork?.receipt?.approved).toBe(approved);
+  });
+
+  // Intent: INF-15112, a rebase merge the app makes counts every commit it
+  // landed for project files: a reviewed pull request GitHub rebase-merges
+  // keeps where main stood before it, beside the last commit it wrote.
+  it("keeps where main stood before a rebase merge of a reviewed pull request", async () => {
+    const before = "08be4faf03b8bf7de1543040cedd54c835ba8981";
+    const at = await onGitHub({ delivery_ask: "queue-pr" });
+    at.host.pull = openPull({ headRepo: "contributor/y" });
+    const sent: (MergeWay | undefined)[] = [];
+    Object.assign(at.forge, {
+      mergeWays: async () => ({ squash: false, rebase: true, merge: false }),
+      putIn: async (_change: ForgeChange, _head: string, way?: MergeWay) => {
+        sent.push(way);
+        return { sha: MERGED, from: before };
+      },
+    });
+    const review = await at.prepare();
+    const outcome = await at.service.reviews.mergeReview(at.task.id, review.id);
+    expect(outcome, outcome.text).toMatchObject({ ok: true });
+    expect(sent).toEqual(["rebase"]);
+    expect(at.reviews().find((item) => item.id === review.id)?.receipt).toMatchObject({
+      head: HEAD,
+      sha: MERGED,
+      from: before,
+      by: "captain",
+      approved: true,
+    });
+    const fork = at.tasks
+      .changesFor(at.task.id)
+      .find((change) => change.handle?.number === review.number);
+    expect(fork?.receipt).toMatchObject({
+      outcome: "merged",
+      sha: MERGED,
+      from: before,
+      approved: true,
+    });
+  });
+
+  // Intent: INF-15113, filed from INF-15106's review of INF-14974: "a later
+  // push to an approved pull request merged on the host can change a rule
+  // prompt that runs without Apply". A reviewed pull request's merge counts
+  // as the captain's for project files only when the app sent it and the
+  // host put in the version it sent; one where the host put in a later push,
+  // and one found already merged, at that version or a later push, wait for
+  // Apply. Bounded check: both senders and every answer the host can give,
+  // through the real review merge, change record and captainMergeCommits.
+  it("counts a review merge only when the app sent it and the host put in the version sent", async () => {
+    const later = "9a8b7c6d5e4f30211203f4e5d6c7b8a9f0e1d2c3";
+    const senders = [
+      { who: "the captain's click", guard: undefined },
+      { who: "the app on its own", guard: { unattended: true, beforeDispatch: () => undefined } },
+    ];
+    const answers = ["sent", "host put in a later push", "found merged", "found merged later"];
+    const expected: string[] = [];
+    const actual: string[] = [];
+    for (const { who, guard } of senders)
+      for (const answer of answers) {
+        const name = `${who}, ${answer}`;
+        expected.push(`${name}: ${answer === "sent" ? "counts" : "waits"}`);
+        const at = await onGitHub({ delivery_ask: "queue-pr" });
+        at.host.pull = openPull({ headRepo: "contributor/y" });
+        const review = await at.prepare();
+        // GitHub's merge answers its commit; a host whose merge names no
+        // version also names the version it put in.
+        at.forge.putIn = async () =>
+          answer === "host put in a later push"
+            ? { sha: MERGED, mergedHead: later }
+            : { sha: MERGED };
+        if (answer.startsWith("found")) {
+          // Only a host whose merge names no version reads a merge of a
+          // later push as the one made.
+          if (answer === "found merged later")
+            Object.assign(at.forge, { mergeNamesNoVersion: true });
+          at.host.pull = openPull({
+            headRepo: "contributor/y",
+            state: "closed",
+            merged: true,
+            headSha: answer === "found merged later" ? later : HEAD,
+            mergedSha: MERGED,
+          });
+        }
+        const outcome = await at.service.reviews.mergeReview(
+          at.task.id,
+          review.id,
+          guard && { ...guard, head: HEAD, prNumber: review.number },
+        );
+        const fork = at.tasks
+          .changesFor(at.task.id)
+          .find((change) => change.handle?.number === review.number);
+        const counted = fork ? captainMergeCommits([fork], fork.repoId) : [];
+        actual.push(
+          !outcome.ok || fork?.receipt?.outcome !== "merged"
+            ? `${name}: not merged (${outcome.text})`
+            : `${name}: ${
+                JSON.stringify(counted) === JSON.stringify([{ sha: MERGED }])
+                  ? "counts"
+                  : counted.length
+                    ? JSON.stringify(counted)
+                    : "waits"
+              }`,
+        );
+      }
+    expect(actual).toEqual(expected);
+    expect(actual).toHaveLength(8);
+  });
 });
 
 describe("check_change's own-pull absence declaration and its declarations (INF-1955, FI3-304)", () => {
@@ -826,6 +983,107 @@ describe("preparing a merge past the branch rules (FI3-1571 piece 2)", () => {
     );
     expect(lines).toContain("It merges with these checks failed: critical-path.");
   });
+
+  // Intent: a rule set whose skip right is exempt applies none of its rules to
+  // the app's sign-in (GitHub reads the pull request `unstable` with a required
+  // check failed, which is `clean` here, and logs the merge as passing the
+  // rules), so the review says the sign-in is exempt and names the failed
+  // checks as all that holds the merge, never rules it would skip.
+  const EXEMPT: ForgeRuleset = {
+    id: 9,
+    name: "main",
+    bypass: "exempt",
+    rules: ["pull_request", "required_status_checks"],
+  };
+
+  it("names a rule set the sign-in is exempt from, and its failed checks as all that holds the merge", async () => {
+    const { service, task, host, forge, skipInput, reviews } = await onGitHub();
+    host.pull = openPull({ readiness: "clean" });
+    host.rules = [EXEMPT];
+    forge.names = ["typecheck-lint-build", "critical-path"];
+    forge.states = ["success", "failure"];
+    const lines = (await service.checkTool.checkForCrew(task.id, skipInput())).split("\n");
+    expect(lines.find((line) => line.startsWith("Merge review mr"))).toMatch(
+      new RegExp(
+        `^Merge review mr[0-9a-f]{12} for #23 at ${HEAD} into main on GitHub, past its failed checks\\.$`,
+      ),
+    );
+    expect(lines).toContain(
+      "GitHub says your sign-in is exempt from the rule set main: GitHub applies none of its rules to it, so this merge skips none of them and GitHub records no bypass of that rule set. Your card says so, not that it skips them.",
+    );
+    expect(lines).toContain("No branch rule holds it.");
+    expect(lines).toContain(
+      "Only these failed checks hold it, which an ordinary merge waits on: critical-path.",
+    );
+    expect(lines.some((line) => line.startsWith("It may skip these rules"))).toBe(false);
+    expect(reviews().find((review) => review.skips)?.skips).toEqual({
+      rules: [],
+      failedChecks: ["critical-path"],
+      exempt: ["main"],
+    });
+  });
+
+  it("refuses under rule sets the sign-in is exempt from when no failed check holds the merge", async () => {
+    const { service, task, host, skipInput, reviews } = await onGitHub();
+    const ask = () => service.checkTool.checkForCrew(task.id, skipInput());
+    host.rules = [EXEMPT];
+    host.pull = openPull({ readiness: "clean" });
+    expect(await ask()).toBe(
+      "Merge review refused: nothing holds pull request 23: GitHub reports no rule or terminal failure to skip. Prepare an ordinary review with pull alone.",
+    );
+    for (const readiness of ["blocked", "behind"] as const) {
+      host.pull = openPull({ readiness });
+      expect(await ask()).toBe(
+        "Merge review refused: GitHub holds it by a rule outside its rule sets, such as classic branch protection, which the app cannot skip. Your sign-in is exempt from the rule set main, so GitHub applies none of its rules to it.",
+      );
+    }
+    expect(reviews().some((review) => review.skips)).toBe(false);
+  });
+
+  it("skips only the rules of a rule set GitHub applies to the sign-in, naming the one it is exempt from apart", async () => {
+    const { service, task, host, forge, skipInput, reviews } = await onGitHub();
+    host.pull = openPull({ readiness: "blocked" });
+    host.rules = [SKIPPABLE, { ...EXEMPT, name: "reviews", rules: ["pull_request"] }];
+    forge.names = ["critical-path"];
+    forge.states = ["failure"];
+    const lines = (await service.checkTool.checkForCrew(task.id, skipInput())).split("\n");
+    expect(lines.find((line) => line.startsWith("Merge review mr"))).toMatch(
+      /, skipping the branch rules\.$/,
+    );
+    expect(lines).toContain(
+      "GitHub says your sign-in is exempt from the rule set reviews: GitHub applies none of its rules to it, so this merge skips none of them and GitHub records no bypass of that rule set. Your card says so, not that it skips them.",
+    );
+    expect(lines).toContain(
+      "It may skip these rules, each of which GitHub says your sign-in may skip: required checks (main checks).",
+    );
+    expect(lines).toContain("It merges with these checks failed: critical-path.");
+    expect(reviews().find((review) => review.skips)?.skips).toEqual({
+      rules: [{ ruleset: "main checks", rule: "required checks" }],
+      failedChecks: ["critical-path"],
+      exempt: ["reviews"],
+    });
+  });
+
+  // Intent: the captain's click covers only the rules the card named; a rule
+  // set that stops being exempt after the review would make the merge skip
+  // its rules, so the click sends nothing.
+  it("sends nothing when a rule set the review read as exempt can be skipped by the click", async () => {
+    const { service, task, host, forge, skipInput, reviews, putInSkippingRules } = await onGitHub();
+    host.pull = openPull({ readiness: "clean" });
+    host.rules = [EXEMPT];
+    forge.names = ["critical-path"];
+    forge.states = ["failure"];
+    await service.checkTool.checkForCrew(task.id, skipInput());
+    const review = reviews().find((item) => item.skips);
+    if (!review) throw new Error("no review stored");
+    host.rules = [{ ...EXEMPT, bypass: "always" }];
+    host.pull = openPull({ readiness: "blocked" });
+    expect(await service.reviews.mergeReview(task.id, review.id)).toMatchObject({
+      ok: false,
+      text: "Cannot merge: it would now also skip a review before merging (main), which the review did not name. Nothing merged. Prepare a new review.",
+    });
+    expect(putInSkippingRules).not.toHaveBeenCalled();
+  });
 });
 
 describe("the captain's click on a merge past the rules: sent once, never again", () => {
@@ -837,6 +1095,8 @@ describe("the captain's click on a merge past the rules: sent once, never again"
     expect(await service.reviews.mergeReview(task.id, review.id)).toEqual({
       ok: true,
       text: "Merged #23 on GitHub, skipping the branch rules.",
+      line: "Merged #23 on GitHub, skipping the branch rules",
+      lineSaid: { m: "mergedChangeSkippingRules", a: { change: "#23", place: "GitHub" } },
       receipt: { head: HEAD, sha: MERGED },
     });
     expect(putInSkippingRules).toHaveBeenCalledTimes(1);
@@ -852,6 +1112,37 @@ describe("the captain's click on a merge past the rules: sent once, never again"
     });
     expect(await service.reviews.reviewGate(task.id, review.id)).toBe(
       `Card refused: that merge was already sent once and is never sent again. Prepare a new review to ask again. ${fixedHoldWords("sent-once")}`,
+    );
+    expect(putInSkippingRules).toHaveBeenCalledTimes(1);
+  });
+
+  // Intent: the captain chose that the line after the merge say what it
+  // went past (INF-4883 review, f1): a review that skipped no rule merged
+  // past its failed checks alone, so its line says that, worded in the
+  // reader's language where Activity shows it.
+  it("says a merge that skipped no rule went in with failed checks, in the reader's language", async () => {
+    const { service, task, host, forge, skipInput, reviews, putInSkippingRules } = await onGitHub();
+    host.pull = openPull({ readiness: "clean" });
+    host.rules = [
+      { id: 9, name: "main", bypass: "exempt", rules: ["pull_request", "required_status_checks"] },
+    ];
+    forge.names = ["critical-path"];
+    forge.states = ["failure"];
+    await service.checkTool.checkForCrew(task.id, skipInput());
+    const review = reviews().find((item) => item.skips);
+    if (!review) throw new Error("no review stored");
+    host.send = { status: "merged", sha: MERGED };
+    const merged = await service.reviews.mergeReview(task.id, review.id);
+    expect(merged).toMatchObject({
+      ok: true,
+      text: "Merged #23 on GitHub with failed checks.",
+      line: "Merged #23 on GitHub with failed checks",
+      receipt: { head: HEAD, sha: MERGED },
+    });
+    const lineSaid = merged.lineSaid;
+    if (!lineSaid) throw new Error("the merge saved no line");
+    expect(inLanguage("de", () => wordSaid(lineSaid))).toBe(
+      "#23 auf GitHub mit fehlgeschlagenen Überprüfungen zusammengeführt",
     );
     expect(putInSkippingRules).toHaveBeenCalledTimes(1);
   });
@@ -910,6 +1201,8 @@ describe("the captain's click on a merge past the rules: sent once, never again"
     expect(await service.reviews.mergeReview(task.id, review.id)).toEqual({
       ok: true,
       text: "Merged #23 on GitHub, skipping the branch rules.",
+      line: "Merged #23 on GitHub, skipping the branch rules",
+      lineSaid: { m: "mergedChangeSkippingRules", a: { change: "#23", place: "GitHub" } },
       receipt: { head: HEAD, sha: MERGED },
     });
     expect(reviews().find((item) => item.id === review.id)?.receipt?.head).toBe(HEAD);
@@ -1164,9 +1457,25 @@ describe("the captain's click on an ordinary review", () => {
         guard({ beforeDispatch: () => "the captain's merge approval ended" }),
       ),
     ).toEqual({ ok: false, stop: "withdrawn", text: "the captain's merge approval ended" });
-    expect(await service.reviews.mergeReview(task.id, review.id, guard({ head: MERGED }))).toEqual({
+    expect(
+      await service.reviews.mergeReview(
+        task.id,
+        review.id,
+        guard({ head: MERGED, issuer: "captain" }),
+      ),
+    ).toEqual({
       ok: false,
       text: "Cannot merge: the pull request moved past the approved version. Declare its repair with check_change conflictRepair; the captain's approval is kept.",
+      stop: "moved",
+    });
+    expect(
+      await service.reviews.mergeReview(
+        task.id,
+        review.id,
+        guard({ head: MERGED, issuer: "autonomy" }),
+      ),
+    ).toMatchObject({
+      text: "Cannot merge: the pull request moved past the approved version. Declare its repair with check_change conflictRepair; the app's approval is kept.",
       stop: "moved",
     });
     expect(forge.calls.some((call) => call.startsWith("putIn"))).toBe(false);

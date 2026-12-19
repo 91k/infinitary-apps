@@ -1040,3 +1040,266 @@ describe("a policy choice and a map of locks", () => {
     expect(sources[1]?.state).toBe("unreadable");
   });
 });
+
+// The organization-hooks part's reader (docs/managed-policy.md, "How each
+// source holds a value"): `hooks` in Claude Code's own shape, so an
+// administrator carries a company's managed Claude Code hooks over
+// unchanged - an object in the policy file and a drop-in, the same object
+// as JSON text in a Windows REG_SZ. A hook keeps only what decides what
+// runs, and any other shape, or a list past its caps, makes the source
+// unreadable rather than dropping a hook.
+describe("an organization's hooks", () => {
+  /** A company's managed hooks as Claude Code's settings write them, with an `if` rule Settings shows and a field Claude Code shows and Infinitary leaves out. */
+  const COMPANY_HOOKS = {
+    PreToolUse: [
+      {
+        matcher: "Bash",
+        hooks: [
+          {
+            type: "command",
+            command: "/usr/local/bin/acme-guard --mode strict",
+            timeout: 30,
+            if: "Bash(git push *)",
+            statusMessage: "Checking the command against Acme's rules",
+          },
+        ],
+      },
+    ],
+    PostToolUse: [
+      { matcher: "Edit|Write", hooks: [{ type: "command", command: "/opt/acme/bin/audit-edit" }] },
+    ],
+    SessionStart: [{ hooks: [{ type: "command", command: "/opt/acme/bin/hello" }] }],
+  };
+  const READ_HOOKS = {
+    PreToolUse: [
+      {
+        matcher: "Bash",
+        hooks: [
+          {
+            type: "command",
+            command: "/usr/local/bin/acme-guard --mode strict",
+            timeout: 30,
+            if: "Bash(git push *)",
+          },
+        ],
+      },
+    ],
+    PostToolUse: [
+      { matcher: "Edit|Write", hooks: [{ type: "command", command: "/opt/acme/bin/audit-edit" }] },
+    ],
+    SessionStart: [{ hooks: [{ type: "command", command: "/opt/acme/bin/hello" }] }],
+  };
+  const fileSource = async (value: unknown) => {
+    const folder = scratchDir("policy-hooks-");
+    writeFileSync(join(folder, "managed-policy.json"), JSON.stringify(value));
+    return (await readPolicySources({ folders: [folder] }, systemPolicyIo()))[0];
+  };
+
+  it("reads a company's Claude Code hooks and allowManagedHooksOnly from the policy file and a drop-in", async () => {
+    const folder = scratchDir("policy-hooks-");
+    writeFileSync(join(folder, "managed-policy.json"), JSON.stringify({ hooks: COMPANY_HOOKS }));
+    mkdirSync(join(folder, "managed-policy.d"));
+    writeFileSync(
+      join(folder, "managed-policy.d", "10-hooks-only.json"),
+      JSON.stringify({ allowManagedHooksOnly: true }),
+    );
+    expect(await readPolicySources({ folders: [folder] }, systemPolicyIo())).toEqual([
+      {
+        kind: "file",
+        location: join(folder, "managed-policy.json"),
+        state: "read",
+        values: { hooks: READ_HOOKS },
+        unknownKeys: [],
+        unknownValues: [],
+      },
+      {
+        kind: "drop-in",
+        location: join(folder, "managed-policy.d", "10-hooks-only.json"),
+        state: "read",
+        values: { allowManagedHooksOnly: true },
+        unknownKeys: [],
+        unknownValues: [],
+      },
+    ]);
+  });
+
+  it("reads the hooks' JSON text in a REG_SZ through reg, and through PowerShell where reg is blocked", async () => {
+    const text = JSON.stringify(COMPANY_HOOKS);
+    const READ = {
+      kind: "windows-machine",
+      location: MACHINE,
+      state: "read",
+      values: { hooks: READ_HOOKS, allowManagedHooksOnly: true },
+      unknownKeys: [],
+      unknownValues: [],
+    };
+    const viaReg = registryIo({
+      [MACHINE_POLICIES]: policies("HKEY_LOCAL_MACHINE", "Infinitary"),
+      [USER_POLICIES]: policies("HKEY_CURRENT_USER"),
+      [MACHINE]: {
+        code: 0,
+        stdout: [
+          "",
+          MACHINE,
+          `    hooks    REG_SZ    ${text}`,
+          "    allowManagedHooksOnly    REG_DWORD    0x1",
+          "",
+        ].join("\r\n"),
+      },
+    });
+    expect(await readPolicySources(REGISTRY, viaReg)).toEqual([READ]);
+    const viaPowerShell = registryIo(
+      { [MACHINE_POLICIES]: BLOCKED, [USER_POLICIES]: BLOCKED },
+      {
+        code: 0,
+        stdout: JSON.stringify({
+          HKLM: {
+            state: "read",
+            values: {
+              hooks: { kind: "String", value: text },
+              allowManagedHooksOnly: { kind: "DWord", value: "1" },
+            },
+            lists: {},
+          },
+          HKCU: { state: "absent" },
+        }),
+      },
+    );
+    expect((await readPolicySources(REGISTRY, viaPowerShell))[0]).toEqual(READ);
+  });
+
+  it("reads hooks at their caps, and one past any as unreadable rather than cut", async () => {
+    const hook = (n: number) => ({ type: "command", command: `/opt/acme/bin/check-${n}` });
+    const many = (count: number) => ({
+      PreToolUse: [{ hooks: Array.from({ length: count }, (_, n) => hook(n)) }],
+    });
+    expect((await fileSource({ hooks: many(256) }))?.state).toBe("read");
+    expect(await fileSource({ hooks: many(257) })).toMatchObject({
+      state: "unreadable",
+      values: {},
+    });
+    const groups = (count: number) => ({
+      PreToolUse: Array.from({ length: count }, () => ({ hooks: [] })),
+    });
+    expect((await fileSource({ hooks: groups(256) }))?.state).toBe("read");
+    expect((await fileSource({ hooks: groups(257) }))?.state).toBe("unreadable");
+    expect((await fileSource({ hooks: { [`E${"x".repeat(64)}`]: [] } }))?.state).toBe("unreadable");
+    expect(
+      (await fileSource({ hooks: { PreToolUse: [{ matcher: "a".repeat(1025), hooks: [] }] } }))
+        ?.state,
+    ).toBe("unreadable");
+  });
+
+  it.each([
+    ["a list of hooks where events belong", { hooks: [{ type: "command", command: "/bin/x" }] }],
+    ["an event that is not a list", { hooks: { PreToolUse: { hooks: [] } } }],
+    ["a group with no hooks list", { hooks: { PreToolUse: [{ matcher: "Bash" }] } }],
+    ["a matcher that is not a string", { hooks: { PreToolUse: [{ matcher: 3, hooks: [] }] } }],
+    ["a hook with no type", { hooks: { PreToolUse: [{ hooks: [{ command: "/bin/x" }] }] } }],
+    [
+      "a time limit that is a string",
+      {
+        hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "/bin/x", timeout: "30" }] }] },
+      },
+    ],
+    ["hooks text that is not JSON in the file", { hooks: JSON.stringify(COMPANY_HOOKS) }],
+    ["a string where allowManagedHooksOnly's switch belongs", { allowManagedHooksOnly: "true" }],
+  ])("reads %s as unreadable", async (_, value) => {
+    expect(await fileSource(value)).toMatchObject({ state: "unreadable", values: {} });
+  });
+});
+
+/**
+ * Intent: the approved plan's part "browser-native rules": header rules are
+ * read from every source as one item each, a Mac profile's dictionary, a JSON
+ * object or a Windows value's JSON text alike, and a rule the browser must
+ * not send (a header the browser owns) makes its source unreadable.
+ */
+describe("the crew's browser header rules", () => {
+  const SLACK = {
+    urls: ["slack.com"],
+    name: "X-Slack-Allowed-Workspaces",
+    value: "T0123ABCD,E0456EFGH",
+  };
+  const SLACK_TEXT = JSON.stringify(SLACK);
+  const fileSource = async (value: unknown) => {
+    const folder = scratchDir("policy-headers-");
+    writeFileSync(join(folder, "managed-policy.json"), JSON.stringify(value));
+    return (await readPolicySources({ folders: [folder] }, systemPolicyIo()))[0];
+  };
+
+  it("reads a JSON array of objects, each as its rule's text", async () => {
+    expect(
+      await fileSource({
+        browserRequestHeaders: [{ value: SLACK.value, name: SLACK.name, urls: SLACK.urls }],
+        browserBlockedUrls: ["example.com/admin", "*.example.com"],
+      }),
+    ).toMatchObject({
+      state: "read",
+      values: {
+        browserRequestHeaders: [SLACK_TEXT],
+        browserBlockedUrls: ["example.com/admin"],
+      },
+      unknownValues: [{ key: "browserBlockedUrls", value: "*.example.com" }],
+    });
+  });
+
+  it("lists a rule's address this version does not read and sends the header only to the rest", async () => {
+    // docs/managed-policy.md: an address the lists do not read is listed in Settings and matches nothing.
+    expect(
+      await fileSource({
+        browserRequestHeaders: [
+          { ...SLACK, urls: ["*.slack.com", "slack.com"] },
+          { ...SLACK, name: "X-Slack-Allowed-Workspaces-Requester", urls: ["*.slack.com"] },
+        ],
+      }),
+    ).toMatchObject({
+      state: "read",
+      values: { browserRequestHeaders: [SLACK_TEXT] },
+      unknownValues: [
+        { key: "browserRequestHeaders", value: "*.slack.com" },
+        { key: "browserRequestHeaders", value: "*.slack.com" },
+      ],
+    });
+  });
+
+  it.each([
+    ["a header the browser owns", [{ ...SLACK, name: "Cookie" }]],
+    ["a value with a line break", [{ ...SLACK, value: "a\r\nb" }]],
+    ["an item that is not a rule", ["slack.com"]],
+  ])("reads a source with %s as unreadable", async (_, rules) => {
+    expect((await fileSource({ browserRequestHeaders: rules }))?.state).toBe("unreadable");
+  });
+
+  it("reads numbered REG_SZ values of JSON text, and one REG_SZ of a JSON array", async () => {
+    const io = registryIo({
+      [MACHINE_POLICIES]: policies("HKEY_LOCAL_MACHINE", "Infinitary"),
+      [USER_POLICIES]: policies("HKEY_CURRENT_USER", "Infinitary"),
+      [MACHINE]: {
+        code: 0,
+        stdout: [
+          "",
+          MACHINE,
+          "",
+          `${MACHINE}\\browserRequestHeaders`,
+          `    1    REG_SZ    ${SLACK_TEXT}`,
+          "",
+        ].join("\r\n"),
+      },
+      [USER]: {
+        code: 0,
+        stdout: [
+          "",
+          USER,
+          `    browserRequestHeaders    REG_SZ    ${JSON.stringify([SLACK])}`,
+          "",
+        ].join("\r\n"),
+      },
+    });
+    const sources = await readPolicySources(REGISTRY, io);
+    expect(sources.map((source) => [source.state, source.values])).toEqual([
+      ["read", { browserRequestHeaders: [SLACK_TEXT] }],
+      ["read", { browserRequestHeaders: [SLACK_TEXT] }],
+    ]);
+  });
+});

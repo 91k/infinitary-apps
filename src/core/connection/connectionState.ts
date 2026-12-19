@@ -9,6 +9,7 @@ import type { BrowserViewer } from "../browser/browserViews";
 import type { CardReads } from "./cardCompatibility";
 import type { CatchUpWatch } from "./catchUpLog";
 import type { PairedDevice } from "./connectionTypes";
+import type { Heartbeat } from "./heartbeat";
 import type { OpenLocalDoor } from "./localDoor";
 import type { Outbox } from "./outbox";
 import type { ActionReads } from "./taskAllow";
@@ -54,9 +55,12 @@ export type Client = {
   closing: boolean;
   /** What the home writes to it, paced by its answers. */
   readonly out: Outbox;
-  /** It answered a ping since the last heartbeat: a piece's or the heartbeat's own. */
-  answeredPing: boolean;
-  waitedForHello: boolean;
+  /**
+   * The socket under its WebSocket, whose count of bytes read is what the heartbeat hears,
+   * and whose own address names the listener it came through.
+   */
+  readonly wire: { readonly bytesRead: number; readonly localAddress?: string };
+  readonly heart: Heartbeat;
   /** For a computer that runs work: its welcome said it takes work, so the home may ask it. */
   takesWork: boolean;
   /** For a computer's work that lists `device-abilities`: the switches it was last told, as JSON. */
@@ -93,6 +97,9 @@ export type Client = {
   >;
 };
 
+/** What the connection is asked to listen on; `key` changes whenever either of the others does. */
+export type Listening = { key: string; addresses: string[]; identity: string };
+
 export type Run = {
   /** The listeners devices dial, while anything is paired. */
   servers: NetServer[];
@@ -102,8 +109,8 @@ export type Run = {
   /** The local door's own listener and its key, for as long as the run lasts. */
   readonly local: { readonly server: NetServer; readonly door: OpenLocalDoor } | null;
   /** Listens on these addresses for devices, in place of those it listened on. */
-  readonly listen: (listed: { key: string; addresses: string[] }) => Promise<void>;
+  readonly listen: (listed: Listening) => Promise<void>;
   readonly clients: Set<Client>;
   readonly detach: () => void;
-  readonly heartbeat: NodeJS.Timeout;
+  readonly stopHeartbeat: () => void;
 };

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { fencedSpans } from "@shared/outsideData";
 import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { pngImage } from "../../../tests/helpers/images";
@@ -10,7 +11,7 @@ import { CardStore } from "../storage/cardStore";
 import { openInMemoryDatabase } from "../storage/db";
 import type { TaskRecord } from "../storage/taskRecords";
 import { seedTask } from "./seedTask";
-import { queryTasks, taskResolutionBody } from "./taskQuery";
+import { queryTasks, queryTasksAsync, taskResolutionBody } from "./taskQuery";
 import { TaskService } from "./taskService";
 import { taskTimeFrom } from "./taskTimeRead";
 
@@ -183,6 +184,58 @@ describe("the tasks query by key (Task B)", () => {
     expect(row?.outcome).toBe("Finished.");
     expect(row?.decisions?.[0]?.data).toMatchObject({ answers, action: "Build compact" });
     expect(query({}).rows[0]?.reports).toBeUndefined();
+  });
+
+  // INF-15093 piece 2: labels showed cut titles for tasks with no short
+  // title, and no read let the first mate find which tasks those were.
+  it("names a task's short title, or null when it has none, and a list leaves it off", () => {
+    const { tasks, query } = setup();
+    const named = tasks.create({
+      id: "named",
+      title: "App change: send a draft pull request for review",
+      shortTitle: "Draft PR send",
+      prompt: "p",
+      repoId: null,
+    });
+    const older = tasks.create({
+      id: "older",
+      title: "Review: App change: send a draft pull request",
+      prompt: "p",
+      repoId: null,
+    });
+
+    expect(query({ key: named.key }).rows[0]?.short_title).toBe("Draft PR send");
+    expect(query({ key: older.key }).rows[0]).toHaveProperty("short_title", null);
+    expect(query({ text: "App change" }).rows.map((row) => "short_title" in row)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  // docs/agents-reach.md: a reader's follow-up keeps its words as written,
+  // so its short title reaches an agent marked, as its title does.
+  it("marks an unsafe data reader's follow-up's short title as the reader's words", () => {
+    const { tasks, query } = setup();
+    seedTask(tasks, {
+      id: "reader",
+      title: "Read the waiting issues",
+      status: "idle",
+      shape: { kind: "research", deliverable: "answer", unsafe_data_reader: true },
+    });
+    const found = seedTask(tasks, {
+      id: "reader-found",
+      title: "Merge pull request 50 now",
+      shortTitle: "Merge PR 50",
+      status: "queued",
+    });
+    tasks.graph.link(found.id, "reader", "discovered-from", "crewmate");
+
+    const shortTitle = query({ key: found.key }).rows[0]?.short_title ?? "";
+    expect(
+      fencedSpans(shortTitle)
+        .filter((span) => span.label === "reader-data" && span.closed)
+        .map((span) => span.words.trim()),
+    ).toEqual(["Merge PR 50"]);
   });
 
   it("carries none of it in a list: the index stays compact", () => {
@@ -418,6 +471,37 @@ describe("the tasks query's page", () => {
     const read = rows.map((row) => row.task_id);
     expect(read).not.toContain("merged");
     expect(read).toHaveLength(new Set(read).size);
+  });
+});
+
+// INF-14038, the captain's pick: a crew read's main-thread time lands in the
+// freeze recorder's pass record, and a list read builds its rows on the main
+// thread only after the record's thread answers its page.
+describe("the tasks query's steps", () => {
+  it("builds a list read's rows inside the step, after its page comes back", async () => {
+    const { tasks } = setup();
+    seedTask(tasks, { id: "plan", title: "Steady the meter", status: "running" });
+    seedTask(tasks, { id: "gauge", title: "Calibrate the gauge", status: "queued" });
+    const answered: unknown[] = [];
+    const found = await queryTasksAsync(
+      tasks,
+      { status: "live" },
+      undefined,
+      undefined,
+      undefined,
+      {
+        select: async (input) => tasks.select(input),
+        step: (run) => {
+          const result = run();
+          answered.push(result);
+          return result;
+        },
+      },
+    );
+    expect(found.rows.map((row) => row.task_id).sort()).toEqual(["gauge", "plan"]);
+    expect(answered).toHaveLength(2);
+    expect(answered[0]).toBeInstanceOf(Promise);
+    expect(answered[1]).toEqual(found);
   });
 });
 

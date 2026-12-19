@@ -1306,9 +1306,9 @@ describe("CrewSupervisor", () => {
           .join("\n")
           .split(`removed ${APPROVED} from the merge queue of its branch without merging it`);
       await vi.waitFor(() => expect(heard()).toHaveLength(2));
-      expect(harness.ops.filter((line) => line.includes(keptStopSentNote(APPROVED)))).toHaveLength(
-        1,
-      );
+      expect(
+        harness.ops.filter((line) => line.includes(keptStopSentNote(APPROVED, "captain"))),
+      ).toHaveLength(1);
       await repairTurn(harness, async () => {});
       expect(harness.forge.sends).toBe(1);
       expect(harness.authorization()?.waiting).toMatchObject({ on: "host-removed" });

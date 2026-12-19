@@ -19,7 +19,7 @@ source:
   "#if-your-other-computer-already-has-a-first-mate":
     "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -159,6 +159,15 @@ Bạn đăng nhập lại vào các gói đăng ký của mình ở đó, và [B
 
 Cài gói mới theo cùng cách như ở bước 1.
 Infinitary ở đó nhận ra phiên bản mới, dừng lại, và tự khởi động lại trên phiên bản đó.
+
+Để cập nhật gói Ubuntu hoặc Fedora từ máy tính khác của bạn mà không cần mật khẩu, hãy chạy lệnh này một lần tại máy đó:
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` hiển thị cùng dòng lệnh này.
+Sau đó, **Cập nhật** cho máy tính đó sẽ cài phiên bản mới mà không hỏi gì tại máy đó, và một máy tính bạn đã thêm sẽ tự cập nhật.
 
 ## Dừng {#stop-it}
 

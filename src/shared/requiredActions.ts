@@ -1,4 +1,5 @@
 import { z } from "zod";
+import * as m from "./i18n/messages.generated.ts";
 import { type PlanEvent, planEventSchema } from "./planEvent.ts";
 import type { PlanChain } from "./planParts";
 import { type RequiredActionTerminal, requiredActionTerminalSchema } from "./terminalStep.ts";
@@ -59,6 +60,9 @@ export type RequiredActionShape = {
   site: z.ZodOptional<z.ZodString>;
   waits_for: z.ZodOptional<z.ZodType<PlanEvent>>;
   terminal: z.ZodOptional<z.ZodType<RequiredActionTerminal>>;
+  moment: z.ZodOptional<z.ZodLiteral<"tag">>;
+  moment_tag: z.ZodOptional<z.ZodString>;
+  at_merge: z.ZodOptional<z.ZodLiteral<true>>;
 };
 
 /** Display-only obligations, never executable instructions or permission to run them. */
@@ -97,23 +101,34 @@ export const requiredActionSchema: z.ZodObject<RequiredActionShape, z.core.$stri
    * press and Return (docs/required-actions.md, "A step that runs in your terminal").
    */
   terminal: requiredActionTerminalSchema.optional(),
+  /**
+   * A step whose card waits for a tag holding the work it waits on - the parts or tasks it
+   * names, or on a merge card that merge - filed as a side-effect task's moment tag and
+   * moment_tag (docs/required-actions.md, "A step's waits").
+   */
+  moment: z.literal("tag").optional(),
+  moment_tag: z.string().trim().min(1).max(200).optional(),
+  /**
+   * A step whose card goes up once the work it waits on merges, said outright: a step that
+   * waits on work names this, moment tag or waits_for. It is its own field, since a new member
+   * of `moment` would break an older side's card (`src/shared/contract-changes/step-moment.md`).
+   */
+  at_merge: z.literal(true).optional(),
 });
 export const requiredActionsSchema = z.array(requiredActionSchema).max(20);
 // Kept cards and offers predate the reason; only authors of new steps must supply it.
 const newRequiredActionSchema = requiredActionSchema.extend({ whyOnlyYou });
-// A change story's steps wait for a merge, which reads no answer and watches no event, so its
-// schema offers no `when` or `waits_for`.
+// A change story's steps wait for its merge, which reads no answer, so its schema offers no
+// `when`; each names when it can be done after that merge (docs/required-actions.md).
 export const newRequiredActionsSchema = z
-  .array(newRequiredActionSchema.omit({ when: true, waits_for: true }))
+  .array(newRequiredActionSchema.omit({ when: true }))
   .max(20);
 /**
- * What a card's author declares: a step with no prerequisites may leave them out, as a plan's
- * step for the captain does before any of the plan's tasks exist (docs/required-actions.md).
+ * What a card's author declares: every step lists its prerequisites, [] when none, as a
+ * plan's part lists its needs, so a step that waits on nothing says so (docs/required-actions.md).
  */
+export const declaredRequiredActionsSchema = z.array(newRequiredActionSchema).max(20);
 const declarationPrerequisites = requiredActionSchema.shape.prerequisites.default([]);
-export const declaredRequiredActionsSchema = z
-  .array(newRequiredActionSchema.extend({ prerequisites: declarationPrerequisites }))
-  .max(20);
 export const copiedRequiredActionsSchema = z
   .array(requiredActionSchema.extend({ prerequisites: declarationPrerequisites }))
   .max(20);
@@ -189,6 +204,11 @@ export const captainActionSchema = z.object({
   completedAt: z.number().optional(),
   cancelledReason: z.string().optional(),
   /**
+   * The key of the task that carries on a cancelled step's work: a drop that named it with
+   * `replaced_by` (docs/required-actions.md). The step stays cancelled, never confirmed.
+   */
+  carriedBy: z.string().optional(),
+  /**
    * The tag found holding the work a step waited for, kept when its card went up, with the
    * expression and merges it answered for (`TaskGraph.tagInputs`; docs/required-actions.md,
    * "A step's waits").
@@ -221,13 +241,46 @@ export function captainActionResult(action: CaptainAction): string {
     : action.state === "checked"
       ? "Checked by your first mate"
       : action.state === "cancelled"
-        ? "Cancelled"
+        ? action.carriedBy
+          ? m.feedCarriedOnBy({ key: action.carriedBy })
+          : "Cancelled"
         : "Waiting on you";
+}
+
+/**
+ * What brings an open step's card back (docs/required-actions.md, "A step's
+ * way back"): an outside event, work it waits on by key, a tag matching an
+ * optional expression, or none, when nothing is set to.
+ */
+export const stepWayBackSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("event"), event: z.string() }),
+  z.object({ kind: z.literal("work"), work: z.array(z.string()) }),
+  z.object({ kind: z.literal("tag"), tag: z.string().optional() }),
+  z.object({ kind: z.literal("none") }),
+]);
+export type StepWayBack = z.infer<typeof stepWayBackSchema>;
+
+/** What brings a step's card up, in the reader's language; undefined when nothing is set to. */
+export function stepWayBackWords(wayBack: StepWayBack): string | undefined {
+  switch (wayBack.kind) {
+    case "event":
+      return m.taskStatusStepBackOnEvent({ event: wayBack.event });
+    case "work":
+      return m.taskStatusStepBackOnWork({ tasks: wayBack.work.join(", ") });
+    case "tag":
+      return wayBack.tag
+        ? m.taskStatusStepBackOnTag({ tag: wayBack.tag })
+        : m.taskStatusStepBackOnAnyTag();
+    case "none":
+      return undefined;
+  }
 }
 
 export const requiredActionStatusSchema = z.object({
   cardId: z.string(),
   state: z.enum(["blocked", "ready", "deferred", "confirmed", "checked", "cancelled"]),
   result: z.string(),
+  /** Absent from an older home and on a closed step. */
+  wayBack: stepWayBackSchema.optional(),
 });
 export type RequiredActionStatus = z.infer<typeof requiredActionStatusSchema>;

@@ -1,19 +1,28 @@
 import { settingFrom } from "@shared/envSettings";
 import { isAlphaVersion } from "@shared/semver";
-import { APP_TOOL_COMMANDS, appCommandDescription, isBridgedAppTool } from "./appToolRegistry";
+import { estimateTokens } from "../routing/capability";
+import { firstSentence, type JsonSchema, verbCallTemplate } from "./appToolCommands";
+import {
+  APP_TOOL_COMMANDS,
+  type AppToolVerbDef,
+  appCommandDescription,
+  isBridgedAppTool,
+} from "./appToolRegistry";
 import type { AppToolWordsMode } from "./appToolWords";
 
 /**
- * Whether a crewmate's bridged app tools reach it as task commands instead of
- * tools (INF-9584 part 6, `switch`; docs/axi-commands.md, "The switch"). Each
+ * Whether a crewmate's bridged app tools, and the first mate's tools, reach it
+ * as commands instead of tools (docs/axi-commands.md, "The switch"). Each
  * runtime has its own switch with an alpha setting and a release setting: an
  * alpha build is one whose version `isAlphaVersion` reads as an alpha, the
  * test the freeze recorder uses, and every other build reads the release
- * setting. Every setting starts off, which serves exactly the tools crewmates
- * had before the switch; turning one on is its own app change (part 9).
+ * setting. Every runtime goes on in alpha builds together, Antigravity too
+ * though the evaluation gate measured only Claude and Pi (part 9,
+ * `switch-on`); release builds stay off until a day of alpha work decides
+ * them (part 10).
  */
 
-/** The runtimes a crewmate runs on, each with its own switch. */
+/** The runtimes a crewmate or the first mate runs on, each with its own switch. */
 export type AppToolRuntime = "claude" | "pi" | "antigravity";
 
 export type AppToolSwitch = Readonly<
@@ -21,9 +30,9 @@ export type AppToolSwitch = Readonly<
 >;
 
 export const APP_TOOL_COMMANDS_SWITCH: AppToolSwitch = {
-  claude: { alpha: false, release: false },
-  pi: { alpha: false, release: false },
-  antigravity: { alpha: false, release: false },
+  claude: { alpha: true, release: false },
+  pi: { alpha: true, release: false },
+  antigravity: { alpha: true, release: false },
 };
 
 /**
@@ -39,7 +48,7 @@ function runtimeOf(backend: string): AppToolRuntime | undefined {
     : undefined;
 }
 
-/** Whether `backend`'s crewmates are served commands on a build of `version`. */
+/** Whether `backend` serves its crewmates and the first mate commands on a build of `version`. */
 export function appToolCommandsOn(
   backend: string,
   build: { version: string; env: Readonly<Record<string, string | undefined>> },
@@ -74,33 +83,119 @@ export function splitAppCommands<T extends { name: string }>(
   return { commands, kept };
 }
 
+/** A bridged tool the session holds, with the schema its call template is read from. */
+export type HeldAppTool = {
+  readonly name: string;
+  readonly description: string;
+  readonly parameters: unknown;
+};
+
+/**
+ * How a session served commands writes a call, said once under the command
+ * lines (axi.md principles 7 and 9): it acts from a verb's template and reads
+ * help only for what the template does not show, never a manual up front.
+ */
+// i18n-exempt: served to the crew in English
+export const APP_COMMANDS_HELP_LINE =
+  "Call a verb from its template. Read `<command> <verb> --help` when you need a flag the template does not show, and `<command> <verb> --help --full` for a field's whole rule.";
+
+/**
+ * Claude's commands note says this (`crewmateBackendNote`): its client's Bash call takes an
+ * optional description, which a session wrote on most lines calling the app's tool commands at
+ * about 150 output tokens a trial (INF-13677). The line names only the commands listed as the
+ * app's tools (`APP_TOOL_COMMANDS`), whose verb and flags say what the call does: the crew
+ * transcript names any task command by its command and verb and shows a written description as
+ * the line's reading, so a load run or browser line keeps the description that names what it ran.
+ * The action gate leaves the description out of its pass and key.
+ */
+// i18n-exempt: served to the crew in English
+export const CLAUDE_TASK_COMMAND_DESCRIPTION_LINE =
+  "A bash call running only commands listed as the app's tools needs no description: its command line says what it does.";
+
 /**
  * The prompt's lines for a session served commands: one per command whose
- * verbs it holds, with only those verbs, each saying to read the command's
- * help once before the first use. That help carries every verb's tool
- * description and every field's, word for word, with each field's type and
- * allowed values, so the prompt carries none of it and one read serves every
- * verb.
+ * verbs it holds, saying what those verbs do, with one call template per
+ * held verb (`verbCallTemplate`): its required flags and the optional ones
+ * its entry shows, with their placeholders, those passed only when they apply
+ * in brackets. A verb whose entry is
+ * `describedWhole` has its tool's description whole on the line under its
+ * template, as a tools session reads it; every other verb's help carries the
+ * rest, so the prompt carries none of it.
  */
-export function appCommandLines(held: readonly { name: string }[]): string[] {
-  const names = new Set(held.map((tool) => tool.name));
+export function appCommandLines(held: readonly HeldAppTool[]): string[] {
+  const byName = new Map(held.map((tool) => [tool.name, tool]));
   return APP_TOOL_COMMANDS.flatMap((def) => {
-    const verbs = def.verbs.filter((entry) => names.has(entry.tool)).map((entry) => entry.verb);
+    const entries: readonly AppToolVerbDef[] = def.verbs;
+    const verbs = entries.flatMap((entry) => {
+      const tool = byName.get(entry.tool);
+      return tool ? [{ entry, tool }] : [];
+    });
     if (verbs.length === 0) return [];
+    const description = appCommandDescription(
+      def,
+      verbs.map(({ entry }) => entry.verb),
+    );
+    const templates = verbs.map(({ entry, tool }) => {
+      const template = `  - \`${verbCallTemplate(def.command, entry.verb, tool.parameters as JsonSchema, entry.shows, entry.showsWhenNeeded)}\``;
+      const under = [
+        ...(entry.describedWhole ? [tool.description] : []),
+        ...(entry.rulesUnder ?? []).flatMap((rule) => ruleSentence(tool, rule) ?? []),
+      ];
+      return [template, ...under.map((line) => `    ${line}`)].join("\n");
+    });
     // i18n-exempt: served to the crew in English
-    return [
-      `- \`${def.command}\`: ${appCommandDescription(def, verbs)} Verbs: ${verbs.join(", ")}. Read \`${def.command} --help\` once before first use: it lists every verb's flags and fields.`,
-    ];
+    return [[`- \`${def.command}\`: ${description}`, ...templates].join("\n")];
   });
 }
 
+/**
+ * The sentence of a held tool's own text that opens with `rule.opens`, in its description or in
+ * the named field's: the rule's one home stays the tool, so both modes read the same words.
+ */
+export function ruleSentence(
+  tool: HeldAppTool,
+  rule: NonNullable<AppToolVerbDef["rulesUnder"]>[number],
+): string | undefined {
+  const parameters = tool.parameters as { properties?: Record<string, { description?: unknown }> };
+  const text = rule.field ? parameters.properties?.[rule.field]?.description : tool.description;
+  if (typeof text !== "string") return undefined;
+  const at = text.indexOf(rule.opens);
+  return at < 0 ? undefined : firstSentence(text.slice(at));
+}
+
 /** The prompt's block for a session served commands, led by what they are. */
-export function appCommandsNote(held: readonly { name: string }[]): string | undefined {
+export function appCommandsNote(held: readonly HeldAppTool[]): string | undefined {
   const lines = appCommandLines(held);
   if (lines.length === 0) return undefined;
   // i18n-exempt: served to the crew in English
   return [
     "The app's tools for this task are commands in your shell; each answers for this task alone:",
     ...lines,
+    APP_COMMANDS_HELP_LINE,
+    "Several of these commands may share one shell line joined by `;`, and each answers in turn.",
   ].join("\n");
+}
+
+/**
+ * The tokens a session served commands carries fewer than one served the same
+ * tools as tools: each bridged tool's name, description and schema as a
+ * provider is sent them, less the command lines served in their place. Counted
+ * at the app's own four characters a token (`estimateTokens`), which counts a
+ * schema's dense JSON as fewer tokens than a provider does, so the summary
+ * point this lowers never falls below where a tools session would summarize.
+ */
+export function unservedToolTokens(held: readonly HeldAppTool[], note: string | undefined): number {
+  const tools = held.reduce(
+    (sum, tool) =>
+      sum +
+      estimateTokens(
+        JSON.stringify({
+          name: tool.name,
+          description: tool.description,
+          input_schema: tool.parameters,
+        }),
+      ),
+    0,
+  );
+  return Math.max(0, tools - (note ? estimateTokens(note) : 0));
 }

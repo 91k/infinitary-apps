@@ -11,7 +11,9 @@ import {
   type TypedFailure,
   turnRefusalWords,
 } from "@shared/plainProblem";
+import { isPlanCritique } from "@shared/planCritique";
 import type { HandoverFile } from "@shared/work";
+import { seatTool } from "../axi/appToolWords";
 import { computerBehind } from "../connection/contractChanges";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { capWithOverflow } from "../overflow";
@@ -42,7 +44,14 @@ import { JOB_BOUND_MS } from "./idleLadder";
 import { type BriefPart, briefText } from "./intentBrief";
 import { checkBackAsk, checkBackAskOnce } from "./jobWakes";
 import { outageFailedWake } from "./outageWakes";
-import { BACKLOG_STEER_LINE, composePrompt, directionsFor } from "./promptContext";
+import { PlanCritiques } from "./planCritiques";
+import {
+  BACKLOG_STEER_LINE,
+  composePrompt,
+  computersNoteFor,
+  directionsFor,
+  timeZoneNoteFor,
+} from "./promptContext";
 import { closingWords } from "./readerData";
 import { implausibleReport } from "./reportPlausibility";
 import { sortReport } from "./reportSort";
@@ -91,7 +100,7 @@ function handedFilesLine(
   files: readonly HandoverFile[],
 ): string {
   const named = files.map((file) => `${file.file} (${fileSizeWords(file.size)})`).join(", ");
-  return `Files handed on, kept for steer_crewmate files_from ${task.key || task.id}: ${named}.`;
+  return `Files handed on, kept for ${seatTool("steer_crewmate")} files_from ${task.key || task.id}: ${named}.`;
 }
 
 /**
@@ -259,7 +268,12 @@ export class CrewTurns {
     if (options.rows?.some((row) => held.has(row.id)))
       ({ text: laneText, images: laneImages } = laneOf(options.rows));
     const foldsHeard = this.core.facts.foldsHeard(task.id);
-    const compose = (directions?: string, assignment?: string) =>
+    const compose = (
+      directions?: string,
+      computers?: string,
+      timeZone?: string,
+      assignment?: string,
+    ) =>
       composePrompt(this.core, task.id, {
         label: task.key || task.id,
         ...(leading.length > 0 ? { leading: laneTurnText(leading) } : {}),
@@ -269,6 +283,8 @@ export class CrewTurns {
         laneIds,
         ids,
         directions,
+        computers,
+        timeZone,
         assignment,
         holdsPending: (snapshot) =>
           !servesDirections(task.heldPending, task.session?.sessionId, snapshot, foldsHeard),
@@ -280,6 +296,10 @@ export class CrewTurns {
       // turn carries them only when its conversation does not hold the
       // current set (`crewDirections.ts`).
       const directions = directionsFor(this.core, task.id, task);
+      // The captain's computers and time zone ride a turn the same way
+      // (`computersNoteFor`, `timeZoneNoteFor`).
+      const computers = computersNoteFor(this.core, task.id, task);
+      const timeZone = timeZoneNoteFor(this.core, task.id, task);
       // What this very conversation read of its assignment, while it still holds it.
       const heldReview =
         foldsHeard &&
@@ -296,7 +316,7 @@ export class CrewTurns {
       // A limit saved while the review refreshed counts too: nothing is handed over yet.
       if (boundLeftOut(this.core, task.id, task.accountId)) throw new UseOnRefusal(task.id);
       task.servedAssignment = assignment;
-      let { served, lane, pending } = compose(directions, assignment);
+      let { served, lane, pending } = compose(directions, computers, timeZone, assignment);
       // The rows it delivers name the turn, so a conversation on another
       // computer starts it once however often it is asked.
       let order = laneOrder(ids);
@@ -314,7 +334,7 @@ export class CrewTurns {
         laneIds = laneIds.filter((id) => id !== left.id);
         ids = ids.filter((id) => id !== left.id);
         ({ text: laneText, images: laneImages } = laneOf(rows));
-        ({ served, lane, pending } = compose(directions, assignment));
+        ({ served, lane, pending } = compose(directions, computers, timeZone, assignment));
         order = laneOrder(ids);
       }
       // This computer is being updated: the turn never reaches its model,
@@ -327,6 +347,10 @@ export class CrewTurns {
       const conversation = task.session?.sessionId;
       if (directions && conversation)
         task.directions = handedDirections(conversation, directions, served);
+      if (computers && conversation)
+        task.heldComputers = handedDirections(conversation, computers, served);
+      if (timeZone && conversation)
+        task.heldTimeZone = handedDirections(conversation, timeZone, served);
       if (assignment && conversation)
         task.heldAssignment = handedDirections(conversation, assignment, served);
       // The brief or assignment this turn serves becomes what the conversation read, once it reads it.
@@ -381,6 +405,11 @@ export class CrewTurns {
       // turn: its words go back unspent, as for a turn an update stopped first.
       if (caught instanceof NotOpenThere && !task.turn.pause && !task.turn.closing)
         task.turn.hold({ unstarted: true, notOpen: true });
+      // Its computer holds for an update no pause of this Mac's follows: its words go back
+      // unspent, and go again once that save is let go (docs/helper.md, "Saving its work before
+      // an update"), never a failure that closes the task and removes its working copy.
+      if (caught instanceof StoppedBeforeStartError && !task.turn.pause && !task.turn.closing)
+        this.core.updates.letGoHeld(task);
       // Use on leaves its project out, as read here or there: no model took its words.
       if (caught instanceof UseOnRefusal && !task.turn.pause && !task.turn.closing)
         endTurnLeftOut(this.core, task);
@@ -459,6 +488,7 @@ export class CrewTurns {
     task.lastTurnContextOverflow = undefined;
     task.lastTurnTooLong = undefined;
     task.lastTurnRefused = undefined;
+    task.lastTurnServerReason = undefined;
     task.heardRows = undefined;
     task.lastEventAt = this.core.now();
     task.clientLetGo = undefined;
@@ -613,6 +643,7 @@ export class CrewTurns {
         .recordValidationReport(task, text, summary, declared, responseText)
         .then((receipt) => {
           this.core.cards.closeOut({ kind: "crewmate", taskId: task.id }, "report");
+          this.sorting.noteWorkRuns(task, task.explicitDeclared, false);
           this.relayNow(task);
           return receipt;
         });
@@ -627,6 +658,8 @@ export class CrewTurns {
     // the stage now. A card the captain already had waits for the turn's
     // end, so it comes back once, with the crewmate's last word (INF-926).
     this.core.cards.closeOut({ kind: "crewmate", taskId: task.id }, "report");
+    // Before the relay, whose wake the first mate may read beside the crew status.
+    this.sorting.noteWorkRuns(task, task.explicitDeclared, false);
     this.relayNow(task);
     return receipt;
   }
@@ -847,15 +880,17 @@ export class CrewTurns {
     // time, else a request refused as malformed, read from its words.
     const modelRefused = providerError !== undefined ? task.lastTurnRefused : undefined;
     const bypassWithheld = providerError !== undefined ? task.lastTurnBypassWithheld : undefined;
+    const serverReason = providerError !== undefined ? task.lastTurnServerReason : undefined;
     const refusal =
       providerError === undefined
         ? undefined
-        : turnRefusalWords(providerError, { refused: modelRefused, bypassWithheld });
+        : turnRefusalWords(providerError, { refused: modelRefused, bypassWithheld, serverReason });
     task.lastTurnError = undefined;
     task.lastTurnCutOff = undefined;
     task.lastTurnContextOverflow = undefined;
     task.lastTurnTooLong = undefined;
     task.lastTurnRefused = undefined;
+    task.lastTurnServerReason = undefined;
     task.lastTurnBypassWithheld = undefined;
     const recoverContext = overflowed && !task.contextRecovered;
     if (!providerError && !paused && !cut) task.contextRecovered = undefined;
@@ -1057,7 +1092,7 @@ export class CrewTurns {
       !cutOff &&
       !overflowed &&
       isProviderRefusal(providerError)
-        ? this.accountRefusals.tell(account, refusalWords(providerError), task.id)
+        ? this.accountRefusals.tell(account, refusalWords(providerError, serverReason), task.id)
         : undefined;
     const sameAccount =
       account && accountRefusal?.first
@@ -1095,7 +1130,16 @@ export class CrewTurns {
       // the feed line names the refusal the stuck count read.
       if (modelRefused) typed = { ...typed, refused: modelRefused };
       if (bypassWithheld) typed = { ...typed, bypassWithheld };
-      this.core.options.tasks.turns.recordTurnFailure(task.id, turnError, typed, retry);
+      // So is the context limit: the line says the crewmate goes on in a new
+      // conversation, which a fresh one or the next wake opens, whatever the words.
+      if (overflowed) typed = { ...typed, contextOverflow: true };
+      this.core.options.tasks.turns.recordTurnFailure(
+        task.id,
+        turnError,
+        typed,
+        retry,
+        providerError !== undefined ? serverReason : undefined,
+      );
     } else if (report) {
       reportEventId = this.core.options.tasks.turns.recordReport(task.id, {
         text: report,
@@ -1202,13 +1246,14 @@ export class CrewTurns {
           deviceId: this.core.options.tasks.get(task.id)?.deviceId ?? null,
         });
       const failedOp: TypedWake = retrying
-        ? outageFailedWake(task, error, keptReport, sameAccount)
+        ? outageFailedWake(task, error, keptReport, sameAccount, serverReason)
         : {
             facts: {
               kind: "turn-failed",
               task: { id: task.id, title: task.title },
               crewmate: task.crewmate,
               error,
+              ...(serverReason ? { serverReason } : {}),
               ...(keptReport ? { keptReport } : {}),
               ...(sameAccount ? { sameAccount } : {}),
               ...(task.contextSpent
@@ -1240,6 +1285,7 @@ export class CrewTurns {
           error,
           retry?.since ?? this.core.now(),
           released?.refusals ?? 0,
+          serverReason,
         );
       } else if (firstFailure && !accountTells && !toldForAccount) {
         this.core.routeCrewEvent(task.id, failedOp, "agent");
@@ -1266,6 +1312,9 @@ export class CrewTurns {
         type: "firstmate_note",
         text: updatePauseLine(task.title, paused.computer, paused.behind, paused.restart),
       });
+    } else if (report && isPlanCritique(this.core.options.tasks.get(task.id)?.shape)) {
+      // A plan critique's one typed verdict goes to its planner once (#426).
+      void new PlanCritiques(this.core).settle(task, declared?.result);
     } else if (report && isRepairAssessment(this.core.options.tasks.get(task.id)?.shape)) {
       // An independent repair assessment's one report decides the kept
       // merge's undecided repair (FI3-663).
@@ -1519,11 +1568,12 @@ export class CrewTurns {
       return;
     }
     const ids = this.deliverRows(task.id, rows);
-    const text = laneTurnText(rows);
+    const served = this.core.sessions.withStandingNow(task.id, rows);
+    const text = laneTurnText(served);
     const lead = backlog ? BACKLOG_STEER_LINE : undefined;
     void this.runTurn(task, lead ? `${lead}\n\n${text}` : text, ids, pictures.images, {
       announce,
-      rows,
+      rows: served,
       ...(lead ? { lead } : {}),
     });
   }

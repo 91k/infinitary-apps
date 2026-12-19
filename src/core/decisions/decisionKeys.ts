@@ -66,9 +66,10 @@ export type KeptDecisionKeys = DecisionKeys & {
  * `decision-models` consumer, which the crew's catalog never lists, and spent
  * only through this broker, which sends it to that model's own address alone.
  * Turning the model on with its key is the person's consent to that use, as
- * signing in is to a sign-in's, so a decision asks nothing; each one is a line
- * in Secrets' Use history. The settings keep only the reference. A run without
- * Secrets keeps the key in its 0600 file, as every version did before.
+ * signing in is to a sign-in's, so a decision asks nothing; Secrets' Use
+ * history lists the newest ones and counts older ones by day (docs/secrets.md,
+ * "History"). The settings keep only the reference. A run without Secrets
+ * keeps the key in its 0600 file, as every version did before.
  */
 export function decisionKeys(deps: DecisionKeysDeps): KeptDecisionKeys {
   const pending = new Map<string, Pending>();

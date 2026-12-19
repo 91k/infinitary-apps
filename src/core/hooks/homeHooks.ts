@@ -22,9 +22,18 @@ import {
   type SavedHooks,
 } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
+import {
+  type EffectivePolicy,
+  type ManagedPolicy,
+  NO_POLICY,
+  PolicyLocked,
+  setBy,
+  UNMANAGED,
+} from "@shared/managedPolicy";
 import type { ResolveClaudeSettings } from "../claude/claudeAccess";
 import { keptCopyPath } from "./hookCommand";
 import { type FoundHookFiles, findHooks, type HookProject } from "./hookSources";
+import { organizationRows, organizationRuns } from "./organizationHooks";
 
 /**
  * The one writer of the person's hooks on the home (docs/hooks.md): the
@@ -32,7 +41,9 @@ import { type FoundHookFiles, findHooks, type HookProject } from "./hookSources"
  * written in Settings. Turning a hook on keeps a copy of its command and of
  * each file it names, under `files/<sha256>/<name>`; only those copies run,
  * so a source changed since shows as Changed and the approved copy keeps
- * running until the person turns the new one on.
+ * running until the person turns the new one on. The administrator's
+ * hooks come from the managed policy, never from here, and
+ * `allowManagedHooksOnly` leaves the person's off and unchangeable.
  */
 
 /** A refusal the Settings row shows as it stands; its words are the reason. */
@@ -46,6 +57,8 @@ export type HomeHooksOptions = {
   projects: () => readonly HookProject[];
   now: () => number;
   resolve?: ResolveClaudeSettings;
+  /** The home's own administrator policy, which Settings on the home lists. */
+  policy?: () => ManagedPolicy;
 };
 
 /** How the crewmate's words and the record name a hook: where it came from, and its command. */
@@ -91,13 +104,25 @@ export class HomeHooks {
     return this.options.copies;
   }
 
-  /** The approved hooks a task of this project runs now; none while Hooks is off. */
-  runsFor(projectId: string | null): HookRun[] {
+  /**
+   * The hooks a task of this project runs now under its effective policy:
+   * the organization's first, whether or not Hooks is on, then the
+   * approved hooks while Hooks is on and the policy leaves them.
+   */
+  runsFor(projectId: string | null, policy: EffectivePolicy = NO_POLICY): HookRun[] {
+    const organization = organizationRuns(policy.hooks);
     const saved = this.options.saved.get();
-    if (!saved.enabled) return [];
-    return saved.approved
-      .filter((hook) => !hook.project || hook.project.id === projectId)
-      .map(hookRunOf);
+    if (!saved.enabled || policy.allowManagedHooksOnly) return organization;
+    return [
+      ...organization,
+      ...saved.approved
+        .filter((hook) => !hook.project || hook.project.id === projectId)
+        .map(hookRunOf),
+    ];
+  }
+
+  private policy(): ManagedPolicy {
+    return this.options.policy?.() ?? UNMANAGED;
   }
 
   /**
@@ -107,7 +132,7 @@ export class HomeHooks {
    */
   setFiles(): { path: string; data: Buffer; exec: boolean }[] {
     const saved = this.options.saved.get();
-    if (!saved.enabled) return [];
+    if (!saved.enabled || this.policy().effective.allowManagedHooksOnly) return [];
     const seen = new Set<string>();
     const files: { path: string; data: Buffer; exec: boolean }[] = [];
     for (const run of saved.approved.map(hookRunOf))
@@ -161,7 +186,21 @@ export class HomeHooks {
         const { approvedAt: _at, ...hook } = kept;
         rows.push({ hook, state: "removed", approved: kept });
       }
-    return { enabled: saved.enabled, rows, written: saved.written };
+    const policy = this.policy();
+    return {
+      enabled: saved.enabled,
+      rows,
+      written: saved.written,
+      organization: organizationRows(policy),
+      ...(policy.effective.allowManagedHooksOnly
+        ? {
+            managedOnly: setBy(policy, "allowManagedHooksOnly").map(({ kind, location }) => ({
+              kind,
+              location,
+            })),
+          }
+        : {}),
+    };
   }
 
   /**
@@ -201,6 +240,8 @@ export class HomeHooks {
   }
 
   private async apply(change: HooksChange): Promise<HooksView> {
+    if (this.policy().effective.allowManagedHooksOnly)
+      throw new PolicyLocked("allowManagedHooksOnly");
     const saved = this.options.saved.get();
     switch (change.kind) {
       case "enabled":

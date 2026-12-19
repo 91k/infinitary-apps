@@ -97,7 +97,7 @@ export class ComputerConnectionUpdates {
    */
   async updateOverConnection(
     device: DeviceView,
-    { fallback, packageWorker, now }: { fallback: boolean; packageWorker: boolean; now: boolean },
+    { fallback, packageWorker }: { fallback: boolean; packageWorker: boolean },
   ): Promise<DeviceView | "package-address"> {
     const { work } = this.options;
     const label = deviceLabel(device);
@@ -156,6 +156,31 @@ export class ComputerConnectionUpdates {
     if (!runsThisApp && !(this.options.canSend?.(device) ?? false)) return refuse("cannot-send");
 
     this.host.updating.add(device.id);
+    // A Windows PC whose work keeps its own copy updates only to this
+    // version's published Windows zip (docs/devices.md, "Updating a Windows
+    // PC"): with none published, or the release downloads out of reach,
+    // nothing here can update it, so it is refused before its work is saved.
+    // Updating from before the lookup, so a second order while it waits is
+    // refused as busy.
+    const windows = device.system === "windows";
+    let windowsZip: UpdateDownload | null = null;
+    if (windows) {
+      const home = this.options.home?.app ?? "";
+      let first: string | undefined;
+      try {
+        windowsZip = (await this.options.download?.(device)) ?? null;
+        if (!windowsZip) first = m.devicesWindowsNoZip({ version: home });
+      } catch {
+        first = m.devicesWindowsZipUnreachable({ version: home });
+      }
+      if (first !== undefined) {
+        this.host.updating.delete(device.id);
+        return refused("failed", [
+          first,
+          m.devicesWindowsInstallThere({ device: label, version: home }),
+        ]);
+      }
+    }
     // Listening before it is asked, so its return is never missed.
     let sentBytes = false;
     let legacyPackage = false;
@@ -186,11 +211,9 @@ export class ComputerConnectionUpdates {
       const caughtUp = () => this.runsThisVersion(device);
       const saved = await this.host.workSaves.save(device, () => refuse("out-of-reach"), {
         caughtUp,
-        now,
-        target: this.host.homeTarget(),
       });
       if (saved !== "saved") {
-        this.host.workSaves.sayLetGo(device, saved);
+        this.host.workSaves.sayLetGo(device);
         return this.host.viewOf(device.id) ?? device;
       }
       if (this.runsThisVersion(device)) return this.ranThisVersion(device);
@@ -201,10 +224,14 @@ export class ComputerConnectionUpdates {
         say("updating", remoteLoginWords.starting(label), "info", { copy: { state: "starting" } });
       };
       // A Mac elsewhere that keeps its own copy downloads this Mac's
-      // published version itself first, when it takes that order.
-      const published = downloadsThere(device, version.contract)
-        ? ((await this.options.download?.(device)) ?? null)
-        : null;
+      // published version itself first, when it takes that order, as a
+      // Windows PC downloads the zip looked up above; one that could not is
+      // sent it by the update order.
+      const published =
+        windowsZip ??
+        (downloadsThere(device, version)
+          ? ((await this.options.download?.(device)) ?? null)
+          : null);
       if (this.runsThisVersion(device)) return this.ranThisVersion(device);
       let answer: WorkUpdateAnswer | undefined;
       if (published) {
@@ -302,7 +329,7 @@ export class ComputerConnectionUpdates {
    * there and is said with its own words. Answers it on the list once it
    * runs this Mac's commit, or rejects with the refusal's two lines.
    */
-  async matchSource(device: DeviceView, commit: string, now = false): Promise<DeviceView> {
+  async matchSource(device: DeviceView, commit: string): Promise<DeviceView> {
     const { work } = this.options;
     const label = deviceLabel(device);
     const shown = wordedDeviceLabel(device);
@@ -378,13 +405,9 @@ export class ComputerConnectionUpdates {
       // save there it waited for too - it needs no build, and nothing there is cut.
       const caughtUp = () => this.runsThisVersion(device);
       if (caughtUp()) return this.ranThisVersion(device);
-      const saved = await this.host.workSaves.save(device, lost, {
-        caughtUp,
-        now,
-        target: this.host.homeTarget(),
-      });
+      const saved = await this.host.workSaves.save(device, lost, { caughtUp });
       if (saved !== "saved") {
-        this.host.workSaves.sayLetGo(device, saved);
+        this.host.workSaves.sayLetGo(device);
         return this.host.viewOf(device.id) ?? device;
       }
       if (caughtUp()) return this.ranThisVersion(device);

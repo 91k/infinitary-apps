@@ -39,7 +39,7 @@ export const crewActionsLines = {
     current: "inf:settings:hooks:get",
     value: z.strictObject({}),
     // i18n-exempt: served to the first mate, a model, never shown
-    line: "The captain's own hooks, commands that run before and after each crewmate call on every model: this line's current value says whether Hooks is on and lists each hook with its command and state (on runs its approved copy, changed runs the approved copy of a source edited since, off and not-run never run). Say which are on when asked. Offer this line when the captain asks to turn one on or off: app_change offers one card whose button opens Settings → General, where only their click turns a hook on.",
+    line: "The captain's own hooks, commands that run before and after each crewmate call on every model: this line's current value says whether Hooks is on and lists each hook with its command and state (on runs its approved copy, changed runs the approved copy of a source edited since, off and not-run never run), then the organization's hooks from its administrator's policy, which run first whatever the switch says and which no one here can change (on Claude, one Claude Code's own managed settings also hold is run by Claude's client under Claude Code's rules, beside the captain's hooks), and managedOnly when that policy keeps only those. Say which are on when asked. Offer this line when the captain asks to turn one on or off: app_change offers one card whose button opens Settings → General, where only their click turns a hook on.",
     alwaysTrail: true,
     toRequest: () => [],
     readValue: (current) => {
@@ -54,6 +54,21 @@ export const crewActionsLines = {
           command: row.hook.command,
           state: row.hook.notRun ? "not-run" : row.state,
         })),
+        ...(view.organization?.length
+          ? {
+              organization: view.organization.map((row) => ({
+                event: row.event,
+                matcher: row.matcher,
+                command: row.command,
+                ...(row.notRun
+                  ? { state: "not-run" }
+                  : row.problem
+                    ? { state: "stops-every-call" }
+                    : {}),
+              })),
+            }
+          : {}),
+        ...(view.managedOnly ? { managedOnly: true } : {}),
       };
     },
     // i18n-exempt: an operation's saved title, written in English like every catalog line's done

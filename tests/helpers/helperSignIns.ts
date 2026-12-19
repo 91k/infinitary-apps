@@ -24,7 +24,7 @@ import { joinHome } from "../../src/core/helper/join";
 import { type HelperRun, type StartHelperOptions, startHelper } from "../../src/core/helper/run";
 import { type HeldSignIns, startSignIns } from "../../src/core/helper/signIns";
 import type { HostKeychain, HostKeychainQuery } from "../../src/core/host";
-import { configureGitSignIn } from "../../src/core/hostEnv";
+import { configureGitRoute } from "../../src/core/hostEnv";
 import { catalogRefreshesSettled } from "../../src/core/pi/modelRuntime";
 import { WorkDevices } from "../../src/core/placed/workDevices";
 import { SaidPolicies } from "../../src/core/policy/computerPolicies";
@@ -372,7 +372,7 @@ afterEach(async () => {
   await catalogRefreshesSettled();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-  configureGitSignIn(undefined);
+  configureGitRoute(undefined);
 });
 
 /**
@@ -385,7 +385,7 @@ export async function joined(
   options: {
     /** Whether the terminal's own Claude login there is signed in. */
     claudeLogin?: "live" | "absent";
-    gitAskpass?: string;
+    gitHelper?: string;
     keychain?: HostKeychain;
     /** That computer's saved passwords, where Claude Code keeps each folder's login. */
     savedPasswords?: ReturnType<typeof standInSavedPasswords>;
@@ -523,7 +523,7 @@ export async function joined(
     retryMs: [20],
     ...(options.dial ? { dial: options.dial } : {}),
     log: (line) => logs.push(line),
-    ...(options.gitAskpass ? { gitAskpass: options.gitAskpass } : {}),
+    ...(options.gitHelper ? { gitHelper: options.gitHelper } : {}),
     ...(keychain ? { keychain } : {}),
     signIns: (start) => {
       held = startSignIns({
@@ -647,10 +647,19 @@ export async function joined(
       .toBe(true);
     return steps(signInId).find((step) => step.kind === "ended");
   };
+  // Each step reaches the home as its own message, so a poll can land after a
+  // notice and before the prompt sent beside it, when the newest prompt is
+  // still the one already answered (#1148). Each prompt is handed out once.
+  const handedOut = new Set<string>();
   const prompt = async (signInId: string) => {
-    await expect.poll(() => steps(signInId).some((step) => step.kind === "prompt")).toBe(true);
-    const step = steps(signInId).findLast((entry) => entry.kind === "prompt");
+    const waiting = () =>
+      steps(signInId).findLast(
+        (entry) => entry.kind === "prompt" && !handedOut.has(entry.prompt.promptId),
+      );
+    await expect.poll(() => waiting() !== undefined).toBe(true);
+    const step = waiting();
     if (step?.kind !== "prompt") throw new Error("no prompt");
+    handedOut.add(step.prompt.promptId);
     return step.prompt;
   };
   const group = () => signIns.view().find((device) => device.deviceId === deviceId);

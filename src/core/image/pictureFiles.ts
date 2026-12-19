@@ -28,7 +28,7 @@ export function overReferenceBound(bytes: number): boolean {
 export const PATH_WORDS = {
   outside: "is outside your working copy and task folder",
   exists: "already exists; name a new file",
-  notPng: "must end in .png",
+  notPictureName: "must end in .png or .jpg",
   missing: "could not be read",
   notPicture: "is not a PNG, JPEG or WebP picture",
   tooLarge: `is larger than ${MAX_REFERENCE_MB} MB`,
@@ -74,20 +74,24 @@ export async function placeOf(
   return { path: real };
 }
 
-/** Where the made picture goes, checked before anything is sent. */
+/** The formats a made picture is saved as, by its path's ending; each service is asked for that format. */
+export type PictureFormat = "png" | "jpg";
+
+/** Where the made picture goes and its format, checked before anything is sent. */
 export async function pictureTarget(
   named: string,
   cwd: string,
   roots: readonly string[],
-): Promise<{ path: string } | { problem: PathProblem }> {
-  if (!/\.png$/i.test(named.trim())) return { problem: "notPng" };
+): Promise<{ path: string; format: PictureFormat } | { problem: PathProblem }> {
+  const ending = /\.(png|jpe?g)$/i.exec(named.trim())?.[1]?.toLowerCase();
+  if (!ending) return { problem: "notPictureName" };
   const place = await placeOf(named.trim(), cwd, roots);
   if ("problem" in place) return place;
   const there = await stat(place.path).then(
     () => true,
     () => false,
   );
-  return there ? { problem: "exists" } : place;
+  return there ? { problem: "exists" } : { ...place, format: ending === "png" ? "png" : "jpg" };
 }
 
 /** The type a reference picture is sent as, by the format its own bytes are. */

@@ -68,7 +68,7 @@ Three facts carry the answer to the agent that might ask again, and one refusal 
 - The crewmate's card rules and the reviewer's Review finding round say an answered question is settled: read the earlier card before asking it again, and act on its answer.
   The round's decisions are written when the round starts, so an answer that arrives later shows only on the card.
   The crewmate's card rules add that the approved plan its work is built from settles what it names in the same way (INF-6608's plan, part 5).
-- A builder's report wake names its reviewer's open Review finding cards (`CardThreads.wakeCards`), so the first mate asks nobody for a card already on the captain's screen.
+- A builder's report wake names its reviewer's Review finding cards on the stack (`CardThreads.wakeCards`), so the first mate asks nobody for a card already on the captain's screen.
 - `emit_card` refuses a decision whose radio, checkbox or select question repeats one on a closed card the captain answered or declined with the app's Decline (`answeredQuestionRefusal`, `answeredQuestion.ts`; INF-6523, amended by INF-9684 part 3).
   A question repeats when it has the same control name and the same set of option values (`cardChoiceQuestions`, `cardLint.ts`), whatever its title, legend or body say; a Something else row is no option.
   The captain's own Decline (`DECLINE_ACTION_ID`) settles every choice question on the card, whether or not the captain picked an option; a non-Decline choice settles only a question named in its answers, and an author's own declining choice (`declines: true`) and any put-off (`until`) still do not settle it.
@@ -90,6 +90,7 @@ The story note of a task that merges on its own stays in its close-out wait unti
 A merge card the captain replied under whose change moved to a newer version stays in its close-out wait until that version's checks end ("A reworked merge card" below).
 A card the stage has already shown in its lifecycle - one the captain replied under, put aside, or is reading while its crewmate revises it - waits for its crewmate's idle, so it comes back or redraws once, with the last write, never at a report while its crewmate works on (INF-926; INF-797: "it should come back when the crewmate's turn is finished"), and `show-card` brings a held edit up early only on a card in no wait of its own.
 Cancellation and terminal session failure close the task and retire all its open cards, including hidden replies and pending revisions, without releasing them onto the stage.
+A terminal session failure after the task's change merged closes it done as that merge instead, so its cards end as a merge's close ends them: its notes stay, and a story note held for the merge shows with its merged line.
 Card rows, revisions and threads remain on the record; they do not return after restart.
 A recoverable provider-failed turn or interruption is still an idle boundary, not a task close.
 Emission also rechecks the task at publication, so a completion check that finishes after closure cannot recreate a retired choice.
@@ -174,8 +175,9 @@ The steer preamble's do-this sentence says the answer names the captain's messag
 Putting a card aside never asks to discard an unanswered reply; its hold and draft remain until its author answers.
 
 **Signing off** (INF-2845, the captain's direction A): a reply resolves nothing, except a line its author marks `signs_off`, or `settles` ("Settled by your reply" below): a crewmate's, or the first mate's on its own card.
-When the captain's line under its answer says they need nothing more from it, in whatever words, the crewmate answers it naming the message in `answers_message` with `signs_off` true.
-The card resolves as read, the message takes it as its answer, and the answer task closes as answered (`docs/task-capture.md`, "How a message ends").
+When the captain's line under its answer says they are finished with it, in whatever words, the crewmate answers it naming the message in `answers_message` with `signs_off` true.
+Thanks or an acknowledgement that they read it, alone, ends nothing (#1386): the crewmate answers it with no mark, the card and its choices stay up, and it relays the line to no one as an ending.
+The card resolves as read, the message takes it as its answer, and the answer task closes as answered (`docs/task-capture.md`, "How a message ends"), in the crewmate's name: Activity reads "Its crewmate signed the answer off under your reply", never that the captain chose Done.
 When the captain had seen the card, it stays in front of them marked ended, with the crewmate's line in its thread and one Close, as a card its author closed does (`docs/card-authoring.md`, "A card its author ended while the captain had seen it"); the captain's words on INF-5561: "even if it's considered a sign-off, the card should not just disappear in front of me".
 The crewmate judges the words; the rule's one home is the thread steer's preamble (`THREAD_STEER_PREAMBLE`), which reaches a Claude crewmate with the captain's line, and the tool's top-level `signs_off` parameter says only what the mark does.
 No code, test or instruction keeps a list of phrases.
@@ -190,7 +192,7 @@ Every message the card was shown for takes it as its answer, where `close_card` 
 **Settled by your reply** (#454, the captain's pick on INF-11646: "Marked settled by your reply, your words kept as its answer"): a decision answered in its thread no longer keeps choices nobody needs.
 When the captain's words under a decision decide what it asks, in whatever words, its author answers them naming the message in `answers_message` with `settles`: what they decided, in a few words.
 A crewmate passes it on `reply`; the first mate passes it on `emit_card` as a reply alone on its own card (`CardThreads.settleFromFirstmate`).
-The card resolves under the `settled-by-reply` action through the sign-off's path (`CardThreads.settle`): its choices go, and a card the captain had seen stays in front of them marked ended, with one Close and the line "Settled by your reply" and the author's words (`settledLineWords` in `src/shared/endedCard.ts`).
+The card resolves under the `settled-by-reply` action through the sign-off's path (`CardThreads.settle`): its choices go, and a card the captain had seen stays in front of them marked ended, with one Close and the line "Settled by your reply" and the author's words (`settledLineOf` in `src/shared/endedCard.ts`).
 The ended record keeps the captain's message as its answer, as written-in words, so the past card reads "Settled by your reply" with their words, and `answeredQuestionRefusal` counts the card as answered: every choice question on it is settled, as the app's Decline settles one, and a repeat is refused quoting their words.
 Unlike a sign-off, the mark ends a card still `asking` or `continues`, since the captain answered it in words instead of a choice.
 On a crewmate's answer task, a card without `continues` closes its task as answered, as the captain's choice on it would, and the close's wake to the first mate (`answer_task_closed`) carries the captain's words and the crewmate's line as `settled`, since the close ends the crewmate's turn before it could report; with `continues`, the crewmate goes on with the work their words decided.
@@ -210,6 +212,8 @@ Both read one typed fact, `stackHold` (`stackHold.ts`), from the card's saved wa
 - `answer`: a card an older version sent away on a reply, waiting for its author's answer;
 - `aside`: the captain put it aside (`Card.minimized`, `StageHold.aside`).
 
+An open card held off the stack is not on the captain's screen: it does not count in the report wake's list or prevent the first mate from showing a card for that work.
+A thread line on a held card is saved, and its receipt says the captain cannot see it until the card shows.
 The reads change nothing: the stack, the phone's stack and the holds themselves stay as they are.
 
 ## A merge card behind its change
@@ -229,20 +233,21 @@ A crewmate's merge card for its task's own change, answered under a captain's re
 
 - `job`: a background job of the crewmate's runs;
 - `turn`: the crewmate's turn is running;
-- `read`: the change has not been read since the crewmate's turn and background jobs ended, so a push from its shell is not known yet; the hold starts that read at once (`CheckWatcher.readAfterTurn`), which starts no second read while one is out;
-- `tip`: the working copy's checked-out tip holds commits past the version where the project lives that were never pushed (`TaskDelivery.unpushed`), and that tip is not the version the card shows (INF-8206); the reading comes from the working copy on this computer or from the computer the task runs on, and a read that computer cannot answer keeps the last reading;
+- `read`: the change has not been read since the crewmate's turn and background jobs ended, so a push from its shell, or on a local-only change a commit in its working copy, is not known yet; the hold starts that read at once (`CheckWatcher.readAfterTurn`), which starts no second read while one is out;
+- `tip`: the working copy's checked-out tip holds commits past the version where the project lives that were never pushed (`TaskDelivery.unpushed`), and that tip is not the version the card shows (INF-8206); on a local-only change, which is never pushed, the working copy's committed tip read since the card offered its version (`TaskDelivery.localTip`, #483) is neither the version the card shows nor the one its newest write offers, so the card waits until its crewmate shows the revised card at that commit; the reading comes from the working copy on this computer or from the computer the task runs on, and a read that computer cannot answer keeps the last reading;
 - `checks`: a check watch or a run watch stands on the task;
 - `wake`: a wake waits for the crewmate on a lane that can deliver it.
 
 `job` and `turn` hold before the version is compared: a push may still come from that work, and a read taken while it runs can miss it, so only the read after that work ends decides whether the change moved.
 The job hold ends at the background-job bound (`JOB_BOUND_MS`, two hours), as the idle ladder's does: past it, a card with no newer version returns while the job still runs.
-The `tip` hold ends at the same bound counted from the captain's reply, so a crewmate that never pushes cannot keep the card away for good; past it, the card returns with Merge held for the unpushed commits.
+The `tip` hold ends at the same bound counted from the captain's reply, so a crewmate that never pushes, or never shows its revised card, cannot keep the card away for good; past it, the card returns with Merge held for the unpushed commits, or for the newer commit on a local-only change.
 
 The version the card showed is the offer the stage last showed (`CardStore.lastAvailableOffer`); a revision written while the card is held, which INF-834 still takes while checks run, reaches the stage only with its return.
-While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying why ("A merge card behind its change"), which follows its reason while it holds: commits never pushed under the `tip` hold, then a newer version pushed once the push lands, and the fact strip reading the new version's checks.
+While held, the stage keeps that version beside its thread, with the host's live facts: Merge off and the line saying why ("A merge card behind its change"), which follows its reason while it holds: commits never pushed under the `tip` hold, then a newer version pushed once the push lands, and the fact strip reading the new version's checks; on a local-only change the line says a newer commit was made.
 A held card the captain put aside stays aside while it is held, whether he put it aside before its author's answer or between later turns, a restart included: the close-out reads the hold before it brings the card back, and saves a card the stage kept aside (`StageHold.aside`) as aside again; only a restart between its author's line and that turn's end brings it back, as above.
 `CardService.recheckHeld` returns the card once nothing holds it - after a record change, after the read, and on every tick - once, unread, with no crewmate turn needed; its `card_raised` event carries `heldFor`, the fact that last held it, and the task's timeline carries one note once the record shows the newer version with its checks watched, never for the crewmate's work or the read alone.
 A reply that changed nothing returns once the crewmate's turn and background jobs end, within one read of the change; one that committed without pushing stays away until the push, or until the `tip` hold's bound (INF-8206, the captain's words on INF-8100: "the card would come back before the card content was even updated, and before the change is actually ready for me to review").
+On a local-only change the same reply stays away until its crewmate shows the revised card at the new commit, or until that bound (#483).
 A wake the lane cannot deliver holds nothing: a held account, a lane stuck at its provider, a computer out of reach or waiting for its update.
 A project with no checks, or only checks a person starts, arms no watch, so the card returns when the crewmate's turn and background jobs end.
 A failed read holds nothing.
@@ -274,7 +279,9 @@ A running turn shows `working` in its place.
 The two share one status line, the live list's last row (`StatusLine` in `CardThread.tsx`), drawn one small line tall even with nothing in it, so `working` coming and going never changes the thread's height (INF-7551, the captain: "this causes the card to thrash up and down").
 The card beside an open thread takes the thread's height and the stage keeps it centred, so a row added and removed on every turn moved both its edges.
 The status line keeps the tallest height it reached while the same card version shows at the same width, so a two-line waiting line giving way to `working` leaves the card where it was; a new version, a new width or a window resize starts that again, and the card still grows when a message arrives.
+The message list keeps its scroll bar's room whether or not it scrolls (`scrollbar-gutter: stable`), so where scroll bars take width, as on a Mac set to always show them or with a mouse attached, the list starting or stopping to scroll never narrows the status line and never starts its hold again (#1055, `tests/browser/thread-steady-height-waiting.test.tsx`).
 A past card's thread keeps none.
+The reply row holds its height the same way while a reply sends: the words leave the field as the send starts and the sent line paints only once the core answers, a frame or more later, so the row keeps the height it was drawn at until then (`ReplyRow`), and a reply that wrapped onto several lines never drops the card and grows it back (outside issue #1055).
 The turn is the card's answerer's: the first mate's on a card it wrote or answers, the app's own cards it answers included, such as the stuck alert or an integration ask with no crewmate behind it, and otherwise the crewmate of the card's task (`entryWorking`, the phone's `PhoneCard.working`; INF-7111).
 The first mate's busy flag is its whole turn, not this card's, so such a card shows `working` during any first mate turn, as the first mate's own cards do.
 On a crewmate's card the captain replied under, `working` is followed by what the crewmate did last since the captain's newest line: its task record's Now line (`nowOf`, `docs/task-record.md` "The Now line"), usually the description it gave the command it runs (`useReplyDoing`).
@@ -319,6 +326,7 @@ A line saved before reads "revised:" and its title, and one saved before revisio
 
 **A quiet revision** updates a decision without bringing it back or counting it as new.
 What a decision asks is its title, the fields its body asks in (`cardFormKey` in `src/shared/cardQuestions.ts`: inputs, selects, text areas, their labels and legends, and the body's scripts), its buttons, and, when its body has no field or is a playable preview, the body itself, as a plan the buttons agree to is (`askedChange` in `src/shared/quietRevision.ts`).
+A plan card's Critique button and Critique line are the app's own, redrawn as a critique starts, runs and ends, so neither is part of what the plan asks (`docs/delivery-rigor.md`, "Critiquing a plan").
 A note asks nothing, and a card whose button merges or discards work acts on the version it shows, so neither has a quiet revision.
 An update released on the stage is quiet when what it asks is what the update released before it on the lifecycle asked, and nobody but the app wrote in the thread between the two (`QuietUpdates` in `src/core/storage/quietUpdates.ts`, a reader of the observations `CardStore` writes).
 The captain read a quiet update when they read any update of the quiet run it ends, back to the last update that was not quiet (`QuietUpdates.read`), so `currentUpdateSeen` holds for it on every view, the phone's push included (`docs/card-evidence.md`, "What the captain saw"), and a sighting of an earlier update in that run still counts as seeing the card when a message's work ends (`seenCards`).
@@ -528,6 +536,7 @@ It is a Tab stop and a command, "Go to the thread's new messages" (`cards.thread
 A press goes to the first new message, or to the foot when none came, at once under reduced motion, and a press by key leaves focus in the list, where the reading keys scroll on.
 It leaves as soon as the captain reaches the foot, however they get there.
 The phone's card back keeps the same rule, with the same words.
+In the window, following writes the list's scroll only when the list stands short of its foot: a write that moves nothing still cancels a smooth scroll in flight and its `scrollend`, so the jump's scroll ends with its `scrollend` even when a busy computer's last frame lands at the foot (`tests/browser/thread-place.test.tsx`).
 
 ## Ready decisions and choice admission
 
@@ -672,11 +681,13 @@ Any line, the answerer's own included, ends a captain question only when it name
 A line without it - a handoff, a comment, the host's revision line - ends nothing, as the answerer's own interim line ends nothing, even one that names it; anyone else's interim mark is dropped, so their line is an ordinary one.
 The answer is saved on the line (`card_messages.answers_message`), so when the card's own answerer, queued behind the steer, comes to the same question, the host tells it who already answered and with what (`CardService.answeredByContributor`), and its own line is kept as a comment.
 A response a crewmate's `reply` correlates with the line is saved once with it (`crew_responses.card_message_id`), so a report naming the same response notifies nobody a second time (`docs/inbox.md`), and, on an open card, the captain's message the request was asked for ends on that line's card.
+When another line already answers that message, the crewmate's line would be a comment, so a `reply` carrying an `answered` response for it is refused, naming the line that answers it (`ReportIntake.checkCardResponse`): what passes is the line without the response, and the response in the report's `responses`.
 
 A closed card takes a dated clarification: a reply that is marked as written after the card closed, reopens nothing and changes no choice.
 A revision on a closed card is refused.
 An ended card still on the captain's screen is the exception for lines: it takes a line and an `answers_message` as an open card does, so its author answers what the captain wrote from its field, and the card stays ended.
 Any other closed card often closed seconds after the captain replied under it - their own click, a returned browser - so a line naming the captain's newest message on the card's latest showing still answers it, as a dated clarification (`CardThreads.endedAnswerRefusal`).
+The first mate's such line is that message's reply, so the message ends on it.
 An `answers_message` naming an older message there, or one from an earlier showing, is refused with what passes: the line without it.
 The crewmate's wake for a reply typed under a card that has already ended says so, so it answers with `reply` and never shows the card again to answer.
 
@@ -714,6 +725,7 @@ The buttons leave when a press in the card or the window clears the selection, a
 With Point at on, selecting text or clicking a part opens the popover at once, with the caret in its comment.
 Point at turns off once it has picked a part or words, on the keyboard as with the pointer: the picked part stays lit and its popover open, and pointing at another part means turning Point at on again.
 The host draws the popover outside the authored frame, with the excerpt, an optional comment, Cancel and Queue.
+A whole table row's excerpt is each cell's words apart, joined by a middle dot, as `Browser tests · Linux · Failed`, never the row's own text, which runs its cells together; the host finds the row's place from those words, or from the run-together text a view a version behind sends (`annotationWords` in `src/shared/plugins/frameAnnotationScript.ts`, `rowWords` in `src/shared/cardNoteWhere.ts`).
 The popover stays below modal views, keeping its draft while the picture viewer or command search covers it.
 Enter in the comment field queues the note, and Command+Enter queues and sends all queued notes (Ctrl+Enter on Linux).
 Escape closes an empty popover; with a comment it explains that Cancel discards it.
@@ -749,7 +761,7 @@ The frame receives only targets, range offsets and selection state, never the ca
 Draft notes live with this window's reply draft; sent notes persist on the card's thread.
 
 A view that lists the annotation change, the phone included, receives the structured note field; one without it receives readable Pointed at lines instead.
-The phone draws the same notes natively (`docs/ios.md`, "Cards on the phone").
+The iPhone and Android apps draw the same notes natively (`docs/ios.md`, "Cards on the phone"; `docs/android.md`, "Home").
 
 ### Pointing at a place
 

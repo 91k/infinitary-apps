@@ -5,6 +5,8 @@
   "planNeedPartMerged": "パート{part}がマージされる",
   "planNeedPartMergedFor": "パート{part}がマージされる（{why}のため）",
   "planNeedStepDone": "あなたが「{title}」を終える",
+  "planNeedTag": "タグにその作業が含まれる",
+  "planNeedTagMatching": "{expression} に一致するタグにその作業が含まれる",
   "planNeedTaskApproved": "{key}「{title}」のマージが承認される",
   "planNeedTaskDone": "{key}「{title}」が完了する",
   "planNeedTaskMerged": "{key}「{title}」がマージされる",
@@ -28,5 +30,11 @@
   "planStepAsksAfter": "{need}と確認します",
   "planStepAsksAfterAll": "次のすべてが済むと確認します：",
   "planStepAsksAtApproval": "この計画を承認すると確認します",
+  "planStepAtApproval": "承認後に確認します",
+  "planStepAtApprovalAfterWork": "承認され、待っている作業が完了すると確認します",
+  "planStepCardUpAfterWork": "待っている作業が完了すると専用のカードを表示します",
+  "planStepCardUpNow": "専用のカードを表示中です",
+  "planStepClosed": "すでに完了しているため、もう一度は確認しません",
+  "planStepCommand": "実行するコマンド",
   "planStepYou": "あなた"
 }

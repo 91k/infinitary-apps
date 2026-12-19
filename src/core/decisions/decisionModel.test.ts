@@ -9,6 +9,8 @@ import {
   type DecisionUseSwitches,
 } from "@shared/decisionUses";
 import { describe, expect, it, vi } from "vitest";
+import { CLASSIFIER_MAX_OUTPUT_TOKENS } from "../orchestrator/seat";
+import type { SessionSpec } from "../session/session";
 import { type AppDatabase, openInMemoryDatabase } from "../storage/db";
 import { UsageStore } from "../storage/usageStore";
 import { ACTION_REVIEW_QUESTION } from "./actionReview";
@@ -22,9 +24,12 @@ import {
   type DecisionRun,
   failedAnswer,
   parseOption,
+  parseTogether,
   questionVersion,
+  reasonedOption,
   renderAdapterInstruction,
   renderAdapterState,
+  renderTogetherInstruction,
 } from "./decisionModel";
 import { EVENT_SCREEN_QUESTION } from "./eventScreen";
 
@@ -80,6 +85,115 @@ describe("parseOption", () => {
   });
 });
 
+// A reasoned question lets the model reason before its option, which stands
+// alone on the last line (INF-14691, the merge question's hillclimb).
+describe("reasonedOption", () => {
+  const merge = ["merge:d:d-meter-low", "ask:d:d-meter-low", "none", "unsure"];
+
+  it("reads the option on the last line after the reasoning", () => {
+    const reply =
+      "d:d-meter-low decides: its risk_condition_met is true.\nThe card names nothing it asks about.\nmerge:d:d-meter-low";
+    expect(reasonedOption(reply, merge)).toBe("merge:d:d-meter-low");
+  });
+
+  it("skips a trailing line with no words, as a model's stray markup", () => {
+    expect(reasonedOption("No direction applies to this change.\nnone\n</br>", merge)).toBe("none");
+  });
+
+  it("reads the option after a label on its line", () => {
+    expect(reasonedOption("Nothing here names a rating.\n**Answer:** none", merge)).toBe("none");
+  });
+
+  it("reads nothing when the last line is reasoning that names one option", () => {
+    const reading = ["none", "merge-all-low", "ask-any-high", "unsure"];
+    expect(
+      reasonedOption("The words name no rule.\nso the answer is not none", reading),
+    ).toBeUndefined();
+    expect(
+      reasonedOption("It merges at a level.\nit is not merge-all-low", reading),
+    ).toBeUndefined();
+  });
+
+  it("reads nothing when the last line is still reasoning", () => {
+    expect(
+      reasonedOption("d:d-meter-low might apply.\nIt is hard to say which.", merge),
+    ).toBeUndefined();
+  });
+});
+// A reasoned reply runs to a few sentences before its option, so a Pi-served
+// model must not get a single word's output allowance (INF-14691's review).
+describe("a reasoned question on a Pi-served model", () => {
+  async function opened(question: DecisionQuestion) {
+    const specs: SessionSpec[] = [];
+    const reply = "The words name no rating.\nnone";
+    const session = {
+      subscribe: (listener: (event: unknown) => void) => {
+        session.listener = listener;
+        return () => {};
+      },
+      listener: (_event: unknown) => {},
+      prompt: async () => {
+        session.listener({ type: "turn_end", taskId: "task-9" });
+        session.listener({ type: "turn_closed", taskId: "task-9", text: reply });
+      },
+      abort: async () => {},
+      dispose: () => {},
+    };
+    const adapted = new AdaptedDecisionModel({
+      homeDir: "/synthetic",
+      availableModels: () => [{ provider: "xai", id: "grok-cheap", slot: "low" }],
+      quotaModels: () => undefined,
+      selectAccount: () => "acct_a",
+      flagshipAccountId: () => null,
+      runtimeFor: async () => ({}) as never,
+      sessions: {
+        pi: {
+          backend: "pi",
+          controlProfile: {
+            steer: "native",
+            interruptGranularity: "turn",
+            quotaEvents: false,
+            backgroundWork: "host",
+            failureSignals: "text",
+          },
+          open: async (spec) => {
+            specs.push(spec);
+            return session as never;
+          },
+        },
+      },
+    });
+    const run = await adapted.decide(
+      { purpose: "merge-reading" },
+      { facts: { direction: "Merge test-only changes once checks pass." } },
+      { q: question },
+      new AbortController().signal,
+    );
+    return { spec: specs[0], answer: run.answers.q };
+  }
+  const reading: DecisionQuestion = {
+    type: "choice",
+    version: "reading-test",
+    instructions: "Which rule do these words name?",
+    criteria: {
+      none: "No rating is named.",
+      "merge-all-low": "Merges when every dimension is low.",
+    },
+    abstain: "unsure",
+  };
+
+  it("opens without the word cap and reads the option after the reasoning", async () => {
+    const { spec, answer } = await opened({ ...reading, reasoned: true });
+    expect(spec?.bounds?.request?.maxOutputTokens).toBeUndefined();
+    expect(answer).toMatchObject({ value: "none", outcome: "answered" });
+  });
+
+  it("keeps the word cap on a question answered in one word", async () => {
+    const { spec } = await opened(reading);
+    expect(spec?.bounds?.request?.maxOutputTokens).toBe(CLASSIFIER_MAX_OUTPUT_TOKENS);
+  });
+});
+
 describe("rendering a question the consumer did not pin", () => {
   it("serves the instructions, every option with what it means, and the closed list", () => {
     const served = renderAdapterInstruction(WITH_ABSTAIN);
@@ -100,6 +214,32 @@ describe("rendering a question the consumer did not pin", () => {
 
   it("serves pinned state text verbatim instead", () => {
     expect(renderAdapterState({ facts: { a: "one" }, adapterText: "[work]\na" })).toBe("[work]\na");
+  });
+});
+
+/**
+ * INF-14679: the computer question's signals have the model work out the
+ * hours in lines of its own before answering; the answers read as before.
+ */
+describe("a set asked together with working lines first", () => {
+  const set = { door: WITH_ABSTAIN, window: WITH_ABSTAIN };
+
+  it("asks for the working first, then one line per question", () => {
+    const served = renderTogetherInstruction(set, "say which way each one faces.");
+    expect(served).toContain(
+      'First write a few short lines, each starting "working:", in which you say which way each one faces. Then write exactly 2 more lines',
+    );
+    expect(renderTogetherInstruction(set)).toContain("Reply with exactly 2 lines and nothing else");
+  });
+
+  it("reads the answers and passes over the working", () => {
+    const reply = [
+      "working: the door faces the hall, so left.",
+      "working: window: left looked likely, but it is away from the hall.",
+      "door: left",
+      "window: right",
+    ].join("\n");
+    expect(parseTogether(reply, set)).toEqual({ door: "left", window: "right" });
   });
 });
 
@@ -312,6 +452,53 @@ describe("DecisionModels", () => {
     // The view is pushed to the window and read by Settings: it carries
     // whether a key is stored, never the key.
     expect(JSON.stringify(service.view())).not.toContain(STORED_KEY);
+  });
+
+  // Intent: #683 - the row's last answer says which use asked and what each of
+  // its questions came to, so the reader check's second reading is never
+  // hidden behind its first.
+  it("keeps the use and every answer of the call with the last native answer", async () => {
+    const readings: Record<string, string> = {
+      "clear-sentences": "fails",
+      "effect-stated": "passes",
+    };
+    const service = new DecisionModels({
+      settings: settingsPort(NATIVE_SETTINGS, { "card-reader": { on: true, agreed: 1 } }),
+      adapted: answering("adapted", false, "unclear"),
+      createNative: () =>
+        model("jev", true, (questions) => ({
+          answers: Object.fromEntries(
+            Object.keys(questions).map((id) => [
+              id,
+              {
+                value: readings[id] ?? "unclear",
+                outcome: "answered" as const,
+                source: "jev/jev-1.13.0",
+                version: "cr1-abc",
+              },
+            ]),
+          ),
+          usage: [
+            { model: { provider: "jev", id: "jev-1.13.0" }, usage: { input: 600, output: 12 } },
+          ],
+        })),
+      ...KEY_PORT,
+    });
+    await service.decide(
+      { purpose: "card-reader", taskId: "task-9", use: "card-reader" },
+      { facts: {} },
+      CARD_READINGS,
+      new AbortController().signal,
+    );
+    expect(service.view().natives.find((native) => native.id === "jev")?.last).toMatchObject({
+      value: "fails",
+      tokens: 612,
+      use: "card-reader",
+      answers: [
+        { question: "clear-sentences", value: "fails" },
+        { question: "effect-stated", value: "passes" },
+      ],
+    });
   });
 
   it("says key rejected once, on the vendor's own 401 and nothing else", async () => {

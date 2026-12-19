@@ -1,7 +1,9 @@
 import type { FmEvent } from "@shared/events";
 import type { AntigravityHome } from "../antigravity/antigravityHome";
+import { appToolCommandsOn } from "../axi/appToolSwitch";
 import type { Batches } from "../batches/batches";
 import type { CoreServices } from "../coreServices";
+import type { DecisionModels } from "../decisions/decisionModel";
 import type { startCorrections } from "../decisions/startCorrections";
 import type { Computers } from "../devices/computers";
 import type { HomeForges } from "../forge/homeForges";
@@ -15,6 +17,7 @@ import type { HomePersonal } from "../personal/homePersonal";
 import type { PersonalExtensions } from "../personal/personalExtensions";
 import type { AccountVault } from "../pi/accountVault";
 import type { PiAuthService } from "../pi/piAuth";
+import { readsHours } from "../placed/computerChoice";
 import { parseAccountKey } from "../placed/placedAccounts";
 import type { WorkDevices } from "../placed/workDevices";
 import type { PluginInstaller } from "../plugins/pluginInstaller";
@@ -44,6 +47,7 @@ import { DirectionsUntilTask } from "./directionsUntilTask";
 import { FirstmateAgent, type FirstmateAgentOptions } from "./firstmateAgent";
 import { readFirstmateEffort } from "./firstmateEffort";
 import type { Flagship } from "./flagship";
+import { HoldsBehind } from "./holdsBehind";
 import type { Scheduler } from "./scheduler";
 import type { Ticker } from "./ticker";
 
@@ -57,6 +61,7 @@ import type { Ticker } from "./ticker";
 export function startHomeFirstmate({
   step,
   corrections,
+  decisions,
   workDevices,
   computers,
   ownKeyAt,
@@ -68,6 +73,7 @@ export function startHomeFirstmate({
   ticker,
   settings,
   onCaptainTurnAccepted,
+  sayOnCall,
   forges,
   integrations,
   secrets,
@@ -108,6 +114,7 @@ export function startHomeFirstmate({
   projectChanges,
 }: {
   corrections: Pick<ReturnType<typeof startCorrections>, "cases">;
+  decisions: Pick<DecisionModels, "active" | "allowsUse">;
   workDevices: Pick<WorkDevices, "runningVersions">;
   /** Your devices' computers, for the versions each one runs. */
   computers: Pick<Computers, "list">;
@@ -123,6 +130,8 @@ export function startHomeFirstmate({
   settings: SettingsStore;
   /** Late-bound: the first launch is built after the first mate. */
   onCaptainTurnAccepted: () => void;
+  /** Late-bound: calls are built after the first mate (`Calls.say`). */
+  sayOnCall: (askId: string, words: string) => boolean;
   forges: Pick<HomeForges, "access">;
   integrations: IntegrationsService;
   secrets: Pick<SecretsSettings, "firstMateAsks">;
@@ -189,11 +198,14 @@ export function startHomeFirstmate({
     runbooks,
     paths,
     platform: host.app.platform,
+    appToolCommands: (backend) =>
+      appToolCommandsOn(backend, { version: host.app.version, env: process.env }),
     ...(host.installedKeys ? { installedKeys: host.installedKeys } : {}),
     inbox,
     now: ticker.now,
     settings,
     onCaptainTurnAccepted: () => onCaptainTurnAccepted(),
+    sayOnCall: (askId, words) => sayOnCall(askId, words),
     forges: forges.access,
     integrations,
     secretAsks: secrets.firstMateAsks(),
@@ -247,6 +259,7 @@ export function startHomeFirstmate({
     slotsOf: (ref) => slots.slotsOf(ref),
     offeredModels: () => slots.view(),
     routingRung: () => slots.routable(routing.availableModels()).rung,
+    automaticReadsHours: () => readsHours(decisions),
     readsPictures: (ref) => routing.capabilityFor(ref)?.input.includes("image"),
     modelName: (ref) => slots.nameOf(ref),
     quotaModels: () => quota.latestModels(),
@@ -306,5 +319,11 @@ export function startHomeFirstmate({
   });
   untilTask.watch(tasks);
   untilTask.settle();
+  const holdsBehind = new HoldsBehind({
+    tasks,
+    notify: (wake) => firstmate.notifyOp(wake, "agent"),
+  });
+  holdsBehind.watch(tasks);
+  holdsBehind.settle();
   return firstmate;
 }

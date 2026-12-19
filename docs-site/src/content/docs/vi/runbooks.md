@@ -3,11 +3,11 @@ source:
   start:
     "363a59988a0fbe60"
   "#where-runbooks-live":
-    "aa84e75e33b67321"
+    "7581826fda5a4a25"
   "#turn-a-runbook-on-or-off":
     "4a743c64bda75e82"
   "#the-built-in-runbooks":
-    "3e6642ea58927cab"
+    "c2a98d4013104fb3"
   "#read-a-runbook":
     "24bd42779c54ae45"
   "#make-your-own":
@@ -16,6 +16,8 @@ source:
     "33383ed4e56637b8"
   "#add-a-runbook-someone-shared":
     "6959af2be494a9d1"
+  "#a-runbook-from-a-project":
+    "ce40ee6e52aa7420"
   "#from-another-computer":
     "3dcf50c7e7a414fe"
   "#use-the-keyboard":
@@ -36,10 +38,11 @@ Infinitary có sẵn các quy trình riêng, và bạn có thể tạo hoặc th
 Mở **Cài đặt**, rồi chọn **Quy trình**.
 Bạn cũng có thể tìm **Mở Quy trình** trong tìm kiếm lệnh.
 
-Mục này có ba nhóm:
+Mục này có các nhóm sau:
 
 - **Tích hợp sẵn** liệt kê các quy trình đi kèm Infinitary.
 - **Của bạn** liệt kê các quy trình bạn đã thêm hoặc đã tạo cùng thuyền phó.
+- **Từ các dự án của bạn** liệt kê các quy trình mà các dự án của bạn giữ trong tệp của riêng chúng, theo từng dự án, khi có.
 - **Tự tạo quy trình** có **Thư mục quy trình của bạn** và các ví dụ về những gì bạn có thể yêu cầu.
 
 Mỗi hàng hiện tên của quy trình, công dụng của nó và công tắc của nó.
@@ -66,7 +69,7 @@ Sáu quy trình bắt đầu ở trạng thái tắt cho đến khi bạn bật 
 - **Các mức độ kỹ lưỡng**: mỗi mức đòi hỏi gì ở một thay đổi: **Nhanh**, **Mặc định** và **Cẩn thận**.
   Xem [Độ kỹ lưỡng](/vi/tasks-and-crewmates/#rigor).
 - **Đặt tên commit và PR**: cách đặt tên commit, pull request và nhánh làm việc.
-  Khi quy trình này tắt, và không có quy trình nào của bạn đặt tên cho chúng, Infinitary không kiểm tra tên nào.
+  Thủy thủ đoàn ưu tiên hướng dẫn của dự án và các chỉ dẫn thường trực có liên quan. Quy trình cung cấp quy tắc mặc định; mẫu trong quy trình cũ không khiến tên bị từ chối.
 - **Chương trình**: với công việc có thể chia nhỏ bằng một đoạn script, một thủy thủ viết một script ngắn để đưa từng phần thành một tác vụ riêng.
 - **Dự án cá nhân nhỏ**: cách thuyền phó thiết lập các dự án nhỏ để giải trí hoặc dùng riêng.
   Xem [Những gì bạn có thể yêu cầu](/vi/what-you-can-ask-for/#a-small-project-for-fun).
@@ -163,6 +166,18 @@ Một bản cập nhật cho quy trình đã thêm sẽ hỏi lại bạn trên 
 Một quy trình tích hợp sẵn mà nó đã tắt vẫn tắt cho đến khi bạn bật lại.
 
 Một quy trình trong **Của bạn** mà Infinitary không đọc được sẽ hiện lý do, không có công tắc, và không hướng dẫn ai cho đến khi được sửa.
+
+## Quy trình từ một dự án {#a-runbook-from-a-project}
+
+Một kho lưu trữ có thể giữ các quy trình cho dự án của chính nó trong thư mục `.infinitary` (xem [Tệp của dự án](/vi/project-files/#runbooks)).
+Mỗi quy trình được liệt kê dưới **Từ các dự án của bạn**, cùng với kho lưu trữ và phiên bản mà nó lấy từ đó, và bắt đầu ở trạng thái tắt.
+
+Khi bạn bật nó, một thẻ sẽ hỏi bạn trước, chẳng hạn “Thêm Phát hành?”.
+Thẻ nêu kho lưu trữ và phiên bản, những gì nó chạm tới và bất kỳ quy trình tích hợp sẵn nào nó tắt cho dự án đó.
+**Thêm** bật nó; từ đó trở đi nó hướng dẫn thuyền phó của bạn, và chỉ thủy thủ đoàn của các tác vụ trong dự án đó.
+
+Một thay đổi đối với nó mà bạn đã gộp bằng thẻ gộp của nó sẽ tự có hiệu lực.
+Mọi thay đổi khác hiện dưới quy trình cùng từng tệp đã thay đổi, **Trước** và **Sau**, và **Áp dụng**; phiên bản bạn đã thêm tiếp tục hướng dẫn cho đến khi bạn áp dụng thay đổi.
 
 ## Từ một máy tính khác {#from-another-computer}
 

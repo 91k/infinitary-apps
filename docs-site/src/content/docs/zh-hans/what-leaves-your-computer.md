@@ -7,11 +7,13 @@ source:
   "#web-searches-your-crew-makes":
     "656d04118487165f"
   "#pictures-your-crew-makes":
-    "d33101af9b6d6953"
+    "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
+  "#whether-card-links-are-open":
+    "103701228aecdfc3"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
@@ -19,17 +21,21 @@ source:
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
     "50cb335e9e7c664b"
+  "#calls-with-your-first-mate":
+    "0006a0d4f69ac57c"
   "#diagnostics-the-one-switch-that-sends-to-us":
-    "725af5d6bf7195e8"
+    "485c88a310d6adaf"
   "#feedback-you-send":
     "76ea584a5bb6d80a"
+  "#a-report-you-send-from-your-phone":
+    "8b92bca7ddb2db0f"
   "#secrets":
     "26a4b6c8e6cbe564"
 title: 哪些内容会离开你的电脑
@@ -61,7 +67,7 @@ Infinitary 在你的电脑上运行，使用的是你已有的订阅。
 
 ## 你的船员生成的图片 {#pictures-your-crew-makes}
 
-船员生成图片时，其提示词和它指定的参考图片会通过你的 Codex 套餐发送给 OpenAI，图片随后返回。
+船员生成图片时，其提示词和它指定的参考图片会通过你的 Codex 套餐发送给 OpenAI，或通过你的 Grok 订阅发送给 xAI，图片随后返回。
 你的项目中没有其他内容随之发送。
 在设置 → **智能** 中关闭 **图像生成**，就不会发送任何内容。
 请参阅[图像生成](/zh-hans/subscriptions-and-quota/#image-generation)。
@@ -70,7 +76,7 @@ Infinitary 在你的电脑上运行，使用的是你已有的订阅。
 
 船员在你电脑上的项目工作副本中工作。
 当任务以拉取请求的形式提交时，它的分支会被推送到你的项目托管处，例如 GitHub、GitLab 或 Bitbucket，拉取请求也在那里创建。
-保存在这台电脑上的项目只会留在这台电脑上。
+只保存在大副所在的电脑上的项目会留在那里。
 
 当船员准备工作副本或执行任务时，它可能会获取你的项目所需的内容，就像你手动操作那样。
 
@@ -83,6 +89,11 @@ Infinitary 在你的电脑上运行，使用的是你已有的订阅。
 你为另一台电脑输入的登录信息只会发送给那台电脑一次。
 大副所在的电脑不保留任何副本。
 请参阅[你的其他电脑](/zh-hans/your-other-computers/)。
+
+## 卡片链接是否开放 {#whether-card-links-are-open}
+
+卡片的“**⋯**”菜单可能会询问我们的分享服务是否接受卡片链接，不携带卡片的任何内容。
+管理员的 `disableCardSharing` 策略开启时从不询问。请参阅[在你的组织中管理 Infinitary](/zh-hans/manage-in-your-organization/)。
 
 ## 你连接的集成 {#integrations-you-connect}
 
@@ -125,7 +136,7 @@ Infinitary 还会把大副和船员工作中每个失败的步骤、每个以失
 
 你在设置 → “**智能**”中添加的报告连接，保存后会把船员的用量发送到你指定的监控或追踪工具，例如 Grafana、Datadog 或 Langfuse。
 它发送同样的记录：时间、模型、令牌和估算费用、工作是大副还是船员做的，以及工作类型，从不包含任务标题或项目名称。
-如果这台电脑登录了 Claude Code，每条记录还会带上该登录的邮箱，让工具按人统计你的工作。
+如果大副所在的电脑登录了 Claude Code，每条记录还会带上该登录的邮箱，让工具按人统计你的工作。
 只有打开“**同时发送提示和回复**”后，你的话语才会一并发送：船员收到的提示、它的回复以及交给工具的内容，Infinitary 识别出的密钥和密码会先被隐去。
 公司的报告设置永远不会收到你的话语。
 它每十分钟发送一次，退出时再发送一次。
@@ -138,8 +149,8 @@ Infinitary 还会把大副和船员工作中每个失败的步骤、每个以失
 
 在你的组织管理的电脑上，管理员可以从自己的地址提供策略。
 Infinitary 会在启动时向这个地址请求策略，之后按管理员设定的频率再次请求，未设定时每小时一次。
-请求只带有应用的版本，不含关于你、这台电脑或你的工作的任何信息。
-Infinitary 只应用由管理员在这台电脑上设定的密钥签名的策略，并保留最近一次应用的策略，在地址无法访问时继续生效。
+请求只带有应用的版本，不含关于你、电脑或你的工作的任何信息。
+Infinitary 只应用由管理员在那台电脑上设定的密钥签名的策略，并保留最近一次应用的策略，在地址无法访问时继续生效。
 设置 → **通用** 在 **由你的组织设置** 下列出这个地址，以及它最近一次回应的时间。
 管理员按[在你的组织中管理 Infinitary](/zh-hans/manage-in-your-organization/#serve-the-policy-from-your-own-address)中的说明进行设置。
 
@@ -158,10 +169,20 @@ Infinitary 每隔几个小时会从发布版本的地方检查是否有新版本
 听写在你的电脑上把你的声音转成文字。
 你第一次使用它时，会先询问你，再一次性下载它的语音模型。
 
+## 与大副通话 {#calls-with-your-first-mate}
+
+通话是你的声音离开你的电脑的唯一情况。
+在你发起的通话期间，你说的话、你面前卡片的标题、文字和选项，以及你的大副的语音回复，会凭你自己的登录或密钥发送给你选择的实时语音模型：Grok Voice 发送到 xAI，Gemini 发送到 Google，GPT-Live 和 GPT-Realtime 发送到 OpenAI，Nova Sonic 发送到 Amazon，或者发送到 OpenRouter，再由它转交给 xAI。
+选择模型时还会进行一次简短的测试通话，发送的是固定的文字，而不是你的声音。
+在你于设置 → **智能** → **模型** → **实时语音**中接受该服务商的批准界面之前，什么都不会发送。
+从手机或平板电脑发起的通话，会通过与它其他工作相同的连接把你的声音发送到你的电脑（[你的其他电脑和手机](#your-other-computers-and-your-phone)），再由你的电脑转发出去。
+Infinitary 会把通话中听到和说出的话以文字形式保存在你的电脑上，绝不保存声音。
+Gemini 密钥留在你电脑上的[机密](/zh-hans/secrets/)中，Infinitary 只把它发送给 Google，用于列出其实时模型和开启每次通话。
+
 ## 诊断，唯一向我们发送内容的开关 {#diagnostics-the-one-switch-that-sends-to-us}
 
 设置 → “**通用**” → “**共享**”中有“**诊断**”开关。
-它是唯一会向我们发送内容的开关；不经过它就会到达我们这里的，只有上文所说的检查更新时每天第一次和每月第一次的说明，“**共享**”中也有对它的描述。
+它是唯一会向我们发送内容的开关；不经过它就会到达我们这里的，只有上文所说的检查更新时每天第一次和每月第一次的说明（“**共享**”中也有对它的描述）、卡片菜单关于卡片链接是否开放的询问（见上文），以及你从手机发送的举报（见下文）。
 除非你把它关闭，否则它是开启的，应用中的任何功能都不依赖它。
 
 首次启动时，消息框下方的通知会说明它发送什么，并有“**关闭**”和“**好**”两个按钮。
@@ -197,6 +218,23 @@ Android 手机还会发送船员场景稳定下来的画质级别：完整、轻
 - 在你点击之前，只有一样东西会发往 GitHub：对类似议题的搜索，搜索用的文字也要通过同样的检查。
 
 请参阅[获取帮助](/zh-hans/get-help/#send-feedback-from-the-app)。
+
+## 你从手机发送的举报 {#a-report-you-send-from-your-phone}
+
+在 iPhone、iPad 或 Android 手机上，“**举报**”会告诉 Infinitary Labs：某个模型写了冒犯性或有害的内容。
+它位于卡片的顶部栏，也位于长按大副的回复时打开的菜单中。
+在你点击“**发送举报**”之前，面板会确切列出会发送的内容：
+
+- 你选择的原因：冒犯或仇恨、色情、暴力或危险，或者其他，
+- 它是一张卡片还是一条回复，以及是你的大副还是一位船员写的，
+- 写它的模型类型，例如 Claude，或者只说明它是一个自定义连接，
+- 你的手机类型和应用的版本。
+
+所写的文字本身、你的工作、你的名字以及安装 ID 绝不会发送。
+因为是你选择发送的，所以无论“**诊断**”开关如何设置，你的电脑都会以一个只为这条举报生成的随机 ID，不公开地发送一次这条举报。
+在你的组织管理的电脑上，如果“诊断”已关闭，就不会发送任何内容，面板也会说明这一点。
+已发送的举报会显示在“**会离开这台电脑的内容**”中已发送的内容下。
+想说得更详细，请输入 `/feedback`。
 
 ## 机密 {#secrets}
 

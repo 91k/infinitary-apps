@@ -1,8 +1,11 @@
 import { z } from "zod";
 import { cardDraftSchema } from "./cardDrafts";
+import { cardLinkInputCountsSchema } from "./cardLinkInput";
+import { cardLinksViewSchema } from "./cardLinks";
 import { cardOverlaySchema } from "./cardOverlay";
 import { cardsSnapshotSchema, cardThreadSchema } from "./cards";
 import { activityChannels } from "./channels/activity";
+import { callChannels } from "./channels/call";
 import { cardChannels } from "./channels/cards";
 import { type ChannelDeclaration, okSchema } from "./channels/common";
 import { deviceChannels } from "./channels/devices";
@@ -45,6 +48,7 @@ import {
 } from "./keyboard";
 import { keymapSnapshotSchema, nextKeysSchema } from "./keymap";
 import { keyRemindersSchema } from "./keyReminders";
+import { callLiveSchema } from "./liveVoice";
 import { managedPolicySchema } from "./managedPolicy";
 import { nearbyMacsViewSchema } from "./nearbyMacs";
 import { lendAskSchema, lentDraftSchema } from "./overlayDraft";
@@ -178,6 +182,7 @@ type InvokeContract = typeof healthcheckChannels &
   typeof signInChannels &
   typeof modelChannels &
   typeof upkeepChannels &
+  typeof callChannels &
   typeof knowledgeChannels &
   typeof taskChannels &
   typeof settingsChannels &
@@ -196,6 +201,7 @@ export const invokeContract: InvokeContract = {
   ...signInChannels,
   ...modelChannels,
   ...upkeepChannels,
+  ...callChannels,
   ...knowledgeChannels,
   ...taskChannels,
   ...settingsChannels,
@@ -421,6 +427,10 @@ export const pushContract = {
   "inf:shell:preferences": { payload: shellPreferencesSchema, surface: "core" },
   // The two switches, whole, after every write (roadmap 1.4).
   "inf:sharing": { payload: sharingViewSchema, surface: "core" },
+  // Cards shared as links and the allowance, whole, after every change (docs/card-links.md).
+  "inf:card-links": { payload: cardLinksViewSchema, surface: "core" },
+  // Which cards have votes and notes from their links, and how many, whole, after every change; never the words.
+  "inf:card-link-input": { payload: cardLinkInputCountsSchema, surface: "core" },
   // The release notes the app showed, whole, after a new one is shown.
   "inf:release-notes": { payload: releaseNotesViewSchema, surface: "core" },
   // The sign-ins where projects live, whole, after every change (PR 1.2).
@@ -496,6 +506,10 @@ export const pushContract = {
   // window here, or a connection as a `live` frame, never numbered or kept
   // (docs/task-browser.md, "The view"; docs/connection.md, "Live pushes").
   "inf:browser:frame": { payload: taskBrowserFrameSchema, surface: "core" },
+  // A call's state, the voice's speech and its words, to the window or
+  // connection that started it alone, unnumbered and never kept
+  // (docs/live-voice.md, "Audio").
+  "inf:call:live": { payload: callLiveSchema, surface: "core" },
   // A page the first mate would open in a browser for a view's request,
   // such as a sign-in's, or any page when a command started it and nobody
   // sits at its computer: each computer that controls it opens the page

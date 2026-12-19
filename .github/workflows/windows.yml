@@ -1,17 +1,19 @@
 name: windows
 
 # The Windows installer, built and checked (docs/windows.md): one unsigned
-# per-user installer for x64 PCs, built on the PC's Windows places, then
+# per-user installer for x64 PCs and the zip of the same app folder, built
+# on the PC's Windows places, the zip unpacked with Windows' tar.exe and its
+# Infinitary.exe asked for work version, then the installer
 # installed on a fresh Windows 11 virtual machine and checked there
 # (tests/windows/installed-windows.spec.ts): installed for one person, its
 # Start menu entry carrying the app's identity, opened after install the
 # way the Start menu opens it, Git for Windows offered and installed on the
 # person's yes, the command with no window started through this person's
 # Task Scheduler, a crew turn whose commands run in that Git's Git Bash with
-# its job stopped, and removal that keeps the saved work. The installer
-# stays on the run; nothing here signs or uploads it anywhere else. A
-# release's upload job, alpha or stable, publishes the installer this run checked
-# (release.yml).
+# its job stopped, and removal that keeps the saved work. Both files stay
+# on the run; nothing here signs or uploads them anywhere else. A release's
+# upload job, alpha or stable, publishes the installer and zip this run
+# checked (release.yml).
 #
 # The captain's pick on INF-4243: it runs on each combined batch that
 # touches Windows-relevant files (batch-checks.yml, scripts/windows-paths.ts)
@@ -83,9 +85,9 @@ on:
     outputs:
       sums:
         description: >-
-          The installer's line of the build's SHA256SUMS, which a release's
-          upload job checks its own download of the windows-installer
-          artifact against
+          The installer's and the zip's lines of the build's SHA256SUMS,
+          which a release's upload job checks its own download of the
+          windows-installer artifact against
         value: ${{ jobs.build.outputs.sums }}
 
 concurrency:
@@ -165,7 +167,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Git Bash for the job's own steps
+      - &job-git
+        name: Git Bash for the job's own steps
         shell: pwsh
         run: |
           $archive = Join-Path $env:RUNNER_TEMP 'PortableGit.7z.exe'
@@ -185,7 +188,8 @@ jobs:
       # the build. The same step opens each by-hand path that checks out a
       # named version; tests/requested-version.test.ts holds them equal and
       # runs it.
-      - name: Check a branch of this project holds the requested version
+      - &requested-version
+        name: Check a branch of this project holds the requested version
         if: github.event_name == 'workflow_dispatch' && github.workflow == 'windows'
         env:
           VERSION: ${{ inputs.ref }}
@@ -306,8 +310,10 @@ jobs:
       # every other job takes them (docs/testing.md, "pnpm's own download",
       # "Downloads from GitHub's release server"); the portable Git's bash
       # runs their shell steps.
-      - uses: ./.release-tooling/.github/actions/pnpm
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - &pnpm
+        uses: ./.release-tooling/.github/actions/pnpm
+      - &node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
       # A request naming its journeys checks only those, before anything is
@@ -358,31 +364,58 @@ jobs:
         if: ${{ !steps.reuse.outputs.run }}
         env:
           INFINITARY_RELEASE_VERSION: ${{ inputs.version }}
-      # The administrator policy reader against Windows' own registry, reg.exe
-      # and PowerShell (docs/managed-policy.md, "Sources"), here because this
-      # is the one job that runs the project on Windows whenever a batch
-      # touches the reader; it writes only throwaway keys under the runner
-      # account's own hive and deletes them.
-      - name: Read a policy from the real registry
-        if: ${{ !steps.reuse.outputs.run }}
-        run: pnpm exec vitest run src/core/policy/readPolicy.registry.integration.test.ts
-      # A terminal step's PowerShell wrapper under the real Windows PowerShell
-      # (docs/required-actions.md, "A step that runs in your terminal"): what
-      # it shows before Return is what runs, in any language. It writes only
-      # throwaway folders under the runner account's temporary folder.
-      - name: Run a terminal step's wrapper in Windows PowerShell
-        if: ${{ !steps.reuse.outputs.run }}
-        run: pnpm exec vitest run src/core/terminalStep/wrapper.integration.test.ts
       # A release packages the notes job's verified catalog and its hero
       # pictures, as its Mac build and Linux packages do, never the
       # development placeholder `pnpm build` leaves, which the installed app
-      # reads as notes it cannot read (docs/release-notes.md).
-      - name: Fetch the verified release notes catalog
+      # reads as notes it cannot read (docs/release-notes.md). A fetch that
+      # failed waits until GitHub's artifact service answers the job again,
+      # then runs once more (docs/testing.md, "GitHub not answering an
+      # artifact fetch").
+      - id: catalog
+        name: Fetch the verified release notes catalog
         if: ${{ inputs.version }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
+        continue-on-error: true
+        with: &catalog-artifact
           name: release-notes-catalog
           path: ${{ runner.temp }}/release-notes
+      - name: Wait until GitHub's artifact service answers
+        if: ${{ !cancelled() && steps.catalog.outcome == 'failure' }}
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
+        with:
+          script: |
+            // Asks the address the fetch reads first, the job's own results
+            // service, which only an action's environment names, every 15
+            // seconds for up to 10 minutes, then lets the fetch try once more.
+            // An answer below 500 means the service reaches this job again:
+            // the fetch's own client tries a server error again, but never a
+            // lost connection.
+            const url = process.env.ACTIONS_RESULTS_URL;
+            const patience = Number(process.env.ARTIFACT_PATIENCE_SECONDS || 600);
+            const pause = Number(process.env.ARTIFACT_PAUSE_SECONDS || 15);
+            const started = Date.now();
+            for (;;) {
+              let answer;
+              try {
+                answer = (await fetch(url, { signal: AbortSignal.timeout(60_000) })).status;
+              } catch (error) {
+                answer = error.cause?.code ?? error.name;
+              }
+              if (typeof answer === "number" && answer < 500) return;
+              const waited = Math.round((Date.now() - started) / 1000);
+              if (waited >= patience) {
+                core.warning(`It answered ${answer} after ${waited}s; the fetch tries once more.`, {
+                  title: "GitHub's artifact service still does not answer",
+                });
+                return;
+              }
+              core.info(`GitHub's artifact service answered ${answer} after ${waited}s; asking again in ${pause}s`);
+              await new Promise((done) => setTimeout(done, pause * 1000));
+            }
+      - name: Fetch the verified release notes catalog again
+        if: ${{ !cancelled() && steps.catalog.outcome == 'failure' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with: *catalog-artifact
       - name: Place the release notes catalog
         if: ${{ inputs.version }}
         run: |
@@ -424,14 +457,41 @@ jobs:
         run: |
           node scripts/build-tailscale.ts --target=win32-x64
           node .release-tooling/.github/actions/electron-download/zips.mjs win32 x64
-          pnpm exec electron-builder --win --config electron-builder.win.yml --publish never \
+          # The targets and both names come from this workflow, not only the
+          # source's electron-builder.win.yml: a release cut from a commit
+          # before the zip existed builds and publishes both files too.
+          pnpm exec electron-builder --win nsis zip --x64 --config electron-builder.win.yml --publish never \
             -c.extraMetadata.version="$VERSION" \
+            -c.nsis.artifactName='Infinitary-${version}-windows-${arch}-setup.${ext}' \
+            -c.win.artifactName='Infinitary-${version}-windows-${arch}.zip' \
             -c.electronDownload.cache="$electron_config_cache" -c.electronDownload.isVerifyChecksum=false
+          installer="dist/Infinitary-${VERSION}-windows-x64-setup.exe"
+          zip="dist/Infinitary-${VERSION}-windows-x64.zip"
+          [[ -f "$installer" && -f "$zip" ]] || { echo 'the build did not produce the installer and the zip' >&2; ls dist >&2; exit 1; }
+          # Windows' own tar, not Git's, then the packed exe must answer this version.
+          unpacked="$RUNNER_TEMP/windows-zip"
+          rm -rf "$unpacked" && mkdir -p "$unpacked"
+          "/c/Windows/System32/tar.exe" -xf "$zip" -C "$unpacked"
+          [[ -f "$unpacked/Infinitary.exe" ]] || { echo 'the zip has no Infinitary.exe' >&2; exit 1; }
+          answered="$(cd "$unpacked" && ./Infinitary.exe work version)" || { echo "work version ended $?" >&2; exit 1; }
+          # A Windows GUI program's console output starts with a blank line,
+          # so the answer is its first line with text.
+          answered="${answered//$'\r'/}"
+          answered="${answered#"${answered%%[![:space:]]*}"}"
+          answered="${answered%%$'\n'*}"
+          [[ "$answered" == "Infinitary ${VERSION} "* ]] || { echo "work version answered [$answered], not $VERSION" >&2; exit 1; }
           mkdir -p windows-installer
-          cp dist/*-setup.exe windows-installer/
-          (cd windows-installer && sha256sum *.exe | tee SHA256SUMS)
-          [[ "$(wc -l < windows-installer/SHA256SUMS)" -eq 1 ]] || { echo 'expected exactly one installer' >&2; exit 1; }
-          echo "sums=$(cat windows-installer/SHA256SUMS)" >> "$GITHUB_OUTPUT"
+          cp "$installer" "$zip" windows-installer/
+          (
+            cd windows-installer
+            sha256sum "Infinitary-${VERSION}-windows-x64-setup.exe" "Infinitary-${VERSION}-windows-x64.zip" | tee SHA256SUMS
+          )
+          [[ "$(wc -l < windows-installer/SHA256SUMS)" -eq 2 ]] || { echo 'expected the installer and the zip' >&2; exit 1; }
+          {
+            echo 'sums<<SUMS_END'
+            cat windows-installer/SHA256SUMS
+            echo SUMS_END
+          } >> "$GITHUB_OUTPUT"
       # The kept installer, checked against its own list here, which the
       # check job then holds its download to as it holds a built one.
       - name: Fetch the earlier run's installer
@@ -447,9 +507,14 @@ jobs:
         if: ${{ !inputs.update_check && steps.reuse.outputs.run }}
         working-directory: ${{ runner.temp }}/kept-installer
         run: |
-          [[ "$(wc -l < SHA256SUMS)" -eq 1 && "$(ls -A | wc -l)" -eq 2 ]] || { echo 'expected exactly one installer and its SHA256SUMS' >&2; exit 1; }
+          # A reused zip was unpacked and asked work version when it was built; these bytes must still match.
+          [[ "$(wc -l < SHA256SUMS)" -eq 2 && "$(ls -A | wc -l)" -eq 3 ]] || { echo 'expected the installer, the zip and their SHA256SUMS' >&2; exit 1; }
           sha256sum --check --strict SHA256SUMS
-          echo "sums=$(cat SHA256SUMS)" >> "$GITHUB_OUTPUT"
+          {
+            echo 'sums<<SUMS_END'
+            cat SHA256SUMS
+            echo SUMS_END
+          } >> "$GITHUB_OUTPUT"
       # The packaged catalog is this exact version and source, before the
       # installer leaves the job.
       - name: Verify the packaged release notes
@@ -469,14 +534,16 @@ jobs:
           mkdir -p "$built"
           for version in $(node scripts/windows-update-source.ts); do
             rm -rf dist
-            pnpm exec electron-builder --win --config electron-builder.win.yml --publish never \
+            # The installer, which the update check installs, and the zip a
+            # Windows PC's work keeps as its own copy (tests/windows/windows-work-copy.spec.ts).
+            pnpm exec electron-builder --win nsis zip --config electron-builder.win.yml --publish never \
               -c.extraMetadata.version="$version" \
               -c.electronDownload.cache="$electron_config_cache" -c.electronDownload.isVerifyChecksum=false
-            cp dist/*-setup.exe "$built/"
+            cp dist/*-setup.exe dist/*.zip "$built/"
           done
           rm -rf windows-installer
           mv "$built" windows-installer
-          (cd windows-installer && sha256sum *.exe | tee SHA256SUMS)
+          (cd windows-installer && sha256sum *.exe *.zip | tee SHA256SUMS)
       - name: Keep electron-builder's tools
         if: ${{ !cancelled() && !steps.reuse.outputs.run }}
         uses: ./.release-tooling/.github/actions/electron-builder-tools
@@ -494,6 +561,117 @@ jobs:
           # An installer is already compressed.
           compression-level: 0
           retention-days: ${{ (inputs.version || inputs.update_check) && 3 || 1 }}
+
+  # The Windows-only tests, in a job of their own beside the build on the same
+  # Windows, so the fresh Windows 11 check, which needs only the installer,
+  # starts once the installer is built instead of after these tests too. A
+  # failed test still fails this workflow, and so its caller's Windows check.
+  tests:
+    name: ${{ format('{0} · Run the Windows-only tests', (inputs.trigger || 'Manual request')) }}
+    runs-on: ${{ inputs.hosted && 'windows-2025' || vars.WINDOWS_RUNNER || 'windows-2025' }}
+    timeout-minutes: 30
+    # The batch's and the cut's stop's group for this job, as the build's.
+    concurrency:
+      group: ${{ format('batch-stop-{0}-{1}-windows-tests', github.run_id, github.run_attempt) }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - *job-git
+      - *requested-version
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        continue-on-error: true
+        with: *build-checkout
+      - name: Wait until GitHub takes the job's token
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: *wait-for-token
+      - name: Check out again
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: *build-checkout
+      - id: tooling
+        name: Check out the workflow's own actions
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        continue-on-error: true
+        with: *build-tooling
+      - name: Wait until GitHub takes the job's token
+        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: *wait-for-token
+      - name: Check out the workflow's own actions again
+        if: ${{ !cancelled() && steps.tooling.outcome == 'failure' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: *build-tooling
+      - *pnpm
+      - *node
+      - uses: ./.release-tooling/.github/actions/electron-download
+      - run: pnpm install --frozen-lockfile
+        timeout-minutes: 20
+      # The administrator policy reader against Windows' own registry, reg.exe
+      # and PowerShell (docs/managed-policy.md, "Sources"), here because this
+      # is the one job that runs the project on Windows whenever a batch
+      # touches the reader; it writes only throwaway keys under the runner
+      # account's own hive and deletes them.
+      - name: Read a policy from the real registry
+        run: pnpm exec vitest run src/core/policy/readPolicy.registry.integration.test.ts
+      # A terminal step's PowerShell wrapper under the real Windows PowerShell
+      # (docs/required-actions.md, "A step that runs in your terminal"): what
+      # it shows before Return is what runs, in any language. It writes only
+      # throwaway folders under the runner account's temporary folder.
+      - name: Run a terminal step's wrapper in Windows PowerShell
+        run: pnpm exec vitest run src/core/terminalStep/wrapper.integration.test.ts
+      # A hook's line under the real cmd.exe (docs/hooks.md, "Where it runs"):
+      # one whose program is missing stops the call, as sh's exit 127 does,
+      # though cmd.exe answers it with exit 1. It writes only throwaway files
+      # under the runner account's temporary folder.
+      - name: Run a hook whose program is missing under cmd.exe
+        run: pnpm exec vitest run src/core/hooks/hookRunner.integration.test.ts
+      # An MCP server's Runs as a person on Windows writes it
+      # (docs/integrations.md, "MCP servers"): Windows paths with or without
+      # quotes, node by name and a batch file through PATHEXT start a
+      # stand-in server, and a script with no #! line is refused before
+      # Windows would ask which app opens it. It writes only throwaway files
+      # under the runner account's temporary folder.
+      - name: Start MCP servers from Runs as written on Windows
+        run: pnpm exec vitest run src/core/integrations/providers/mcp/windowsRuns.integration.test.ts
+      # A Windows PC's own copy (docs/helper.md, "A Windows PC's own copy"):
+      # the update's PowerShell watcher in every order of the trial's actors,
+      # a copy unpacked by Windows' own tar.exe into an owner-only folder, and
+      # a script started outside the program that asked. It writes only
+      # throwaway folders under the runner account's temporary folder.
+      - name: Keep a Windows PC's own copy under the real Windows
+        run: pnpm exec vitest run src/core/helper/updateTrial.windows.integration.test.ts
+      # The app's own Windows PowerShell calls with the module path PowerShell
+      # 7 hands the programs it starts (docs/windows.md, "Windows
+      # PowerShell"): each loads the modules it needs, as from the Start
+      # menu. It reads that path from this job's own PowerShell 7 and writes
+      # only throwaway files under the runner account's temporary folder.
+      - name: Run the app's Windows PowerShell calls from PowerShell 7
+        run: pnpm exec vitest run src/main/windowsPowerShell.integration.test.ts
+      # A heavy run's job after the app that made it exits (docs/heavy-runs.md,
+      # "On Windows"): real Node programs in a real job that another Node
+      # program led and then exited, reopened by the job's name. It starts
+      # only Node programs and ends each one.
+      - name: Find a heavy run's job after the app that made it exits
+        run: pnpm exec vitest run src/core/placed/windowsJobRestart.integration.test.ts
+      # Task programs under one memory ceiling (docs/windows.md): real Node
+      # programs in real nested jobs, refused past a 256 MiB crew limit while
+      # the test's own process is not. It holds at most about 600 MiB.
+      - name: Hold task programs under the crew job's memory limit
+        run: pnpm exec vitest run src/core/placed/windowsCrew.integration.test.ts
+      # The stay-awake hold in a real Electron, read from Windows' own list
+      # of what keeps it awake (docs/helper.md, "Staying awake while it
+      # works"), which only an administrator may read, as the hosted
+      # machine's account is. It changes no power setting, and the hold ends
+      # with the Electron it starts.
+      - name: Keep Windows awake while work runs
+        run: pnpm exec vitest run src/main/awakeHold.windows.integration.test.ts
 
   check:
     name: ${{ format('{0} · {1} (fresh Windows 11{2})', (inputs.trigger || 'Manual request'), (matrix.journey == 'card-overlay-windows' && 'Show the card overlay over a game' || 'Install and run the Windows app'), (needs.build.outputs.round_count != '1' && format('; round {0} of {1}', matrix.round, needs.build.outputs.round_count) || '')) }}
@@ -633,24 +811,40 @@ jobs:
           # and a release's check always does.
           run-id: ${{ needs.build.outputs.installer_run }}
           github-token: ${{ needs.build.outputs.installer_run != github.run_id && github.token || '' }}
+      # The install opens the app on this person's own data folder, and its
+      # update check reads the real release source, so today's active mark
+      # goes there first: the check never counts as a Windows copy in use
+      # (docs/sharing.md, "The update check's active mark").
+      - name: Mark today in the app's data folder
+        run: |
+          node tests/helpers/activeMark.ts (Join-Path $env:APPDATA 'infinitary')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # Against the build job's own output, never only the artifact's list,
       # so the installer this machine runs is the one whose checksum the
-      # release's upload job publishes (docs/windows.md). The artifact must
-      # hold only that installer and its list, and the one file checked here
-      # is the one run, by its full path, so no other file can stand in.
-      # Then as a person's double-click runs it, silently: one click installs
-      # for this person and opens the app through its Start menu entry.
+      # release's upload job publishes (docs/windows.md). The artifact holds
+      # that installer, the zip of the same app, and their list. The installer
+      # is the one run, by its full path. Then as a person's double-click runs
+      # it, silently: one click installs for this person and opens the app
+      # through its Start menu entry.
       - name: Check the installer against the build's list and install it
         working-directory: ${{ runner.temp }}/windows-installer
         env:
           SUMS: ${{ needs.build.outputs.sums }}
         run: |
-          $sum, $file = $env:SUMS.Trim() -split '\s+\*?', 2
+          $lines = @($env:SUMS.Trim() -split "`r?`n" | Where-Object { $_.Trim() -ne '' })
+          $exeLine = @($lines | Where-Object { $_.Trim() -match '-setup\.exe$' })
+          $zipLine = @($lines | Where-Object { $_.Trim() -match '-windows-x64\.zip$' })
+          if ($lines.Count -ne 2 -or $exeLine.Count -ne 1 -or $zipLine.Count -ne 1) { throw "the build's sums name $($lines.Count) files, not the installer and the zip" }
+          $sum, $file = $exeLine[0].Trim() -split '\s+\*?', 2
+          $zipSum, $zipFile = $zipLine[0].Trim() -split '\s+\*?', 2
           $names = @(Get-ChildItem -Force -Name)
-          if ($names.Count -ne 2 -or $names -notcontains 'SHA256SUMS' -or $names -notcontains $file) { throw "the artifact holds $($names -join ', '), not only SHA256SUMS and $file" }
+          if ($names.Count -ne 3 -or $names -notcontains 'SHA256SUMS' -or $names -notcontains $file -or $names -notcontains $zipFile) { throw "the artifact holds $($names -join ', '), not SHA256SUMS, $file and $zipFile" }
           if ((Get-Content SHA256SUMS -Raw).Trim() -ne $env:SUMS.Trim()) { throw "the artifact's SHA256SUMS is not the one the build reported" }
+          foreach ($pair in @(@($file, $sum), @($zipFile, $zipSum))) {
+            $got = (Get-FileHash -Algorithm SHA256 -LiteralPath $pair[0]).Hash.ToLower()
+            if ($got -ne $pair[1]) { throw "$($pair[0]) differs from the build's" }
+          }
           $setup = (Get-Item -LiteralPath $file).FullName
-          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLower() -ne $sum) { throw "$file differs from the build's" }
           $p = Start-Process -FilePath $setup -ArgumentList '/S', '--force-run' -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "the installer ended with $($p.ExitCode)" }
       # The SSH server the journey's join by address reaches, checked by its
@@ -711,7 +905,8 @@ jobs:
         env:
           SUMS: ${{ needs.build.outputs.sums }}
         run: |
-          $sum, $file = $env:SUMS.Trim() -split '\s+\*?', 2
+          $exeLine = @($env:SUMS.Trim() -split "`r?`n" | Where-Object { $_.Trim() -match '-setup\.exe$' })[0]
+          $sum, $file = $exeLine.Trim() -split '\s+\*?', 2
           $setup = (Get-Item -LiteralPath $file).FullName
           if ((Get-FileHash -Algorithm SHA256 -LiteralPath $setup).Hash.ToLower() -ne $sum) { throw "$file differs from the build's" }
           $p = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru -Wait
@@ -758,7 +953,7 @@ jobs:
         channel: [alpha, stable]
     # The check job's label, by the same queue.
     runs-on: ${{ vars.WINDOWS_CLEAN_RUNNER || (inputs.queue == 'release' && 'shell-pc-win11-release') || (inputs.queue == 'batch' && 'shell-pc-win11-batch') || 'shell-pc-win11' }}
-    timeout-minutes: 60
+    timeout-minutes: 100
     defaults:
       run:
         shell: powershell
@@ -867,6 +1062,13 @@ jobs:
           INFINITARY_UPDATE_CHANNEL: ${{ matrix.channel }}
           INFINITARY_UPDATE_INSTALLERS: ${{ runner.temp }}/windows-installer
         run: pnpm exec playwright test --config playwright.windows.config.ts tests/windows/windows-update.spec.ts
+      # On the version the update left installed (docs/windows.md, "The update check").
+      - name: Keep a Windows PC's own copy for its work
+        env:
+          INFINITARY_INSTALLED_EVIDENCE: ${{ runner.temp }}/windows-evidence
+          INFINITARY_UPDATE_CHANNEL: ${{ matrix.channel }}
+          INFINITARY_UPDATE_INSTALLERS: ${{ runner.temp }}/windows-installer
+        run: pnpm exec playwright test --config playwright.windows.config.ts tests/windows/windows-work-copy.spec.ts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: ${{ always() }}
         with:

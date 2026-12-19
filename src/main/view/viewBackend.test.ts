@@ -23,6 +23,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { WebSocket } from "ws";
 import { home } from "../../../tests/helpers/connectionHome";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { answerOwnApp } from "./ownApp";
 import { ViewBackend } from "./viewBackend";
 
 const views: ViewBackend[] = [];
@@ -81,6 +82,33 @@ function viewOf(state: () => HomeLinkState, invoke: (...args: never[]) => unknow
   views.push(view);
   return view;
 }
+
+// INF-14651's plan, the captain's "doesn't even allow manual checking for update": the split a
+// new major makes is when the first mate's computer most needs to lead, and that home lists none
+// of the names its major folded in (src/shared/contract-changes/README.md).
+it("checks for updates on a home whose major folded the names in and lists none", () => {
+  let homeVersion: HomeLinkState["homeVersion"] = "16.0.0";
+  let homeChanges: HomeLinkState["homeChanges"] = ["home-update"];
+  const view = viewOf(
+    () => ({
+      contact: "in-reach",
+      access: "read",
+      homeVersion,
+      homeChanges,
+      name: null,
+      takesWork: null,
+      onHomeMac: null,
+      heardAt: null,
+      removed: false,
+    }),
+    vi.fn(async () => ({})),
+  );
+  expect(view.thisMac()).toMatchObject({ homeUpdates: true });
+  expect(view.thisMac()).not.toHaveProperty("homeUpdateChecks");
+  homeVersion = "17.0.0";
+  homeChanges = [];
+  expect(view.thisMac()).toMatchObject({ homeUpdates: true, homeUpdateChecks: true });
+});
 
 // Accepted token-command plan forbids silent fixed-key fallback; INF-3508 found
 // optional-field stripping at an older home, on both local and work-account routes.
@@ -1723,4 +1751,14 @@ it("says to update an older home before a work computer signs in with another ac
   changes = ["computer-sign-in-channels", "computer-sign-in-another"];
   await view.dispatch("inf:accounts:sign-in", [...another] as never);
   expect(invoke).toHaveBeenCalledExactlyOnceWith("inf:accounts:sign-in", [...another]);
+});
+
+// INF-12012: a Linux package app viewing a home elsewhere installs its own update, and the tick
+// beside its password-prompt Install is the yes to updates with no password there too.
+it("hands this computer's own install the window's yes to updates with no password", async () => {
+  const install = vi.fn(async () => ({ ok: true as const }));
+  await answerOwnApp({ ...unusedUpdates, install } as UpdateChecker, "inf:update:install", [
+    { allowPasswordFree: true },
+  ]);
+  expect(install.mock.calls).toEqual([[{ allowPasswordFree: true }]]);
 });

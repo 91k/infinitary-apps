@@ -148,6 +148,8 @@ export async function prepareLaneOpen(
       const restart: CrewmateRestart = {
         from,
         changed: "repair",
+        ...(standing ? { issuer: standing.issuer } : {}),
+        ...(standing?.questionHead ? { exactOffer: true as const } : {}),
         level: choice.level,
         ...(head ? { head } : {}),
         at: core.now(),

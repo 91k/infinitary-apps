@@ -24,11 +24,6 @@ import {
 import { readyPresentation } from "@shared/changePresentation";
 import { isFeedbackRequest } from "@shared/feedback";
 import { choiceWords } from "@shared/holds";
-import {
-  FSEVENTSD_AUTO_OFF_OP,
-  FSEVENTSD_AUTO_RESTART_OP,
-  FSEVENTSD_RESTART_OP,
-} from "@shared/hostOps";
 import * as m from "@shared/i18n/messages.generated";
 import { notAllowedAsks, unreadableRowAnswers } from "@shared/integrations";
 import type { InvokeRequest } from "@shared/ipc";
@@ -41,10 +36,11 @@ import { SECRET_ASK_CARD_WORDS, SECRET_USE_CARD, secretRowsProblem } from "@shar
 import type { TaskBrowserHandle } from "@shared/taskBrowser";
 import { ACTION_VALUE_MAX_BYTES } from "../../shared/plugins/bridge";
 import { askedFromAView, askingViewLists } from "../askedFromAView";
-import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
+import { askedFromTheCommand, THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
 import { keepFiles, keepImages } from "../attachments";
 import { browserPolicyResult, isOpenBrowser } from "../browser/browserPolicy";
 import type { BrowserReturned, BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
+import { CARD_DRAFTS_CHANGE } from "../connection/cardCompatibility";
 import type { CaptainInputPlace } from "../devices/captainPlaces";
 import type { IntegrationAskTaken } from "../integrations";
 import { type MessageFile, withKeptFiles, withPastedFiles } from "../overflow";
@@ -78,6 +74,7 @@ import { SUPERVISOR_STEER } from "./crewRuntime";
 import type { WriteAskSent } from "./githubGateway";
 import { standingAuthorization } from "./mergeAuthorization";
 import { MergeCardActions } from "./mergeCardActions";
+import { PlanCritiques } from "./planCritiques";
 import type { ProjectFilter } from "./projectFilter";
 import { reviewedTaskOf } from "./reviewCard";
 import { reviewHistory } from "./reviewHistory";
@@ -125,6 +122,7 @@ export class CardChoiceUnavailableError extends Error {
 function mergeBehindRefusal(behind: MergeBehind | undefined): string {
   if (behind?.why === "earlier") return m.mergeRefusedEarlier();
   if (behind?.why === "unpushed") return m.mergeRefusedUnpushed();
+  if (behind?.why === "committed") return m.mergeRefusedCommitted();
   if (behind?.why === "other")
     return "Another pull request became this task's current change after this card went up, so I did not merge. The card now says so.";
   const version = behind?.current ? `, ${behind.current.slice(0, 7)},` : "";
@@ -176,7 +174,7 @@ export class CardActions {
   ): CardThread {
     const reply: Exclude<typeof payload, string> =
       typeof payload === "string" ? { text: payload } : payload;
-    return this.replyToCard(
+    const thread = this.replyToCard(
       cardId,
       reply.text ?? "",
       reply.images,
@@ -188,6 +186,12 @@ export class CardActions {
       projectFilter,
       reply.attachedFiles,
     );
+    // A window or the phone sends its card field whole and empties it. The
+    // captain's command sends words typed elsewhere, and a view that keeps no
+    // drafts sent a field of its own, so the field the draft keeps stays.
+    if (!askedFromTheCommand() && (!askedFromAView() || askingViewLists(CARD_DRAFTS_CHANGE)))
+      this.core.options.emptyCardField?.(thread.cardId);
+    return thread;
   }
 
   /**
@@ -531,20 +535,9 @@ export class CardActions {
       !(chosen.effect.section === "secrets" && askingViewLists(SECRETS_FROM_A_VIEW))
     )
       throw new Error(m.viewFromHomeOnlyThere());
-    if (
-      chosen.effect?.kind === "host" &&
-      (chosen.effect.op === FSEVENTSD_RESTART_OP || chosen.effect.op === FSEVENTSD_AUTO_RESTART_OP)
-    ) {
-      if (source !== "chrome" || card.author !== "host" || chosen.effect.arg !== card.id)
-        throw new CardChoiceUnavailableError("undeclared");
-      this.core.hostOps.checkFseventsd(card.id, chosen.effect.op === FSEVENTSD_AUTO_RESTART_OP);
-    }
+    if (chosen.effect?.kind === "host")
+      this.core.hostOps.checkFseventsdPress(card, chosen.effect, source);
     this.core.hostOps.checkTerminalStep(chosen, source, card.taskId);
-    if (chosen.effect?.kind === "host" && chosen.effect.op === FSEVENTSD_AUTO_OFF_OP) {
-      if (source !== "chrome" || card.author !== "host" || chosen.effect.arg !== card.id)
-        throw new CardChoiceUnavailableError("undeclared");
-      this.core.hostOps.checkFseventsdOff(card.id);
-    }
     // A frame value belongs only to a frame reply, never a host effect; a
     // footer click's value is only ever its answers.
     let valueJson: string | undefined;
@@ -559,9 +552,10 @@ export class CardActions {
     const chrome = source === "chrome" ? chromeValue(value) : undefined;
     const answers = chrome?.answers;
     const decisionTaskId = card.taskId ?? associated?.id;
-    if (source === "frame" && (chosen.effect || chosen.care)) {
+    if (source === "frame" && (chosen.effect || chosen.care || chosen.critique)) {
       throw new Error("This action is available only from the card controls.");
     }
+    if (chosen.critique) return new PlanCritiques(this.core).press(card, anythingElseOf(answers));
     // An approval card's rows are read off these answers once the card
     // resolves, so a row that reads as no choice the card offers refuses the
     // click here, before any row is taken or any write runs.
@@ -646,7 +640,7 @@ export class CardActions {
     }
     const exception =
       chosen.passes === "checks" && source === "chrome"
-        ? this.merges.checkExceptionTarget(card)
+        ? this.merges.exceptionFromClick(card, actionId)
         : undefined;
     if (chosen.passes === "checks" && source === "chrome" && !exception)
       throw new CardChoiceUnavailableError("action-changed");
@@ -1150,6 +1144,8 @@ export class CardActions {
         if (effect.integration) {
           // Integration asks can only be answered on the app's own card.
           if (card.author !== "host") return {};
+          // A kept github_write's standing yes (docs/forge.md, "A write that asks").
+          const standing = effect.standing;
           if (takenCard)
             void this.writeAsks.answerIntegrationCard(
               card.id,
@@ -1159,6 +1155,9 @@ export class CardActions {
               takenCard,
               answers,
               effect.pick,
+              standing
+                ? (sent) => this.standingYes(card, choice, taskId, standing, sent)
+                : undefined,
             );
           return {};
         }

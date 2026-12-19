@@ -424,6 +424,8 @@ describe("CardService", () => {
       );
     const reader = emit("reader");
     const plain = emit("plain");
+    for (const taskId of ["reader", "plain"])
+      cards.closeOut({ kind: "crewmate", taskId }, "report");
     const firstmate = cards.addFirstmateCard({
       title: "The reader is reading",
       body: "<p>It reads the issues.</p>",
@@ -1401,6 +1403,7 @@ describe("CardService", () => {
     expect(resolved?.data).toEqual({
       cardId: id,
       action: "right",
+      how: "chose",
       answers,
       observation: choice?.id,
     });
@@ -1483,7 +1486,12 @@ describe("CardService", () => {
     cards.resolve(cards.get(id) as Card, "left", "left");
     const resolved = tasks.timeline("t1").find((event) => event.kind === "card_resolved");
     const choice = cardStore.observations(id).find((entry) => entry.kind === "action");
-    expect(resolved?.data).toEqual({ cardId: id, action: "left", observation: choice?.id });
+    expect(resolved?.data).toEqual({
+      cardId: id,
+      action: "left",
+      how: "chose",
+      observation: choice?.id,
+    });
     expect(cards.captainResolutionsSince(0, 5)[0]).not.toHaveProperty("answers");
   });
 

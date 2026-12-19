@@ -607,7 +607,7 @@ function snapshotOf(
 /**
  * The waiting changes the line holds back from practice (`inTurn`, src/core/batches/line.ts), each
  * with the change it waits for: the change it is built on while that one has not closed, or else
- * a change its rebuilt version carries that is still to come.
+ * a change its rebuilt version carries that is still to come at the version it carried.
  */
 function heldInLine(
   record: BatchRecord,
@@ -628,7 +628,9 @@ function heldInLine(
             (carried) =>
               carried.taskId !== change.taskId &&
               !practiced.has(carried.taskId) &&
-              coming.some((entry) => entry.taskId === carried.taskId),
+              coming.some(
+                (entry) => entry.taskId === carried.taskId && entry.head === carried.head,
+              ),
           )?.taskId;
     if (ahead)
       entries.push({ taskId: change.taskId, head: change.head, state: "waiting-base", ahead });

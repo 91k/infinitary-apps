@@ -87,9 +87,12 @@ export type SettleWorld = SettleOwners & {
 export function settleWorld(
   options: {
     reviews?: boolean;
+    mergeDecision?: SettleServiceHost["mergeDecision"];
     removeQueuedApproval?: SettleServiceHost["removeQueuedApproval"];
     /** The computer port's copies, as the app wires them (`homeCrew`); absent, the close reads `workspace`. */
     copiesOf?: SettleServiceHost["copiesOf"];
+    /** The project's folder; absent, one that does not exist, which a check reading refuses. */
+    projectPath?: string;
   } = {},
 ): SettleWorld {
   const now = 1_000;
@@ -97,7 +100,7 @@ export function settleWorld(
   seedProject(db, {
     id: "project",
     name: "Meter",
-    path: "/not-mounted/project",
+    path: options.projectPath ?? "/not-mounted/project",
     origin: "https://github.com/o/meter.git",
     delivery: "direct-pr",
   });
@@ -209,6 +212,7 @@ export function settleWorld(
     deliverableOf: () => world.live.deliverable,
     taskDelivery: () => world.live.delivery,
     taskAutonomy: () => world.live.autonomy,
+    mergeDecision: options.mergeDecision,
     resolveTaskRef: (ref) => {
       const record = tasks.resolve(ref);
       if (!record) throw new Error(`Unknown task "${ref}".`);

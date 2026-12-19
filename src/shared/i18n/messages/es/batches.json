@@ -46,6 +46,7 @@
   "batchesPanelHoldMergeWay": "Retenido desde las {time}: los ajustes de fusión de tu proyecto rechazan esta forma de fusionar",
   "batchesPanelHoldRefused": "Retenido desde las {time}: se rechazó la fusión ({detail})",
   "batchesPanelHoldRules": "Retenido desde las {time}: las reglas de rama de tu proyecto rechazan la fusión",
+  "batchesPanelHoldUnconfirmed": "Retenido desde las {time}: la fusión no se confirmó donde se aloja tu proyecto, y la solicitud de incorporación de cambios sigue abierta",
   "batchesPanelHours": "{hours} h {minutes} min",
   "batchesPanelInQueue": "en la cola de fusión",
   "batchesPanelLastDay": "Último día",
@@ -62,6 +63,7 @@
   "batchesPanelMembersLabel": "Cambios en este lote",
   "batchesPanelMerged": "fusionado",
   "batchesPanelMergedNumber": "#{number} fusionado",
+  "batchesPanelMerging": "fusionando {duration}",
   "batchesPanelMinutes": {
     "plural": "count",
     "one": "{count} min",
@@ -166,6 +168,13 @@
   "batchesPanelStartNow": "Empezar ahora",
   "batchesPanelStateChecking": "Comprobando desde las {time}",
   "batchesPanelStateCombining": "Combinando los cambios de nuevo sobre la rama principal más reciente",
+  "batchesPanelStateMergeFailing": {
+    "plural": "count",
+    "one": "Comprobaciones superadas; fusionando desde las {time}. La fusión falló una vez donde vive el proyecto; la app sigue intentándolo ({detail})",
+    "many": "Comprobaciones superadas; fusionando desde las {time}. La fusión falló {count} veces donde vive el proyecto; la app sigue intentándolo ({detail})",
+    "other": "Comprobaciones superadas; fusionando desde las {time}. La fusión falló {count} veces donde vive el proyecto; la app sigue intentándolo ({detail})"
+  },
+  "batchesPanelStateMerging": "Comprobaciones superadas; fusionando desde las {time}",
   "batchesPanelStateOpening": "Abriendo la solicitud de incorporación de cambios del lote",
   "batchesPanelStateQueue": "Superó sus comprobaciones y espera en la cola de fusión de tu proyecto",
   "batchesPanelStateWaitsForWords": "Comprobaciones superadas; espera desde las {time} a que el tripulante de {key} responda a tus palabras más recientes",
@@ -237,5 +246,6 @@
   "batchesPanelWhoRule": "Lo retiene una regla donde se aloja tu proyecto, como una revisión obligatoria.",
   "batchesPanelWhoSentBack": "{key} sacó los cambios que fallaron y está corrigiendo el resto.",
   "batchesPanelWhoStalled": "Nada está moviendo este lote: {key} se detuvo y no hay comprobaciones en curso.",
+  "batchesPanelWhoUnconfirmed": "Donde se aloja tu proyecto, no se confirmó la fusión. No se volvió a enviar nada: Volver a intentar envía una fusión nueva.",
   "batchesReadWords": "tus lotes de cambios aprobados"
 }

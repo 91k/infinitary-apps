@@ -17,6 +17,7 @@ import { useShellStore } from "../app/store";
 import { Button, Input, KeyCap, Switch } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { isView } from "../devices/viewWords";
+import { CardLinksSection } from "./CardLinksSection";
 import { ClaudePolicySection } from "./ClaudePolicySection";
 import { CrewActionsRow } from "./CrewActionsRow";
 import { purgedTasksText, YOUR_PANELS_WORDS } from "./generalWords";
@@ -29,7 +30,7 @@ import { OrganizationSection } from "./OrganizationSection";
 import { ResetRow } from "./ResetRow";
 import { SharingSection } from "./SharingSection";
 import { ROW_GAP, SECTION_GAP, SectionLabel, SettingRow } from "./settingRows";
-import { UpdateChannelRow } from "./UpdateChannelRow";
+import { HomeChannelRow, UpdateChannelRow } from "./UpdateChannelRow";
 import { useSettingSave } from "./useSettingSave";
 import { VersionRow } from "./VersionRow";
 import { useSignInsInSecrets, WebsiteSignInsSection } from "./WebsiteSignInsSection";
@@ -82,8 +83,10 @@ function YourPanelsRow() {
       error={save.error}
       title={YOUR_PANELS_WORDS.title}
       description={description}
+      // Off, it lists every panel to remove; on, only those the organization's
+      // policy blocks (docs/managed-policy.md, "Install sources").
       below={
-        panels?.enabled === false && (
+        panels && (
           <OffPanelList focusSwitch={() => switchRef.current?.querySelector("button")?.focus()} />
         )
       }
@@ -698,14 +701,31 @@ export function GeneralTab() {
       <OrganizationSection />
       <ClaudePolicySection />
       <SharingSection />
+      {/* Open card links, under Sharing (docs/card-links.md, "Open links"). */}
+      <CardLinksSection />
       {/* In Secrets wherever this window offers it (WebsiteSignInsSection.tsx). */}
       {!signInsInSecrets && <WebsiteSignInsSection />}
       <LocalSeatSection />
       <div style={{ marginTop: SECTION_GAP, display: "grid", gap: ROW_GAP }}>
-        <VersionRow />
-        <UpdateChannelRow />
-        {/* The first mate's computer's own update, where it answers it from here. */}
-        {remote && thisMac.homeUpdates && <HomeUpdateRow mac={thisMac} />}
+        {/* On a computer that controls another, the first mate's computer's update
+            leads, and this computer only follows its version (INF-14651's plan). */}
+        {remote && thisMac.homeUpdates ? (
+          <>
+            <HomeUpdateRow mac={thisMac} checks={thisMac.homeUpdateChecks === true} />
+            <HomeChannelRow
+              mac={thisMac}
+              changes={thisMac.homeUpdateChecks === true && thisMac.readOnly === null}
+            />
+            {/* A first mate's computer from before followers were named: this
+                computer's own row says how it follows, never past that computer. */}
+            {thisMac.homeUpdateChecks !== true && <VersionRow />}
+          </>
+        ) : (
+          <>
+            <VersionRow />
+            <UpdateChannelRow />
+          </>
+        )}
       </div>
     </div>
   );

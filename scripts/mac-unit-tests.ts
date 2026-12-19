@@ -35,6 +35,8 @@ export const MAC_UNIT_FILES = [
   "src/core/devices/remoteLoginUpdate.test.ts",
   "src/core/devices/joinCommand.test.ts",
   "src/core/devices/computerUpdate.test.ts",
+  "src/core/devices/computerUpdateDownload.test.ts",
+  "src/core/devices/computerUpdateTrial.test.ts",
   // The automatic fseventsd restart's reader and its program: the reader answers nothing off
   // macOS, and the program is built only on a Mac (scripts/build-load-supervisor.ts).
   "src/core/placed/fseventsdAutoRestart.integration.test.ts",
@@ -61,15 +63,21 @@ export const MAC_UNIT_FILES = [
   "src/core/policy/policySamples.plist.integration.test.ts",
   // The real shell's Mac app-folder lookup (Linux uses AppImage paths).
   "src/core/devices/farSystems.test.ts",
+  // A packaged core's choice of macOS's own dns-sd to announce a link (Linux uses Avahi).
+  "src/core/core.boot.test.ts",
   "tests/starve-check.test.ts",
   // Signing stand-ins, bundle tools and real Homebrew (where installed).
   "tests/local-codesign.test.ts",
   "tests/release-contract.test.ts",
   "tests/cask-consumers.test.ts",
+  // ditto: the installed check's byte-tampered copy, made beside the kept signed copies.
+  "tests/installer-tampered-copy.test.ts",
   // LaunchServices and Apple's compiler: the app's own executables.
   "tests/mac-app-launcher.test.ts",
   // ImageIO's conversion of the App Store's pictures (scripts/app-store-opaque.swift).
   "tests/app-store-pictures.test.ts",
+  // A protected run's start refused with ENOEXEC, which only macOS's posix_spawn returns.
+  "src/core/secrets/protected.notStarted.test.ts",
   // The live Mac catalog retains its existing offline/opt-in behavior.
   "src/core/pi/piCatalogProbe.test.ts",
 ] as const;

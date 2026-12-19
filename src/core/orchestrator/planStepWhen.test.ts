@@ -97,7 +97,7 @@ describe("a plan's step with a when", () => {
     const h = await plannerWithPlanCard({
       body: `<p>Run the Android journeys.</p>${DEVICES_QUESTION}`,
       parts: [lane, journeys],
-      required_actions: [{ ...BILLING, prerequisites: ["lab-lane"] }],
+      required_actions: [{ ...BILLING, prerequisites: ["lab-lane"], at_merge: true }],
     });
     h.supervisor.cardActions.act(h.plan.id, "build", "chrome", {
       answers: [{ name: "devices", values: ["emulators"], changed: true }],
@@ -167,8 +167,12 @@ describe("a plan's step with a when", () => {
     expect(panel).toContain(BILLING.title);
     expect(panel).toContain("Only if you choose “Real devices in a device lab”");
 
+    // A step with no when draws no condition; since INF-13003's finding 3 it
+    // still shows in the list, saying it asks at the approval.
     const plain = await plannerWithPlanCard();
-    expect(plain.plan.body).not.toContain("data-inf-plan-steps");
+    const plainPanel = plain.plan.body.slice(plain.plan.body.indexOf("data-inf-plan-steps"));
+    expect(plainPanel).toContain("Asks you once you approve");
+    expect(plainPanel).not.toContain("Only if you choose");
   });
 
   it("is refused on a card that is not a plan's", async () => {

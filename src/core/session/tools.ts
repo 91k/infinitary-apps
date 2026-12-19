@@ -90,6 +90,8 @@ export type EmittedAction = {
   declines?: true;
   /** The care the captain's click sets on the task; the host's own, never declared. */
   care?: Rigor;
+  /** Critique on a ready plan card; the host's own, never declared. */
+  critique?: true;
   /** A put-off choice ("Not until…"): the host keeps the card and raises it again then. */
   until?: PutOffUntil;
 };
@@ -110,6 +112,12 @@ export type EmittedCardInput = {
    */
   sinceSeen?: string;
   requiredActions?: RequiredAction[];
+  /**
+   * The ids of a crewmate's steps marked `now` on a card without a merge,
+   * filed at once with cards of their own instead of waiting for an approval
+   * (docs/required-actions.md, "A step the captain needs now").
+   */
+  stepsNow?: string[];
   /** A plan card's parts (docs/task-graph.md, "An approved plan's chain"). */
   planParts?: PlanPart[];
   /** The saved story's after-merge steps (INF-2796); the host's own, never a tool parameter. */
@@ -230,7 +238,9 @@ export type EmittedCardInput = {
  * is told to declare no labels and its schema asks for none (FI3-249); the
  * host refuses any action it keeps that has no words.
  */
-export type DeclaredAction = Omit<EmittedAction, "label" | "care"> & { label?: string };
+export type DeclaredAction = Omit<EmittedAction, "label" | "care" | "critique"> & {
+  label?: string;
+};
 
 /** A crewmate's card as its tool hands it to the host, before the host words its own buttons. */
 export type DeclaredCardInput = Omit<EmittedCardInput, "actions"> & { actions: DeclaredAction[] };
@@ -292,6 +302,8 @@ export function cardRefusalOf(error: unknown): Pick<CardRefusal, "reason" | "why
  */
 export type FollowupInput = {
   title: string;
+  /** At most three words naming it (docs/task-record.md, "A task's short title"). */
+  shortTitle?: string;
   goal: string;
   why: string;
   /** The crewmate's own task cannot finish until this lands. */
@@ -315,6 +327,8 @@ export type FollowupInput = {
  */
 export type StartProgramInput = {
   title?: string;
+  /** The program task's short title, as a follow-up's. */
+  shortTitle?: string;
   goal?: string;
   script?: string;
   args?: unknown;
@@ -938,6 +952,7 @@ export const FIRSTMATE_TOOLS: readonly { name: string; module: string }[] = [
   { name: "integrations", module: "src/core/pi/integrationTools.ts" },
   { name: "use_integration", module: "src/core/pi/integrationTools.ts" },
   { name: "ask_secret", module: "src/core/pi/secretTools.ts" },
+  { name: "say_on_call", module: "src/core/pi/callTool.ts" },
   { name: "correction_case", module: "src/core/pi/correctionTool.ts" },
   { name: "app_state", module: "src/core/pi/appTools.ts" },
   { name: "app_change", module: "src/core/pi/appTools.ts" },

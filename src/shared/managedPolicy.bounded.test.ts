@@ -9,12 +9,14 @@ import {
 import {
   type EffectiveOf,
   type EffectivePolicy,
+  joinedHooks,
   lockSetBy,
   type ManagedPolicyKey,
   type ManagedPolicyValues,
   NO_POLICY,
   POLICY_KEY_RULES,
   POLICY_SOURCES_MAX,
+  type PolicyHooks,
   type PolicySource,
   type PolicySourceOf,
   type PolicyValuesOf,
@@ -741,6 +743,178 @@ describe("the update channel's choice and the runbooks' locks", () => {
         };
         expect(strictestPolicy([home, computer])).toEqual(wanted);
         expect(strictestPolicy([computer, home])).toEqual(wanted);
+      }
+  });
+});
+
+/**
+ * The organization-hooks part's merge (docs/managed-policy.md, "The
+ * strictest value wins"): every hook any read source names runs, each once,
+ * in one order whatever order the sources came in, and an unreadable source
+ * adds none; `allowManagedHooksOnly` is a switch, on once any source turns
+ * it on or any source is unreadable. A bounded check on the real merge over
+ * every list of up to three sources, each read or unreadable, with the
+ * switch absent, false or true and the hooks absent, empty, one hook, two,
+ * the same two grouped another way, one repeated, or one with another time
+ * limit; the expected answer is worked out here as a set of hooks.
+ */
+describe("an organization's hooks and allowManagedHooksOnly", () => {
+  const GUARD = { type: "command", command: "/usr/local/bin/acme-guard", timeout: 30 };
+  const AUDIT = { type: "command", command: "/opt/acme/bin/audit-edit" };
+  const HOOKS: readonly (PolicyHooks | undefined)[] = [
+    undefined,
+    {},
+    { PreToolUse: [{ matcher: "Bash", hooks: [GUARD] }] },
+    {
+      PreToolUse: [{ matcher: "Bash", hooks: [GUARD] }],
+      PostToolUse: [{ matcher: "Edit|Write", hooks: [AUDIT] }],
+    },
+    {
+      PostToolUse: [{ matcher: "Edit|Write", hooks: [AUDIT, AUDIT] }],
+      PreToolUse: [
+        { matcher: "Bash", hooks: [] },
+        { matcher: "Bash", hooks: [GUARD] },
+      ],
+    },
+    { PreToolUse: [{ matcher: "Bash", hooks: [{ ...GUARD, timeout: 60 }] }] },
+  ];
+  const base = {
+    kind: "file",
+    location: "/policy",
+    unknownKeys: [],
+    unknownValues: [],
+  } satisfies Partial<PolicySource>;
+  const SOURCES: PolicySource[] = [{ ...base, state: "unreadable", values: {} }];
+  for (const allowManagedHooksOnly of SWITCHES)
+    for (const hooks of HOOKS)
+      SOURCES.push({
+        ...base,
+        state: "read",
+        values: {
+          ...(allowManagedHooksOnly === undefined ? {} : { allowManagedHooksOnly }),
+          ...(hooks === undefined ? {} : { hooks }),
+        } as ManagedPolicyValues,
+      });
+
+  /** Each hook as one line: its event, matcher and fields. */
+  const lines = (hooks: PolicyHooks | undefined): string[] =>
+    Object.entries(hooks ?? {}).flatMap(([event, groups]) =>
+      groups.flatMap((group) =>
+        group.hooks.map((hook) => JSON.stringify([event, group.matcher ?? "", sorted(hook)])),
+      ),
+    );
+
+  /** The rule's sentences, worked out from the list. */
+  function want(list: readonly PolicySource[]) {
+    const read = list.filter((source) => source.state === "read");
+    return {
+      hooks: [...new Set(read.flatMap((source) => lines(source.values.hooks)))].sort(),
+      managedOnly:
+        list.some((source) => source.state === "unreadable") ||
+        read.some((source) => source.values.allowManagedHooksOnly === true),
+    };
+  }
+
+  function got(list: readonly PolicySource[]) {
+    const effective = policyOf(list).effective;
+    return {
+      hooks: lines(effective.hooks).sort(),
+      managedOnly: effective.allowManagedHooksOnly,
+      // Each hook once: a repeat would run the same command twice at one call.
+      repeats: lines(effective.hooks).length - new Set(lines(effective.hooks)).size,
+      text: JSON.stringify(effective.hooks),
+    };
+  }
+
+  function wrongIn(merge: (list: readonly PolicySource[]) => ReturnType<typeof got>): {
+    cases: number;
+    wrong: string[];
+  } {
+    let cases = 0;
+    const wrong: string[] = [];
+    const check = (list: PolicySource[]) => {
+      const expected = want(list);
+      const actual = merge(list);
+      const reversed = merge([...list].reverse());
+      cases++;
+      if (
+        wrong.length < 5 &&
+        (JSON.stringify(actual.hooks) !== JSON.stringify(expected.hooks) ||
+          actual.managedOnly !== expected.managedOnly ||
+          actual.repeats !== 0 ||
+          actual.text !== reversed.text)
+      )
+        wrong.push(JSON.stringify({ list: list.map((s) => s.values), expected, actual }));
+    };
+    check([]);
+    let lists: PolicySource[][] = [[]];
+    for (let length = 1; length <= 3; length++) {
+      lists = lists.flatMap((list) => SOURCES.map((source) => [...list, source]));
+      for (const list of lists) check(list);
+    }
+    return { cases, wrong };
+  }
+
+  it("checks keys the shipped table applies as hooks and as a switch", () => {
+    expect(POLICY_KEY_RULES.hooks).toEqual({ kind: "hooks" });
+    expect(POLICY_KEY_RULES.allowManagedHooksOnly).toEqual({ kind: "switch" });
+  });
+
+  it("for every list of up to three sources, in every order", () => {
+    const { cases, wrong } = wrongIn(got);
+    expect(wrong).toEqual([]);
+    // Three switch values by six hook values, and the unreadable source.
+    expect(SOURCES.length).toBe(19);
+    expect(cases).toBe(1 + 19 + 19 ** 2 + 19 ** 3);
+  });
+
+  it("the check finds a merge where the last source naming hooks wins", () => {
+    const lastWins = (list: readonly PolicySource[]) => {
+      const actual = got(list);
+      const named = list.filter((source) => source.state === "read" && source.values.hooks);
+      const last = named.at(-1)?.values.hooks;
+      return {
+        ...actual,
+        hooks: lines(last).sort(),
+        text: JSON.stringify(joinedHooks(last ? [last] : [])),
+      };
+    };
+    expect(wrongIn(lastWins).wrong).not.toEqual([]);
+  });
+
+  it("names every read source that names hooks behind them", () => {
+    for (const list of [SOURCES.slice(0, 3), SOURCES.slice(3, 9), [SOURCES[4], SOURCES[2]]]) {
+      const placed = (list as PolicySource[]).map((source, at) => ({
+        ...source,
+        location: `/policy/${at}`,
+      }));
+      const behind = setBy(policyOf(placed), "hooks").map((source) => source.location);
+      expect(behind).toEqual(
+        placed.flatMap((source) =>
+          source.state === "read" && source.values.hooks !== undefined ? [source.location] : [],
+        ),
+      );
+    }
+  });
+
+  it("a task's two policies, for every pair either way round", () => {
+    const every: (EffectivePolicy | null)[] = [null];
+    for (const allowManagedHooksOnly of [false, true])
+      for (const hooks of HOOKS)
+        every.push({ ...NO_POLICY, allowManagedHooksOnly, hooks: hooks ?? {} } as EffectivePolicy);
+    for (const home of every)
+      for (const computer of every) {
+        const wanted = {
+          hooks: [...new Set([...lines(home?.hooks), ...lines(computer?.hooks)])].sort(),
+          managedOnly: Boolean(home?.allowManagedHooksOnly || computer?.allowManagedHooksOnly),
+        };
+        const one = strictestPolicy([home, computer]);
+        const other = strictestPolicy([computer, home]);
+        expect({ hooks: lines(one.hooks).sort(), managedOnly: one.allowManagedHooksOnly }).toEqual(
+          wanted,
+        );
+        expect(JSON.stringify(other.hooks)).toBe(JSON.stringify(one.hooks));
+        expect(other.allowManagedHooksOnly).toBe(one.allowManagedHooksOnly);
       }
   });
 });

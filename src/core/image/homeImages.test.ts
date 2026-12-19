@@ -30,6 +30,13 @@ const MINI = "device-mini";
 /** The app's tray icon: a real 64 x 64 PNG with transparent pixels. */
 const SPRITE = readFileSync(join(__dirname, "../../main/assets/trayIcon.png"));
 const CODEX_ACCOUNT = { id: "acct-codex", providerId: "openai-codex", enabled: true };
+/** A Grok subscription sign-in, as the vault keeps it. */
+const GROK_ACCOUNT = {
+  id: "acct-grok",
+  providerId: "xai",
+  enabled: true,
+  kind: "subscription_oauth" as const,
+};
 
 /** An allowance reading naming the account's plan, as the quota sensor keeps one. */
 function planReading(accountId: string, plan: string): QuotaSnapshotView {
@@ -48,7 +55,12 @@ function planReading(accountId: string, plan: string): QuotaSnapshotView {
   } as QuotaSnapshotView;
 }
 
-type Account = typeof CODEX_ACCOUNT;
+type Account = {
+  id: string;
+  providerId: string;
+  enabled: boolean;
+  kind?: "subscription_oauth" | "api_key";
+};
 /** Each computer's accounts and allowance, as the computer port's `signIns` side answers them. */
 type Readings = {
   accounts?: () => Account[];
@@ -144,6 +156,84 @@ describe("where generate_image is served", () => {
         quota: () => planReading("acct-codex", "free"),
       }).view(),
     ).toEqual({ rows: [] });
+  });
+});
+
+describe("where Grok pictures are served", () => {
+  it("serves a Grok subscription that is on with its switch on, never a Grok API key", () => {
+    expect(home({ accounts: () => [GROK_ACCOUNT] }).served(LOCAL_MACHINE_ID)).toBe(true);
+    expect(
+      home({ accounts: () => [GROK_ACCOUNT], choice: () => ({ grok: false }) }).served(
+        LOCAL_MACHINE_ID,
+      ),
+    ).toBe(false);
+    expect(
+      home({ accounts: () => [{ ...GROK_ACCOUNT, enabled: false }] }).served(LOCAL_MACHINE_ID),
+    ).toBe(false);
+    expect(
+      home({ accounts: () => [{ ...GROK_ACCOUNT, kind: "api_key" }] }).served(LOCAL_MACHINE_ID),
+    ).toBe(false);
+  });
+
+  it("serves a computer only the rows it is asked for", () => {
+    const grokOnly = home({ accounts: () => [GROK_ACCOUNT] });
+    expect(grokOnly.served(LOCAL_MACHINE_ID, ["codex"])).toBe(false);
+    expect(grokOnly.served(LOCAL_MACHINE_ID, ["codex", "grok"])).toBe(true);
+  });
+
+  it("shows the Grok row after Codex while a Grok subscription may make pictures", () => {
+    expect(home({ accounts: () => [GROK_ACCOUNT] }).view()).toEqual({
+      rows: [{ id: "grok", allowed: true }],
+    });
+    expect(
+      home({
+        accounts: () => [GROK_ACCOUNT, CODEX_ACCOUNT],
+        choice: () => ({ grok: false }),
+      }).view(),
+    ).toEqual({
+      rows: [
+        { id: "codex", allowed: true },
+        { id: "grok", allowed: false },
+      ],
+    });
+    expect(home({ accounts: () => [{ ...GROK_ACCOUNT, kind: "api_key" }] }).view()).toEqual({
+      rows: [],
+    });
+  });
+
+  it("answers a computer that runs work every row's switch, a row never switched as on", () => {
+    expect(home({ choice: () => ({ grok: false }) }).answer()).toEqual({
+      choice: { codex: true, grok: false },
+    });
+  });
+
+  it("serves a computer that runs work Grok pictures only where its contract has the change", () => {
+    const binding = {
+      backend: "pi",
+      accountId: "acct-x",
+      runtime: {},
+    } as unknown as SessionBinding;
+    const there = {
+      machineId: MINI,
+      cwd: "/work/task-1",
+      model: { provider: "anthropic-claude", id: "claude-opus-5-5" },
+    } as CrewmateSpec;
+    const images = home({
+      computers: () => [{ deviceId: MINI, signIns: { accounts: [GROK_ACCOUNT], quota: null } }],
+    });
+    const lists = (changes: string[]) =>
+      ({ listsChange: (_machine: string, change: string) => changes.includes(change) }) as never;
+    expect(
+      crewImages({ images, machines: lists(["image-generation"]) }, "task-1", there, binding),
+    ).toEqual({});
+    expect(
+      crewImages(
+        { images, machines: lists(["image-generation", "grok-pictures"]) },
+        "task-1",
+        there,
+        binding,
+      ),
+    ).toMatchObject({ images: true });
   });
 });
 
@@ -267,7 +357,7 @@ describe("a picture on a computer that runs work", () => {
       [{ choice: { codex: false } }, "Image generation is off in Settings > Intelligence"],
       [
         new Error("the home is out of reach"),
-        "the computer that holds the Image generation switch could not be asked, so nothing was sent",
+        "the computer that holds the Image generation switches could not be asked, so nothing was sent",
       ],
     ] as const) {
       const { host, input, asked, bound } = there(answer);
@@ -278,6 +368,37 @@ describe("a picture on a computer that runs work", () => {
       expect(made).toMatchObject({ isError: true });
       expect(made?.text).toContain(words);
     }
+  });
+
+  it("reads a Grok switch an older home leaves out as off", async () => {
+    const { host, input, bound } = there({ choice: { codex: true } });
+    const grokHere = {
+      ...host,
+      images: {
+        accounts: async () => [GROK_ACCOUNT],
+        // The Grok meter with shared credits left.
+        allowance: async () =>
+          ({
+            providers: [
+              {
+                provider: "grok",
+                label: "Grok",
+                accountId: "acct-grok",
+                status: "ok",
+                stale: false,
+                windows: [{ id: "credits", label: "credits", percentRemaining: 80 }],
+              },
+            ],
+          }) as unknown as QuotaSnapshotView,
+        refusals: new PlanRefusals(),
+      },
+    };
+    const generate = conversationImages(grokHere, spec(["generate_image"]), input);
+    const made = await generate?.({ prompt: "A fox", path: "fox.jpg" });
+    expect(bound).toEqual([]);
+    expect(made?.text).toBe(
+      "generate_image made nothing: Grok is off under Image generation in Settings > Intelligence.",
+    );
   });
 
   it("makes the picture there, asks the home first, and books what it spent at the home", async () => {
@@ -340,7 +461,7 @@ describe("a picture on a computer that runs work", () => {
     const made = await generate?.({ prompt: "A fox", path: "fox.png" });
 
     expect(made?.text).toContain(
-      'generate_image made "fox.png": 64 x 64 PNG, with transparent pixels.',
+      'generate_image made "fox.png" with Codex: 64 x 64 PNG, with transparent pixels.',
     );
     expect(readFileSync(join(cwd, "fox.png")).equals(SPRITE)).toBe(true);
     expect(bound).toEqual(["acct-codex"]);

@@ -186,4 +186,49 @@ describe("ServedModels - a failed read falls back to the shipped catalog", () =>
       { id: "grok-4.7-high", name: "Grok 4.7 High" },
     ]);
   });
+
+  // A row Codex's own picker hides (visibility "hide") stays marked, so the
+  // models check never names it as a model the account offers.
+  it("keeps a row's hidden mark", async () => {
+    const { served } = build(async () => ({
+      status: "ok",
+      models: [
+        { id: "gpt-6.3-astra", name: "GPT-6.3 Astra" },
+        { id: "codex-auto-review", name: "Codex Auto Review", hidden: true },
+      ],
+    }));
+    await served.refresh("acct-claude");
+    expect(served.read("acct-claude")?.models).toEqual([
+      { id: "gpt-6.3-astra", name: "GPT-6.3 Astra" },
+      { id: "codex-auto-review", name: "Codex Auto Review", hidden: true },
+    ]);
+  });
+});
+
+// INF-13274's approved plan, part 2, step 3: under "replies", the computer
+// keeps each account and model's last served tier, fresh for a day.
+describe("ServedModels - the speed a reply last served", () => {
+  it("keeps the last served speed per account and model for 24 hours", () => {
+    let now = 1_000_000;
+    const { served } = build(heldReader().reader, { now: () => now });
+    served.noteServedSpeed("acct-grok", "grok-4.7", "fast");
+    served.noteServedSpeed("acct-grok", "grok-4.7", "standard");
+    expect(served.servedSpeed("acct-grok", "grok-4.7")).toEqual({
+      speed: "standard",
+      at: 1_000_000,
+    });
+    expect(served.servedSpeed("acct-grok", "grok-4.6")).toBeUndefined();
+    expect(served.servedSpeed("acct-other", "grok-4.7")).toBeUndefined();
+    now += 24 * 60 * 60 * 1000 - 1;
+    expect(served.servedSpeed("acct-grok", "grok-4.7")?.speed).toBe("standard");
+    now += 1;
+    expect(served.servedSpeed("acct-grok", "grok-4.7")).toBeUndefined();
+  });
+
+  it("forgets a removed account's served speeds", () => {
+    const { served } = build(heldReader().reader);
+    served.noteServedSpeed("acct-grok", "grok-4.7", "fast");
+    served.forget("acct-grok");
+    expect(served.servedSpeed("acct-grok", "grok-4.7")).toBeUndefined();
+  });
 });

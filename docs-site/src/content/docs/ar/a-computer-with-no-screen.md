@@ -19,7 +19,7 @@ source:
   "#if-your-other-computer-already-has-a-first-mate":
     "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -159,6 +159,15 @@ infinitary link
 
 ثبّت الحزمة الجديدة بالطريقة نفسها كما في الخطوة 1.
 يلاحظ Infinitary هناك الإصدار الجديد، فيتوقف، ثم يبدأ من جديد عليه بنفسه.
+
+لتحديث حزمة Ubuntu أو Fedora من حاسوبك الآخر دون كلمة مرور، شغّل هذا مرة واحدة هناك:
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+يعرض `infinitary help run` السطر نفسه.
+بعدها يثبّت **تحديث** لذلك الحاسوب الإصدار الجديد دون أن يُطلب شيء هناك، والحاسوب الذي أضفته يُحدَّث من تلقاء نفسه.
 
 ## إيقافه {#stop-it}
 

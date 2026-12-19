@@ -1,5 +1,5 @@
 import { markNumbers, placeKey } from "@shared/cardNotes";
-import { anythingElseOf, type CardWidth, type PastCard } from "@shared/cards";
+import { anythingElseOf, type CardWidth, cardModelWords, type PastCard } from "@shared/cards";
 import { formatDateTime, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { wordedCardText } from "@shared/i18n/said";
@@ -13,6 +13,7 @@ import { CardCorner } from "../design/cards/CardSize";
 import { ResponseCard } from "../design/cards/ResponseCard";
 import { RiskChart, riskBodyInset, riskChartBox } from "../design/cards/RiskChart";
 import { RISK_CHART_GAP } from "../design/cards/riskRadar";
+import { ModelChip } from "../design/core/ModelChip";
 import { useCutWords } from "../design/core/overflowTitle";
 import { TaskPriorityMark } from "../design/core/TaskPriorityMark";
 import { NoteAnchor } from "./AnnotationControls";
@@ -22,9 +23,10 @@ import { CardRefusedLink } from "./CardRefusedLink";
 import { MessageList } from "./CardThread";
 import { pastReadingPlaceId, useCardReadingPlace } from "./cardReadingPlace";
 import { useCardTask } from "./cardTask";
-import { footerGroups } from "./footerGroups";
+import { FOOTER_GROUP_ROW, footerGroups, withFooterEnd } from "./footerGroups";
 import { HtmlCardBody } from "./PrototypeBody";
 import { SentFileRow, SentPictureRow } from "./SentRows";
+import { LinkButtonVotes } from "./share/LinkInputPanel";
 import { KeyedText } from "./TaskKey";
 
 /** A past card read once when its entry comes to the front; null while it loads. */
@@ -121,6 +123,7 @@ export function PastCardColumn({
   onDrawn,
   onInteraction,
   onPicture,
+  onDraft,
 }: {
   past: PastCard;
   theme: "dark" | "light";
@@ -132,6 +135,12 @@ export function PastCardColumn({
   onDrawn?: () => void;
   onInteraction?: () => void;
   onPicture?: React.ComponentProps<typeof HtmlCardBody>["onPicture"];
+  /**
+   * A starter in the body was pressed (`data-inf-draft`): its words start the
+   * captain's message, which reaches the first mate with this card as context
+   * (design skill, "Past card"). It writes nothing to the card.
+   */
+  onDraft?: (text: string) => void;
 }) {
   // Read once per entry: the form's draft is the saved answers, not the live store's.
   const form = useMemo(
@@ -165,6 +174,7 @@ export function PastCardColumn({
   const clearRefusedLink = () => setRefusedState(null);
   // A card the app wrote itself is titled in the window's language (docs/i18n.md).
   const shownTitle = wordedTitle(past.title, past.body);
+  const writer = past.author === "firstmate" ? cardModelWords(past) : undefined;
   return (
     <ResponseCard
       bodyRef={bodyRef}
@@ -203,6 +213,11 @@ export function PastCardColumn({
             )}
             <CardCorner style={{ marginInlineStart: "auto" }} />
           </div>
+          {writer && (
+            <div style={{ padding: "var(--space-2) var(--space-4) 0" }}>
+              <ModelChip label={writer} />
+            </div>
+          )}
           <div
             data-past-title=""
             style={{
@@ -306,44 +321,46 @@ export function PastCardColumn({
       }
       actions={
         past.actions.length > 0
-          ? footerGroups(past.actions).map((group) => (
-              <div
-                key={group.key}
-                style={{ display: "flex", gap: "var(--space-2)", flexWrap: "nowrap", minWidth: 0 }}
-              >
-                {group.actions.map((action) => {
-                  const chosen = past.ending.how === "chose" && past.ending.actionId === action.id;
-                  return (
-                    <Button
-                      key={action.id}
-                      variant="secondary"
-                      disabled
-                      data-past-action={action.id}
-                      data-past-chosen={chosen ? "" : undefined}
-                      style={{
-                        minWidth: 0,
-                        maxWidth: "100%",
-                        flexShrink: 1,
-                        whiteSpace: "normal",
-                        overflowWrap: "anywhere",
-                        opacity: 1,
-                        color: chosen ? "var(--fg-1)" : "var(--fg-3)",
-                        borderColor: chosen ? "var(--accent)" : "var(--line-1)",
-                      }}
-                    >
-                      {chosen
-                        ? `✓ ${wordedCardText(action.label, past.body)}`
-                        : wordedCardText(action.label, past.body)}
-                    </Button>
-                  );
-                })}
-              </div>
-            ))
+          ? footerGroups(past.actions).map((group, index, all) => {
+              const buttons = group.actions.map((action) => {
+                const chosen = past.ending.how === "chose" && past.ending.actionId === action.id;
+                return (
+                  <Button
+                    key={action.id}
+                    variant="secondary"
+                    disabled
+                    data-past-action={action.id}
+                    data-past-chosen={chosen ? "" : undefined}
+                    style={{
+                      minWidth: 0,
+                      maxWidth: "100%",
+                      flexShrink: 1,
+                      whiteSpace: "normal",
+                      overflowWrap: "anywhere",
+                      opacity: 1,
+                      color: chosen ? "var(--fg-1)" : "var(--fg-3)",
+                      borderColor: chosen ? "var(--accent)" : "var(--line-1)",
+                    }}
+                  >
+                    {chosen
+                      ? `✓ ${wordedCardText(action.label, past.body)}`
+                      : wordedCardText(action.label, past.body)}
+                    <LinkButtonVotes cardId={past.id} actionId={action.id} />
+                  </Button>
+                );
+              });
+              return (
+                <div key={group.key} style={FOOTER_GROUP_ROW}>
+                  {index === all.length - 1 ? withFooterEnd(buttons) : buttons}
+                </div>
+              );
+            })
           : undefined
       }
     >
       <div data-past-card={past.id}>
         <HtmlCardBody
+          linkCardId={past.id}
           body={past.body}
           {...afterMergeParts(past)}
           theme={theme}
@@ -366,6 +383,7 @@ export function PastCardColumn({
                 ) => void)
               | undefined
           }
+          {...(onDraft ? { onDraft } : {})}
           form={form}
           onDrawn={onDrawn}
           onInteraction={onInteraction}

@@ -4,6 +4,7 @@ import {
   ambientMusicValue,
   ambientPausedValue,
   costLimitValue,
+  crewLabelsValue,
   crewModelNamesValue,
   enabledValue,
   fontsValue,
@@ -49,6 +50,7 @@ const readable = {
   "window-wash": { value: washValue },
   "window-size": { value: sizeValue },
   "crew-model-names": { value: crewModelNamesValue },
+  "crew-labels": { value: crewLabelsValue },
   // A momentary hush stays inside the window; a pause is saved, so it reads.
   "ambient-music": { value: (c) => ({ ...ambientMusicValue(c), ...ambientPausedValue(c) }) },
   notifications: { value: enabledValue },
@@ -121,6 +123,7 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   "delete-outside": { unreadable: "names" },
   "integration-settings": { unreadable: "names" },
   "integration-action-rule": { unreadable: "names" },
+  "integration-group-rule": { unreadable: "names" },
   hooks: { unreadable: "names" },
   "integration-key": { unreadable: "act" },
   "integration-check": { unreadable: "names" },

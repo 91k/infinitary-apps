@@ -13,6 +13,8 @@ import {
   workingLightOf,
   workingRestOf,
 } from "@shared/nowPanel";
+import type { QuotaProviderView, QuotaSnapshotView, QuotaWindowView } from "@shared/quota";
+import { classifyProviderWindows } from "@shared/quotaSignals";
 import { dropReviewKeys } from "@shared/recordDrop";
 import { foldForSearch } from "@shared/searchText";
 import { closedPastWeek, type DropEffects } from "@shared/tasks";
@@ -22,6 +24,9 @@ import { AxiError } from "axi-sdk-js";
 import { INBOX_COMMAND, INFINITARY_COMMAND } from "../integrations/commandWords";
 import type { AxiArguments, AxiCommand, TaskAxiCli } from "./cli";
 import type { CaptainOp, CaptainOpInput, CaptainReply, InboxOp, InboxOpInput } from "./protocol";
+import { SKILL_TEXT } from "./skillText";
+
+export { SKILL_TEXT };
 
 /**
  * `infinitary-axi`, Infinitary from your terminal (docs/axi-commands.md,
@@ -296,14 +301,39 @@ function keysOf(board: Board): Map<string, string> {
   return new Map(board.tasks.map((task) => [task.id, task.key]));
 }
 
-type Window = { label: string; percentRemaining?: number; pace?: string; resetText?: string };
-type Snapshot = {
-  providers: { label: string; status: string; measuredAt?: number; windows: Window[] }[];
-} | null;
+type Snapshot = Pick<QuotaSnapshotView, "providers"> | null;
+
+/**
+ * The window an allowance row reads: of the windows that bound the whole
+ * account, the one with the least left, and once the plan is spent, the spent
+ * one that resets last, when the account answers again (as `limitingResetOf`
+ * reads it). A window that bounds nothing, such as Claude's extra usage, never
+ * stands for the plan: Claude's windows arrive sorted by id, so extra usage
+ * would otherwise come first. A provider with no account-wide window reads its
+ * narrower ones the same way.
+ */
+function planWindowOf(provider: QuotaProviderView): QuotaWindowView | undefined {
+  const { bounding, scoped } = classifyProviderWindows(provider.provider, provider.windows);
+  const plan = bounding.length > 0 ? bounding : [...scoped.values()].flat();
+  let pick: QuotaWindowView | undefined;
+  for (const window of plan) {
+    const left = window.percentRemaining;
+    if (left === undefined) continue;
+    const least = pick?.percentRemaining;
+    if (
+      least === undefined ||
+      left < least ||
+      (left <= 0 && least <= 0 && (window.resetsAtMs ?? 0) > (pick?.resetsAtMs ?? 0))
+    ) {
+      pick = window;
+    }
+  }
+  return pick ?? plan[0];
+}
 
 function allowanceRows(snapshot: Snapshot): Record<string, unknown>[] {
   return (snapshot?.providers ?? []).map((provider) => {
-    const window = provider.windows[0];
+    const window = planWindowOf(provider);
     return {
       provider: provider.label,
       left:
@@ -1232,14 +1262,6 @@ async function api(
     throw error;
   }
 }
-
-/** The skill `setup` writes: a pointer at the command, nothing more (the captain's pick). */
-export const SKILL_TEXT = `---
-name: ${C}
-description: Use Infinitary from the terminal as the person - what waits on them, their cards, tasks, crew, allowance, projects, automation and knowledge; their words to their first mate, a card's buttons and a task's own buttons; and notes. Use when asked about Infinitary, its tasks or its cards.
----
-Run \`${C}\` first: it shows what waits on the person and the next commands. \`${C} --help\` lists every command, and \`${C} <command> --help\` explains one.
-`;
 
 const SETUP_USAGE = "setup [skill] [--check] [--dir <skills folder>]";
 

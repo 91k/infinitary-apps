@@ -19,7 +19,7 @@ source:
   "#if-your-other-computer-already-has-a-first-mate":
     "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -159,6 +159,15 @@ Windows PC はパスワードを尋ねないため、Windows PC から参加す�
 
 手順 1 と同じ方法で新しいパッケージをインストールします。
 そこで動いている Infinitary が新しいバージョンに気づき、停止してから、新しいバージョンで自動的に起動し直します。
+
+別のコンピューターから Ubuntu または Fedora のパッケージをパスワードなしでアップデートするには、そのコンピューターで次を一度実行します：
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` にも同じ行が表示されます。
+そのあとは、そのコンピューターの **更新** を押すと、そこでは何も求められずに新しいバージョンがインストールされ、追加したコンピューターは自動でアップデートされます。
 
 ## 停止する {#stop-it}
 

@@ -4,11 +4,13 @@ import { isAuthFailureMessage } from "@shared/authFailure";
 import { CLAUDE_ACCESS_RENEW_WORDS, claudeAccessRefusedText } from "@shared/claudeAccess";
 import { isCustomApiProvider } from "@shared/customApi";
 import * as m from "@shared/i18n/messages.generated";
+import { saidLine } from "@shared/i18n/said";
+import { FIRSTMATE_SESSION_ID } from "@shared/observe";
 import { isRunawayProviderError } from "@shared/plainProblem";
 import { backendForProvider, catalogEntry } from "@shared/providers";
 import { clockTime, type QuotaSnapshotView } from "@shared/quota";
+import { type SeatToolHeard, seatServing } from "../axi/seatCommands";
 import type { ServedSequences } from "../personal/sequencesSkill";
-import { firstmatePromptSha, toolsFingerprint } from "../pi/piResources";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { summaryCompaction } from "../session/compaction";
 import type {
@@ -17,6 +19,7 @@ import type {
   SessionFactories,
   SessionRenewal,
   SessionResume,
+  WritingModel,
 } from "../session/session";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { FirstmatePaused } from "../storage/settingsStore";
@@ -47,10 +50,11 @@ import type { SeatMoveReason, WakeSeat } from "./noticeWakes";
 import {
   ALLOWANCE_CHECKING_WORDS,
   allowanceCheckedWords,
+  firstmateContractStamp,
   type SeatBackend,
   type SeatBinding,
   type SeatPause,
-  seatMovedLine,
+  seatMovedSaid,
   seatPausedLine,
   seatSessionSpec,
 } from "./seat";
@@ -105,7 +109,11 @@ type FirstmateSeatHost = {
   /** A turn is running: a change waits for its idle boundary. */
   running(): boolean;
   /** The tools, paging each answer inside what the seat's client takes whole. */
-  tools(answerWhole: number | undefined): ReturnType<typeof buildFirstmateTools>;
+  tools(
+    answerWhole: number | undefined,
+    writingModel: () => WritingModel | undefined,
+    commands: boolean,
+  ): ReturnType<typeof buildFirstmateTools>;
   sequences(): ServedSequences;
   /** A new session read no context of this app's: the next input is complete. */
   contextChanged(): void;
@@ -123,6 +131,8 @@ export class FirstmateSeat {
   private disposed = false;
   boundAccountId: string | undefined;
   boundLocal = false;
+  /** The attached session is served commands in place of its tools (docs/axi-commands.md). */
+  commands = false;
   /** Consecutive thinking-runaway failures; Reset on a clean turn or Retry. */
   runawayStreak = 0;
   /** After RUNAWAY_REFUSE_AFTER, idle turns wait for Retry rather than hang. */
@@ -378,9 +388,26 @@ export class FirstmateSeat {
       fromBackend && fromBackend !== binding.backend
         ? undefined
         : this.recordedResume(binding.backend);
-    const tools = this.host.tools(factory.controlProfile.toolAnswerWhole);
-    this.toolsSha = toolsFingerprint(tools);
-    this.promptSha = firstmatePromptSha(binding.backend);
+    // Bind each tool set to its own attachment, not the seat a later pick will open.
+    let writer: ModelSession | undefined;
+    const answerWhole = factory.controlProfile.toolAnswerWhole;
+    const commands = this.options.appToolCommands?.(binding.backend) ?? false;
+    // Set before the tools and instructions are built, whose words follow it.
+    this.commands = commands;
+    const typed = this.host.tools(
+      commands ? undefined : answerWhole,
+      () => writer?.writingModel?.(),
+      commands,
+    );
+    const serving = commands
+      ? seatServing(typed, answerWhole, (event) => {
+          if (writer !== undefined && writer === this.session) this.toolHeard(event);
+        })
+      : undefined;
+    const tools = serving?.tools ?? typed;
+    const stamp = firstmateContractStamp(tools, binding.backend, serving?.commands);
+    this.toolsSha = stamp.toolsSha;
+    this.promptSha = stamp.promptSha;
     const sequences = this.host.sequences();
     const session = await factory.open(
       seatSessionSpec({
@@ -388,6 +415,7 @@ export class FirstmateSeat {
         binding,
         model,
         tools,
+        ...(serving ? { commands: serving.commands } : {}),
         instructions: { text: sequences.text, sha: sequences.sha },
         ...(resume ? { resume } : {}),
         compaction: () => summaryCompaction(this.options.settings.getSummaryPoint()),
@@ -400,6 +428,7 @@ export class FirstmateSeat {
     // A session opened here - new, resumed or replaced - has read no
     // context this app can vouch for: its next input is complete.
     this.host.contextChanged();
+    writer = session;
     this.rememberResume(session);
     this.unsubscribe = session.subscribe((event) => this.host.onSessionEvent(event));
     const renewal = session.takeRenewal();
@@ -532,7 +561,10 @@ export class FirstmateSeat {
       "agent",
       SEAT_MOVED_REF,
     );
-    this.options.broadcastEvent({ type: "firstmate_note", text: seatMovedLine(to, move.reason) });
+    this.options.broadcastEvent({
+      type: "firstmate_note",
+      ...saidLine(seatMovedSaid(to, { reason: move.reason, carried })),
+    });
   }
 
   private providerNameOf(providerId: string): string {
@@ -540,6 +572,16 @@ export class FirstmateSeat {
       this.options.flagship?.providerNameOf(providerId) ??
       catalogEntry(providerId)?.name ??
       providerId
+    );
+  }
+
+  /** A typed tool a command ran, told as the call a first mate served tools makes of it. */
+  private toolHeard(event: Parameters<SeatToolHeard>[0]): void {
+    const call = { taskId: FIRSTMATE_SESSION_ID, callId: event.id, toolName: event.tool };
+    this.host.onSessionEvent(
+      event.type === "start"
+        ? { type: "tool_start", ...call }
+        : { type: "tool_end", ...call, isError: event.isError === true },
     );
   }
 

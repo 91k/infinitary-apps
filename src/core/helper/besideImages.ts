@@ -1,6 +1,7 @@
+import type { CredentialKind } from "@shared/accounts";
 import type { FmUsage } from "@shared/events";
 import type { ImageAccount, ImageGenerationChoice } from "@shared/imageGeneration";
-import { CODEX_PROVIDER_ID } from "@shared/providers";
+import { CODEX_PROVIDER_ID, GROK_PROVIDER_ID } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { PlacedSpec } from "@shared/work";
 import {
@@ -15,10 +16,10 @@ import type { ToolOutput } from "../session/tools";
 
 /**
  * A crewmate's `generate_image` on this computer, made here beside it on this
- * computer's own Codex accounts (docs/image-generation.md): the home answers
- * only its Image generation switch and the model to use, before each call;
- * this computer reads its own accounts and allowance; what a picture spent
- * is booked at the home.
+ * computer's own Codex and Grok accounts (docs/image-generation.md): the
+ * home answers only its Image generation switches and the model to use,
+ * before each call; this computer reads its own accounts and allowance;
+ * what a picture spent is booked at the home.
  */
 
 /** The home's answer to `inf:work:image-choice`. */
@@ -27,12 +28,16 @@ export type HomeImageChoice = {
   model?: { provider: string; id: string };
 };
 
-/** What this computer gives its pictures: its own accounts and allowance. */
+/** What this computer gives its pictures: its own Codex and Grok accounts and allowance. */
 export type BesideImagesHere = {
-  accounts: () => Promise<readonly { id: string; providerId: string; enabled: boolean }[]>;
+  accounts: () => Promise<
+    readonly { id: string; providerId: string; enabled: boolean; kind?: CredentialKind }[]
+  >;
   allowance: () => Promise<QuotaSnapshotView | null | undefined>;
-  /** The accounts here a request met OpenAI's refusal for the plan on (`PlanRefusals`). */
+  /** The accounts here a request met the provider's refusal for the plan on (`PlanRefusals`). */
   refusals: PlanRefusals;
+  /** xAI's API address in place of its own, for a stand-in xAI images endpoint. */
+  grokUrl?: string;
 };
 
 type AskHome = (
@@ -64,8 +69,10 @@ export function conversationImages(
   | undefined {
   const here = host.images;
   if (!here || !spec.tools.includes(GENERATE_IMAGE_TOOL_NAME)) return undefined;
+  const provider = spec.model?.provider;
   const own =
-    input.binding.backend === "pi" && spec.model?.provider === CODEX_PROVIDER_ID
+    input.binding.backend === "pi" &&
+    (provider === CODEX_PROVIDER_ID || provider === GROK_PROVIDER_ID)
       ? input.binding.accountId
       : undefined;
   const refusals = here.refusals;
@@ -75,10 +82,12 @@ export function conversationImages(
       try {
         const answer = (await input.ask("inf:work:image-choice", {})) as HomeImageChoice;
         model = answer.model;
-        return answer.choice;
+        // A home without `grok-pictures` leaves the Grok switch out and never
+        // showed its row, so Grok makes no picture under it.
+        return { ...answer.choice, grok: answer.choice.grok === true };
       } catch (error) {
         // i18n-exempt: a line in this computer's own log, read in English like its others
-        input.log(`the Image generation switch could not be read: ${messageOf(error)}`);
+        input.log(`the Image generation switches could not be read: ${messageOf(error)}`);
         // generateImage reads a throw as the home out of reach, and sends nothing.
         throw error;
       }
@@ -89,21 +98,21 @@ export function conversationImages(
           await here.accounts().catch(() => []),
           await here.allowance().catch(() => undefined),
           Date.now(),
-          CODEX_PROVIDER_ID,
         ),
       );
     return generateImage(
       {
         choice,
         accounts,
-        bind: (accountId) =>
+        bind: (account) =>
           host.bind({
             backend: "pi",
-            provider: CODEX_PROVIDER_ID,
-            accountId,
+            provider: account.row === "grok" ? GROK_PROVIDER_ID : CODEX_PROVIDER_ID,
+            accountId: account.id,
             ...(spec.binding.project !== undefined ? { project: spec.binding.project } : {}),
           }),
         open: host.factories.pi?.open,
+        ...(here.grokUrl ? { grokUrl: here.grokUrl } : {}),
         model: () => model,
         onPlanRefused: (account) => refusals.mark(account),
         recordUsage: ({ taskId: _task, ...spent }: { taskId: string } & SpentPicture) => {

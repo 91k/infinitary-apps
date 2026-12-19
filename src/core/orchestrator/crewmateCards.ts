@@ -13,28 +13,20 @@ import {
   settleEffectOf,
 } from "@shared/cards";
 import { type MergeCardRequest, readyPresentation } from "@shared/changePresentation";
-import { everyFailureDiagnosed } from "@shared/checkRepair";
-import {
-  CHECK_WAITING_TO_START_WORDS,
-  checksStillRunning,
-  checksWaitingToStart,
-  currentCheckStatus,
-  everyFailureOnMain,
-  failedBatch,
-  noCheckRan,
-} from "@shared/checkSnapshot";
+import { currentCheckStatus, failedBatch } from "@shared/checkSnapshot";
 import { CONTRIBUTION_MERGE_REFUSAL } from "@shared/contributions";
 import { forgePlace } from "@shared/forge";
-import { fixedHoldWords, overridePasses, softHoldWords } from "@shared/holds";
+import { fixedHoldWords, softHoldWords } from "@shared/holds";
+import { saidMark } from "@shared/i18n/said";
 import { runWithCarried } from "@shared/liveValidation";
 import { mergeActionsOf } from "@shared/mergeHeld";
-import type { MergeReview } from "@shared/mergeReview";
+import { isForkReview, type MergeReview } from "@shared/mergeReview";
 import { hostedPresentation } from "@shared/presentationDestination";
-import { offersReviewDraft } from "@shared/pullReview";
 import { opensPullRequest, type RepoDelivery } from "@shared/repos";
+import type { Rigor } from "@shared/rigor";
 import type { RiskAssessment } from "@shared/risk";
 import {
-  CHECK_WORDS,
+  failedChecksMergeWords,
   MERGE_NOT_NOW_WORDS,
   MERGE_WORDS,
   mergeWordsFor,
@@ -46,7 +38,7 @@ import {
 import { NEVER_SENT_AGAIN, type WriteAsk } from "@shared/writeAsk";
 import { appTool } from "../axi/appToolWords";
 import { withoutBrowserActions } from "../browser/browserPolicy";
-import { contractChange } from "../connection/contractChanges";
+import { type ContractChangeName, contractChange } from "../connection/contractChanges";
 import type { CaptainPlace } from "../devices/captainPlaces";
 import { crewmateCardPicturesDir } from "../paths";
 import { lintCrewmateCard } from "../pi/cardLint";
@@ -67,6 +59,7 @@ import {
   labeledActions,
 } from "../session/tools";
 import { currentChange } from "../storage/changeProjection";
+import type { MergeReceipt } from "../storage/decisionStore";
 import type { CardRefusal, CompletionOffer, TaskRecord } from "../storage/taskRecords";
 import { keptYeses } from "../tasks/alreadyAllowed";
 import { recordValidation as checkValidationTransition } from "../tasks/liveValidation";
@@ -76,18 +69,22 @@ import { CardBrowserActions } from "./cardBrowserActions";
 import { revisionNotice } from "./cardChanges";
 import { crewmateCardId, ownCardId, ownCardShown } from "./cardEmit";
 import type { CardService } from "./cardService";
+import { checkStepsNow, stepsAnswerWords } from "./cardSteps";
 import type { CardCaller } from "./cardThreads";
 import { allowsStop, standingAction, standingRefusal, standingStrip, yesStrip } from "./cardYeses";
+import { type CardChecksDeps, pendingCiGate } from "./crewmateCardChecks";
 import type { TaskRuntime } from "./crewRuntime";
-import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
-import { manualHoldWords } from "./deliveryWakes";
+import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOptions";
 import {
   type CoveredFailure,
   coveredNextStep,
   coveringApproval,
   keptApprovalLine,
+  mergeHold,
 } from "./mergeAuthorization";
 import { type MergeCardWalk, mergeCardAnswer } from "./mergeCardSteps";
+import { mergeAnswerWords, SupersededMergeOffer } from "./mergeDirections";
+import { keepPlanShown, withPlanCritique } from "./planCritiques";
 import { planCardBody } from "./planPartsStrip";
 import { checkPlanDeclaration, keepPlanSteps, type PlanEventCheck } from "./planStarts";
 import { skipRulesStrip, writeAskStrip } from "./requestStrips";
@@ -95,6 +92,7 @@ import type { MergeBehind } from "./settleCardFacts";
 import type { SettleOwners } from "./settleOwners";
 import { contributionStatusLine, pendingMergeLine } from "./settleWords";
 import { seenBefore, sinceSeenNotice, sinceSeenSection } from "./sinceSeen";
+import { stepsMomentUnsaidWake } from "./startWakes";
 import {
   refuseValidationBinding,
   stackAsks,
@@ -106,6 +104,8 @@ import { deliverableOf, mergesInOwnBatch, taskContributesUpstream } from "./work
 
 /** A crewmate can name the answered card it asks again (`asks_again`). */
 const CARD_ASKS_AGAIN = contractChange("card-asks-again");
+/** Steps that say when they can be done (`step-moment.md`). */
+const STEP_MOMENT = contractChange("step-moment");
 
 /**
  * The tool's answer when a completion card's revision went up while its
@@ -134,13 +134,14 @@ function mergesOwn(actions: readonly { effect?: unknown }[] | undefined): boolea
 
 function settles(actions: readonly { effect?: unknown }[] | undefined): boolean {
   return (actions ?? []).some((action) => {
-    const typed = action as Parameters<typeof mergeEffectOf>[0];
+    const typed = action as Parameters<typeof settleEffectOf>[0];
     return mergeEffectOf(typed) !== undefined || settleEffectOf(typed) !== undefined;
   });
 }
 
 /** What a crewmate's cards reach of the supervisor beyond its options. */
 export type CrewmateCardsHost = PlanEventCheck & {
+  mergeDirections?: import("./mergeDirections").MergeDirections;
   now(): number;
   readonly cards: CardService;
   /** Settling and closing, for the merge approval a new merge card replaces. */
@@ -163,6 +164,8 @@ export type CrewmateCardsHost = PlanEventCheck & {
   validationHead(record: TaskRecord): Promise<string>;
   /** One card's completion offer, replacing that card's earlier entry. */
   keepOffer(taskId: string, offers: readonly CompletionOffer[], offer: CompletionOffer): void;
+  /** Tell the first mate (`FirstmateHooks.notifyOp`). */
+  notifyOp: FirstmateHooks["notifyOp"];
 };
 
 /**
@@ -185,10 +188,14 @@ export class CrewmateCards {
   /** Each task's app redraw still writing (`redrawBehind`), which its author's story calls wait for. */
   private readonly redrawing = new Map<string, Promise<void>>();
 
+  /** The supervisor's options and card host the checks gate reads (`crewmateCardChecks.ts`). */
+  private readonly checksDeps: CardChecksDeps;
+
   constructor(
     private readonly options: CrewSupervisorOptions,
     private readonly host: CrewmateCardsHost,
   ) {
+    this.checksDeps = { options, host };
     this.browser = new CardBrowserActions(options, (id) => this.host.cards.get(id));
   }
 
@@ -385,12 +392,7 @@ export class CrewmateCards {
       const waiting = this.options.tasks.graph.blockerRefusal(task.id);
       if (waiting) {
         try {
-          const reading = await this.pendingCiGate(task.id, {
-            title: walk.ready.title,
-            body: "",
-            actions: [{ ...merge, label: merge.label ?? "" }],
-            id,
-          });
+          const reading = await pendingCiGate(this.checksDeps, task.id, id, mergeOf([merge]));
           if (reading === "running")
             return stop("checks", "The pull request's checks are still running.", "checks");
         } catch (caught) {
@@ -541,12 +543,11 @@ export class CrewmateCards {
     return true;
   }
 
-  /** Whether the computer a task runs on can send `asks_again` (`card-asks-again.md`). */
-  private takesAsksAgain(taskId: string): boolean {
+  /** Whether the computer a task runs on lists a contract change, such as `card-asks-again.md`. */
+  private takesChange(taskId: string, change: ContractChangeName): boolean {
     const machine = this.host.machineOf(taskId);
     return (
-      machine === LOCAL_MACHINE_ID ||
-      this.options.machines?.listsChange?.(machine, CARD_ASKS_AGAIN) === true
+      machine === LOCAL_MACHINE_ID || this.options.machines?.listsChange?.(machine, change) === true
     );
   }
 
@@ -615,8 +616,13 @@ export class CrewmateCards {
               : []),
           ];
           if (differs.length) throw new Error(savedStoryRefusal(differs));
-          const ledger = this.options.tasks.get(task.id)?.delivery?.presentation;
-          const head = ledger?.completion?.head ?? ledger?.published?.head;
+          // The version is the one `publish` checks the story against again:
+          // a story confirmed on its pushed branch and later published on a
+          // pull request keeps that older confirmation beside its publication
+          // (INF-14726).
+          const head = readyPresentation(
+            this.options.tasks.get(task.id)?.delivery?.presentation,
+          )?.head;
           if (!head)
             throw new Error(
               "The current story has not been published or completed for this destination.",
@@ -792,7 +798,21 @@ export class CrewmateCards {
         "shape",
         "required_actions is missing",
       );
-    checkPlanDeclaration(this.options, task.id, this.isAnswerTask(task.id), input, this.host);
+    const stepsAtMerge =
+      mergeOf(input.actions) !== undefined || input.riskDeclaration !== undefined;
+    const unsaidSteps = checkPlanDeclaration(
+      this.options,
+      task.id,
+      this.isAnswerTask(task.id),
+      input,
+      this.host,
+      stepsAtMerge,
+      !this.takesChange(task.id, STEP_MOMENT),
+    );
+    checkStepsNow(input.requiredActions ?? [], input.stepsNow ?? [], {
+      merges: stepsAtMerge,
+      parts: input.planParts ?? [],
+    });
     // A merge the blocks rule would refuse on the click is refused here
     // instead: only Firstmate can clear the wait, so the card would be a
     // button that cannot work. (Open children stay a click-time decision:
@@ -934,7 +954,13 @@ export class CrewmateCards {
     const seen = ownMerge ? seenBefore(record?.delivery, offered) : undefined;
     const summary = seen ? sinceSeenSection(sinceSeen, seen) : "";
     const merges = mergeOf(shown.actions) !== undefined || riskDeclaration !== undefined;
-    const body = planCardBody(this.options, task.id, { ...input, body: shown.body }, merges);
+    const body = planCardBody(
+      this.options,
+      task.id,
+      { ...input, body: shown.body },
+      merges,
+      this.isAnswerTask(task.id),
+    );
     const card =
       strip || summary || body !== shown.body
         ? { ...shown, body: `${summary}${body}${strip}` }
@@ -944,7 +970,7 @@ export class CrewmateCards {
     // Its crewmate's asks-first declaration, or a hold, leaves it to the
     // captain's click instead.
     const declaredMerge = mergeOf(card.actions);
-    const appMerges = declaredMerge !== undefined && this.appMergesFromCard(task.id, declaredMerge);
+    let decision: MergeReceipt | undefined;
     // A request for the captain's help pauses the browser before the card
     // goes up (docs/task-browser.md, "Asking for help").
     // A revision of the request the captain holds the browser for redraws
@@ -953,6 +979,8 @@ export class CrewmateCards {
     const paused =
       handoff && !revisesHeld ? this.browser.pauseForCaptain(task.id, handoff) : undefined;
     const publish = (checked: boolean, risk?: RiskAssessment) => {
+      // What the card did with its steps, told to its author (`stepsAnswerWords`).
+      let stepsWords = "";
       // The task may have closed while its completion checks were read.
       // A late tool result must not recreate choices retirement removed.
       const current = this.options.tasks.get(task.id);
@@ -974,14 +1002,50 @@ export class CrewmateCards {
       // The model rides beside the meta line as its own chip (the
       // captain's 1C, 2026-09-28), and where the task runs as its own
       // words, never inside it.
+      const appMerges =
+        !!declaredMerge &&
+        this.appMergesFromCard(
+          task.id,
+          declaredMerge,
+          decision?.choice.startsWith("merge:") ? decision.row : undefined,
+        );
+      // An unsure answer tells the captain nothing they can act on, so the
+      // card says nothing about it; Activity still records it.
+      const reason =
+        !appMerges &&
+        decision &&
+        !decision.choice.startsWith("merge:") &&
+        decision.choice !== "unsure"
+          ? mergeAnswerWords(decision)
+          : undefined;
+      const withReason = reason
+        ? { ...card, body: `<p>${saidMark(reason)}</p>${card.body}` }
+        : card;
       const id = this.host.cards.emitCrewmateCard(
         task.id,
-        risk ? { ...card, risk } : card,
+        withPlanCritique(
+          this.options.tasks,
+          task.id,
+          input,
+          risk ? { ...withReason, risk } : withReason,
+        ),
         task.title,
         task.session?.modelLabel() ?? task.session?.modelRef()?.id ?? "Unknown model",
         this.host.cardPlace(task.id),
-        this.takesAsksAgain(task.id),
+        this.takesChange(task.id, CARD_ASKS_AGAIN),
       );
+      keepPlanShown(this.options.tasks, task.id, id, input);
+      // An older computer's steps were taken with no moment, so the first mate hears which.
+      if (unsaidSteps.length)
+        this.host.notifyOp(
+          stepsMomentUnsaidWake(
+            this.options.tasks.get(task.id) ?? { id: task.id, key: task.id, title: task.title },
+            id,
+            unsaidSteps,
+          ),
+          "agent",
+          task.id,
+        );
       // INF-3170 piece 2: the card's marked yes, bound to the offer it was
       // shown on; a revision without one offers none.
       const allowsOffer = input.allows ? this.host.cards.get(id)?.offerId : undefined;
@@ -1056,10 +1120,26 @@ export class CrewmateCards {
         // app could not take it, the card keeps the captain's buttons, so
         // the merge is never left with no one.
         const shownCard = this.host.cards.get(id);
-        if (appMerges && shownCard && this.mergeFromCard(task.id, id, declaredMerge))
-          this.showMerging(task.id, shownCard);
+        const grant =
+          decision?.choice.startsWith("merge:") && decision.direction
+            ? { ...decision.direction, cardId: id, head: decision.head, row: decision.row }
+            : undefined;
+        if (
+          appMerges &&
+          shownCard &&
+          this.mergeFromCard(task.id, id, declaredMerge, grant, decision?.head)
+        ) {
+          this.showMerging(task.id, shownCard, grant);
+        }
       } else
-        keepPlanSteps(this.options.tasks, task.id, this.host.cards.get(id), { ...input, ...card });
+        stepsWords = stepsAnswerWords(
+          card.requiredActions ?? [],
+          keepPlanSteps(this.options.tasks, task.id, this.host.cards.get(id), {
+            ...input,
+            ...card,
+          }).map((row) => ({ row, shown: this.host.cards.presentRequiredAction(row.id) })),
+          { merges, answer: this.isAnswerTask(task.id) },
+        );
       const since =
         ownMerge || sinceSeen
           ? sinceSeenNotice({
@@ -1070,9 +1150,9 @@ export class CrewmateCards {
               summary: sinceSeen !== undefined,
             })
           : "";
-      return `${id}${revisionNotice(this.host.cards.revisionChanges(id))}${since}`;
+      return `${id}${revisionNotice(this.host.cards.revisionChanges(id))}${since}${stepsWords}`;
     };
-    const gate = this.pendingCiGate(task.id, card);
+    const gate = pendingCiGate(this.checksDeps, task.id, card.id, mergeOf(card.actions));
     const advisory =
       card.actions?.length &&
       !declaredMerge &&
@@ -1094,20 +1174,43 @@ export class CrewmateCards {
       `${text}${advisory}${unmarked}${pausedWords}${placeWords}${startLine}`;
     // A revision that went up while the checks run says what still holds
     // the merge, and what to do once they pass.
+    const decideThenPublish = (
+      checked: boolean,
+      risk?: RiskAssessment,
+    ): string | Promise<string> => {
+      const owner = this.host.mergeDirections;
+      const current = this.options.tasks.get(task.id);
+      if (
+        !current ||
+        !declaredMerge ||
+        !owner?.enabled() ||
+        declaredMerge.asksFirst ||
+        mergeHold(current.delivery) ||
+        (declaredMerge.review && this.mergeReviewOf(task.id, declaredMerge.review)?.skips) ||
+        this.options.tasks.policiesOf(current)?.autonomy.source !== "project"
+      )
+        return publish(checked, risk);
+      return owner
+        .offer(current, declaredMerge.review, card, riskDeclaration)
+        .catch((cause: unknown) => {
+          if (cause instanceof SupersededMergeOffer) throw cause;
+          return undefined;
+        })
+        .then((receipt) => {
+          decision = receipt;
+          return publish(checked, risk);
+        });
+    };
     const gated = (risk?: RiskAssessment) =>
-      (gate as Promise<"checked" | "running">).then((reading) => {
-        const shown = publish(true, risk);
+      (gate as Promise<"checked" | "running">).then(async (reading) => {
+        const shown = await decideThenPublish(true, risk);
         return reading === "checked" ? shown : `${shown} ${COMPLETION_REVISED_WHILE_RUNNING}`;
       });
-    if (riskDeclaration) {
-      return gate
-        ? gated({ declared: riskDeclaration }).then(answer)
-        : answer(publish(false, { declared: riskDeclaration }));
-    }
-    if (paused) {
-      return paused.then(() => (gate ? gated() : publish(false))).then(answer);
-    }
-    return gate ? gated().then(answer) : answer(publish(false));
+    const show = (risk?: RiskAssessment) => (gate ? gated(risk) : decideThenPublish(false, risk));
+    const result = paused
+      ? paused.then(() => show())
+      : show(riskDeclaration ? { declared: riskDeclaration } : undefined);
+    return typeof result === "string" ? answer(result) : result.then(answer);
   }
 
   /**
@@ -1116,14 +1219,18 @@ export class CrewmateCards {
    * no asks-first declaration on the card. A review the app cannot keep -
    * one that merges past the branch rules - stays the captain's click.
    */
-  private appMergesFromCard(taskId: string, merge: MergeEffect): boolean {
+  private appMergesFromCard(taskId: string, merge: MergeEffect, decision?: number | null): boolean {
     const record = this.options.tasks.get(taskId);
     if (!record) return false;
-    if (merge.review && this.mergeReviewOf(taskId, merge.review)?.skips) return false;
+    const target = merge.review
+      ? this.mergeReviewOf(taskId, merge.review)
+      : record.delivery?.checkTarget;
+    if (target && (target.skips || isForkReview(target))) return false;
     const mode = merge.review ? "merge-pr" : this.host.mergeModeFor(taskId);
     return (
       this.host.settling.settle.mergeRefusal(record, mode, "app", merge.asksFirst, {
         review: merge.review,
+        decision,
       }) === undefined
     );
   }
@@ -1155,12 +1262,12 @@ export class CrewmateCards {
     return taken;
   }
 
-  private showMerging(taskId: string, card: Card): void {
+  private showMerging(taskId: string, card: Card, direction?: MergeReceipt["direction"]): void {
     const source = this.options.tasks.policiesOf(this.options.tasks.get(taskId))?.autonomy.source;
     this.host.cards.put({
       ...card,
       actions: [],
-      body: `${pendingMergeLine(source ?? "project")}${card.body}`,
+      body: `${pendingMergeLine(source ?? "project", direction)}${card.body}`,
     });
   }
 
@@ -1171,14 +1278,29 @@ export class CrewmateCards {
    * a local merge waits for the crewmate's turn to end and merges. The
    * first mate is not woken for it. Returns whether the app took it.
    */
-  private mergeFromCard(taskId: string, cardId: string, merge: MergeEffect): boolean {
+  private mergeFromCard(
+    taskId: string,
+    cardId: string,
+    merge: MergeEffect,
+    direction?: import("../storage/taskRecords").MergeAuthorization["direction"],
+    questionHead?: string,
+  ): boolean {
     const shown = this.host.cards.get(cardId);
     if (!shown) return false;
     // A merge the app sends now gives the card back its buttons when it is
     // refused, so the merge is never left with no one (INF-2746).
     const mergeNow = (mode: "land" | "merge-pr") => {
       void this.host.settling.settle
-        .reportCardSettle(taskId, mode, undefined, merge.proceedWithOpen, merge.after, "app")
+        .reportCardSettle(
+          taskId,
+          mode,
+          undefined,
+          merge.proceedWithOpen,
+          merge.after,
+          "app",
+          direction,
+          questionHead,
+        )
         .then((result) => {
           if (!result.ok) this.restoreButtons(taskId, shown);
         });
@@ -1195,7 +1317,7 @@ export class CrewmateCards {
       },
       merge.proceedWithOpen ?? false,
       merge.review,
-      { after: merge.after, issuer: "autonomy" },
+      { after: merge.after, issuer: direction ? "direction" : "autonomy", direction, questionHead },
     );
     if (kept || merge.review) return kept !== undefined;
     // A change the app keeps no approval for - no project's host with
@@ -1207,7 +1329,11 @@ export class CrewmateCards {
   /**
    * The app's merge from a card was refused: the card it took is put back
    * as it went up, with the captain's buttons, while the task is open and
-   * the card still shows only the merging line.
+   * the card still shows only the merging line. With its crewmate idle no
+   * close-out is coming to release it, so it reaches the stage now. The put
+   * gives it a new offer, so the offer kept when it went up moves to that
+   * one, or the captain's press on the returned card would name no kept
+   * offer and be refused (#1135).
    */
   private restoreButtons(taskId: string, shown: Card): void {
     const record = this.options.tasks.get(taskId);
@@ -1215,6 +1341,15 @@ export class CrewmateCards {
     if (!record || TaskService.isClosed(record) || !current || current.actions.length > 0) return;
     if (current.lifecycleId !== shown.lifecycleId) return;
     this.host.cards.put(shown);
+    if (!this.host.settling.locks.working(taskId)) this.host.cards.releaseHeld(shown.id);
+    const offerId = this.host.cards.get(shown.id)?.offerId;
+    const offers = this.options.tasks.get(taskId)?.delivery?.completionOffers ?? [];
+    const kept = (offer: CompletionOffer) =>
+      offer.cardId === shown.id && offer.offerId === shown.offerId;
+    if (!offerId || offerId === shown.offerId || !offers.some(kept)) return;
+    this.options.tasks.delivery.recordPermissionRecords(taskId, {
+      completionOffers: offers.map((offer) => (kept(offer) ? { ...offer, offerId } : offer)),
+    });
   }
 
   /**
@@ -1427,7 +1562,9 @@ export class CrewmateCards {
     const merge: EmittedAction = {
       id: "merge",
       label: review?.skips
-        ? SKIP_RULES_MERGE_WORDS
+        ? review.skips.rules.length
+          ? SKIP_RULES_MERGE_WORDS
+          : failedChecksMergeWords()
         : reviewed?.batch
           ? MERGE_WORDS.batch
           : declaredMerge.review
@@ -1454,7 +1591,7 @@ export class CrewmateCards {
         : [{ id: MERGE_NOT_NOW_ID, label: MERGE_NOT_NOW_WORDS }];
     // A Quick or Default pull request can be made Careful from its merge
     // card (INF-562): drawn between Discard and Merge, so it takes ⌘2.
-    const careful: EmittedAction[] = this.offersCareful(taskId)
+    const careful: EmittedAction[] = this.offersCareful(taskId, declaredMerge)
       ? [{ id: "review-carefully", label: REVIEW_CAREFULLY_WORDS, care: "reviewed" }]
       : [];
     return { ...input, actions: [...declared, merge, ...beside, ...careful] };
@@ -1462,13 +1599,19 @@ export class CrewmateCards {
 
   /**
    * Whether a task's merge card offers Review carefully: pull-request work
-   * the captain merges himself, below Careful. Local merges, work that
-   * merges on its own and a Careful task get no button.
+   * the captain merges himself, below Careful. A card declaring asks_first
+   * waits for the captain's click even where autonomy is on, so it counts
+   * as theirs (INF-11293). Local merges, work that merges on its own and a
+   * Careful task get no button.
    */
-  private offersCareful(taskId: string): boolean {
+  private offersCareful(taskId: string, merge: MergeEffect): boolean {
     if (this.host.mergeModeFor(taskId) !== "merge-pr") return false;
     const policies = this.options.tasks.policiesOf(this.options.tasks.get(taskId));
-    return policies !== null && !policies.autonomy.value && policies.rigor.value !== "reviewed";
+    return reviewCarefullyOffered({
+      autonomy: policies?.autonomy.value,
+      rigor: policies?.rigor.value,
+      asksFirst: Boolean(merge.asksFirst),
+    });
   }
 
   /**
@@ -1489,141 +1632,6 @@ export class CrewmateCards {
     // nothing, so nobody owes one.
     if (deliverableOf(record) !== "change") return false;
     return !this.host.cards.hasCompletionCard(taskId);
-  }
-
-  /**
-   * Read the offered change before binding the card to its exact version.
-   * The offer itself is the crew's judgment; only actual check facts hold
-   * its merge, and the captain still gives separate consent at the click.
-   */
-  private pendingCiGate(
-    taskId: string,
-    input: EmittedCardInput,
-  ): Promise<"checked" | "running"> | undefined {
-    const requested = mergeOf(input.actions);
-    if (requested?.review) {
-      if (!this.options.reviewGate) return undefined;
-      const reviewId = requested.review;
-      return this.options.reviewGate(taskId, reviewId).then((refusal) => {
-        if (refusal) throw new CardRefusedError(refusal, "checks", refusal);
-        return "checked" as const;
-      });
-    }
-    if (!requested || !opensPullRequest(this.host.taskDelivery(taskId))) return undefined;
-    if (!this.options.checkCi) return undefined;
-    return this.options.checkCi(taskId).then((result) => {
-      const read =
-        typeof result === "string"
-          ? { overall: result, recorded: true, problem: undefined }
-          : result;
-      if (!read.recorded || read.overall === "no-pr") {
-        const why =
-          read.problem ??
-          (read.overall === "no-pr"
-            ? "no open pull request was found for its branch"
-            : "the proposed change could not be read");
-        throw new CardRefusedError(
-          `Card refused: ${why}. Read the proposed change before offering its exact version.${this.waitingReplyNote(taskId)}`,
-          "checks",
-          why,
-        );
-      }
-      // A pull request merged outside the app has nothing left to check:
-      // the captain's click closes the task as merged (FI3-213).
-      if (read.overall === "green" || read.overall === "merged") return "checked" as const;
-      // The captain's override on the checks lets the card go up at the
-      // version it covers; the merge reads the same record.
-      const delivery = this.options.tasks.get(taskId)?.delivery;
-      if (
-        overridePasses(
-          delivery,
-          "checks",
-          delivery?.headSha,
-          delivery?.prNumber === undefined ? undefined : (delivery.prUrl ?? null),
-        )
-      )
-        return "checked" as const;
-      // The checks hold a new merge card until the pull request's own checks
-      // pass (INF-1891, the captain: "the app turns the merge card down
-      // until the pull request's own checks pass"). A revision of the card
-      // already up goes up while they run (INF-834 friction 4): its words
-      // are the captain's to read now, and its merge waits on its own.
-      if (read.overall === "pending" && this.host.cards.openCompletionCard(taskId, input.id))
-        return "running" as const;
-      // Failed checks let the card up with Merge anyway beside the merge in
-      // two cases: every failed check carries the crewmate's diagnosis
-      // (INF-1891, as stable 0.6.1 did), or the default branch's newest run
-      // of every failed check failed too (INF-1915 fix 1), which the strip
-      // states from that fact, so the crewmate spends no rerun and asks for
-      // no reopening and the captain decides on the card: merge now, or
-      // wait for main's fix, which the app watches. The offer is still the
-      // crew's judgment (INF-1555 F12): the facts stay on the card and hold
-      // the merge at the click, never a second readiness declaration.
-      if (
-        read.overall === "red" &&
-        delivery &&
-        (everyFailureOnMain(delivery) || everyFailureDiagnosed(delivery))
-      )
-        return "checked" as const;
-      const reading = delivery?.checks;
-      const current = reading !== undefined && reading.headSha === delivery?.headSha;
-      // Checks a person must start, with nothing else running (INF-4552):
-      // held, worded as waiting, with no promise of a wake.
-      const waiting =
-        read.overall === "pending" && !read.problem && current && !checksStillRunning(reading)
-          ? checksWaitingToStart(reading.items)
-          : [];
-      const state =
-        read.overall === "pending" && read.problem
-          ? `${CHECK_WORDS.pending} (${read.problem})`
-          : waiting.length > 0
-            ? CHECK_WAITING_TO_START_WORDS
-            : CHECK_WORDS[read.overall];
-      // An empty reading with no declaration is pending, never no checks
-      // (INF-1955), and so is one where every check skipped (INF-3915): the refusal names the declaration that registers them
-      // absent, so a project that runs no checks is not held for a wake
-      // that never comes.
-      // A failed batch check gets no Merge anyway (INF-3208): no checks
-      // override passes a batch.
-      const batch =
-        read.overall === "red" &&
-        delivery?.headSha !== undefined &&
-        this.host.taskDelivery(taskId) === "queue-pr" &&
-        failedBatch(delivery, delivery.headSha) !== undefined;
-      const empty =
-        read.overall === "pending" &&
-        current &&
-        noCheckRan(reading.items) &&
-        !reading.absenceDeclared &&
-        !reading.problem;
-      // The crew's review draft whose checks skip drafts (docs/forge.md, "A
-      // project whose merges need a review"): the click marks it ready, its
-      // checks start then, and the kept merge waits on them as on the review.
-      if (empty && offersReviewDraft(delivery)) return "checked" as const;
-      throw new CardRefusedError(
-        `Card refused: the checks read ${state}, not passed; a merge decision must wait. Read them again with ${appTool("check_change")}, fix or wait, and emit the merge card again once they pass.${read.overall === "red" ? ` If they still fail after you tried, it goes up once every failed check at this version carries your diagnosis (${appTool("check_change")} diagnosis), and the app offers Merge anyway on it; when main's newest run of every failed check failed too, the reading says so and the card goes up at once stating that fact, so spend no rerun on it.` : ""}${batch ? " The failed batch check is the batch's: no checks override passes a batch, so it gets no Merge anyway; fix the cause in a new version, which joins the project's next batch once approved." : ""}${empty ? ` No check has run at this version: if this pull request has no checks that run, declare that with ${appTool("check_change")} absentChecks (its version, the evidence and the local gate run at it), and the reading then says no checks; an empty or all-skipped reading alone stays pending.` : ""}${waiting.length > 0 ? ` ${manualHoldWords(waiting)}` : ""}${this.waitingReplyNote(taskId)} ${softHoldWords("checks", "crewmate")}`,
-        "checks",
-        `its checks read ${state}, not passed`,
-        // Only checks still running send the wake the refusal promises: the
-        // check watch waits on nothing else (`checksStillRunning`).
-        read.overall === "pending" &&
-          !empty &&
-          !read.problem &&
-          (!current || checksStillRunning(reading)),
-      );
-    });
-  }
-
-  /**
-   * The checks hold a completion card back while the captain's reply under
-   * one of the task's cards still waits for its author (FI3-643): the
-   * refusal asks for the thread answer now, so his reply is not left
-   * silent until they pass. The card itself waits for them.
-   */
-  private waitingReplyNote(taskId: string): string {
-    return this.host.cards.threadAwaitingAuthor(taskId)
-      ? " The captain's reply in your card's thread is still unanswered: answer it now with reply, in one line saying what you did and who goes next, naming their message in answers_message, and update the card once the proposed change can be read."
-      : "";
   }
 
   /**
@@ -1683,4 +1691,19 @@ export function captainPlaceWords(place: CaptainPlace | undefined, now: number):
         ? "1 minute ago"
         : `${minutes} minutes ago`;
   return ` The captain's latest click or words came from their window on ${place.words}, ${ago}.`;
+}
+
+/**
+ * Whether a pull request's merge card offers Review carefully, from the
+ * task's policies and its card (INF-562, INF-11293): below Careful, and
+ * only where the captain's own click merges it - autonomy off, or a card
+ * whose merge declares asks_first. Unknown policies offer nothing.
+ */
+export function reviewCarefullyOffered(facts: {
+  autonomy: boolean | undefined;
+  rigor: Rigor | undefined;
+  asksFirst: boolean;
+}): boolean {
+  if (facts.autonomy === undefined || facts.rigor === undefined) return false;
+  return facts.rigor !== "reviewed" && (!facts.autonomy || facts.asksFirst);
 }

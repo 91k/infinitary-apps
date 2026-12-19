@@ -1,14 +1,17 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { type UseOn, useOnSchema } from "@shared/accountUseOn";
 import {
   forgePlaceViewSchema,
+  integrationGroupEffectSchema,
   integrationNameSchema,
   integrationRenameSchema,
   PLACE_TEXT_MAX,
 } from "@shared/integrations";
 import type { IntegrationPlaceGrant } from "@shared/writeAsk";
 import { z } from "zod";
+import { RuleReads } from "./ruleReads";
 
 /**
  * The integrations' own settings (docs/integrations.md, "Where it lives"):
@@ -29,6 +32,25 @@ const COMMAND_RECOVERY_FILE = "command-recovery.json";
 const PLACES_FILE = "place-approvals.json";
 const PLACE_KEEPS_FILE = "place-keeps.json";
 const CHOSEN_ASKS_FILE = "chosen-asks.json";
+const GROUP_RULES_FILE = "group-rules.json";
+
+/**
+ * A connection's standing group rules (docs/integrations.md, "Group
+ * rules"): the effects whose group line the captain set to Always allowed,
+ * and the action names whose own rule decides (`known`, set by
+ * `afterGroupPress` and `afterActionPress`). A tool the server adds later
+ * is in no `known`, so it takes its group's rule; a known one keeps its own.
+ */
+const groupRuleSchema = z.strictObject({
+  allow: z.array(integrationGroupEffectSchema),
+  known: z.array(z.string().min(1).max(48)),
+});
+export type IntegrationGroupRule = z.infer<typeof groupRuleSchema>;
+
+const USE_ON_FILE = "use-on.json";
+
+/** A connection's saved Use on: its projects, or `unread` (`useOn`). */
+export type SavedUseOn = UseOn | "unread";
 
 /**
  * One Always choice the app sent to a place's question for the captain
@@ -221,6 +243,11 @@ export class IntegrationSettingsStore {
     this.writeFile(COMMAND_RECOVERY_FILE, value);
   }
 
+  /** A view's reads of the rule files, each read at most once however many actions it draws. */
+  ruleReads(): RuleReads {
+    return new RuleReads(this);
+  }
+
   /** INF-950: connection-bound grants live beside the older strict settings file. */
   approvals(): Record<string, Record<string, string>> {
     try {
@@ -370,6 +397,65 @@ export class IntegrationSettingsStore {
 
   writeChosenAsks(value: Record<string, string[]>): void {
     this.writeFile(CHOSEN_ASKS_FILE, value);
+  }
+
+  /**
+   * Each connection's standing group rules, by connection reference. An
+   * unreadable file reads as none, so every tool no rule of its own allows
+   * asks; each connection reads on its own, so one that does not fit loses
+   * only itself. An older build never reads this file, so there a tool the
+   * server adds asks.
+   */
+  groupRules(): Record<string, IntegrationGroupRule> {
+    let saved: Record<string, unknown>;
+    try {
+      saved = z
+        .record(z.string(), z.unknown())
+        .parse(JSON.parse(readFileSync(join(this.root, GROUP_RULES_FILE), "utf8")));
+    } catch {
+      return {};
+    }
+    const rules: Record<string, IntegrationGroupRule> = {};
+    for (const [ref, rule] of Object.entries(saved)) {
+      const read = groupRuleSchema.safeParse(rule);
+      if (read.success) rules[ref] = read.data;
+    }
+    return rules;
+  }
+
+  writeGroupRules(value: Record<string, IntegrationGroupRule>): void {
+    this.writeFile(GROUP_RULES_FILE, value);
+  }
+
+  /**
+   * Use on (docs/integrations.md, "Use on"): each limited connection's
+   * projects, by connection id; a connection it does not name is on
+   * All projects. A missing file names none; one that is there but
+   * unreadable answers undefined, and the service then serves no work on
+   * any connection that takes Use on, since a limit it held could be any.
+   * `unread` marks a connection whose limit was lost with an unreadable
+   * file and is not yet saved again, so it stays refused while another is
+   * saved.
+   */
+  readUseOn(): Record<string, SavedUseOn> | undefined {
+    let text: string;
+    try {
+      text = readFileSync(join(this.root, USE_ON_FILE), "utf8");
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") return {};
+      return undefined;
+    }
+    try {
+      return z
+        .record(z.string().min(1).max(64), z.union([useOnSchema, z.literal("unread")]))
+        .parse(JSON.parse(text));
+    } catch {
+      return undefined;
+    }
+  }
+
+  writeUseOn(value: Record<string, SavedUseOn>): void {
+    this.writeFile(USE_ON_FILE, value);
   }
 
   /** Write whole, never readable by anyone else even mid-write. */

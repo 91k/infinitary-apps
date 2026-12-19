@@ -42,6 +42,8 @@ data class PhoneConversationRound(
     val sent: PhoneSentPictures?,
     val files: List<PhoneSentFile>,
     val words: String?,
+    /** Said on a call with the first mate, not typed (docs/live-voice.md). */
+    val spoken: Boolean = false,
 ) {
     enum class Kind(val raw: String) {
         message("message"), choice("choice"), reply("reply");
@@ -101,11 +103,7 @@ data class PhoneConversationRound(
     val shown: String get() = words ?: you
 
     /** One line for the round where it has no room for its rows: the words, or what it sent when it sent nothing else. */
-    val cue: String
-        get() {
-            if (shown.isNotBlank()) return shown
-            return files.firstOrNull()?.shownName ?: PhoneMessages.phoneComposerPictureOnly()
-        }
+    val cue: String get() = cueOf(shown, files)
 
     /**
      * The same round with what the last turn holds of it: the reply line, which a live reply reaches first, the id and
@@ -120,6 +118,15 @@ data class PhoneConversationRound(
     val sentAsMessage: Boolean get() = kind == Kind.message || typedAsMessage
 
     companion object {
+        /**
+         * A message's one line, as the Mac's strip draws it (`LastTurn.tsx`): its words, or the first file it sent, or
+         * the picture words for a message that sent only pictures.
+         */
+        internal fun cueOf(shown: String, files: List<PhoneSentFile>): String {
+            if (shown.isNotBlank()) return shown
+            return files.firstOrNull()?.shownName ?: PhoneMessages.phoneComposerPictureOnly()
+        }
+
         fun read(value: JsonElement): PhoneConversationRound {
             val f = PhoneFields.of(value)
             val kind = Kind.of(f.string("kind")) ?: PhoneFields.refuse()
@@ -142,14 +149,16 @@ data class PhoneConversationRound(
                 sent = PhoneSentPictures.of(f.raw("sent")),
                 files = PhoneSentFile.list(f.raw("files")),
                 words = f.stringOr("words"),
+                spoken = f.has("spoken"),
             )
         }
 
-        /** A message the phone holds before the computer read it: the last turn's. */
-        internal fun held(round: PhoneLastRound, id: String): PhoneConversationRound = PhoneConversationRound(
+        /** A message the phone holds before the computer read it: the last turn's, or one the message box is sending. */
+        fun held(round: PhoneLastRound, id: String): PhoneConversationRound = PhoneConversationRound(
             id = id, at = 0.0, kind = Kind.message, you = round.you, card = null, reply = round.reply?.let(::Reply), answer = null,
             through = false, typedAsMessage = false, takenBack = round.takenBack == true, replaces = null, askId = round.askId,
             sentAt = round.sentAt, sent = null, files = round.files.orEmpty(), words = round.words,
+            spoken = round.spoken == true,
         )
     }
 }
@@ -205,6 +214,13 @@ object PhoneConversation {
         if (now.you == read.you && now.previous?.you == read.previous?.you) return 0
         return if (now.previous?.you == read.you) 1 else 2
     }
+
+    /**
+     * Whether `now` holds a message that `before` did not. Ids tell the same words sent again apart; a message shown
+     * before the computer took it gains its id without being a new one.
+     */
+    internal fun opened(before: PhoneLastTurn?, now: PhoneLastTurn): Boolean =
+        if (before?.askId != null && now.askId != null) before.askId != now.askId else sentSince(before, now) > 0
 
     /**
      * The strip's rounds, newest first (INF-6337's plan, by the rule of the Mac's `stripRounds`): the page's order, times

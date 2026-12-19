@@ -33,7 +33,7 @@ vi.setConfig({ testTimeout: 10_000 });
 
 // Intent: the captain's approved plan for batches of their own, piece 1: the app combines
 // the whole line at home, in approval order, onto the freshly fetched default branch, one
-// commit per change with the change's checked title as its subject; a change that does
+// commit per change with the authored squash subject; a change that does
 // not combine is left out and the rest go on; each member's receipt names its own commit.
 
 const EXPORT = {
@@ -81,7 +81,7 @@ function goesSilent(at: Host, after: number): () => boolean {
 describe("combining approved changes at home", () => {
   it("writes one commit per change, in approval order, onto the default branch", async () => {
     const at = host();
-    const parser = change(at, PARSER);
+    const parser = { ...change(at, PARSER), squashSubject: "APP-42 Correct the parser" };
     const exported = change(at, EXPORT);
     const before = run(at.home, "status", "--porcelain=v2", "--branch");
 
@@ -100,7 +100,7 @@ describe("combining approved changes at home", () => {
     expect(run(at.home, "rev-list", "--parents", "-n", "1", first)).toBe(`${first} ${result.base}`);
     expect(run(at.home, "rev-list", "--parents", "-n", "1", second)).toBe(`${second} ${first}`);
     expect(run(at.home, "log", "-1", "--format=%B", first)).toBe(
-      `${PARSER.title}\n\n${PARSER.body}`,
+      `APP-42 Correct the parser\n\n${PARSER.body}`,
     );
     expect(run(at.home, "log", "-1", "--format=%s%n%an", second)).toBe(
       `${EXPORT.title}\nGrace Crew`,
@@ -514,10 +514,10 @@ describe("a change built on another change's approved version", () => {
 // when the default branch holds that work as a rewritten commit later commits changed, and a
 // rebuild the batch asked for never contradicts the base check.
 describe("a change built on another change's version once that change merged", () => {
-  function panelOn(at: Host, from: string) {
+  function panelOn(at: Host, from: string, taskId = "task-panel") {
     return {
       ...change(at, {
-        taskId: "task-panel",
+        taskId,
         title: "feat(parser): show parsed dates in the panel",
         files: { "src/panel.ts": "export const panel = 'dates';\n" },
         from,
@@ -606,16 +606,25 @@ describe("a change built on another change's version once that change merged", (
     expect(own.leftOut).toEqual([]);
     expect(run(at.home, "diff", "--name-only", own.base, own.head)).toBe("src/panel.ts");
 
-    // With no commit that landed the parser change to read, nothing proves the branch holds only
-    // its own work, so it stays out in words that say so rather than as an earlier version.
+    // Intent: a change brought up to date with the default branch goes even when the receipt of
+    // the change it was built on names no landed commit, or one this clone cannot read. The
+    // default branch's own commit that landed the parser change stands in for it, though a later
+    // commit changed those lines; a branch never brought past that commit still stays out, in
+    // words saying nothing proves it holds only its own work.
+    // The batch that merged the parser change fetched its approved version into the folder at home.
+    run(at.home, "fetch", "--quiet", "origin", second.branch);
+    const stillBefore = panelOn(at, before, "task-panel-before");
     for (const unread of [undefined, "f".repeat(40)]) {
-      const unproven = await combine({
-        ...input,
-        mergedBase: () => ({ versions: [first.head], landed: unread }),
-        changes: [onMain],
-      });
-      expect(unproven.leftOut).toEqual([
-        { change: onMain, reason: LEFT_OUT_WORDS.baseUnread(second.head), behind: true },
+      const unproven = { ...input, mergedBase: () => ({ versions: [first.head], landed: unread }) };
+      const upToDate = await combine({ ...unproven, changes: [onMain] });
+      expect(upToDate.leftOut).toEqual([]);
+      expect(run(at.home, "diff", "--name-only", upToDate.base, upToDate.head)).toBe(
+        "src/panel.ts",
+      );
+      const stillStale = await combine({ ...unproven, changes: [stillBefore] });
+      expect(stillStale.members).toEqual([]);
+      expect(stillStale.leftOut).toEqual([
+        { change: stillBefore, reason: LEFT_OUT_WORDS.baseUnread(second.head), behind: true },
       ]);
     }
   });

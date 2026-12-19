@@ -123,27 +123,10 @@ jobs:
     name: ${{ github.event_name == 'pull_request' && 'Pull request · Code checks (Linux)' || github.event_name == 'push' && 'Branch push · Code checks (Linux)' || 'Manual request · Code checks (Linux)' }}
     # An outside contributor's pull request takes hosted Ubuntu before any variable.
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-24.04' || fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
-    # The workflow's reads, and the success the journeys step posts for a proof that still holds.
-    permissions:
-      contents: read
-      actions: read
-      statuses: write
     outputs:
       # The parts of the tests a change reaches past REACH_PARTS_AT_ONCE,
       # which reached-tests-wide-parts runs; empty when they take no more.
       reach-parts: ${{ steps.reach-parts.outputs.later }}
-      # How many journeys the change requests with no proof yet, and at which
-      # version, for hold-for-journeys; empty when the list is empty, when an
-      # earlier proof holds, or when the step skips for a held batch's fix or
-      # a told rebuild.
-      journeys: ${{ steps.journeys.outputs.hold }}
-      journeys-head: ${{ steps.journeys.outputs.head }}
-      # The request the `journeys` job makes beside the branch check, and the
-      # change's base its chooser reads the list from.
-      journeys-files: ${{ steps.journeys.outputs.files }}
-      journeys-platforms: ${{ steps.journeys.outputs.platforms }}
-      journeys-mac-once: ${{ steps.journeys.outputs.mac-once }}
-      journeys-base: ${{ steps.journeys.outputs.base }}
     steps:
       # A pull request's merge commit and its base parent, for the notes
       # step, and a request's version and its parent.
@@ -273,24 +256,6 @@ jobs:
         id: reach-parts
         if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
         run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts
-      # Holds a pushed branch until the journeys its chooser lists pass at its
-      # version (INF-10224's weekly audit, the captain's pick "Hold a change
-      # until the journeys its chooser names pass"): ten faults in a week were
-      # listed journeys that never ran at the version that joined the batch.
-      # It reads the list and names it to hold-for-journeys, which posts the
-      # commit status "Journeys the change requests" failed once the other
-      # jobs pass, and journeys.yml posts it success once a passing request
-      # holds them all; an earlier version's proof that still holds posts
-      # success here (scripts/journey-status.ts; docs/testing.md, "What a task
-      # branch requests"). A branch the base step leaves to the batch's run,
-      # a held batch's fix or a told rebuild, requests none, so it posts
-      # nothing. A few seconds.
-      - name: Journeys the change requests
-        id: journeys
-        if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.branch_check) && steps.base.outputs.batch == '' }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/journey-status.ts branch --base "$CHANGE_BASE"
       - run: pnpm typecheck
         if: ${{ steps.base.outputs.batch == '' }}
       - run: pnpm check
@@ -308,14 +273,25 @@ jobs:
         env:
           MAIN: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
         run: bash scripts/languages-on-main.sh "$MAIN"
-      - name: Set up Go for Tailscale helper tests
+      - name: Find Tailscale helper changes
+        id: tailscale-paths
         if: ${{ steps.base.outputs.batch == '' }}
+        run: |
+          # A plain request checks the selected commit against its first parent.
+          changed=$(git diff --name-only --no-renames "${CHANGE_BASE:-HEAD^1}" HEAD -- \
+            tailscale-helper/ scripts/generate-tailscale-licenses.ts \
+            android/app/src/main/assets/licenses/tailscale-NOTICE.txt)
+          if [ -n "$changed" ]; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Go for Tailscale helper tests
+        if: ${{ steps.tailscale-paths.outputs.run == 'true' }}
         uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
         with:
           go-version-file: tailscale-helper/go.mod
           cache-dependency-path: tailscale-helper/go.sum
       - name: Test built-in Tailscale helper
-        if: ${{ steps.base.outputs.batch == '' }}
+        if: ${{ steps.tailscale-paths.outputs.run == 'true' }}
         run: (cd tailscale-helper && GOTOOLCHAIN=auto go test -v -tags ts_omit_logtail -count=1 ./...) && node scripts/generate-tailscale-licenses.ts --check
       # The adherence lint caught nothing on 372 pull request runs (INF-2915's
       # plan), so it runs on a request, as main's check does, and before each
@@ -683,20 +659,102 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+  # Reads the journeys the change's chooser lists as soon as the install ends
+  # (about 1.5 minutes in), so `journeys` starts without waiting for the rest
+  # of `code-checks` (typecheck, lint, languages and Tailscale Go tests).
+  # Posts "Journeys the change requests" success here when an earlier proof
+  # still holds; otherwise names the list to `journeys` and `hold-for-journeys`
+  # (scripts/journey-status.ts; docs/testing.md, "What a task branch requests"),
+  # and chooses and places them from this same install, so journeys.yml's
+  # call skips its own chooser's checkout and install (INF-14129's velocity
+  # review, the captain's pick).
+  # A branch the base step leaves to the batch's run, a held batch's fix or a
+  # told rebuild, skips after its base step and requests none.
+  journeys-list:
+    if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' && inputs.branch_check }}
+    name: ${{ github.event_name == 'push' && 'Branch push · Journeys list (Linux)' || 'Manual request · Journeys list (Linux)' }}
+    runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').typecheck || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    # The workflow's reads, and the success the journeys step posts for a proof that still holds.
+    permissions:
+      contents: read
+      actions: read
+      statuses: write
+    outputs:
+      # How many journeys the change requests with no proof yet, and at which
+      # version, for hold-for-journeys; empty when the list is empty, when an
+      # earlier proof holds, or when the step skips for a held batch's fix or
+      # a told rebuild.
+      journeys: ${{ steps.journeys.outputs.hold }}
+      journeys-head: ${{ steps.journeys.outputs.head }}
+      # The request the `journeys` job makes beside the branch check, and the
+      # change's base its chooser reads the list from.
+      journeys-files: ${{ steps.journeys.outputs.files }}
+      journeys-platforms: ${{ steps.journeys.outputs.platforms }}
+      journeys-mac-once: ${{ steps.journeys.outputs.mac-once }}
+      journeys-base: ${{ steps.journeys.outputs.base }}
+      # The choose-journeys action's placement, which journeys.yml runs in
+      # place of its chooser.
+      journeys-placement: ${{ steps.place.outputs.placement }}
+    steps:
+      # The code checks' two checkout steps, which say why.
+      - *pull-request-checkout
+      - *branch-checkout
+      # The code checks' step, which says why.
+      - name: Find the change's base
+        id: base
+        uses: ./.github/actions/change-base
+        with:
+          from: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
+      - uses: ./.github/actions/pnpm
+        if: ${{ steps.base.outputs.batch == '' }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: ${{ steps.base.outputs.batch == '' }}
+        with:
+          node-version: 24
+          cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
+      - uses: ./.github/actions/node-headers
+        if: ${{ steps.base.outputs.batch == '' }}
+      - uses: ./.github/actions/electron-download
+        if: ${{ steps.base.outputs.batch == '' }}
+      - run: pnpm install --frozen-lockfile
+        if: ${{ steps.base.outputs.batch == '' }}
+        # Scope Node headers to this install, never to Electron rebuilds.
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - name: Journeys the change requests
+        id: journeys
+        if: ${{ steps.base.outputs.batch == '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/journey-status.ts branch --base "$CHANGE_BASE"
+      # journeys.yml's own chooser's steps, on the list above, with the inputs
+      # the `journeys` job's call passes it.
+      - id: place
+        if: ${{ steps.journeys.outputs.hold != '' }}
+        uses: ./.github/actions/choose-journeys
+        with:
+          files: ${{ steps.journeys.outputs.files }}
+          platforms: ${{ steps.journeys.outputs.platforms }}
+          every-on-mac: ${{ steps.journeys.outputs.mac-once }}
+          base: ${{ steps.journeys.outputs.base }}
+          hosted-timings: ${{ !vars.LINUX_RUNNER && !fromJSON(vars.LINUX_QUEUES || '{}').journeys }}
+
   # The journeys the change's chooser lists, run beside the branch check's
-  # own jobs once the code checks have read the list, so a crewmate no longer
-  # requests them after the branch check ends (docs/testing.md, "What a task
-  # branch requests"). It is journeys.yml's own request: its last job posts
-  # "Journeys the change requests" success when the run holds the whole list.
+  # own jobs once journeys-list has read the list, so they no longer wait for
+  # the whole code-checks job (docs/testing.md, "What a task branch requests").
+  # It is journeys.yml's own request: its last job posts "Journeys the change
+  # requests" success when the run holds the whole list.
   # It runs only when no earlier proof holds (the list output is empty then).
-  # It passes the base the code checks measured the change from, so its
-  # chooser reads the same list on a branch built on a batch's or practice
-  # version, which is not where the branch left main.
+  # It passes the base journeys-list measured the change from, and the
+  # placement journeys-list chose from that list, which its own chooser
+  # skips for.
   # The permissions are the called workflow's asks, which GitHub refuses a call
   # to fall short of, as contributors.yml's call.
   journeys:
-    needs: code-checks
-    if: ${{ !cancelled() && needs.code-checks.result == 'success' && needs.code-checks.outputs.journeys != '' }}
+    # Entered with cancel-in-progress by cancel-journeys when code-checks fails.
+    concurrency: ci-${{ github.run_id }}-${{ github.run_attempt }}-journeys
+    needs: journeys-list
+    if: ${{ !cancelled() && needs.journeys-list.result == 'success' && needs.journeys-list.outputs.journeys != '' }}
     name: Branch push · Journeys the change requests
     permissions:
       contents: read
@@ -705,10 +763,25 @@ jobs:
     uses: ./.github/workflows/journeys.yml
     with:
       trigger: Branch push
-      files: ${{ needs.code-checks.outputs.journeys-files }}
-      platforms: ${{ needs.code-checks.outputs.journeys-platforms }}
-      mac_once: ${{ needs.code-checks.outputs.journeys-mac-once == 'true' }}
-      change_base: ${{ needs.code-checks.outputs.journeys-base }}
+      files: ${{ needs.journeys-list.outputs.journeys-files }}
+      platforms: ${{ needs.journeys-list.outputs.journeys-platforms }}
+      mac_once: ${{ needs.journeys-list.outputs.journeys-mac-once == 'true' }}
+      change_base: ${{ needs.journeys-list.outputs.journeys-base }}
+      placement: ${{ needs.journeys-list.outputs.journeys-placement }}
+
+  # Cancels the running journeys call when code-checks fails, by entering its
+  # concurrency group with cancel-in-progress (as contributor-stop.yml cancels
+  # a failed contributor run's calls).
+  cancel-journeys:
+    needs: [code-checks, journeys-list]
+    if: ${{ !cancelled() && needs.code-checks.result == 'failure' && needs.journeys-list.outputs.journeys != '' }}
+    name: ${{ github.event_name == 'push' && 'Branch push · Cancel journeys after failed code checks' || 'Manual request · Cancel journeys after failed code checks' }}
+    concurrency:
+      group: ci-${{ github.run_id }}-${{ github.run_attempt }}-journeys
+      cancel-in-progress: true
+    runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').light_gate || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
+    steps:
+      - run: echo "Code checks failed; cancelled the change's journeys."
 
   # Holds a pushed branch whose journeys have no proof yet: it posts the
   # commit status "Journeys the change requests" failed, naming how many, only
@@ -719,8 +792,8 @@ jobs:
   # holds the change, and the crewmate's repair pushes a new version. It reads
   # the status again first, so a covering request's success stays.
   hold-for-journeys:
-    needs: [code-checks, reached-tests, reached-tests-parts, reached-tests-wide-parts, browser-tests, build, journeys]
-    if: ${{ !cancelled() && needs.code-checks.outputs.journeys != '' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    needs: [code-checks, journeys-list, reached-tests, reached-tests-parts, reached-tests-wide-parts, browser-tests, build, journeys]
+    if: ${{ !cancelled() && needs.journeys-list.outputs.journeys != '' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     name: ${{ github.event_name == 'push' && 'Branch push · Hold for the journeys the change requests' || 'Manual request · Hold for the journeys the change requests' }}
     # Two API calls with no checkout, as journeys.yml's mark job.
     runs-on: ${{ fromJSON(vars.LINUX_QUEUES || '{}').light_gate || vars.LINUX_RUNNER || 'ubuntu-24.04' }}
@@ -729,8 +802,8 @@ jobs:
     steps:
       - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         env:
-          JOURNEYS: ${{ needs.code-checks.outputs.journeys }}
-          HEAD: ${{ needs.code-checks.outputs.journeys-head }}
+          JOURNEYS: ${{ needs.journeys-list.outputs.journeys }}
+          HEAD: ${{ needs.journeys-list.outputs.journeys-head }}
         with:
           retries: 3
           script: |

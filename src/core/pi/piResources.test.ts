@@ -826,9 +826,13 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-9666's answer puts a tradeoff table inside its question's fieldset, after its options.
   // INF-9858 (the captain's yes) opens a card finishing or resuming an ask on a later turn with that ask and when they made it.
   // INF-11387's approved plan (part any-card-wording) shows reworded guidance in the old and new wording figure the app marks.
+  // INF-13270's approved plan (the captain's "Approve and build") names any loss beside a change's gain, and has a card recommending for or against a change
+  // say how serious the problem is and what people would notice, lose or risk.
+  // INF-14374's approved plan (part served-names) names a computer by its own name on cards, replies and reports.
+  // INF-11791's approved plan (enforce: guidance) shows each option in the open, keeping <select> for a long list of like names.
   const hash = (text: string) => createHash("sha256").update(text).digest("hex");
   expect(hash(CARD_AUTHORING)).toBe(
-    "0a4ee15e8cb9a98d91469f9b3c108bc0a409021af8fc4ae5cae22fd65b3049a0",
+    "211afc7ec26ab5d75c798035f4c495a8ce258c4e426bb9f211ffb5e5c968b383",
   );
   // INF-416 piece H drops HANDOFF's restatement of reading the saved plan by key; the core still says it.
   // INF-976 widens the first mate's check before a start to filing, read off the built-on work.
@@ -871,5 +875,10 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-11057 finding 2 (the captain's start) lets a plan's step name its outside event in waits_for, as a part does.
   // INF-11646's approved plan (the captain's pick: marked settled by your reply) has an author mark settles on a thread reply that decides its card's question.
   // INF-12051 finding 1 (the captain's "Start a task now to build it") has the first mate say a read giving first_tag_unread could not read the tags, never that the work has not shipped.
-  expect(hash(HANDOFF)).toBe("e48fba5712cadfa89de0a0585ec99c287a3e176a66d22b6d7d07300f495dd40b");
+  // INF-12051 finding 2 (the captain's start) lets a plan's part or step name the tag wait, moment tag.
+  // INF-13270's approved plan (the captain's "Approve and build") widens the How this fits check to any card recommending that a change be started, filed or skipped,
+  // and has one that undoes no earlier choice say so beside its recommendation.
+  // INF-14081's approved plan, part step-moment, has a plan step waiting on a part's merge alone say at_merge true,
+  // and a side-effect task name waits_for for an outside event, following a standing direction that says which.
+  expect(hash(HANDOFF)).toBe("d8d85668feb8f43a3090fc36b45cb7a523b9f2085758c250781c8c2dcf294441");
 });

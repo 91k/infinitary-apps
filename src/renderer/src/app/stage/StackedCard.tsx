@@ -1,4 +1,4 @@
-import { NOTE_DONE_ACTION_ID } from "@shared/cardLeave";
+import { NOTE_DONE_ACTION_ID, wordedNoteDone } from "@shared/cardLeave";
 import { queuedNotesWords } from "@shared/cardNotes";
 import {
   CARD_FILES_FIRST,
@@ -8,6 +8,7 @@ import {
   type CardPressInput,
   type CardWidth,
   cardMetaWords,
+  cardModelWords,
   cardTakesReplies,
   firstmateOwnCard,
   MERGE_CLOSES_MARK,
@@ -45,7 +46,13 @@ import { CardSound } from "../../cards/CardSound";
 import { ChatButton, LiveMessageList, ThreadSegments } from "../../cards/CardThread";
 import { useCardReadingPlace } from "../../cards/cardReadingPlace";
 import { useCardTask } from "../../cards/cardTask";
-import { choiceOrder, footerGroups, footerVariant } from "../../cards/footerGroups";
+import {
+  choiceOrder,
+  FOOTER_GROUP_ROW,
+  footerGroups,
+  footerVariant,
+  withFooterEnd,
+} from "../../cards/footerGroups";
 import { CARD_BUTTONS, useFooterLift } from "../../cards/footerLift";
 import {
   CardFactsFrame,
@@ -61,6 +68,7 @@ import { revisedLine } from "../../cards/revisedLine";
 import { SecretAskFields } from "../../cards/SecretAskFields";
 import { SecretBringPicks } from "../../cards/SecretBringPicks";
 import { useBodyEntrance } from "../../cards/SurfaceReveal";
+import { LinkButtonVotes } from "../../cards/share/LinkInputPanel";
 import { CardProjectParts, CardTaskKey, KeyedText } from "../../cards/TaskKey";
 import { useChoiceAttachmentsHome } from "../../cards/useAnnotationHome";
 import { Button, ResponseCard } from "../../design";
@@ -392,6 +400,7 @@ export function StackedCard({
   // of the tasks it acts on or names (#311). Every task key in the card's
   // words is a link on every card, its own task's included.
   const firstmate = firstmateOwnCard(card);
+  const meta = cardMetaWords(card.meta);
   const found = useCardTask(card);
   const task = firstmate ? null : found;
   const groups = footerGroups(card.actions);
@@ -400,6 +409,7 @@ export function StackedCard({
   // Every live note's one button sits where a decision's default does, on ⌘1
   // (INF-2794); a core from before it still sends only an answer's Done.
   const noteDone = !bare && card.actions.length === 0 ? card.noteDone : undefined;
+  const noteWords = noteDone && wordedNoteDone(noteDone);
   const pressNote = useShellStore((s) => s.pressNote);
   // What a press would carry, named once beside the buttons.
   const carriedLine =
@@ -416,24 +426,10 @@ export function StackedCard({
     ) : reply !== undefined || choicesIn ? (
       <ChatButton key="chat" cardId={card.id} collect={collect} />
     ) : null;
-  // Under the thread's narrow field the buttons wrap as one row, and the
-  // default and Chat never part: they share the last line at its trailing edge.
-  const withChat = (lastGroup: boolean, buttons: React.ReactNode[]): React.ReactNode[] => {
-    if (!chat || !lastGroup) return buttons;
-    const last = buttons.at(-1);
-    if (!choicesIn || last === undefined) return [...buttons, chat];
-    return [
-      ...buttons.slice(0, -1),
-      <span
-        key="default-and-chat"
-        data-card-default-and-chat=""
-        style={{ display: "flex", gap: "var(--space-2)", maxWidth: "100%" }}
-      >
-        {last}
-        {chat}
-      </span>,
-    ];
-  };
+  // Under the thread's narrow field or in a group wider than the card's own
+  // row, the default keeps Chat beside it on the last line (withFooterEnd).
+  const withChat = (lastGroup: boolean, buttons: React.ReactNode[]): React.ReactNode[] =>
+    lastGroup ? withFooterEnd(buttons, chat) : buttons;
   // The footer's queue group: the stepper, or the answers' count.
   const queueNode =
     asking &&
@@ -478,22 +474,15 @@ export function StackedCard({
     index: number,
     all: readonly unknown[],
   ) => (
-    // Each group stays on one row: a narrow card moves the choices
-    // down together, never the default alone (design skill
-    // ResponseCard footer rule). Under an open thread's field the
-    // column is too narrow for that, so the groups give their buttons
-    // to the slot's one wrapping row (`withChat`), and no label breaks.
+    // Each group stays on one row while it fits: a narrow card moves the
+    // choices down together, never the default alone, and a group wider
+    // than the row wraps its own buttons (FOOTER_GROUP_ROW). Under an
+    // open thread's field the column is too narrow for groups, so they
+    // give their buttons to the slot's one wrapping row (`withChat`).
     <div
       key={group.key}
       data-card-footer-group={group.key}
-      style={{
-        display: choicesIn ? "contents" : "flex",
-        gap: "var(--space-2)",
-        flexWrap: choicesIn ? "wrap" : "nowrap",
-        justifyContent: "flex-end",
-        minWidth: 0,
-        maxWidth: "100%",
-      }}
+      style={{ ...FOOTER_GROUP_ROW, display: choicesIn ? "contents" : "flex" }}
     >
       {withChat(index === all.length - 1, [
         ...group.actions.map((action) => {
@@ -560,6 +549,7 @@ export function StackedCard({
               }}
             >
               {wordedCardText(action.label, card.body)}
+              <LinkButtonVotes cardId={card.id} actionId={action.id} />
             </Button>
           );
         }),
@@ -587,7 +577,7 @@ export function StackedCard({
                 note={
                   noticeCovers
                     ? undefined
-                    : (offWords ?? (filesFirst ? pendingReplyWords : noteDone.restWords))
+                    : (offWords ?? (filesFirst ? pendingReplyWords : noteWords?.restWords))
                 }
                 aria-description={offWords ?? undefined}
                 onClick={(event) => {
@@ -604,7 +594,7 @@ export function StackedCard({
                   );
                 }}
               >
-                {noteDone.label}
+                {noteWords?.label}
               </Button>,
             ]
           : []),
@@ -711,11 +701,11 @@ export function StackedCard({
             <CardProjectParts projects={card.projects} cardId={card.id} />
           ) : undefined
         }
-        meta={cardMetaWords(card.meta)}
+        meta={firstmate && card.model ? { author: meta } : meta}
         reviewFinding={Boolean(card.reviewTaskId)}
         quick={card.quick}
         place={card.place}
-        model={card.model}
+        model={cardModelWords(card)}
         revised={card.changes ? revisedLine(card.changes) : undefined}
         asked={
           card.asked ? (
@@ -766,7 +756,8 @@ export function StackedCard({
         }
         attachment={
           !bare &&
-          (refusedLink !== null ||
+          (error ||
+            refusedLink !== null ||
             (card.answerDone && !card.noteDone) ||
             card.attachment ||
             card.files?.length ||
@@ -774,6 +765,7 @@ export function StackedCard({
             secretAsk ||
             secretBring) ? (
             <>
+              {error && <ActionError text={error} />}
               {refusedLink !== null && (
                 <CardRefusedLink href={refusedLink} onDismiss={clearRefusedLink} />
               )}
@@ -824,11 +816,7 @@ export function StackedCard({
         }
         style={style}
       >
-        {error && (
-          <p role="alert" style={{ color: "var(--danger)", fontSize: "var(--text-sm)" }}>
-            <KeyedText text={error} />
-          </p>
-        )}
+        {bare && error && <ActionError text={error} />}
         {folderSaid && (
           <p
             role="status"
@@ -845,6 +833,7 @@ export function StackedCard({
         ) : (
           <HtmlCardBody
             cardId={cardTakesReplies(card) ? card.id : undefined}
+            linkCardId={card.id}
             {...afterMergeParts(card)}
             body={body}
             reveal={bodyEntrance.reveal}
@@ -953,6 +942,23 @@ async function draftPickedFirstmateFolder(cardId: string): Promise<void> {
       cardActionErrors: { ...s.cardActionErrors, [cardId]: outcome.text },
     }));
   }
+}
+
+/**
+ * Why the card's press was refused, in the strip above the action row: it
+ * stays in view however far the body is scrolled, where the top of the body
+ * may not be (#1135).
+ */
+function ActionError({ text }: { text: string }) {
+  return (
+    <p
+      role="alert"
+      data-card-action-error=""
+      style={{ margin: 0, color: "var(--danger)", fontSize: "var(--text-sm)" }}
+    >
+      <KeyedText text={text} />
+    </p>
+  );
 }
 
 function AnswerDone({ done }: { done: NonNullable<Card["answerDone"]> }) {

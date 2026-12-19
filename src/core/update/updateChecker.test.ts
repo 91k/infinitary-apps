@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type ManagedPolicy, PolicyLocked, policyOf, UNMANAGED } from "@shared/managedPolicy";
+import { ALLOW_UPDATES_LINE } from "@shared/passwordFreeUpdates";
 import type { UpdateChannel } from "@shared/update";
 import {
   UPDATE_LATER,
@@ -17,6 +18,7 @@ import { type LinuxInstallPlan, PACKAGE_TYPE_FILE } from "./linuxInstall";
 import type { MacUpdateDriver } from "./macUpdates";
 import { BUILDS_URL } from "./releaseBuilds";
 import { publicBuildsUrl } from "./releaseSource";
+import type { RootUpdater } from "./rootUpdater";
 import {
   buildDownloadUrl,
   buildUpdateTarget,
@@ -37,6 +39,8 @@ import { UpdateInstallProblem } from "./updateDownload";
 import { type CrewWorkForUpdate, createUpdateSaving } from "./updateWork";
 import type { WindowsInstallPlan } from "./windowsInstall";
 
+// A Windows copy's read of the download server's builds file.
+const windowsBuildsUrl = `${publicBuildsUrl}?system=windows`;
 const TARGETS_URL =
   "https://raw.githubusercontent.com/infinitary-labs/homebrew-tap/HEAD/infinitary-updates.json";
 const RELEASES_URL =
@@ -505,7 +509,7 @@ describe("the installed app's checker", () => {
       upgradeCommand: "",
     });
     expect(status.install).toBeUndefined();
-    expect(requests).toEqual([publicBuildsUrl]);
+    expect(requests).toEqual([windowsBuildsUrl]);
     expect(await updates.install()).toEqual({
       ok: false,
       problem: "There is no update this app can install itself.",
@@ -734,6 +738,103 @@ describe("Install on Linux reads first", () => {
   });
 });
 
+// INF-12012 (INF-12006's approved allowed-once route, part C): a deb or rpm
+// whose package ships its own updater says whether its updates ask for a
+// password, offers the one line that allows them with none, and Turn off.
+describe("updates with no password on a deb", () => {
+  const BUILDS = "https://builds.example.invalid/infinitary-builds.json";
+  const release = target("0.6.3");
+  const fetchImpl = (async () =>
+    Response.json({
+      schemaVersion: 1,
+      channels: {
+        stable: {
+          version: "0.6.3",
+          releaseUrl: release.releaseUrl,
+          sourceCommit: release.sourceCommit,
+          systems: {
+            linux: {
+              x64: {
+                deb: {
+                  url: buildDownloadUrl("0.6.3", "infinitary-0.6.3-linux-amd64.deb"),
+                  sha256: "b".repeat(64),
+                },
+              },
+            },
+          },
+        },
+      },
+    })) as typeof fetch;
+
+  function deb(options: { ships?: boolean; package?: "deb" | "appimage" } = {}) {
+    const rule = { on: false };
+    const plans: LinuxInstallPlan[] = [];
+    const rootUpdater: RootUpdater = {
+      ships: () => options.ships ?? true,
+      allowed: async () => rule.on,
+      allow: async () => {
+        rule.on = true;
+      },
+      turnOff: async () => {
+        rule.on = false;
+      },
+      run: async () => "0.6.3",
+    };
+    const updates = createUpdateChecker({
+      currentVersion: "0.6.2",
+      channel: () => "stable",
+      linux: { chip: "x64", package: options.package ?? "deb" },
+      buildsUrl: BUILDS,
+      fetchImpl,
+      openExternal: () => {},
+      installLinux: async (plan) => {
+        plans.push(plan);
+      },
+      rootUpdater,
+    });
+    return { updates, rule, plans };
+  }
+
+  it("asks for the password and names the one line until the rule stands", async () => {
+    const f = deb();
+    expect(await f.updates.getStatus()).toMatchObject({
+      install: { asksPassword: true },
+      passwordFree: { on: false, line: ALLOW_UPDATES_LINE },
+    });
+    f.rule.on = true;
+    // A pressed check reads the rule again, as a rule written at a terminal shows.
+    expect(await f.updates.checkNow()).toMatchObject({
+      install: { asksPassword: false },
+      passwordFree: { on: true },
+    });
+  });
+
+  it("hands the tick to the installer, and only the installer", async () => {
+    const f = deb();
+    await f.updates.getStatus();
+    expect(await f.updates.install({ allowPasswordFree: true })).toEqual({ ok: true });
+    expect(f.plans.map((plan) => plan.allowPasswordFree)).toEqual([true]);
+    expect(await f.updates.install()).toEqual({ ok: true });
+    expect(f.plans.map((plan) => plan.allowPasswordFree)).toEqual([true, undefined]);
+  });
+
+  it("turns it off, and Install asks for the password again", async () => {
+    const f = deb();
+    f.rule.on = true;
+    expect((await f.updates.getStatus()).install).toEqual({ asksPassword: false });
+    const after = await f.updates.passwordFreeOff?.();
+    expect(f.rule.on).toBe(false);
+    expect(after).toMatchObject({ install: { asksPassword: true }, passwordFree: { on: false } });
+  });
+
+  it("says nothing of it for a package with no updater of its own, or an AppImage", async () => {
+    for (const f of [deb({ ships: false }), deb({ package: "appimage" })]) {
+      const status = await f.updates.getStatus();
+      expect(status.passwordFree).toBeUndefined();
+    }
+  });
+});
+
 // INF-4956's approved plan, piece 3: an installed copy's first answered feed
 // read of each Pacific day carries the active mark, so the download server can
 // count copies with no identifier, whatever Diagnostics says. Only a read of
@@ -797,6 +898,40 @@ describe("the update check's active mark", () => {
       { url: BUILDS_URL, mark: null },
       { url: publicBuildsUrl, mark: "day, month" },
       { url: publicBuildsUrl, mark: null },
+    ]);
+  });
+
+  // INF-14569's answer, piece 1 ("Start counting Windows"): a packaged
+  // Windows copy reads the same builds file as Linux, so its read names its
+  // system and the download server counts it apart.
+  it("marks a Windows copy's first answered read of the builds file, named as Windows, and no later one", async () => {
+    const sent: Sent[] = [];
+    let builds: () => Response | Error = () => new Error("offline");
+    const updates = createInstalledUpdateChecker({
+      app: {
+        version: "0.8.20-alpha.1",
+        packaged: true,
+        userDataDir: scratchDir("inf-windows-data-"),
+        platform: "win32",
+      },
+      openExternal: () => {},
+      env: {},
+      fetchImpl: (async (url: string | URL | Request, init?: RequestInit) => {
+        sent.push({ url: String(url), mark: new Headers(init?.headers).get(ACTIVE_MARK_HEADER) });
+        const reply = builds();
+        if (reply instanceof Error) throw reply;
+        return reply;
+      }) as typeof fetch,
+    });
+    await updates.checkNow();
+    builds = answered;
+    await updates.checkNow();
+    await updates.checkNow();
+    expect(sent).toEqual([
+      { url: windowsBuildsUrl, mark: "day, month" },
+      { url: BUILDS_URL, mark: null },
+      { url: windowsBuildsUrl, mark: "day, month" },
+      { url: windowsBuildsUrl, mark: null },
     ]);
   });
 

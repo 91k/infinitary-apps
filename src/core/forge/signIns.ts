@@ -52,9 +52,9 @@ import {
  *       commit-identity.json          0600 optional { generation, identity }
  *   userData/forges/health.log         0600 one dated line per change of health
  *
- * Two readers only: this file (for the forge's requests and the health
- * read) and the app's own git helper (`resources/git-askpass`), which git
- * runs when a project's host asks who is pushing. The sign-in never rides
+ * One reader only: this file, for the forge's requests, the health read
+ * and the app's git endpoint (`gitEndpoint/`), which adds the sign-in to
+ * git's requests in the app's own process. The sign-in never rides
  * an environment variable, an argument, a log line, a timeline event or a
  * card. Signing out deletes the host's directory; GitHub offers an OAuth
  * App with no secret no way to revoke a sign-in from the app, so the
@@ -134,6 +134,17 @@ export type ForgeSignInRecord = {
   /** GitHub CLI's path on this computer, which the git helper runs too. */
   program?: string;
 };
+
+/**
+ * The key this store keeps one sign-in under: the one name both a connection
+ * that calls through the sign-in (`IntegrationConnection.forgeSignIn`) and
+ * the gateway, naming the sign-in that would send a write, give it, so the
+ * two meet on the sign-in rather than on a kind or an id. This store holds
+ * one sign-in per host.
+ */
+export function forgeSignInKey(host: string): string {
+  return host;
+}
 
 export const SIGN_IN_FILE = "sign-in.json";
 export const HEALTH_LOG = "health.log";
@@ -653,6 +664,28 @@ export class ForgeSignIns {
     if (!record || !this.expiring(record)) return record?.token;
     await this.renew(host, record);
     return this.usable(host)?.token;
+  }
+
+  /**
+   * The sign-in git sends to a host, for the app's git endpoint alone
+   * (`gitEndpoint/`): the user name the host's git takes - the sign-in's
+   * `gitUser`, else GitHub's `x-access-token` - and the token, read as
+   * `token` reads it. Never handed to a child.
+   */
+  async gitSignIn(host: string): Promise<{ user: string; token: string } | undefined> {
+    const token = await this.token(host);
+    if (!token) return undefined;
+    return { user: this.usable(host)?.gitUser ?? "x-access-token", token };
+  }
+
+  /** The hosts git reaches through the endpoint: each of `gitHosts` with a readable sign-in here. */
+  routedGitHosts(hosts: readonly string[] = this.gitHosts()): string[] {
+    return hosts.filter((host) => this.usable(host) !== undefined);
+  }
+
+  /** A refusal or failure of the git endpoint, in the health log; it never holds the sign-in. */
+  noteGit(line: string): void {
+    this.write(`${isoOf(this.now())} ${line}`);
   }
 
   /**

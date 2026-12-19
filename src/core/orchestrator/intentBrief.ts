@@ -101,6 +101,17 @@ const CONSTRAINT_TEXT: Record<Exclude<SpawnConstraintKind, "free">, string> = {
   "minimal-diff": "minimal diff: the smallest change that meets the goal",
 };
 
+/** A constraint of a retired kind as the free constraint saying the same; undefined for any other. */
+export function currentConstraint(constraint: {
+  kind: string;
+  text?: string;
+}): (SpawnConstraint & { kind: "free" }) | undefined {
+  if (!Object.hasOwn(RETIRED_CONSTRAINT_TEXT, constraint.kind)) return undefined;
+  const retired = RETIRED_CONSTRAINT_TEXT[constraint.kind as RetiredConstraintKind];
+  const qualifier = constraint.text?.trim();
+  return { kind: "free", text: qualifier ? `${retired} (${qualifier})` : retired };
+}
+
 /** Fail-loud validation at the tool boundary; returns the normalized intent. */
 export function parseSpawnIntent(input: {
   goal: string;
@@ -116,13 +127,8 @@ export function parseSpawnIntent(input: {
   // ask; its brief says so and its goal stands in.
   const userWords = input.user_words?.trim() ?? "";
   const constraints = (input.constraints ?? []).map((constraint): SpawnConstraint => {
-    const retired = Object.hasOwn(RETIRED_CONSTRAINT_TEXT, constraint.kind)
-      ? RETIRED_CONSTRAINT_TEXT[constraint.kind as RetiredConstraintKind]
-      : undefined;
-    if (retired) {
-      const qualifier = constraint.text?.trim();
-      return { kind: "free", text: qualifier ? `${retired} (${qualifier})` : retired };
-    }
+    const current = currentConstraint(constraint);
+    if (current) return current;
     const kind = constraint.kind as SpawnConstraintKind;
     if (!(kind in CONSTRAINT_TEXT) && kind !== "free") {
       throw new Error(
@@ -1119,7 +1125,8 @@ export function basisSectionParts(
   // A review's basis is the builder it reads, whose newest report its review
   // assignment carries: the brief names where the rest are, so a conversation
   // that starts over never reads them all again (INF-11899's plan, part b). A
-  // repair assessment's assignment carries no builder's report, so it keeps them.
+  // repair assessment or a plan critique (`isHostAssessment`) has no review
+  // assignment to carry the builder's report, so it keeps them.
   const reviewBasis = source === "basis" && reviewer;
   const latest = facts.reports?.at(-1);
   if (reviewBasis && facts.reports?.length) {

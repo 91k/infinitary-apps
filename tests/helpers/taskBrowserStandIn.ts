@@ -12,12 +12,14 @@ import {
 import type { WebSignIns } from "../../src/core/browser/webSignIns";
 import type {
   HostBrowserCookies,
+  HostBrowserEngine,
   HostBrowserFrame,
   HostBrowserInput,
   HostBrowserInputAnswer,
   HostBrowserOpen,
   HostBrowserPage,
   HostCookie,
+  HostDialogAnswer,
   HostEngineRefused,
   HostLoadOutcome,
   HostOriginStorage,
@@ -328,10 +330,39 @@ export class FakePage implements HostBrowserPage {
   };
   /** Set to stand in for Chrome, whose own window shows a passkey's prompt; the built-in engine has none. */
   showWindow?: (shown: boolean) => Promise<void>;
+  /** Which engine draws it, on a browser's first page, as the host sets it; absent when the test names none. */
+  engine?: HostBrowserEngine;
   close = () => {
     this.closed = true;
     this.watcher = undefined;
+    // A page that goes ends its open dialog, as the real page's protocol does.
+    for (const end of this.dialogs) end();
+    this.dialogs.clear();
   };
+  /** The ends of the dialogs it holds open, which `close` and `endDialog` settle. */
+  private readonly dialogs = new Set<() => void>();
+  /**
+   * The page raises a dialog, as the engine's protocol reports one at the
+   * page's address: the core's answer, and `end` to close it unanswered, as
+   * the engine reports a dialog that closed on its own.
+   */
+  dialog(
+    kind: string,
+    message: string,
+    text = "",
+  ): { answer: Promise<HostDialogAnswer>; end: () => void } {
+    let end = (): void => undefined;
+    const ended = new Promise<void>((resolve) => {
+      end = () => {
+        this.dialogs.delete(end);
+        resolve();
+      };
+    });
+    this.dialogs.add(end);
+    const answer = this.opened.onDialog({ kind, message, url: this.current, text, ended });
+    void answer.then(() => this.dialogs.delete(end));
+    return { answer, end };
+  }
 }
 
 /** Let every step already started run to where it waits next. */
@@ -357,8 +388,12 @@ export function harness(
     holdOpen?: () => Promise<void>;
     /** Whether the organization's policy keeps the browser in an installed Chrome or Edge. */
     installedOnly?: TaskBrowsersOptions["installedOnly"];
+    /** The organization's rules for the browser (docs/task-browser.md, "An organization's rules"); none when absent. */
+    rules?: TaskBrowsersOptions["rules"];
     /** Why no installed browser opens, as the host refuses an open that may use only one; one opens when absent. */
     installedRefusal?: HostEngineRefused;
+    /** Which engine the host says draws each browser's first page; none when absent. */
+    engine?: HostBrowserEngine;
     /** Where stopped pages are kept across a restart; none when absent. */
     keptPages?: TaskBrowsersOptions["kept"];
     /** What a loopback port answers; unknown, and so nothing, when absent. */
@@ -406,6 +441,7 @@ export function harness(
       await options.holdOpen?.();
       if (input.installedOnly && options.installedRefusal) throw options.installedRefusal;
       const page = input.kept ? new FakePage(input, kept.cookies, kept.store) : new FakePage(input);
+      if (options.engine) page.engine = options.engine;
       pages.push(page);
       return page;
     },
@@ -446,6 +482,7 @@ export function harness(
     ...(options.serve ? { serve: options.serve } : {}),
     ...(options.privateSites ? { privateSites: options.privateSites } : {}),
     ...(options.installedOnly ? { installedOnly: options.installedOnly } : {}),
+    ...(options.rules ? { rules: options.rules } : {}),
     ...(options.audit ? { audit: options.audit } : {}),
     ...(options.auditing ? { auditing: options.auditing } : {}),
     guard: async (guardOptions) => {

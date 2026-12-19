@@ -29,6 +29,21 @@ const CASES: WordsCases<FirstmateOutageWakeKind> = {
       words:
         '[fm-op] crewmate 61\'s turn on task 479823ee "Restructure the wakes file" failed at the provider: 529 overloaded_error. Nothing was set aside: the host keeps its guidance and retries it on its own, backing off to every 15 minutes, so do not resend it. You will hear when it answers again, and if it is still failing in 15 minutes. You can still steer or interrupt it.',
     },
+    {
+      // Outside issue #1393: the first mate reads what a custom connection's server objected to.
+      name: "with the server's reason",
+      wake: {
+        facts: {
+          kind: "outage-failed",
+          task: TASK,
+          crewmate: "crewmate 61",
+          error: "The server refused the request (400)",
+          serverReason: "The block is bound to a different conversation.",
+        },
+      },
+      words:
+        '[fm-op] crewmate 61\'s turn on task 479823ee "Restructure the wakes file" failed at the provider: The server refused the request (400). The server\'s reason: "The block is bound to a different conversation.". Nothing was set aside: the host keeps its guidance and retries it on its own, backing off to every 15 minutes, so do not resend it. You will hear when it answers again, and if it is still failing in 15 minutes. You can still steer or interrupt it.',
+    },
   ],
   "outage-still-down": [
     {
@@ -107,6 +122,24 @@ const CASES: WordsCases<FirstmateOutageWakeKind> = {
       },
       words:
         '[fm-op] crewmate 61 on task 479823ee "Restructure the wakes file" is stuck at its provider: the provider refused its request the same way 4 times in a row since 2026-11-11T00:55:00.000Z: Bad Request. The host stopped retrying and keeps its guidance; nothing is lost. Answer it one way: steer_crewmate with new words; update_task task INF-3570 unstick restart, to continue in a fresh conversation from its brief and record. If the answer meets the same refusal, you hear at once. Until you answer it counts as idle.',
+    },
+    {
+      // Outside issue #1393: the stuck wake quotes what the server objected to.
+      name: "with the server's reason",
+      wake: {
+        facts: {
+          kind: "provider-stuck",
+          task: TASK,
+          crewmate: "crewmate 61",
+          key: "INF-3570",
+          error: "The server refused the request (400)",
+          serverReason: "The block is bound to a different conversation.",
+          since: Date.UTC(2026, 10, 11, 0, 55),
+          refusals: 3,
+        },
+      },
+      words:
+        '[fm-op] crewmate 61 on task 479823ee "Restructure the wakes file" is stuck at its provider: the provider refused its request the same way 3 times in a row since 2026-11-11T00:55:00.000Z: The server refused the request (400). The server\'s reason: "The block is bound to a different conversation.". The host stopped retrying and keeps its guidance; nothing is lost. Answer it one way: steer_crewmate with new words; update_task task INF-3570 unstick restart, to continue in a fresh conversation from its brief and record. If the answer meets the same refusal, you hear at once. Until you answer it counts as idle.',
     },
   ],
   "crash-held": [
@@ -216,6 +249,24 @@ const CASES: WordsCases<FirstmateOutageWakeKind> = {
       },
       words:
         '[fm-op] Claude needs usage credits for claude-fable-5-2, and they are used up, so the crewmates on that model are paused while its other models serve: task 479823ee "Restructure the wakes file". Their guidance is kept, and nothing is sent to claude-fable-5-2 until a reading shows usage credits again or it resets at Thu, Nov 5, 12:32 PM PST; you will hear when it answers again. Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.',
+    },
+    {
+      // #982: an Antigravity model group's own weekly limit, spent.
+      name: "one model group's own limit used up",
+      wake: {
+        facts: {
+          kind: "provider-cut-off",
+          provider: "Antigravity",
+          class: "no_headroom",
+          since: AT,
+          resetsAt: AT + 7_200_000,
+          model: "claude-opus-5-5",
+          limit: "Claude and GPT models",
+          tasks: [TASK],
+        },
+      },
+      words:
+        "[fm-op] Antigravity's own limit for its Claude and GPT models group, which claude-opus-5-5 is in, is used up, so the crewmates on that group's models are paused while its other models serve: task 479823ee \"Restructure the wakes file\". Their guidance is kept, and nothing is sent to claude-opus-5-5 until a reading shows room in that limit again or it resets at Thu, Nov 5, 12:32 PM PST; you will hear when it answers again. Nothing moves a crewmate to another model on its own: to go on sooner, spawn a follow-up on another model.",
     },
   ],
   "provider-back": [

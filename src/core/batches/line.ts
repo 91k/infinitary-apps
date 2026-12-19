@@ -18,6 +18,7 @@ import {
 } from "@shared/batches";
 import { BATCH_WAITING_WORDS } from "../forge";
 import { type Combined, LEFT_OUT_WORDS } from "./combine";
+import { behindNoteWords, type LineBehind, lineBehind } from "./lineBehind";
 import {
   awaitedJoins,
   clearMemberRefusal,
@@ -67,6 +68,12 @@ export {
  * nothing here reads a clock, a host or a folder.
  */
 
+/**
+ * One walk around a loop of line waits, as the note names it: `path` is each change walked
+ * from this one, and `returnsTo` the change the last one waits on, absent when it is this one.
+ */
+export type LineLoop = { path: string[]; returnsTo?: string };
+
 /** What a change's own merge reads of its place in the line and the batch. */
 export type Standing =
   | { state: "merged"; receipt: BatchReceipt }
@@ -83,6 +90,13 @@ export type Standing =
       notCarried?: true;
       number?: number;
       url?: string | null;
+      /**
+       * A loop of line waits that includes this change, or that this change
+       * can reach only through other waiting changes.
+       */
+      loop?: LineLoop;
+      /** The task out of the line this change waits behind (`lineBehind`). */
+      behind?: LineBehind;
     }
   /**
    * The only change of a batch whose checks failed, or a held batch's declared fix whose
@@ -116,9 +130,29 @@ export type Standing =
    */
   | { state: "refused"; reason: string; number?: number; url?: string | null };
 
-/** A change's place at `head`; undefined when the record holds none for that version. */
-export function standing(record: BatchRecord, taskId: string, head: string): Standing | undefined {
-  const receipt = record.receipts.find((entry) => entry.taskId === taskId && entry.head === head);
+/**
+ * The receipt a merged batch left for a task's change at `head`, kept while the task is open
+ * (`pruned`): what that change's own merge reads first, and answers merged from (`standing`).
+ */
+export function receiptAt(
+  record: BatchRecord,
+  taskId: string,
+  head: string,
+): BatchReceipt | undefined {
+  return record.receipts.find((entry) => entry.taskId === taskId && entry.head === head);
+}
+
+/**
+ * A change's place at `head`; undefined when the record holds none for that version.
+ * `closed` says whether a task closed, merged or not; absent, none has.
+ */
+export function standing(
+  record: BatchRecord,
+  taskId: string,
+  head: string,
+  closed: (taskId: string) => boolean = () => false,
+): Standing | undefined {
+  const receipt = receiptAt(record, taskId, head);
   if (receipt) return { state: "merged", receipt };
   const request = {
     ...(record.open?.number !== undefined ? { number: record.open.number } : {}),
@@ -172,7 +206,13 @@ export function standing(record: BatchRecord, taskId: string, head: string): Sta
     // Told to rebuild while in line, with that rebuild standing: no batch carries this version,
     // and its merge waits for the version rebuilt on that batch.
     const waits = standingRebuild(record, { taskId, head });
-    return waits ? { state: "left-out", ...waits } : { state: "waiting", place: "line" };
+    if (waits) return { state: "left-out", ...waits };
+    // A rebuild that stands is not coming this turn, so it is not a wait.
+    const waiting = record.line.filter((entry) => !rebuildStands(record, entry));
+    const loop = lineLoops(waiting).get(taskId);
+    if (loop) return { state: "waiting", place: "line", loop };
+    const behind = lineBehind(record, taskId, closed);
+    return { state: "waiting", place: "line", ...(behind ? { behind } : {}) };
   }
   const left = record.leftOut.find((entry) => entry.taskId === taskId && entry.head === head);
   if (left)
@@ -282,7 +322,14 @@ export function batchStatus(place: Standing): BatchStatus {
       };
     case "waiting":
       return place.place === "line"
-        ? { kind: "waiting", words: BATCH_WAITING_WORDS }
+        ? {
+            kind: "waiting",
+            words: place.loop
+              ? loopNoteWords(place.loop)
+              : place.behind
+                ? behindNoteWords(place.behind)
+                : BATCH_WAITING_WORDS,
+          }
         : place.place === "held"
           ? {
               kind: "paused",
@@ -465,7 +512,7 @@ export function placeOf(record: BatchRecord, taskId: string): LinePlace | undefi
  */
 export function reworded(
   record: BatchRecord,
-  change: Pick<BatchChange, "taskId" | "head" | "title" | "body">,
+  change: Pick<BatchChange, "taskId" | "head" | "title" | "squashSubject" | "body">,
 ): BatchRecord {
   const waits = (entry: BatchChange) =>
     entry.taskId === change.taskId && entry.head === change.head;
@@ -487,9 +534,14 @@ export function reworded(
     return withdraw(record, change.taskId);
   }
   const says = (entry: BatchChange) =>
-    !waits(entry) || (entry.title === change.title && entry.body === change.body);
+    !waits(entry) ||
+    (entry.title === change.title &&
+      entry.squashSubject === change.squashSubject &&
+      entry.body === change.body);
   const worded = <Entry extends BatchChange>(entry: Entry): Entry =>
-    says(entry) ? entry : { ...entry, title: change.title, body: change.body };
+    says(entry)
+      ? entry
+      : { ...entry, title: change.title, squashSubject: change.squashSubject, body: change.body };
   return {
     ...record,
     line: record.line.map(worded),
@@ -596,6 +648,8 @@ export function carried(
  * combine checks it builds on the version that merged, or leaves it out
  * while it carries the work of a task that closed without merging. The
  * rest wait in line, with no left-out note, since nothing is wrong with them.
+ * Two of those waits are not silent: `standing` names a loop of them (`lineLoops`)
+ * and a wait behind a task with no change in the line or the batch (`lineBehind`).
  */
 function inTurn(
   changes: readonly BatchChange[],
@@ -604,18 +658,23 @@ function inTurn(
 ): BatchChange[] {
   const carriedIds = new Set(ahead);
   const coming = new Set(changes.map((change) => change.taskId));
-  // Rebuilt on an open batch: behind each change that version carries that is still to come.
-  // One that is not coming, left or merged, is the combine's to judge.
-  const waitsOn = (change: BatchChange) =>
-    (change.onBatch?.members ?? []).some(
-      (carried) =>
-        carried.taskId !== change.taskId &&
-        coming.has(carried.taskId) &&
-        !carriedIds.has(carried.taskId),
+  const heads = new Map(changes.map((change) => [change.taskId, change.head]));
+  // Rebuilt on an open batch: its carried members still to come. One that is not coming,
+  // left or merged, is the combine's to judge.
+  const membersToCome = (change: BatchChange) =>
+    (change.onBatch?.members ?? []).filter(
+      (member) =>
+        member.taskId !== change.taskId &&
+        coming.has(member.taskId) &&
+        !carriedIds.has(member.taskId),
     );
+  // A member the line holds at the version that batch carried holds the change. One now at
+  // another version has left that batch, so it only orders: the change goes behind it, and
+  // ahead of it only when nothing else can go, so a loop through it never stalls the line.
   const waits = (change: BatchChange) =>
     (change.after !== undefined && !carriedIds.has(change.after) && !closed(change.after)) ||
-    waitsOn(change);
+    membersToCome(change).some((member) => heads.get(member.taskId) === member.head);
+  const behindMoved = (change: BatchChange) => membersToCome(change).length > 0;
   const turn: BatchChange[] = [];
   const taken = new Set<BatchChange>();
   const take = (change: BatchChange) => {
@@ -624,21 +683,103 @@ function inTurn(
     carriedIds.add(change.taskId);
     // A rebuilt change whose last change still to come just went goes right behind it.
     for (const next of changes)
-      if (!taken.has(next) && next.onBatch && !waits(next)) {
+      if (!taken.has(next) && next.onBatch && !waits(next) && !behindMoved(next)) {
         const behind = next.onBatch.members.some((carried) => carried.taskId === change.taskId);
         if (behind) take(next);
       }
   };
-  for (let moved = true; moved; ) {
+  const takeFirst = (ready: (change: BatchChange) => boolean) => {
+    const change = changes.find((entry) => !taken.has(entry) && ready(entry));
+    if (change) take(change);
+    return change !== undefined;
+  };
+  while (
+    takeFirst((change) => !waits(change) && !behindMoved(change)) ||
+    takeFirst((change) => !waits(change))
+  );
+  return turn;
+}
+
+/**
+ * Changes in `line` that each wait only on another change still in that set,
+ * matched by version for a carried member and by task for `after`.
+ * A member at another version is not a wait. The walk is the note's path.
+ */
+export function lineLoops(line: readonly BatchChange[]): Map<string, LineLoop> {
+  const byId = new Map(line.map((change) => [change.taskId, change]));
+  const edges = new Map<string, string[]>();
+  for (const change of line) {
+    const targets: string[] = [];
+    for (const member of change.onBatch?.members ?? []) {
+      if (member.taskId === change.taskId) continue;
+      const held = byId.get(member.taskId);
+      if (held && held.head === member.head) targets.push(member.taskId);
+    }
+    if (change.after && change.after !== change.taskId && byId.has(change.after))
+      targets.push(change.after);
+    edges.set(change.taskId, targets);
+  }
+  const stuck = new Set(line.map((change) => change.taskId));
+  let moved = true;
+  while (moved) {
     moved = false;
-    for (const change of changes) {
-      if (taken.has(change) || waits(change)) continue;
-      take(change);
-      moved = true;
-      break;
+    for (const id of [...stuck]) {
+      if (!(edges.get(id) ?? []).some((to) => stuck.has(to))) {
+        stuck.delete(id);
+        moved = true;
+      }
     }
   }
-  return turn;
+  const notes = new Map<string, LineLoop>();
+  for (const id of stuck) notes.set(id, loopPath(id, edges, stuck));
+  return notes;
+}
+
+function loopPath(
+  start: string,
+  edges: ReadonlyMap<string, readonly string[]>,
+  stuck: ReadonlySet<string>,
+): LineLoop {
+  const path: string[] = [];
+  const seen = new Set<string>([start]);
+  for (let cursor = start; ; ) {
+    const nexts = (edges.get(cursor) ?? []).filter((to) => stuck.has(to));
+    const next = nexts.includes(start) ? start : (nexts.find((to) => !seen.has(to)) ?? nexts[0]);
+    // Every stuck change waits on another stuck change, so `next` is always there.
+    if (next === undefined || next === start) return { path };
+    if (seen.has(next)) return { path, returnsTo: next };
+    path.push(next);
+    seen.add(next);
+    cursor = next;
+  }
+}
+
+/** The left-out note a loop gets, such as "Waits on INF-11400, which waits on this change". */
+export function loopNoteWords(
+  loop: LineLoop,
+  name: (taskId: string) => string = (id) => id,
+): string {
+  // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
+  return loopChain(loop, name, "Waits on");
+}
+
+/** The same note inside a sentence, as a merge answer reads it: "it waits on INF-11400, which waits on this change". */
+export function loopNotePlain(loop: LineLoop): string {
+  // i18n-exempt: served to the crewmate in the merge answer, stays English
+  return loopChain(loop, (id) => id, "it waits on");
+}
+
+function loopChain(loop: LineLoop, name: (taskId: string) => string, opening: string): string {
+  const chain = loop.path.map((taskId, index) =>
+    // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
+    index === 0 ? `${opening} ${name(taskId)}` : `which waits on ${name(taskId)}`,
+  );
+  const close = loop.returnsTo
+    ? // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
+      `which waits on ${name(loop.returnsTo)}`
+    : // i18n-exempt: a left-out reason is English the crewmate reads, carried in the batch check's English words beside its siblings
+      "which waits on this change";
+  return [...chain, close].join(", ");
 }
 
 export function asChange(member: BatchMember): BatchChange {
@@ -819,11 +960,13 @@ export function hold(
     ...(sameVersion && existing?.awaits !== undefined ? { awaits: existing.awaits } : {}),
     ...(sameVersion && existing?.passed?.head === next.head ? { passed: existing.passed } : {}),
   };
+  // A held batch is no longer merging: a release starts that wait again (`OpenBatch.merging`).
+  const { merging: _merging, ...rest } = open;
   return {
     record: {
       ...record,
       repairSet,
-      open: { ...open, hold: next, holds: (open.holds ?? 0) + 1 },
+      open: { ...rest, hold: next, holds: (open.holds ?? 0) + 1 },
     },
     fresh: true,
   };
@@ -831,11 +974,12 @@ export function hold(
 
 /**
  * End the open batch's hold, any wait for a fix and any early run with one: its checks run
- * again, or it was combined again. Keeps `passed` and declared fixes in `repairSet`.
+ * again, or it was combined again. Keeps `passed` and declared fixes in `repairSet`. Its wait
+ * to merge (`OpenBatch.merging`) starts again from the next pass that finds it unheld.
  */
 export function release(record: BatchRecord): BatchRecord {
   if (!record.open?.hold) return record;
-  const { hold: _hold, ...open } = record.open;
+  const { hold: _hold, merging: _merging, ...open } = record.open;
   const rs = record.repairSet;
   const repairSet: BatchRepairSet | undefined = rs
     ? (() => {
@@ -1312,18 +1456,32 @@ export function standingRebuild(
   };
 }
 
-function recordedRebuildVersions(
+function instructedVersions(
   record: BatchRecord,
   taskId: string,
   include: (entry: Pick<BatchRebuild, "members">) => boolean = () => true,
 ): string[] {
   const told = record.rebuilds?.find((entry) => entry.taskId === taskId);
-  const open = record.open?.members.length && !record.open.hold ? record.open.head : undefined;
-  const versions = (told ? [told, ...(told.earlier ?? [])] : [])
-    .filter(include)
-    .map((entry) => entry.on);
-  if (open) versions.push(open);
+  return (told ? [told, ...(told.earlier ?? [])] : []).filter(include).map((entry) => entry.on);
+}
+
+function recordedRebuildVersions(
+  record: BatchRecord,
+  taskId: string,
+  include?: (entry: Pick<BatchRebuild, "members">) => boolean,
+): string[] {
+  const versions = instructedVersions(record, taskId, include);
+  if (record.open?.members.length && !record.open.hold) versions.push(record.open.head);
   return [...new Set(versions)];
+}
+
+/** Only an instructed rebuild carrying other tasks can exclude their unmerged files from this offer. */
+export function offeredRebuildBases(record: BatchRecord, taskId: string): string[] {
+  return instructedVersions(
+    record,
+    taskId,
+    ({ members }) => members.length > 0 && members.every((member) => member.taskId !== taskId),
+  );
 }
 
 /** A tell with no carried changes is an instruction to update from default, not a batch mark. */

@@ -1,39 +1,29 @@
 import { join, resolve } from "node:path";
+import { deviceLabel } from "@shared/devices";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
-import { saidLine } from "@shared/i18n/said";
 import { speakChoice } from "@shared/i18n/start";
 import { parseOfferingKey } from "@shared/modelSlots";
-import { desktopConventions } from "@shared/platform";
-import {
-  CODEX_PROVIDER_ID,
-  runAntigravityMultiAccount,
-  runComingSoonProviders,
-} from "@shared/providers";
-import { someRemoteAllowed } from "@shared/remoteAccess";
-import { BATCHED_PULL_REQUESTS_OFFER, FSEVENTSD_WATCH_OFFER } from "@shared/runbooks";
+import { runAntigravityMultiAccount, runComingSoonProviders } from "@shared/providers";
 import type { ComputerSignIns } from "@shared/signIns";
 import { branchWorkGoesInto } from "@shared/workingBranch";
 import { startHomeAccountCards } from "./accounts/homeAccountCards";
+import { startHomeAccountUpkeep } from "./accounts/homeAccountUpkeep";
 import { createOwnAccounts } from "./accounts/ownAccounts";
-import { providerViewsOf } from "./accounts/providerViews";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot, tellFirstmateJobEnd } from "./bootRecovery";
 import { startHomeBrowsers } from "./browser/homeBrowsers";
 import { openTaskChannel } from "./browser/homeTaskBrowsers";
+import { openHomeCalls } from "./call/homeCalls";
+import { startHomeCardLinks } from "./cardLinks/homeCardLinks";
 import { readClaudeWorkSettings, resolvePlacedClaudePolicyFixture } from "./claude/claudeAccess";
 import { ClaudeAuthBackend } from "./claude/claudeAuth";
 import { primeClaudeExecutable } from "./claude/claudeCli";
 import { claudeCrewMode } from "./claude/claudePermissionMode";
 import { defaultClaudeConfigDir } from "./claude/claudeQuota";
 import { lateSavedResetCalls, type SavedResets, signOutCodexHome } from "./codex/savedResets";
-import {
-  type Computer,
-  computerPortOf,
-  homeCopiesOf,
-  homeCopyKeeper,
-  type SignInsNow,
-} from "./computers/computers";
+import { type Computer, homeCopyKeeper, type SignInsNow } from "./computers/computers";
+import { startHomeComputerPort } from "./computers/homeComputerPort";
 import type { CoreServices } from "./coreServices";
 import { CORRECTION_CASES, CORRECTION_QUESTIONS } from "./decisions/correctionConsumer";
 import { startHomeQuestions } from "./decisions/homeQuestions";
@@ -41,7 +31,6 @@ import { startCorrections } from "./decisions/startCorrections";
 import { startTaskTagger } from "./decisions/taskTagger";
 import { CaptainPlaces } from "./devices/captainPlaces";
 import { ownComputerName } from "./devices/computerName";
-import { computerReported } from "./devices/computerReported";
 import { startHomeDevices } from "./devices/homeDevices";
 import { homeSourceOf, starterBuild } from "./devices/sourceArchive";
 import { createEventSeam } from "./eventSeam";
@@ -50,6 +39,7 @@ import { startHomeFeedback } from "./feedback/feedbackHost";
 import { homeCardFileReads } from "./files/cardFileReads";
 import { startHomeFiles } from "./files/homeFiles";
 import { startFirstLaunch } from "./firstLaunch";
+import { isRepository, openGitRoute } from "./forge/gitEndpoint/openGitRoute";
 import { startHomeForges } from "./forge/homeForges";
 import { startHomeFreezeRecorder } from "./freeze/homeRecorder";
 import { PassSteps, type StepRunner } from "./freeze/passSteps";
@@ -60,13 +50,13 @@ import type { HostCapabilities } from "./host";
 import { captureLoginPath } from "./hostEnv";
 import { HomeImages } from "./image/homeImages";
 import type { IntegrationKeys } from "./integrations";
+import { directionYeses } from "./integrations/directionYeses";
 import { startHomeIntegrations } from "./integrations/homeIntegrations";
 import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
 import { type JobExit, JobManager } from "./jobs/jobManager";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
-import { CATALOG_REFRESH_EVERY_MS, SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
-import { isObserveEnabled } from "./observe/gate";
-import { ObserveService } from "./observe/observeService";
+import { SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
+import { startHomeObserve } from "./observe/homeObserve";
 import { CardDrafts } from "./orchestrator/cardDrafts";
 import type { CrewSupervisor } from "./orchestrator/crewSupervisor";
 import type { FirstmateAgent } from "./orchestrator/firstmateAgent";
@@ -77,7 +67,7 @@ import { startHomeCrew } from "./orchestrator/homeCrew";
 import { startHomeFirstmate } from "./orchestrator/homeFirstmate";
 import { LocalOrchestratorService } from "./orchestrator/localOrchestrator";
 import { OfferAnswers } from "./orchestrator/offerAnswers";
-import { TICK_PERIOD_MS, Ticker, tickPeriodFor } from "./orchestrator/ticker";
+import { printSlowPass, Ticker, tickPeriodFor } from "./orchestrator/ticker";
 import type { TypedWake } from "./orchestrator/wakes";
 import { initOverflowDir } from "./overflow";
 import { appPathsFor } from "./paths";
@@ -88,33 +78,35 @@ import { PersonalStore } from "./personal/personalStore";
 import { appPiAccountBackend } from "./pi/appPiAccountBackend";
 import { standInCatalog } from "./pi/modelRuntime";
 import { PiAuthService } from "./pi/piAuth";
-import { AutomaticPlacement } from "./placed/automaticPlacement";
-import { computerChooser } from "./placed/computerChoice";
+import { standInProviders } from "./pi/providerAddress";
 import { attachComputerNotices } from "./placed/computerNotices";
+import { startHomeAutomaticPlacement } from "./placed/homeAutomaticPlacement";
+import { startHomeAwake } from "./placed/homeAwake";
 import { startHomeFseventsd } from "./placed/homeFseventsd";
 import { servePlacedToCrew } from "./placed/homePlacedCrew";
 import { startHomePlacedSessions } from "./placed/homePlacedSessions";
-import { accountKey } from "./placed/placedAccounts";
 import type { PlacedBrowsers } from "./placed/placedBrowsers";
 import { shellGroupsOf } from "./placed/shellGroups";
 import { startHomePlugins } from "./plugins/homePlugins";
 import { createMediatedFetch } from "./plugins/mediatedFetch";
-import { PluginRecords } from "./plugins/pluginRecords";
 import { actionGateAtHome } from "./policy/actionGateAtHome";
+import type { ActionGate } from "./policy/actionGateService";
 import { policyOnComputer, SaidPolicies } from "./policy/computerPolicies";
 import { crewApprovals } from "./policy/crewApprovals";
 import { startLocalYes } from "./policy/localYesWiring";
 import { createManagedPolicy, type ManagedPolicyOwner } from "./policy/managedPolicy";
 import { POLICY_ADDRESS_FOLDER, policyUserAgent } from "./policy/policyAddress";
 import { ShellPreferencesService } from "./preferences/shellPreferences";
+import { listPanelFolders } from "./projectFiles/panelFolders";
+import { listRunbookFolders } from "./projectFiles/runbookFolders";
 import { type BudgetCopy, budgetCopiesOf, withBudgetRows } from "./quota/budgetRows";
 import { startHomeCredits } from "./quota/homeCredits";
 import { claudeLoginFoldersOf, startHomeQuota } from "./quota/homeQuota";
 import { RecordReader } from "./recordReads/recordReader";
+import { restClock } from "./restClock";
 import { startHomeRouting } from "./routing/homeRouting";
-import { reconcileModelNews, reportsOf } from "./routing/modelNews";
 import { PlacedWorkScores } from "./routing/placedWork";
-import { Runbooks } from "./runbooks/runbooks";
+import { startHomeRunbooks } from "./runbooks/homeRunbooks";
 import { beginRunNote } from "./runNote";
 import { openHomeWebSearch } from "./search/openHomeWebSearch";
 import type { SecretBroker } from "./secrets/brokers";
@@ -126,6 +118,7 @@ import { JobEnds, type Told } from "./session/conversationRules";
 import { startHomeSessionFactories } from "./session/homeSessionFactories";
 import { LOCAL_MACHINE_ID, type SessionFactories } from "./session/session";
 import { startHomeSharing } from "./sharing/homeSharing";
+import { newestProvider, OutputReports } from "./sharing/outputReport";
 import { SqlService } from "./sql/sqlService";
 import { SettledBeforeAct } from "./standby/settled";
 import { readStandIns } from "./standIns";
@@ -137,26 +130,21 @@ import { DecisionStore } from "./storage/decisionStore";
 import { usageReads } from "./storage/homeUsage";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "./storage/inboxStore";
 import { JobStore } from "./storage/jobStore";
-import { SettingsStore } from "./storage/settingsStore";
-import { resolveTailscaleBinary } from "./tailscale/binary";
-import { TailscaleService } from "./tailscale/tailscaleService";
+import { startHomeTailscale } from "./tailscale/homeTailscale";
 import { CrewLiveText } from "./tasks/crewTranscript";
 import { startHomeCrewRecords } from "./tasks/homeCrewRecords";
 import { startHomeTaskFiles } from "./tasks/homeTaskFiles";
 import { startHomeTaskProtocol } from "./tasks/homeTaskProtocol";
+import { startHomeWorkPresentation } from "./tasks/homeWorkPresentation";
 import { keptRunningAt } from "./tasks/keptRunning";
 import { leftoverProgramsAt } from "./tasks/leftoverPrograms";
 import { TaskService } from "./tasks/taskService";
-import { WorkPresentation } from "./tasks/workPresentation";
 import { startTerminalSteps } from "./terminalStep/startTerminalSteps";
-import { channelPolicyOf } from "./update/channelLock";
 import { DEV_STARTER_SETTING, readStarterSession } from "./update/devStarter";
-import { createInstalledUpdateChecker } from "./update/updateChecker";
-import { crewWorkFor } from "./update/updateWork";
+import { startHomeUpdateChecker } from "./update/homeUpdateChecker";
 import { homeOrgTelemetry } from "./usageReport/homeUsageReport";
 import { adoptBundledGit } from "./workspace/bundledGit";
-import { RepoRegistry } from "./workspace/repoRegistry";
-import { readProjectSshHosts, readSshHostNames, sshHostName } from "./workspace/sshHostName";
+import { sshHostName } from "./workspace/sshHostName";
 
 /**
  * The core composition root (daemon study D1,
@@ -217,8 +205,10 @@ export async function createServices(
     ? resolvePlacedClaudePolicyFixture(standIns.claudePolicy)
     : undefined;
   const devicePolicy = policyOnComputer(policy, saidPolicies);
-  // Before the first Pi runtime below, so none of them asks the real pi.dev.
+  // Before the first Pi runtime below, so none of them asks the real pi.dev
+  // or, on a made-up sign-in, the provider's real address.
   if (standIns.piCatalogUrl) standInCatalog(standIns.piCatalogUrl);
+  standInProviders(standIns.providerOrigin);
   // The person's shell's search path, asked once (a run asked as its code
   // loaded, main/runCommand.ts): every child the core starts runs on it
   // (hostEnv.ts). Awaited below, before anything that can dispatch work.
@@ -251,6 +241,10 @@ export async function createServices(
   const own = createOwnAccounts({
     paths,
     clientVersion: host.app.version,
+    // The settings store opens below; the reader first reads it at the
+    // routing's start refresh. A development or end-to-end run may name its
+    // own file; a packaged app never reads that setting.
+    servedStarters: { store: () => settings, url: standIns.startersUrl, starters: true },
     store: {
       pi: piBackend,
       backends: [claudeBackend],
@@ -265,7 +259,7 @@ export async function createServices(
     },
     claude: { access: () => claudeBackend.access(), keychain: host.keychain, mayAsk: true },
   });
-  const { vault, served, refreshCatalogs, checkAccount, readStale, antigravity } = own;
+  const { vault, served, checkAccount, readStale, antigravity } = own;
   startTimings.mark("pi-accounts");
   await vault.warm();
   startTimings.mark("account-warm");
@@ -300,58 +294,29 @@ export async function createServices(
     resourcesPath: host.app.resourcesDir,
     appPath: host.app.appDir,
   });
-  const namingRule = () => runbooks.naming();
-  const workspace = homeCopyKeeper(paths, namingRule, knownHosts, (repoDir, taskId) =>
+  const workspace = homeCopyKeeper(paths, knownHosts, (repoDir, taskId) =>
     branchWorkGoesInto(
       taskId ? tasks.get(taskId) : undefined,
       repos.list().find((repo) => resolve(repo.path) === resolve(repoDir)),
     ),
   );
-  const settings = new SettingsStore(db, desktopConventions(host.app.platform).dictationKey);
-  const pluginRecords = new PluginRecords(db);
-  const runbooks = new Runbooks(
-    join(runbookSource, "resources/runbooks"),
+  const {
     settings,
-    () =>
-      pluginRecords
-        .installed()
-        .filter((record) => record.kind === "runbook")
-        .map((record) => join(paths.pluginsDir, record.id)),
-    join(paths.personalWorkspaceDir, "runbooks"),
-    // Batched pull requests stay offered while a project still uses them (docs/runbooks.md, "Built-ins").
-    (offer) =>
-      offer === BATCHED_PULL_REQUESTS_OFFER
-        ? repos
-            .list()
-            .filter((repo) => repo.kind !== "personal" && repo.delivery === "queue-pr")
-            .map((repo) => repo.name)
-        : [],
-    () => !policy.current().effective.disablePersonalResources,
-    () => policy.current().effective.runbooks,
-  );
-  policy.subscribe(() => runbooks.policyChanged());
-  startTimings.mark("settings-runbooks");
-  const repos = new RepoRegistry(db, paths.fleetDir, {
-    settings,
-    appDataDir: paths.userData,
+    pluginRecords,
+    runbooks,
+    projectRunbooks,
+    projectPanels,
+    repos,
+    fseventsdWatched,
+  } = await startHomeRunbooks({
+    db,
+    host,
+    paths,
+    runbookSource,
+    policy,
     knownHosts,
-    readSshHosts: readSshHostNames,
-    namingRule,
-    batchesOffered: () => runbooks.offers().has(BATCHED_PULL_REQUESTS_OFFER),
+    startTimings,
   });
-  // Before the forges below stamp the projects already here.
-  await readProjectSshHosts(repos.list());
-  // Before the runbook is kept on below: that start reads the project list,
-  // and the registry would keep the answer it read before the runbook went on.
-  runbooks.subscribe(() => repos.runbooksChanged());
-  // Every resource refresh asks this; offers() answers from the runbooks' kept scan.
-  let fseventsdWatched = runbooks.offers().has(FSEVENTSD_WATCH_OFFER);
-  runbooks.subscribe(() => {
-    fseventsdWatched = runbooks.offers().has(FSEVENTSD_WATCH_OFFER);
-  });
-  // Someone already batching keeps the runbook on after the update that started it off.
-  runbooks.keepOffersInUse();
-  startTimings.mark("projects");
   // The app's own sign-ins and forges where projects live (docs/forge.md).
   // The wait before an act that cannot be taken back, which the copies on
   // other computers follow while they run (docs/devices.md, "Before an act
@@ -362,12 +327,23 @@ export async function createServices(
     host,
     paths,
     repos,
-    namingRule,
     push: (view) => emit("inf:forges", view),
     beforeAct,
   });
   startTimings.mark("forges");
   const forgeSignIns = forges.signIns;
+  // Every child's git reaches a host the app signs in to through the app's
+  // git endpoint, which alone adds the sign-in (docs/forge.md, "Crew git
+  // through the app"); opened before any child starts.
+  const gitRoute = await openGitRoute({
+    dir: paths.gitEndpointDir,
+    helper: host.app.packaged
+      ? join(host.app.resourcesDir, "git-credential-infinitary")
+      : join(host.app.appDir, "resources", "git-credential-infinitary"),
+    signIns: forgeSignIns,
+    packaged: host.app.packaged,
+    resetHosts: () => forgeSignIns.gitHosts(),
+  });
   const forgeFor = forges.forgeFor;
   knownForgeHosts = () => forgeSignIns.knownHosts();
   // The host's one clock and one interval (P5, docs/architecture.md §17):
@@ -376,8 +352,6 @@ export async function createServices(
   // shorten its period, so a journey waiting on a pass need not wait out
   // the minute; a packaged build always ticks at the design's.
   let holdUpdates = (): (() => void) => () => {};
-  const measurePass = (name: string, durationMs: number) =>
-    console.info(`[ticker] ${name}: ${durationMs.toFixed(3)} ms synchronous`);
   // The freeze recorder times each pass and the work it sets off as steps
   // (docs/freeze-recorder.md, "The minute pass's steps").
   const passSteps = new PassSteps();
@@ -386,7 +360,7 @@ export async function createServices(
     periodMs: tickPeriodFor(host.app.packaged, process.env),
     betweenPasses: () => new Promise((resolve) => setImmediate(resolve)),
     sweep: () => holdUpdates(),
-    measured: measurePass,
+    measured: printSlowPass,
     steps: passSteps,
   });
   // The one task writer (task-system P0): records, keys, timeline. The
@@ -399,6 +373,34 @@ export async function createServices(
     strict: !host.app.packaged,
     now: ticker.now,
     readFacts: (read) => readTaskFacts(read),
+  });
+  // What a task's push may move (docs/forge.md, "Crew git through the app"):
+  // its recorded branch and each branch it named through the app by
+  // opening a change from it; a closed task's key opens nothing.
+  gitRoute.attach({
+    ownedBranches: (taskId) => {
+      const task = tasks.get(taskId);
+      const declared = tasks
+        .changesFor(taskId)
+        .filter((change) => change.raisedBy.task === taskId)
+        .map((change) => change.head.branch);
+      return [...(task?.branch ? [task.branch] : []), ...declared];
+    },
+    workingBranches: (forgeHost, repository) =>
+      repos
+        .list()
+        .flatMap((repo) =>
+          repo.workingBranch && isRepository(repo.origin ?? undefined, forgeHost, repository)
+            ? [repo.workingBranch]
+            : [],
+        ),
+  });
+  tasks.onChange((change) => {
+    for (const taskId of change.removed) gitRoute.endpoint.revoke(taskId);
+    for (const taskId of change.taskIds) {
+      const status = tasks.get(taskId)?.status;
+      if (status === "done" || status === "dropped") gitRoute.endpoint.revoke(taskId);
+    }
   });
   const cardStore = new CardStore(db);
   const preferences = new ShellPreferencesService(settings, emit);
@@ -464,6 +466,7 @@ export async function createServices(
   const crewLive = new CrewLiveText();
   let scheduleWorkPresentation: (trigger?: string) => void = () => {};
   let crewCountsPass: () => void = () => {};
+  let awakeBackgroundMoved: () => void = () => {};
   // Every event broadcast passes one seam (eventSeam.ts).
   const eventSeam = createEventSeam({ tasks, activity, sharing, crewLive, emit });
   const broadcastEvent = eventSeam.broadcastEvent;
@@ -504,7 +507,10 @@ export async function createServices(
     rows: jobRows,
     onExit: (exit) => jobEnds.exited(exit),
     now: ticker.now,
-    onChange: () => scheduleWorkPresentation("jobs"),
+    onChange: () => {
+      scheduleWorkPresentation("jobs");
+      awakeBackgroundMoved();
+    },
     shellGroups,
   });
   // A refresh can un-bench a quota-benched Firstmate; wired after creation.
@@ -513,6 +519,7 @@ export async function createServices(
   let onCardsChanged: () => void = () => {};
   let onCardPlaced: (card: import("@shared/cards").Card) => void = () => {};
   let onCaptainTurnAccepted: () => void = () => {};
+  let sayOnCall: (askId: string, words: string) => boolean = () => false;
   const placedWork = new PlacedWorkScores(
     db,
     settings,
@@ -573,7 +580,7 @@ export async function createServices(
   const homeRouting = startHomeRouting({
     onSpentAt: (piProviders, deviceId) => onSpentAt(piProviders, deviceId),
     onCreditsAt: (piProviders, deviceId) => onCreditsAt(piProviders, deviceId),
-    standIns,
+    servedStarters: own.servedStarters,
     settings,
     vault,
     served,
@@ -607,13 +614,15 @@ export async function createServices(
   const starterDir = host.app.packaged ? undefined : settingFrom(process.env, DEV_STARTER_SETTING);
   const starter = starterDir ? readStarterSession(starterDir.trim()) : null;
   startTimings.mark("stores-quota");
+  const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
   // The home's devices, each named where they are taken apart below (docs/devices.md).
   const homeDevices = await startHomeDevices({
+    ownName: sourceComputer,
     host,
     paths,
     standIns,
     policy,
-    fseventsdWatched: () => fseventsdWatched,
+    fseventsdWatched,
     keepsStable: (deviceId) => saidPolicies.of(deviceId)?.effective.updateChannel === "stable",
     tasks,
     emit,
@@ -650,30 +659,13 @@ export async function createServices(
   };
   keepPhones();
   devices.subscribe(keepPhones);
-  // Built-in Tailscale reaches this home for a phone away and for the
-  // computers that run its work (src/shared/remoteAccess.ts).
-  const remoteAccessDisabled = () =>
-    !someRemoteAllowed(policy.current().effective, ["phones", "work-computers"]);
-  const tailscale = new TailscaleService({
-    remoteAccessDisabled,
-    userDataDir: paths.userData,
-    binaryPath: resolveTailscaleBinary(host.app),
-    listenPort: devices.port,
-    role: "home",
+  const { tailscale, stopTailscalePolicy } = startHomeTailscale({
+    policy,
+    paths,
+    host,
+    devices,
     computerName: () => devices.names.own() ?? sourceComputer,
-  });
-  devices.offerTailscale(() => tailscale.targets(devices.port));
-  tailscale.subscribe((status) => {
-    emit("inf:devices:tailscale", status);
-    devices.notifyAddressesChanged();
-  });
-  void tailscale.start();
-  let wasRemoteOff = remoteAccessDisabled();
-  const stopTailscalePolicy = policy.subscribe(() => {
-    const off = remoteAccessDisabled();
-    if (wasRemoteOff === off) return;
-    wasRemoteOff = off;
-    void tailscale.policyChanged();
+    emit,
   });
   readTaskFacts = (read) =>
     settings.readProjection(() =>
@@ -685,7 +677,7 @@ export async function createServices(
     );
   // The browsers of tasks there, composed below with this Mac's own.
   let browsersThere: PlacedBrowsers | undefined;
-  const homeOwn = openHomeHooks(settings, paths.userData, repos, ticker.now);
+  const homeOwn = openHomeHooks(settings, paths.userData, repos, ticker.now, policy);
   const placed = startHomePlacedSessions({
     tasks,
     paths,
@@ -721,8 +713,10 @@ export async function createServices(
     org.usage(db, crewmateTranscript, eventSeam, {
       appLimit: () => settings.getTaskCostLimit(),
       projectLimit: (repoId) => repos.get(repoId)?.costLimit,
+      records: recordReader,
     });
   taskFacts.cost = usage.taskCostOf;
+  const homeName = (): string => devices.names.own() ?? sourceComputer;
   const { notifier, someoneHere } = startHomeNotifier({
     host,
     settings,
@@ -733,9 +727,8 @@ export async function createServices(
     repos,
     cardStore,
     board: () => taskProtocol.board(),
+    homeName,
   });
-  const sourceComputer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
-  const homeName = (): string => devices.names.own() ?? sourceComputer;
   const sourceLocation = {
     isPackaged: host.app.packaged,
     resourcesPath: host.app.resourcesDir,
@@ -756,7 +749,6 @@ export async function createServices(
     placed,
     paths,
     workspace,
-    namingRule,
     runbooks,
     ticker,
     inbox,
@@ -793,6 +785,8 @@ export async function createServices(
     use: async (input) =>
       (await integrationSecrets?.use(input)) ?? { state: "unavailable" as const },
   });
+  // The home's action gate, built once the decision models exist below.
+  let actionGate: ActionGate;
   // Integrations (docs/integrations.md): every binding, the inbox and the asks.
   const {
     integrations,
@@ -812,11 +806,20 @@ export async function createServices(
     panelOutside,
     crew: () => supervisor,
     decisions: () => decisions,
-    deleteOutside: () => savedOutsideData.deleteNow(),
-    policy,
+    deleteOutside: (label) => savedOutsideData.deleteNow(label),
+    policy: { home: policy, on: devicePolicy },
     now: ticker.now,
     emit,
+    port: () => computerPort,
+    directionYeses: () => directionYeses(knowledge.directions, (repoId) => repos.get(repoId)?.name),
     audit: (owner, call) => org.telemetry.audit(owner, call),
+    // The one consent check reads the crew's mode where the task runs, and
+    // under Automatic review the action gate's reviewer, built below.
+    crewMode: {
+      mode: (taskId) => crewApproval(tasks.get(taskId)?.deviceId ?? LOCAL_MACHINE_ID).mode,
+      review: (taskId, call) =>
+        actionGate.reviewWrite(taskId, tasks.get(taskId)?.deviceId ?? LOCAL_MACHINE_ID, call),
+    },
   });
   forges.attachIntegrations(() => integrations.changed());
   // Personal extensions: seed the workspace, compile what is there, watch it
@@ -828,7 +831,6 @@ export async function createServices(
     db,
     store: personalStore,
     repos,
-    namingRule,
     knowledge,
     skillsSourceDir: selfSourceDir,
     enabled: personalPanelsEnabled,
@@ -840,12 +842,15 @@ export async function createServices(
     crew: () => supervisor,
     pluginRecords,
     runbooks,
+    projectPanels,
+    projectRunbooks,
     clock: ticker,
     emit,
   });
   const { personal, panelMounts } = homePersonal;
   startTimings.mark("personal-workspace");
   const { decisions, moveDecisionKeys, programQuestions, classifier } = startHomeQuestions({
+    mergeUseOff: () => ledger.endMergeDecisions(ticker.now()),
     paths,
     standIns,
     settings,
@@ -902,28 +907,22 @@ export async function createServices(
   // A computer connected on an older Firstmate takes no new work: answered
   // by the devices list, which is made after the supervisor.
   const { takesNoWorkUntilUpdated } = homeDevices;
-  const automaticPlacement: AutomaticPlacement = new AutomaticPlacement({
-    takesNoWorkUntilUpdated,
-    reachOf,
-    updatingOf: homeDevices.updatingOf,
-    restartingOf: homeDevices.restartingOf,
-    tasks,
-    resources: computerResourceFeed,
-    work: workDevices,
-    devices: () => devices.list(),
-    router,
-    repo: (id) => repos.get(id),
-    catalog: quotaCatalogModels,
-    protectedIds: (providerId) => slots.protectedIds(providerId),
-    laid: laidBudgets,
-    selectors: () => homeRouting.selectors,
-    running: (record): boolean => supervisor.placement.placementRunning(record),
-    eligible: (record): boolean => supervisor.placement.automaticFor(record),
-    forgeSignIns: () => forgeSignIns.view().signIns,
-    knownForgeHosts: () => forgeSignIns.knownHosts(),
-    homeName,
-    chooser: computerChooser(decisions, knowledge.directions),
-  });
+  const { placement: automaticPlacement, directed: computerDirections } =
+    startHomeAutomaticPlacement({
+      homeDevices,
+      tasks,
+      router,
+      repos,
+      quotaCatalogModels,
+      slots,
+      laid: laidBudgets,
+      homeRouting,
+      supervisor: () => supervisor,
+      forgeSignIns,
+      homeName,
+      decisions,
+      knowledge,
+    });
   // What a closed task left running on this Mac stops at its close, before
   // its working copy and temporary folder go (docs/leftover-programs.md).
   const leftoverPrograms = leftoverProgramsAt(paths.crewmatesDir, placed.keptJobs, tasks);
@@ -971,20 +970,26 @@ export async function createServices(
     },
     recordUsage,
   });
-  // The crew's pictures from a Codex plan, from the Image generation list (docs/image-generation.md),
-  // reading each computer's accounts through the port once it is built below.
+  // The crew's pictures from a Codex plan or Grok subscription, from the Image generation
+  // list (docs/image-generation.md), reading each computer's accounts through the port once it
+  // is built below.
   let imageSignIns: (machineId: string) => SignInsNow | null = () => null;
   const images = new HomeImages({
     choice: () => settings.getImageGeneration(),
     signIns: (machineId) => imageSignIns(machineId),
     workComputers: () => deviceSignIns.deviceIds(),
     sessions: sessionFactories,
-    bindAccount: (accountId) => crewBinder.bindAccount(accountId, CODEX_PROVIDER_ID),
+    bindAccount: (accountId, providerId) => crewBinder.bindAccount(accountId, providerId),
     availableModels: () => routableModels(),
     catalog: () => quota.latestModels()?.models ?? [],
     recordUsage,
   });
-  const actionGate = actionGateAtHome(tasks, crewApproval, crewRecords, decisions);
+  // The crew's restore draws each open merge card's project-files line, which
+  // names rules the scheduler keeps, but startHomeAutomation makes the
+  // scheduler only once the supervisor exists: until then the line names each
+  // rule by its file, and reading the scheduler itself would fail the start.
+  let automationScheduler: ReturnType<typeof startHomeAutomation>["scheduler"] | undefined;
+  actionGate = actionGateAtHome(tasks, crewApproval, crewRecords, decisions);
   const supervisor: CrewSupervisor = startHomeCrew({
     actionGate,
     webSearch,
@@ -1010,7 +1015,7 @@ export async function createServices(
     classifier,
     workspace,
     repos,
-    timeline,
+    crewRecords,
     taskTime,
     cardStore,
     knowledge,
@@ -1053,7 +1058,11 @@ export async function createServices(
     quota,
     broadcastEvent,
     scheduleWorkPresentation: () => scheduleWorkPresentation("crew"),
-    crewCountsPass: () => crewCountsPass(),
+    // A crewmate's client, or the computer running it, counts its background work through this.
+    crewCountsPass: () => {
+      crewCountsPass();
+      awakeBackgroundMoved();
+    },
     notifier,
     cardDrafts,
     emit,
@@ -1063,7 +1072,9 @@ export async function createServices(
       projectContributions: () => projectContributions,
       secrets: () => secrets,
       secretBrings: () => secretBrings,
-      fileRules: (repoId) => scheduler.fileRules(repoId),
+      fileRules: (repoId) => automationScheduler?.fileRules(repoId) ?? [],
+      projectRunbooks,
+      projectPanels,
       port: () => computerPort,
       firstmate: () => firstmate,
     },
@@ -1106,33 +1117,21 @@ export async function createServices(
   void moveDecisionKeys();
   taskFacts.workPosture = (record) => supervisor.postures.workPosture(record);
   taskFacts.waitFacts = (record) => supervisor.postures.workWaitFacts(record);
-  const workPresentation = new WorkPresentation({
+  const presentation = startHomeWorkPresentation({
     tasks,
-    protocol: taskProtocol,
-    broadcastEvent: (event) => broadcastEvent(event),
-    measured: (durationMs) => measurePass("presentation-refresh", durationMs),
+    taskProtocol,
+    broadcastEvent,
+    measurePass: printSlowPass,
     step,
-    currentStep: () => passSteps.current(),
+    passSteps,
+    eventSeam,
+    inbox,
+    ticker,
   });
-  holdUpdates = () => {
-    const presentation = workPresentation.hold();
-    const board = taskProtocol.holdPushes();
-    return () => {
-      // The board's push carries the sweep's written rows as their writes
-      // read them; the refresh after it publishes again only a row that push
-      // and the row's last change lack, so the sweep sends one push unless a
-      // row moved without a write.
-      presentation();
-      board();
-    };
-  };
-  eventSeam.attachPresentation((event) => workPresentation.heard(event));
-  scheduleWorkPresentation = (trigger) => workPresentation.schedule(trigger);
-  crewCountsPass = () => workPresentation.crewChanged();
-  inbox.onChange(() => scheduleWorkPresentation("inbox"));
-  // Holds may change without a task write. Reconcile on the existing host clock too.
-  ticker.register("work-presentation", TICK_PERIOD_MS, () => scheduleWorkPresentation("tick"));
-  scheduleWorkPresentation("boot");
+  const { workPresentation } = presentation;
+  holdUpdates = presentation.holdUpdates;
+  scheduleWorkPresentation = presentation.scheduleWorkPresentation;
+  crewCountsPass = presentation.crewCountsPass;
 
   // The microphone note an earlier version raised on the first hold to talk
   // is a line under the input now (docs/composer.md, "Voice"); one still on
@@ -1146,9 +1145,11 @@ export async function createServices(
   notifier.observe(supervisor.cards.ended.stack());
   // The old name's warning card, once per folder (docs/integrations.md, "The inbox").
   integrationInbox.warnOldNameThrough((card) => supervisor.cards.hostCards.raiseHostCard(card));
-  const { pluginInstaller, removePanel } = await startHomePlugins({
+  const { pluginInstaller, removePanel, removeRunbook } = await startHomePlugins({
     pluginRecords,
     runbooks,
+    projectRunbooks,
+    projectPanels,
     paths,
     personalStore,
     supervisor,
@@ -1170,6 +1171,12 @@ export async function createServices(
     automationsAbout: (projectId) =>
       scheduler.rules().filter((rule) => rule.projectId === projectId).length,
     fileRulesOf: (repoId) => scheduler.fileRules(repoId).length,
+    runbooksOf: (repoId) => projectRunbooks.countOf(repoId),
+    runbooksIn: async (path) =>
+      (await listRunbookFolders(path, await workspace.projectFilesHead(path, false))).trees.size,
+    panelsOf: (repoId) => projectPanels.countOf(repoId),
+    panelsIn: async (path) =>
+      (await listPanelFolders(path, await workspace.projectFilesHead(path, false))).trees.size,
   });
   // A sign-in where projects live, as the captain meets it (PR 1.2), and
   // the first read of every sign-in, below the UI.
@@ -1182,16 +1189,36 @@ export async function createServices(
   });
   // The quiet-crewmate watchdog (P4): a stalled turn surfaces instead of
   // spinning forever; escalation only, never an automatic interrupt.
-  supervisor.watch.startWatchdog(ticker);
+  supervisor.watch.startWatchdog(ticker, restClock.every);
   servePlacedToCrew({ placed, supervisor, workDevices, ticker });
   // Your devices, Remove and Update, and each computer's setup and update
   // cards (docs/devices.md), now that the supervisor holds the stack.
+  // Staying awake while the crew works (docs/helper.md, "Staying awake while it works").
+  let awakeComputers: { refresh(): void } | undefined;
+  const awake = startHomeAwake({
+    host,
+    tasks,
+    jobs,
+    crew: supervisor.facts,
+    models: decisions,
+    directions: knowledge.directions,
+    work: workDevices,
+    nameOf: (computerId) => {
+      if (computerId === null) return devices.names.own() ?? sourceComputer;
+      const device = deviceById(computerId);
+      return device ? deviceLabel(device) : computerId;
+    },
+    changed: () => awakeComputers?.refresh(),
+  });
+  awakeBackgroundMoved = awake.backgroundMoved;
   const { computers, setup: deviceSetup } = homeDevices.attachCrew({
     supervisor,
     placed,
     repos,
     ticker,
+    awake: (deviceId) => awake.line(deviceId),
   });
+  awakeComputers = computers;
   // The boot sweep (R1): overdue parked decisions return, and time gates
   // that passed while the app was closed dispatch once, now.
   void supervisor.watch.sweepGates(ticker.now());
@@ -1268,10 +1295,15 @@ export async function createServices(
     integrations,
     integrationInbox,
     runbooks,
+    projectRunbooks,
+    projectPanels,
     repos,
     defaultBranchHead: (repoDir, fetch) => workspace.projectFilesHead(repoDir, fetch),
     offerAnswers,
   });
+  automationScheduler = scheduler;
+  // Restored cards drew their project-files lines before the rules had names.
+  supervisor.cards.refreshSettleFacts();
   const decisionUses = { db, tasks, models: decisions, settings, ticker };
   const corrections = startCorrections({
     ...decisionUses,
@@ -1286,6 +1318,7 @@ export async function createServices(
   const firstmate = startHomeFirstmate({
     step,
     corrections,
+    decisions,
     workDevices,
     computers,
     ownKeyAt: (address) => devices.ownKeyPlacedIn(address),
@@ -1297,6 +1330,7 @@ export async function createServices(
     ticker,
     settings,
     onCaptainTurnAccepted: () => onCaptainTurnAccepted(),
+    sayOnCall: (askId, words) => sayOnCall(askId, words),
     forges,
     integrations,
     secrets,
@@ -1338,13 +1372,55 @@ export async function createServices(
   firstmateForSeat = firstmate;
   notifyFirstmate = (wake, origin) => firstmate.notifyOp(wake, origin);
   homePersonal.attachFirstmate((wake) => firstmate.notifyOp(wake, "agent"));
+  // A call with the first mate (docs/live-voice.md): its voice, its key and its bridge to the turn.
+  const { liveVoice, calls } = openHomeCalls({
+    build: host.app,
+    settings,
+    keys: integrationKeys,
+    vault,
+    bindAccount: (accountId, providerId) => crewBinder.bindAccount(accountId, providerId),
+    firstMate: () => firstmate,
+    card: (cardId) => cardStore.get(cardId),
+    onEvent: eventSeam.listen,
+    recordUsage,
+    ...(standIns.liveVoiceGrokUrl ? { grokUrl: standIns.liveVoiceGrokUrl } : {}),
+    ...(standIns.liveVoiceGeminiUrl ? { geminiUrl: standIns.liveVoiceGeminiUrl } : {}),
+    ...(standIns.liveVoiceOpenRouterUrl ? { openRouterUrl: standIns.liveVoiceOpenRouterUrl } : {}),
+    ...(standIns.bedrockUrl ? { bedrockUrl: standIns.bedrockUrl } : {}),
+    ...(standIns.liveVoiceQuietMs ? { quietMs: standIns.liveVoiceQuietMs } : {}),
+  });
+  sayOnCall = (askId, words) => calls.say(askId, words);
   homeDevices.cardAdds.attach((wake) => firstmate.notifyOp(wake, "agent"));
+  // Cards shared as links (docs/card-links.md): built, sealed and sent here, whichever window asked.
+  const { cardLinks, cardLinkInput } = startHomeCardLinks({
+    db,
+    paths,
+    emit,
+    policy,
+    tasks,
+    card: (cardId) => cardStore.get(cardId),
+    answeredWith: (cardId) => {
+      const action = cardStore.chosenAction(cardId);
+      if (action === undefined) return undefined;
+      const id = action.replace(/^host:/, "");
+      const said = cardStore.get(cardId)?.actions.find((one) => one.id === id)?.label;
+      return said ? { said } : {};
+    },
+    homeKey: () => devices.identity().key,
+    computerNames: () => [
+      homeName(),
+      sourceComputer,
+      ...devices.list().map((device) => device.name),
+    ],
+    ...(standIns.shareServiceUrl ? { serviceAddress: standIns.shareServiceUrl } : {}),
+  });
+  supervisor.cards.setAnsweredListener((card, said) => void cardLinks.answered(card.id, said));
   const terminalStepsUse = { homeName, tasks, supervisor, devices, workDevices, standIns };
   startTerminalSteps({ ...terminalStepsUse, tell: (wake) => firstmate.notifyOp(wake, "agent") });
   const observeFseventsd = startHomeFseventsd({
     homeName,
     app: host.app,
-    watched: () => fseventsdWatched,
+    watched: fseventsdWatched,
     supervisor,
     settings,
     standIns,
@@ -1358,8 +1434,10 @@ export async function createServices(
     work: workDevices,
     notify: (wake) => notifyFirstmate(wake, "scheduled"),
     steer: (taskId, wake) => supervisor.steer.heavyRunQuiet(taskId, wake),
+    steerMemory: (taskId, wake) => supervisor.steer.crewMemory(taskId, wake),
     inbox,
     observeDaemon: observeFseventsd,
+    workPosture: (record) => supervisor.postures.workPosture(record),
     onHomeMac: (id) => homeDevices.pairing.onThisMac(id),
     broadcast: broadcastEvent,
   });
@@ -1398,34 +1476,26 @@ export async function createServices(
     ticker,
   });
   // Before boot recovery: its cut-off sweep reads accounts through it.
-  const providerViews = () => providerViewsOf(vault, auth, [claudeBackend, antigravity.backend]);
-  const computerPort = computerPortOf(
-    {
-      providers: providerViews,
-      forges: forgeSignIns,
-      vault,
-      homeQuota: {
-        ...homeQuota,
-        setKeepGoingOnCredits: (accountId, on) => {
-          own.allowance.setKeepGoingOnCredits(accountId, on, quota.latest());
-          quota.restamp();
-        },
-      },
-      upkeep: { served, settings, slots, firstmate, sessions: supervisor.sessions, emit },
-      firstRun: () => firstLaunch.firstRun,
-      now: ticker.now,
-      copies: homeCopiesOf(tasks, workspace),
-      policy,
-      antigravityMoved: () => antigravity.moved(),
-    },
-    {
-      signIns: deviceSignIns,
-      reachOf,
-      versions: workDevices,
-      copies: placed.copies,
-      policies: saidPolicies,
-    },
-  );
+  const { providerViews, computerPort } = startHomeComputerPort({
+    own,
+    auth,
+    claudeBackend,
+    forgeSignIns,
+    homeQuota,
+    settings,
+    slots,
+    firstmate,
+    supervisor,
+    emit,
+    firstRun: () => firstLaunch.firstRun,
+    now: ticker.now,
+    tasks,
+    workspace,
+    policy,
+    homeDevices,
+    placedCopies: placed.copies,
+    saidPolicies,
+  });
   if (!options.paused) ticker.start();
   // R2 wakes: the agent through its inbox (origin the `agent` stamp), a crewmate's next turn.
   tellJobEnd = (end) =>
@@ -1463,39 +1533,28 @@ export async function createServices(
     firstmate,
     scheduleWorkPresentation: (trigger) => scheduleWorkPresentation(trigger),
   });
-  // Models a read brought in or took away, seeded and said once each
-  // (modelNews.ts), over every computer's read lists.
-  const reconcileActivation = async () =>
-    reconcileModelNews({
-      vault,
-      served,
-      computers: await reportsOf(
-        deviceSignIns.deviceIds().map((deviceId) => computerPort.at(deviceId)),
-      ),
-      slots,
-      providerName: (providerId) => flagship.providerNameOf(providerId),
-      note: (text) => broadcastEvent({ type: "firstmate_note", text }),
-    });
-  homeDevices.attachSignIns(
-    computerReported({
-      lastSaid: (deviceId) => deviceSignIns.lastSaid(deviceId),
-      observe: (deviceId, reading) => placedWork.observe(deviceId, reading),
-      credits: (deviceId) => onDeviceCredits(deviceId),
-      presentWork: () => scheduleWorkPresentation("device-sign-ins"),
-      reconcileCutOffs: () => supervisor.reconcileCutOffs(),
-      setupChanged: (deviceId) => deviceSetup.signInsChanged(deviceId),
-      placementChanged: (deviceId) => supervisor.placement.deviceSignInsChanged(deviceId),
-      spentRead: (deviceId) => supervisor.starts.spent.allowanceRead(deviceId),
-      syncCards: () => {
-        syncClaudeCards();
-        syncSignInAgain();
-      },
-      sweepGates: (now) => supervisor.watch.sweepGates(now),
-      modelNews: reconcileActivation,
-      now: ticker.now,
-    }),
-    (deviceId, accountId) => claudeCards.signInEnded(accountKey(deviceId, accountId)),
-  );
+  const accountUpkeep = startHomeAccountUpkeep({
+    own,
+    deviceSignIns,
+    computerPort,
+    slots,
+    flagship,
+    broadcastEvent,
+    homeDevices,
+    placedWork,
+    onDeviceCredits: (deviceId) => onDeviceCredits(deviceId),
+    scheduleWorkPresentation: (trigger) => scheduleWorkPresentation(trigger),
+    supervisor,
+    deviceSetup,
+    syncClaudeCards,
+    syncSignInAgain,
+    claudeCards,
+    ticker,
+    quota,
+    firstmate,
+    reconcileFirstRun: () => reconcileFirstRun(),
+    step,
+  });
   workComputers = () => deviceSignIns.deviceIds().map((deviceId) => computerPort.at(deviceId));
   imageSignIns = (machineId) => computerPort.atMachine(machineId).signIns.now();
   firstmate.startDeliveryAtBoot();
@@ -1511,52 +1570,15 @@ export async function createServices(
     broadcastEvent,
     offerAnswers,
   });
-  const { creditsCards, autoSavedResets } = credits;
   setKeepGoingOnCredits = credits.setKeepGoingOnCredits;
   savedResets = credits.savedResets;
   onSpentAt = credits.onSpentAt;
   onCreditsAt = credits.onCreditsAt;
   savedResetsSpent = credits.savedResetsSpent;
   onDeviceCredits = credits.onDeviceCredits;
-  onQuotaRefreshed = () => {
-    const snapshot = quota.latest();
-    syncSignInAgain();
-    creditsCards.readHere(snapshot);
-    autoSavedResets.read();
-    syncClaudeCards();
-    firstmate.onQuotaRefreshed();
-    // A start this Mac's spent allowance stopped may route again.
-    void supervisor.starts.spent.allowanceRead(LOCAL_MACHINE_ID);
-    // A refresh may clear a quota-reset gate (R1).
-    void supervisor.watch.sweepGates(ticker.now());
-    void reconcileActivation();
-  };
-  // The low-frequency liveness sweep (broker refresh posture): a
-  // harness-owned auth status read per enabled account on app start and
-  // daily - keeps idle Pi tokens warm. Cards for a dead credential come
-  // from the quota snapshot's proof, not from !connected.
-  const sweepAccountLiveness = async () => {
-    await vault.sweepLiveness().catch(() => []);
-  };
-  void reconcileActivation();
-  // A settled read moved what an account serves: the catalog routing walks
-  // is rebuilt over the last snapshot (no fetch), then the lists and news.
-  onCatalogSettled = () => {
-    quota.recatalog();
-    void reconcileActivation();
-    reconcileFirstRun();
-  };
-  // The runtime catalog reads (docs/model-lists.md): started, never awaited,
-  // and only once the sweep has refreshed which accounts are connected.
-  // Claude's catalog read takes the store slot; a rejected allowance read
-  // during it defers until the next reading rather than queueing a refresh.
-  void sweepAccountLiveness().then(() => {
-    void reconcileActivation();
-    reconcileFirstRun();
-    void served.refreshAll();
-    // Antigravity's offers are the program's answer, asked with no conversation.
-    void antigravity.checkOffers();
-  });
+  const sweeps = accountUpkeep.startSweeps(credits);
+  onQuotaRefreshed = sweeps.onQuotaRefreshed;
+  onCatalogSettled = sweeps.onCatalogSettled;
   // The first launch and the startup note (firstLaunch.ts).
   const firstLaunch = startFirstLaunch({
     host,
@@ -1586,63 +1608,27 @@ export async function createServices(
   onCaptainTurnAccepted = () => firstLaunch.captainTurnAccepted();
   eventSeam.attachFirstLaunch((taskId) => firstLaunch.crewmateStarted(taskId));
   firstLaunch.begin();
-  const livenessInterval = setInterval(
-    () => {
-      void step("account-liveness", () =>
-        sweepAccountLiveness().then(() => {
-          reconcileFirstRun();
-          return served.refreshAll();
-        }),
-      );
-    },
-    24 * 60 * 60 * 1000,
-  );
-  // A model a connected account's provider publishes reaches its lists while
-  // the app stays open (docs/model-lists.md, "Where "served" comes from").
-  const catalogInterval = setInterval(() => {
-    void step("catalog-refresh", () => {
-      const refreshed = refreshCatalogs({ clientLists: true });
-      void antigravity.checkOffers();
-      return refreshed;
-    });
-  }, CATALOG_REFRESH_EVERY_MS);
-  const observe = new ObserveService({
-    enabled: isObserveEnabled({
-      packaged: host.app.packaged,
-      version: host.app.version,
-      env: process.env,
-    }),
+  const stopAccountIntervals = sweeps.startIntervals();
+  const observe = startHomeObserve({
+    host,
     db,
     tasks,
     settings,
     repos,
-    liveStatus: () => ({
-      firstmateBusy: firstmate.isBusy(),
-      firstmateModel: firstmate.modelRef(),
-      firstmateSessionFile: firstmate.sessionFile(),
-    }),
+    firstmate,
     crewmateTranscript,
-    cardThreads: (sessionId) => supervisor.cards.observeThreads(sessionId),
+    supervisor,
+    eventSeam,
   });
-  eventSeam.attachObserve((event) => observe.onEvent(event));
   if (!options.paused) {
     quota.start();
     // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
     notifier.start();
   }
-  const updateChecker = createInstalledUpdateChecker({
-    app: host.app,
-    ...(host.macUpdates ? { macDriver: host.macUpdates } : {}),
-    openExternal: (url) => host.openExternal(url),
-    ...(host.relaunch ? { relaunch: host.relaunch } : {}),
-    ...(host.endForInstaller ? { endForInstaller: host.endForInstaller } : {}),
-    // This computer's crew saves its running work before an update
-    // replaces the copy (docs/alpha.md, "Saving work before an update").
-    work: crewWorkFor(supervisor.updates, (fact) =>
-      broadcastEvent({ type: "firstmate_note", ...saidLine(fact) }),
-    ),
-    // An update channel the organization locks is the one read (docs/managed-policy.md).
-    policy: channelPolicyOf(policy),
+  const updateChecker = startHomeUpdateChecker({
+    host,
+    supervisor,
+    policy,
   });
   startTimings.mark("firstmate-wiring");
   startTimings.finish();
@@ -1664,6 +1650,8 @@ export async function createServices(
     flagship,
     scheduler,
     projectFiles,
+    projectRunbooks,
+    projectPanels,
     ticker,
     step,
     jobs,
@@ -1686,17 +1674,20 @@ export async function createServices(
     corrections,
     tagging,
     stopLivenessSweep: () => {
+      awake.stop();
       stopPolicyPush();
       yesAtHome.stop();
       stopTailscalePolicy();
       if (!options.policy) policy.stop();
-      clearInterval(livenessInterval);
-      clearInterval(catalogInterval);
+      stopAccountIntervals();
       // The daily read of each phone's box of letters (docs/phone-push.md, "Letters").
       notifier.stop();
+      // Each shared card's owner connection to the share service.
+      cardLinkInput.stop();
       return usageRoutes.stop(() => usage.usageReporter.stop().then(() => org.telemetry.stop()));
     },
     stopWorkPresentation: () => workPresentation.dispose(),
+    stopGitRoute: () => gitRoute.close(),
     supervisor,
     tasks,
     taskProtocol,
@@ -1708,7 +1699,7 @@ export async function createServices(
     usage: { ...usageReads(usageStore, slots, recordReader), ...usageRoutes.reads },
     costLimit: {
       view: () => appCostLimitView(),
-      set: (limit) => {
+      set: async (limit) => {
         settings.setTaskCostLimit(limit);
         return appCostLimitView();
       },
@@ -1718,6 +1709,7 @@ export async function createServices(
     recordReader,
     personal,
     removePanel,
+    removeRunbook,
     panelMounts,
     get browsers() {
       return readBrowsers();
@@ -1743,6 +1735,7 @@ export async function createServices(
     keptFiles,
     devices,
     ownComputerName: sourceComputer,
+    ownAwakeLine: () => awake.line(null),
     settledBeforeAct,
     computers,
     inviteDevice: homeDevices.inviteDevice,
@@ -1755,6 +1748,7 @@ export async function createServices(
     nearbyMacs: homeDevices.nearbyMacs,
     homeAnnouncement: homeDevices.homeAnnouncement,
     stopPhoneDoor: homeDevices.stopPhoneDoor,
+    stopCrewWatch: homeDevices.stopCrewWatch,
     tailscale,
     privacyWatch: homeDevices.privacyWatch,
     freezeRecorder,
@@ -1766,11 +1760,14 @@ export async function createServices(
     loadLine,
     computerLoads,
     automaticPlacement,
+    computerDirections,
     placed,
     keptRunning: keptRunningAt(placed.keptJobs, workDevices, devices, homeName),
     leftovers: leftoverPrograms,
     deviceSignIns,
     webSearchKeys,
+    liveVoice,
+    calls,
     images,
     forgeChanges: forges.changes,
     forgeProjects: forges.projects,
@@ -1786,10 +1783,16 @@ export async function createServices(
     },
     checkModels: (accountId) => antigravity.checkModels(accountId, checkAccount),
     settings,
-    notificationsSwitched: () => notifier.switched(),
     runbooks,
     preferences,
     sharing,
+    reports: new OutputReports(sharing, {
+      card: (cardId) => cardStore.get(cardId) ?? cardStore.past(cardId) ?? null,
+      taskProvider: (taskId) => newestProvider(tasks.archive.recordedSessions(taskId)),
+      firstmateProvider: () => firstmate.modelRef()?.provider ?? null,
+    }),
+    cardLinks,
+    cardLinkInput,
     activity,
     knowledge,
     updateChecker,

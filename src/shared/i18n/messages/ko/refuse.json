@@ -3,6 +3,7 @@
   "refuseACardCoversTheProjects": "카드가 프로젝트 목록을 가리고 있어요",
   "refuseARecordingIsRunning": "녹음 중이에요",
   "refuseBrowserTabCannotBeFound": "브라우저 탭은 페이지의 그림이라 그 안의 단어는 찾을 수 없어요",
+  "refuseCallsAreNotInThisBuild": "이 빌드에는 통화가 없어요",
   "refuseCardIsComingUp": "카드가 아직 나타나는 중이에요",
   "refuseCloseTheOpenDialogFirst": "열린 대화상자를 먼저 닫으세요",
   "refuseCommandSearchIsOpen": "명령 검색이 열려 있어요",
@@ -12,6 +13,7 @@
   "refuseFirstMateCannotControl": "이 컴퓨터에서는 제어할 수 없어요",
   "refuseFirstMateShownNow": "지금 표시 중이에요",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "Infinitary가 이 사본의 설치 방식을 확인하지 못했어요",
+  "refuseNoCallIsOn": "통화 중이 아니에요",
   "refuseNoCardIsShown": "표시된 카드가 없어요",
   "refuseNoCardIsShownOrPutAside": "표시된 카드도 치워 둔 카드도 없어요",
   "refuseNoCardThreadIsReadAboveIts": "최신 메시지보다 위를 읽고 있는 카드 스레드가 없어요",
@@ -23,7 +25,6 @@
   "refuseNoReleaseNotesYet": "아직 릴리스 노트가 없어요",
   "refuseNoUpdateIsAvailable": "사용 가능한 업데이트가 없어요",
   "refuseNoUpdateIsSavingWorkNow": "지금 작업을 저장 중인 업데이트가 없어요",
-  "refuseNoUpdateWasLetGo": "미뤄진 업데이트가 없어요",
   "refuseNothingIsBeingFound": "이 카드에서 찾고 있는 것이 없어요",
   "refuseOnlyOneFirstMate": "여기에는 일등항해사가 한 명뿐이에요",
   "refuseRunbooksFolderOn": "런북 폴더는 {computer}에 있어요",
@@ -50,6 +51,7 @@
   "refuseTheseAreTheLastProjects": "마지막 프로젝트들이에요",
   "refuseThisCardAsksNoQuestions": "이 카드에는 질문이 없어요",
   "refuseThisCardCannotBeFound": "단어는 카드, 지난 카드, 작업 기록에서 찾을 수 있어요",
+  "refuseThisCardCannotBeShared": "이 카드는 공유할 수 없어요",
   "refuseThisCardHasNoBodyToSelect": "이 카드에는 단어를 선택할 본문이 없어요",
   "refuseThisCardHasNoButtons": "이 카드에는 버튼이 없어요",
   "refuseThisCardHasNoChangeLinks": "이 카드에는 변경 링크가 없어요",
@@ -63,5 +65,6 @@
   "refuseThisCardIsPlayingNoSound": "이 카드는 소리를 재생하고 있지 않습니다",
   "refuseThisCardIsWorking": "이 카드는 처리 중이에요",
   "refuseThisCardTakesNoReply": "이 카드에는 답장할 수 없어요",
+  "refuseThisCardWasNeverShared": "이 카드는 링크로 공유된 적이 없어요",
   "refuseThisIsTheOnlyCard": "카드가 이것뿐이에요"
 }

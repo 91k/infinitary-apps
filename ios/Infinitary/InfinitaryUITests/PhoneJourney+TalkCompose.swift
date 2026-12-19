@@ -57,6 +57,7 @@ extension PhoneJourney {
         XCTAssertEqual(waitForPhonePredicate(below, object: nil, timeout: 10), .completed,
                        "Losing focus leaves the box at the foot: \(app.debugDescription)")
         tapOnPhone(app.buttons["phone-settings"], repeatDiscarded: false)
+        showThisPhoneSide()
         let appearance = app.buttons["phone-settings-appearance"]
         XCTAssertTrue(appearance.waitForPresence(timeout: 10), app.debugDescription)
         tapOnPhone(appearance)
@@ -89,6 +90,7 @@ extension PhoneJourney {
         XCTAssertFalse(older.exists, "At the top only the newest exchange shows, card or no card: \(app.debugDescription)")
         XCTAssertEqual(box.frame.minY, top.minY, accuracy: 1, "The card leaving does not move the box at the top")
         tapOnPhone(app.buttons["phone-settings"], repeatDiscarded: false)
+        showThisPhoneSide()
         let appearance = app.buttons["phone-settings-appearance"]
         XCTAssertTrue(appearance.waitForPresence(timeout: 10), app.debugDescription)
         tapOnPhone(appearance)
@@ -134,6 +136,34 @@ extension PhoneJourney {
         XCTAssertEqual((after["writes"] as? [Any])?.count, (before["writes"] as? [Any])?.count,
                        "Reading and closing the Conversation sends nothing")
         XCTAssertEqual((after["lastTurn"] as? [String: Any])?["you"] as? String, question)
+        try await verifyReplyReport()
+    }
+
+    /// INF-14415 (docs/sharing.md, "A report of a model's words"): a long press on the first mate's reply offers Report,
+    /// whose sheet names a reply the first mate wrote; this test home's build has no address to send reports to, so Send
+    /// stays off with a reason picked and says so, and Cancel closes it.
+    private func verifyReplyReport() async throws {
+        let line = app.buttons["last-turn-reply"]
+        waitForSteadyTarget(line)
+        line.press(forDuration: 1.2)
+        let report = app.buttons["last-turn-reply-report"]
+        XCTAssertTrue(report.waitForPresence(timeout: 10), "A long press on the reply offers Report: \(app.debugDescription)")
+        XCTAssertEqual(report.label, "Report this reply")
+        tapOnPhone(report)
+        let send = app.buttons["report-send"]
+        XCTAssertTrue(send.waitForPresence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(app.staticTexts["report-fact-1"].label, "That it was a reply to your message")
+        XCTAssertEqual(app.staticTexts["report-fact-2"].label, "That your first mate wrote it")
+        let reason = app.buttons["report-reason-other"]
+        tapOnPhone(reason)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "selected == true"), object: reason, timeout: 10), .completed,
+                       app.debugDescription)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "label ENDSWITH %@", "has no address to send reports to."),
+                                             object: app.staticTexts["report-line"], timeout: 10), .completed, app.debugDescription)
+        XCTAssertFalse(send.isEnabled, "A computer with no address to send to keeps Send off")
+        picture("reply-report")
+        tapOnPhone(app.buttons["report-cancel"])
+        XCTAssertTrue(send.waitForAbsence(timeout: 10), app.debugDescription)
     }
 
     /// INF-2218, kept for the Conversation: realistic saved long and picture-only rounds through the task owner. The
@@ -312,11 +342,11 @@ extension PhoneJourney {
     /// turned into a box: a card round draws the card's name beside the answer at the row's trailing edge, as the Mac
     /// does, so the row's first 24 points stay the first mate's logo column; the answer keeps up to 55% of the row, the
     /// staged `card_mark` the captain approved. The row spans the message box's column, which starts where the Photos
-    /// button's frame does and ends where Send's does, so the row is read from them, not from an accessibility container,
+    /// button's frame does and ends where Send's or Call's does, so the row is read from them, not from an accessibility container,
     /// whose frame is only its children's. Data: the strip's card round as drawn. Resources: this part's simulator.
     @discardableResult
     private func verifyCardRowPlaces(name: XCUIElement, answer: XCUIElement) -> CGRect {
-        let start = app.buttons["add-photos"].frame.minX, end = app.buttons["send-message"].frame.maxX
+        let start = app.buttons["add-photos"].frame.minX, end = phoneMessageBoxEnd(app).frame.maxX
         let named = name.frame, said = answer.frame
         let line = CGRect(x: start, y: named.minY, width: end - start, height: named.height)
         XCTAssertGreaterThanOrEqual(named.minX, line.minX + 24, "The card's name stays out of the logo column: \(named) in \(line)")
@@ -344,6 +374,7 @@ extension PhoneJourney {
         XCTAssertEqual((afterDraft["writes"] as? [Any])?.count, (beforeDraft["writes"] as? [Any])?.count,
             "Command-Return behind the details sheet sends no hidden composer request")
         try await pastePhoneJourneyScreenshot(app: app, words: words)
+        try await verifyWaitingPhotos(words)
         // The completed keyboard/details interactions follow rotation's intermediate redraw.
         picture("draft-portrait-ready")
         tapOnPhone(app.buttons["send-message"])
@@ -369,9 +400,66 @@ extension PhoneJourney {
         // Before the saved-rounds fixture below adds its problem round, so the last turn is the ask just sent.
         if UIDevice.current.userInterfaceIdiom == .pad { try await pencilPlacement() }
         try await verifyLongReplyReading()
-        if UIDevice.current.userInterfaceIdiom == .pad { try await pencilSteadyThenOff() }
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            try await verifyCrewBrowsingEndsTheRing()
+            try await pencilSteadyThenOff()
+        }
         try await verifyConversationCards()
-        try await verifyTakeBack()
+        try await verifyTakeBack(try XCTUnwrap(fixture["takeBackWords"] as? String))
+    }
+
+    /// The approved plan to open a waiting photo, with two in the box: the viewer opens at the one tapped and pages the
+    /// box's photos, and Remove from message takes out the shown one and leaves the other open. On the iPad the keys do it
+    /// too. Data: the box's picked photo and pasted screenshot; the screenshot is removed and pasted again, so the same
+    /// two wait when this ends. Resources: this part's simulator.
+    private func verifyWaitingPhotos(_ words: String) async throws {
+        let chips = app.buttons.matching(identifier: "photo-chip")
+        openPhoneWaitingPhoto(chips.element(boundBy: 1), app: app)
+        XCTAssertTrue(app.staticTexts["2 of 2"].waitForPresence(timeout: 10), "The viewer opens at the photo tapped\n\(app.debugDescription)")
+        picture("waiting-photo-open")
+        tapOnPhone(app.buttons["Previous picture"])
+        XCTAssertTrue(app.staticTexts["1 of 2"].waitForPresence(timeout: 10), app.debugDescription)
+        tapOnPhone(app.buttons["Next picture"])
+        XCTAssertTrue(app.staticTexts["2 of 2"].waitForPresence(timeout: 10), app.debugDescription)
+        tapOnPhone(app.buttons["remove-from-message"])
+        XCTAssertTrue(app.staticTexts["2 of 2"].waitForAbsence(timeout: 10), "One photo is left, so nothing is left to page")
+        expectPhoneWaitingPhotos(app: app)
+        closePhoneWaitingPhotos(app: app)
+        XCTAssertEqual(chips.count, 1, "Only the shown photo left the box")
+        try await pastePhoneJourneyScreenshot(app: app, words: words)
+        if UIDevice.current.userInterfaceIdiom == .pad { try await verifyWaitingPhotoKeys(words) }
+    }
+
+    /// The same plan's iPad keys in the message box, pressed twice. A Return that stayed in the field would add a line to
+    /// the words, so they are read after.
+    private func verifyWaitingPhotoKeys(_ words: String) async throws {
+        let input = app.textFields["message-box"]
+        try await openPhoneWaitingPhotoByKeys(input, chip: "photo-chip")
+        // The row takes the keys back once the viewer is gone: it once tried while the viewer still covered it, and lost them.
+        app.typeKey("\n", modifierFlags: [])
+        expectPhoneWaitingPhotos(app: app)
+        XCTAssertTrue(app.staticTexts["1 of 2"].exists, "Tab reached the first photo\n\(app.debugDescription)")
+        try await pressKeyThroughHome("escape")
+        XCTAssertTrue(app.navigationBars[phoneWaitingPhotosTitle].waitForAbsence(timeout: 10), app.debugDescription)
+        XCTAssertEqual(input.value as? String, words, "The keys that open a photo type nothing")
+    }
+
+    /// The same plan's keys beside crew browsing, which owns the same keys over an empty stage: Shift-Command-C while the
+    /// box's photo is ringed hands them to the scene and ends the ring, so only the scene draws one.
+    /// Data: the stage the long reply's step leaves empty, and a pasted screenshot taken out again at the end.
+    private func verifyCrewBrowsingEndsTheRing() async throws {
+        let input = app.textFields["message-box"], scene = app.scrollViews["crew-scene"], chip = app.buttons["photo-chip"]
+        XCTAssertTrue(scene.waitForPresence(timeout: 10), app.debugDescription)
+        try await pastePhoneJourneyScreenshot(app: app, words: input.value as? String ?? "")
+        try await openPhoneWaitingPhotoByKeys(input, chip: "photo-chip")
+        XCTAssertTrue(chip.isSelected, "The photo is ringed\n\(app.debugDescription)")
+        try await pressPhoneKey("c", modifiers: [.command, .shift], in: app)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "value == 'Browsing crew'"), object: scene, timeout: 10), .completed, app.debugDescription)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "selected == NO"), object: chip, timeout: 10), .completed, "Crew browsing ends the photo's ring\n\(app.debugDescription)")
+        try await pressKeyThroughHome("escape")
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "value != 'Browsing crew'"), object: scene, timeout: 10), .completed, "Escape reaches the scene and ends browsing\n\(app.debugDescription)")
+        tapOnPhone(app.buttons["photo-chip-remove"])
+        XCTAssertTrue(chip.waitForAbsence(timeout: 10), app.debugDescription)
     }
 
     /// INF-6763's plan, part 3, and the captain's words on it ("use a "revert" icon or something like that"): a long press
@@ -379,8 +467,8 @@ extension PhoneJourney {
     /// it back; the strip and the Conversation read both marks. The test home's real core takes each back.
     /// Data: this part's test home, a new message after the card rounds above and the notice the mock leaves it.
     /// Resources: this part's own simulator.
-    private func verifyTakeBack() async throws {
-        let words = "Chart the buoys by colour", added = ", then by depth"
+    private func verifyTakeBack(_ words: String) async throws {
+        let added = ", then by depth"
         let input = app.textFields["message-box"]
         focusForPhoneTyping(input, in: app); input.typeText(words)
         tapOnPhone(app.buttons["send-message"])

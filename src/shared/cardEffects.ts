@@ -172,8 +172,8 @@ export const openEffectSchema = z.object({
       on: z.boolean(),
     })
     .optional(),
-  // Update now on the card the host raises when a computer's update by itself
-  // was let go at its save's limit (docs/devices.md, "Saving work before an update").
+  // Only on a card saved while a let-go update offered Update now, before the
+  // save's limit cut what still ran; Devices reads it as `update`.
   updateNow: z.string().min(1).max(64).optional(),
   // Settings -> Devices turns built-in Tailscale on or off on arrival; older views ignore it.
   tailscale: z.boolean().optional(),
@@ -262,3 +262,30 @@ export const agentEffectSchema = z.discriminatedUnion("kind", [
   openEffectSchema,
 ]);
 export type AgentEffect = z.infer<typeof agentEffectSchema>;
+
+/**
+ * The merge a card action asks for, if any (INF-2744). A card saved before
+ * the one merge effect reads as it: its settle merge as a merge of the
+ * task's current change that closes it, its `request_merge` as a merge of
+ * that review that continues it, as each one meant then.
+ */
+export function mergeEffectOf(action: { effect?: unknown }): MergeEffect | undefined {
+  const effect = action.effect as
+    | { kind?: string; mode?: string; review?: unknown; proceedWithOpen?: true }
+    | undefined;
+  if (effect?.kind === "merge") return effect as MergeEffect;
+  if (effect?.kind === "settle" && effect.mode === "merge")
+    return {
+      kind: "merge",
+      after: "close",
+      ...(effect.proceedWithOpen ? { proceedWithOpen: true as const } : {}),
+    };
+  if (effect?.kind === "request_merge" && typeof effect.review === "string")
+    return { kind: "merge", review: effect.review, after: "continue" };
+  return undefined;
+}
+
+/** Whether a card's actions hold a merge, and so make it a merge decision. */
+export function isMergeDecision(actions: readonly { effect?: unknown }[]): boolean {
+  return actions.some((action) => mergeEffectOf(action) !== undefined);
+}

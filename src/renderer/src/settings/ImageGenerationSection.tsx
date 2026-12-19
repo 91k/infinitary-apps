@@ -17,13 +17,20 @@ const ROW_WORDS: Record<
     uses: () => m.settingsImageGenerationCodexUses(),
     where: () => m.settingsImageGenerationCodexWhere(),
   },
+  grok: {
+    // i18n-exempt: a product's own name
+    name: () => "Grok",
+    uses: () => m.settingsImageGenerationGrokUses(),
+    where: () => m.settingsImageGenerationGrokWhere(),
+  },
 };
 
 /**
  * The Image generation list (docs/image-generation.md): what crewmates make
  * pictures with, each with a switch. The Codex row shows only while a Codex
  * account on a paid plan is connected here or on a computer that runs work,
- * so the list is read again whenever those accounts or their plans change
+ * and the Grok row while a Grok subscription that is on is, so the list is
+ * read again whenever those accounts or their plans change
  * (`accountsKey` here, `thereKey` on the computers), and its block is
  * hidden while no row shows. Saves queue in order, so the switch
  * stays enabled and keeps keyboard focus.

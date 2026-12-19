@@ -39,7 +39,13 @@ import { ARTIFACTS_FOLDER, artifactPath, OLDER_ARTIFACTS_FOLDER } from "../works
 import { bundleRef, commitOf, sha256Of, takeBundle } from "../workspace/bundles";
 import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
 import { git } from "../workspace/git";
-import { defaultTaskBranch } from "../workspace/taskBranches";
+import { landingBranch } from "../workspace/localLand";
+import {
+  defaultTaskBranch,
+  markTaskBranch,
+  taskOfBranch,
+  unmarkTaskBranch,
+} from "../workspace/taskBranches";
 import {
   awayCopyRefFor,
   checkedOutRefFor,
@@ -47,7 +53,6 @@ import {
   KEPT_REF_PREFIX,
   keptRefFor,
   keptRefsFor,
-  landingBranch,
   OLDER_KEPT_REF_PREFIX,
   sourceRefFor,
   type WorktreeAcquisition,
@@ -144,6 +149,7 @@ const WORKING_BRANCH_PREPARE = contractChange("working-branch-prepare");
 const WORKING_COPY_ADOPT_BRANCH = contractChange("working-copy-adopt-branch");
 /** A review handoff reads the commits and paths since the reviewer's last read there (`review-since-read.md`). */
 const REVIEW_SINCE_READ = contractChange("review-since-read");
+const MERGE_FILE_STATS = contractChange("merge-file-stats");
 /** A keep there saves always, a retire there discards, and files are checked there (`working-copy-shape.md`). */
 const WORKING_COPY_SHAPE = contractChange("working-copy-shape");
 
@@ -361,9 +367,24 @@ export class PlacedCopies {
     freshReading?: boolean,
     /** The version a reviewer conversation last read; a computer without the change is not asked. */
     since?: string,
+    fileStats?: true | { base: string },
   ): Promise<WorkOrderResponse<"inf:working-copy:revision">> {
     const repoId = this.options.tasks.get(taskId)?.repoId;
-    const working = repoId ? this.options.workingBranch?.(repoId, taskId)?.trim() : undefined;
+    const working =
+      typeof fileStats === "object"
+        ? fileStats.base
+        : repoId
+          ? this.options.workingBranch?.(repoId, taskId)?.trim()
+          : undefined;
+    if (
+      fileStats &&
+      !listsChange(this.options.devices.version(deviceId)?.changes, MERGE_FILE_STATS)
+    )
+      throw new ComputerBehindError(
+        "The computer cannot supply a metadata-only change reading.",
+        deviceId,
+        MERGE_FILE_STATS,
+      );
     if (working && !this.takesWorkingBranch(deviceId))
       throw new ComputerBehindError(
         m.projectsWorkingBranchUpdate({ name: this.options.deviceName(deviceId), branch: working }),
@@ -378,6 +399,7 @@ export class PlacedCopies {
         ...(batchBases?.length ? { batchBases: [...batchBases] } : {}),
         ...(freshReading ? { freshReading } : {}),
         ...(working ? { workingBranch: working } : {}),
+        ...(fileStats ? { fileStats: true as const } : {}),
         ...(since && listsChange(this.options.devices.version(deviceId)?.changes, REVIEW_SINCE_READ)
           ? { since }
           : {}),
@@ -476,6 +498,14 @@ export class PlacedCopies {
     const repoDir = await this.options.homeRepo(repoId);
     if (!repoDir) throw new Error("The source work has no repository here.");
     const named = ref.startsWith("refs/") ? ref : `refs/heads/${ref}`;
+    const there = this.options.deviceName(deviceId);
+    const whose = this.options.tasks.resolve(sourceId)?.key || sourceId;
+    const missing = () =>
+      new Error(
+        `${there} cannot get ${whose}'s work: its starting ref ${named} is missing on ${HERE.this}.`,
+      );
+    // Read before a stand-in is made from it, whose git error would name neither.
+    if (!(await commitOf(repoDir, named))) throw missing();
     const infinitary = speaksInfinitaryNames(
       this.options.devices.version(deviceId)?.contract ?? "",
     );
@@ -507,7 +537,12 @@ export class PlacedCopies {
         const parents = await git(repoDir, ["rev-parse", `${made.sha}^@`]);
         made = await bundleRef(repoDir, from, parents.split("\n").filter(Boolean), file);
       }
-      if (!made.sha || !made.bundle) throw new Error("The starting ref could not be bundled.");
+      // A retire here can delete a branch between the read above and the bundle.
+      if (!made.sha) throw missing();
+      if (!made.bundle)
+        throw new Error(
+          `${there} cannot get ${whose}'s work: its starting ref ${named} is at ${made.sha} on ${HERE.this}, but its bundle came out empty.`,
+        );
       await sendSourceFile(this.options.devices, deviceId, taskId, name, file);
       const to = sourceRefFor(taskId, sourceId, infinitary);
       const answer = await this.ask(deviceId, "inf:working-copy:source-ref", [
@@ -643,6 +678,8 @@ export class PlacedCopies {
       const head = await commitOf(repoDir, `refs/heads/${record.branch}`);
       if (!head) return undefined;
       const known = record.shape?.home_copy;
+      const owner = await taskOfBranch(repoDir, record.branch);
+      if (owner ? owner !== taskId : known?.sha !== head) return undefined;
       return {
         head,
         ...(known?.sha === head ? { at: known.at } : {}),
@@ -692,6 +729,12 @@ export class PlacedCopies {
         ...(restore ? { restore } : {}),
       },
     ]);
+    // The home mirror's mark follows only a verified arrival on the new branch.
+    // Leaving it on the former branch would let a later move resume the wrong checkout.
+    const record = this.options.tasks.get(taskId);
+    const repoDir = record && (await this.options.homeRepo(record.repoId ?? null));
+    if (repoDir && existsSync(repoDir) && (await taskOfBranch(repoDir, from)) === taskId)
+      await unmarkTaskBranch(repoDir, from);
   }
 
   /**
@@ -741,6 +784,19 @@ export class PlacedCopies {
       };
     };
     return {
+      fileStats: async (taskId, head, base, batchBases) => {
+        const reading = await this.revision(
+          deviceId,
+          taskId,
+          head,
+          undefined,
+          batchBases,
+          false,
+          undefined,
+          base ? { base } : true,
+        );
+        return reading.headSha === head ? reading.fileStats : undefined;
+      },
       list: async () => (await this.options.heldThere?.(deviceId)) ?? [],
       status,
       shape: (taskId) =>
@@ -962,7 +1018,7 @@ export class PlacedCopies {
     // A task that waits to branch from this one starts now, not at the next tick.
     this.options.workHome?.(taskId);
     // This Mac's copy of the branch goes with it, as a local task's does.
-    if (repoDir && branch) await this.forgetBranch(repoDir, branch);
+    if (repoDir && branch) await this.forgetBranch(taskId, repoDir, branch);
     if (repoDir) await git(repoDir, ["update-ref", "-d", checkedOutRefFor(taskId)]).catch(() => {});
   }
 
@@ -1287,7 +1343,9 @@ export class PlacedCopies {
    * closed for good, what it holds kept there as one commit only so the
    * copy can be removed, the copy removed, then the task's folder there.
    * Nothing of it comes here: the work it holds is the work that moved.
-   * Throws while that computer is out of reach or a step fails.
+   * A task branch there with no folder beside it stays for the leftover
+   * rule (`retireLeftover`). Throws while that computer is out of reach or
+   * a step fails.
    */
   retireMoved(deviceId: string, taskId: string): Promise<void> {
     return this.serial(taskId, async () => {
@@ -1295,7 +1353,10 @@ export class PlacedCopies {
         throw new Error(`${this.options.deviceName(deviceId)} is out of reach.`);
       await this.options.closeThere(deviceId, taskId, `move-close:${taskId}:${this.options.now()}`);
       const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
-      if (status.present) {
+      // A branch with no folder may hold work that never moved, such as a
+      // leftover a move refused to replace (`takeLeftoverBranch`): the
+      // leftover rule saves its unmerged work here before it goes.
+      if (status.present && status.folder !== null) {
         const stamp = this.options.now();
         const { kept } = await this.ask(deviceId, "inf:working-copy:keep", [
           { orderId: `move-keep:${taskId}:${stamp}`, task: taskId },
@@ -1405,17 +1466,49 @@ export class PlacedCopies {
     ]);
     const { sha, bundle } = made;
     if (!sha) return null;
+    const own =
+      ref === "branch" && to.startsWith("refs/heads/") ? to.slice("refs/heads/".length) : undefined;
+    const finish = async () => {
+      if (own) {
+        const record = this.options.tasks.get(taskId);
+        if (record?.branch !== own)
+          throw new Error("The arriving branch is not the task’s assigned branch.");
+        const old = await commitOf(repoDir, to);
+        const owner = await taskOfBranch(repoDir, own);
+        // A rebuild can return to a formerly owned branch. Its pushed tip is not
+        // evidence of what the home received; only the receipt for this repository is.
+        const former = record.delivery?.formerBranches?.findLast(
+          (entry) => entry.branch === own,
+        )?.homeCopy;
+        const received =
+          record.shape?.home_copy?.sha ??
+          (former?.repoId === record.repoId ? former.sha : undefined);
+        if ((owner && owner !== taskId) || (old && !owner && old !== received))
+          throw new Error(`The branch ${own} is taken in this project; nothing was replaced.`);
+        if (old !== sha) {
+          const copies = await git(repoDir, ["worktree", "list", "--porcelain"]);
+          // i18n-exempt: Git’s porcelain output uses the literal field name branch in every locale.
+          if (copies.split("\n").includes(`branch ${to}`))
+            throw new Error(`The branch ${own} is checked out; nothing was replaced.`);
+          await git(repoDir, ["update-ref", to, sha, old ?? ""]);
+        }
+        await markTaskBranch(repoDir, own, taskId);
+      } else if (
+        !bundle &&
+        (await commitOf(repoDir, to)) !== sha &&
+        !(await this.checkedOut(repoDir, to))
+      ) {
+        await git(repoDir, ["update-ref", to, sha]);
+      }
+      await landed?.(sha);
+    };
     if (!bundle) {
-      // This Mac has the commit already: only the ref moves.
-      await this.landing(taskId, async () => {
-        if ((await commitOf(repoDir, to)) !== sha && !(await this.checkedOut(repoDir, to)))
-          await git(repoDir, ["update-ref", to, sha]);
-        await landed?.(sha);
-      });
+      await this.landing(taskId, finish);
       return sha;
     }
     const dir = crewmatePlacedDir(this.options.paths, taskId);
     const file = join(dir, `${ref}.bundle`);
+    const receive = own ? `refs/infinitary/received/${randomUUID()}` : to;
     try {
       await this.download(deviceId, taskId, ref, bundle.size, dir, file);
       const from =
@@ -1423,10 +1516,11 @@ export class PlacedCopies {
           ? await bundledName(repoDir, file, taskId, ref, to)
           : `refs/heads/${branch}`;
       await this.landing(taskId, async () => {
-        await takeBundle(repoDir, file, bundle, from, to, sha);
-        await landed?.(sha);
+        await takeBundle(repoDir, file, bundle, from, receive, sha);
+        await finish();
       });
     } finally {
+      if (own) await git(repoDir, ["update-ref", "-d", receive]).catch(() => {});
       await rm(file, { force: true });
     }
     return sha;
@@ -1489,10 +1583,17 @@ export class PlacedCopies {
   }
 
   /** This Mac's copy of a retired task's branch; the kept ref holds what never merged. */
-  private async forgetBranch(repoDir: string, branch: string): Promise<void> {
+  private async forgetBranch(taskId: string, repoDir: string, branch: string): Promise<void> {
     const ref = `refs/heads/${branch}`;
-    if (!(await commitOf(repoDir, ref)) || (await this.checkedOut(repoDir, ref))) return;
-    await git(repoDir, ["update-ref", "-d", ref]).catch(() => {});
+    const head = await commitOf(repoDir, ref);
+    if (!head || (await this.checkedOut(repoDir, ref))) return;
+    const owner = await taskOfBranch(repoDir, branch);
+    const record = this.options.tasks.get(taskId);
+    if (
+      owner ? owner !== taskId : record?.branch !== branch || record.shape?.home_copy?.sha !== head
+    )
+      return;
+    await git(repoDir, ["branch", "-D", "--", branch]).catch(() => {});
   }
 
   /**

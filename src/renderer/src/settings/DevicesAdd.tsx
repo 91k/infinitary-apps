@@ -1,6 +1,7 @@
 import { type DeviceAbility, turnInForm } from "@shared/deviceAbilities";
 import type { DeviceView } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
+import { ALLOW_UPDATES_LINE } from "@shared/passwordFreeUpdates";
 import {
   addressAtPort,
   type RemoteLoginConfirmQuestion,
@@ -16,6 +17,7 @@ import { useFirstMateName, useHereAs } from "../devices/useFirstMatePlace";
 import { useCopied } from "./DevicesLinks";
 import type { DevicesTabViewProps, PackageLineShown } from "./devicesState";
 import { type AddingMac, addingWords } from "./devicesWords";
+import { PasswordFreeLine } from "./PasswordFreeLine";
 import { SettingError } from "./settingRows";
 
 /**
@@ -283,6 +285,9 @@ function AddressForm(props: DevicesTabViewProps) {
           }
         />
       )}
+      {packageUpdate && (
+        <PasswordFreeLine lead={m.devicesPasswordFreeLine()} line={ALLOW_UPDATES_LINE} />
+      )}
       {!packageUpdate && (
         <NearbyList
           nearby={nearby}
@@ -405,6 +410,10 @@ export function PasswordQuestion({
           {m.settingsDevicesCancel()}
         </Button>
       </div>
+      {/* An update this password installs is the package's; the yes beside it ends asking for it. */}
+      {question.for === "update" && (
+        <PasswordFreeLine lead={m.devicesPasswordFreeLine()} line={ALLOW_UPDATES_LINE} />
+      )}
     </form>
   );
 }

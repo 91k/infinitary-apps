@@ -5,6 +5,8 @@
   "planNeedPartMerged": "第 {part} 部分合并",
   "planNeedPartMergedFor": "第 {part} 部分合并（为了{why}）",
   "planNeedStepDone": "你完成“{title}”",
+  "planNeedTag": "某个标签包含该工作",
+  "planNeedTagMatching": "某个匹配 {expression} 的标签包含该工作",
   "planNeedTaskApproved": "{key}“{title}”获准合并",
   "planNeedTaskDone": "{key}“{title}”完成",
   "planNeedTaskMerged": "{key}“{title}”合并",
@@ -28,5 +30,11 @@
   "planStepAsksAfter": "等{need}后来问你",
   "planStepAsksAfterAll": "以下全部完成后来问你：",
   "planStepAsksAtApproval": "你批准这个计划后来问你",
+  "planStepAtApproval": "你批准后来问你",
+  "planStepAtApprovalAfterWork": "你批准且它等的工作完成后来问你",
+  "planStepCardUpAfterWork": "它等的工作完成后，它自己的卡片才会显示",
+  "planStepCardUpNow": "它自己的卡片现在已显示",
+  "planStepClosed": "已经关闭，不会再来问你",
+  "planStepCommand": "它运行的命令",
   "planStepYou": "你"
 }

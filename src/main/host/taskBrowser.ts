@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import { homedir, userInfo } from "node:os";
@@ -35,9 +36,10 @@ import {
 import { deferCoreDisposal } from "../lifecycle";
 import { type ChromeEngine, ChromeUnavailable, createChromeEngine } from "./chrome/chromeEngine";
 import { readInstalledBrowserPolicy } from "./chrome/chromePolicy";
-import { findInstalledBrowser } from "./chrome/findChrome";
+import { findInstalledBrowser, ownBrowserArguments } from "./chrome/findChrome";
 import { installedEngineOrder, openInEngine } from "./engineChoice";
 import { systemClipboard } from "./pageClipboard";
+import { givePagePrompt } from "./pagePrompt";
 import {
   AskGrants,
   cookieUrl,
@@ -282,6 +284,34 @@ const PAGE_PREFERENCES = {
 } as const;
 
 /**
+ * Leave a page's alert and confirm to its protocol alone (docs/task-browser.md,
+ * "The page itself"). Electron answers each with a message box of its own,
+ * attached to the page's window: a Mac shows the hidden window to hold it,
+ * every system disables the window under it, and the box stays after the
+ * protocol's answer reached the page. Electron's handler listens on a private
+ * event, so the dialog journey, which checks that the page's window stays
+ * hidden, is what tells an Electron that renamed it.
+ *
+ * Chromium tells the protocol of a dialog before Electron, in the same call,
+ * so a dialog the protocol did not hear by then, such as one a second page
+ * raises before its protocol is enabled, would wait for nobody: it is
+ * answered Cancel at once. Returns what the protocol calls on hearing one.
+ */
+function leaveDialogsToProtocol(contents: WebContents): () => void {
+  let heard = false;
+  // Electron's typing lists only its public events.
+  const emitter = contents as unknown as NodeJS.EventEmitter;
+  emitter.removeAllListeners("-run-dialog");
+  emitter.on("-run-dialog", (_info: unknown, answer: (accept: boolean, text: string) => void) => {
+    if (!heard) answer(false, "");
+    heard = false;
+  });
+  return () => {
+    heard = true;
+  };
+}
+
+/**
  * Each page in the built-in engine's kept profile (`KEPT_PARTITION`), by its
  * contents' id: the browser it belongs to. Every browser opened in the
  * profile shares it; its hooks are set once and ask, for each request, the
@@ -321,6 +351,7 @@ async function keptProfileSession(proxy: HostBrowserOpen["proxy"]): Promise<Sess
       const request = {
         url: details.url,
         topLevel: details.resourceType === "mainFrame",
+        frame: details.resourceType === "subFrame",
         ...topPageOf(details),
       };
       const open = keptOpenOf(details.webContents);
@@ -328,6 +359,12 @@ async function keptProfileSession(proxy: HostBrowserOpen["proxy"]): Promise<Sess
         ? open.allow(request)
         : [...new Set(keptPages.values())].some((each) => each.allow(request));
       callback({ cancel: !allowed });
+    });
+    // Every browser in the profile runs under this computer's one policy, so
+    // a request no page made takes the headers any of them would add.
+    ses.webRequest.onBeforeSendHeaders({ urls: ["<all_urls>"] }, (details, callback) => {
+      const open = keptOpenOf(details.webContents) ?? keptPages.values().next().value;
+      callback({ requestHeaders: withHeaders(details, open) });
     });
     ses.setSpellCheckerEnabled(false);
     keptSession = { ses };
@@ -475,6 +512,24 @@ async function openKeptPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
   }
 }
 
+/**
+ * A request's headers with the organization's added (`HostBrowserOpen.headers`),
+ * each replacing one of the same name in any case the page set.
+ */
+function withHeaders(
+  details: { url: string; requestHeaders: Record<string, string> },
+  open: HostBrowserOpen | undefined,
+): Record<string, string> {
+  const added = open?.headers?.(details.url) ?? [];
+  if (added.length === 0) return details.requestHeaders;
+  const names = new Set(added.map((header) => header.name.toLowerCase()));
+  const headers = Object.fromEntries(
+    Object.entries(details.requestHeaders).filter(([name]) => !names.has(name.toLowerCase())),
+  );
+  for (const header of added) headers[header.name] = header.value;
+  return headers;
+}
+
 async function openTaskPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
   if (input.kept) return openKeptPage(input);
   const { width, height } = input.viewport;
@@ -510,9 +565,13 @@ async function openTaskPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
       cancel: !input.allow({
         url: details.url,
         topLevel: details.resourceType === "mainFrame",
+        frame: details.resourceType === "subFrame",
         ...topPageOf(details),
       }),
     });
+  });
+  ses.webRequest.onBeforeSendHeaders({ urls: ["<all_urls>"] }, (details, callback) => {
+    callback({ requestHeaders: withHeaders(details, input) });
   });
   // Every connection off this Mac's loopback goes through the browser's own
   // guard, which connects only to a public address it checked; loopback,
@@ -535,6 +594,7 @@ async function openTaskPage(input: HostBrowserOpen): Promise<HostBrowserPage> {
     guardSignIns.delete(port);
     for (const item of [...downloads]) item.cancel();
     ses.webRequest.onBeforeRequest(null);
+    ses.webRequest.onBeforeSendHeaders(null);
     void ses.clearStorageData().catch(() => undefined);
     void ses.clearCache().catch(() => undefined);
     void ses.clearAuthCache().catch(() => undefined);
@@ -586,7 +646,7 @@ async function drivePage(
   // scheme never reaches the network, so it is refused here.
   const refuse = (event: { preventDefault: () => void }, url: string, topLevel: boolean): void => {
     if (WEB_NAVIGATION.test(url)) return;
-    if (!open.allow({ url, topLevel })) event.preventDefault();
+    if (!open.allow({ url, topLevel, frame: !topLevel })) event.preventDefault();
   };
   contents.on("will-navigate", (event) => refuse(event, event.url, true));
   contents.on("will-redirect", (event) => refuse(event, event.url, true));
@@ -637,6 +697,7 @@ async function drivePage(
     );
   });
 
+  const dialogHeard = leaveDialogsToProtocol(contents);
   const protocol = contents.debugger;
   protocol.attach("1.3");
   const shared: ProtocolPage = {
@@ -662,9 +723,12 @@ async function drivePage(
       void state.frames.onEvent(method, params, sessionId || undefined).catch(() => undefined);
       return;
     }
+    // A page leaving goes to Electron's own beforeunload handler instead.
+    if (method === "Page.javascriptDialogOpening" && params.type !== "beforeunload") dialogHeard();
     protocolMessage(shared, state, method, params, sessionId || undefined);
   });
   await prepareProtocolPage(shared, state);
+  await givePagePrompt(shared.sendTo);
 
   let lastStatus: number | undefined;
   const watchAgain = (): void => {
@@ -764,8 +828,6 @@ async function drivePage(
       await layOut(send, state);
       if (!closed) await restream(send, state);
     },
-    revokeAsks: () => grants.revoke(),
-    allowCopies: () => grants.holdWrites(),
     close: () => {
       if (closed) return;
       closed = true;
@@ -959,6 +1021,27 @@ function installedBrowserPolicy(browser: InstalledBrowser) {
   });
 }
 
+/**
+ * Start the person's own copy of the installed browser on a Mac, with the
+ * link another app sent the app's copy (docs/task-browser.md, "The person's
+ * own browser on a Mac").
+ */
+function openOwnBrowser(executable: string | undefined, url: string | undefined): void {
+  if (!executable) return;
+  try {
+    const child = spawn("/usr/bin/open", ownBrowserArguments(executable, url), {
+      env: hostEnv(),
+      stdio: "ignore",
+    });
+    child.once("error", (error) =>
+      console.warn(`[task-browser] could not open the browser: ${error}`),
+    );
+    child.unref();
+  } catch (error) {
+    console.warn(`[task-browser] could not open the browser: ${String(error)}`);
+  }
+}
+
 /** Each browser's own Chrome still running, stopped as the app quits. */
 const freshEngines = new Set<ChromeEngine>();
 function forget(engine: ChromeEngine): void {
@@ -982,9 +1065,11 @@ function chromeEngine(
   } = {},
 ): ChromeEngine {
   const data = app.getPath("userData");
+  const executable = (): string | undefined =>
+    findInstalledBrowser(browser, hostPlatform(), process.env, homedir());
   const engine = createChromeEngine({
     browser,
-    executable: () => findInstalledBrowser(browser, hostPlatform(), process.env, homedir()),
+    executable,
     platform: hostPlatform(),
     profileDir:
       options.profileDir ??
@@ -1000,6 +1085,9 @@ function chromeEngine(
     clipboard: systemClipboard,
     log: (line) => console.info(line),
     claims: (url) => app.getApplicationNameForProtocol(url) !== "",
+    ...(hostPlatform() === "darwin"
+      ? { ownBrowser: (url) => openOwnBrowser(executable(), url) }
+      : {}),
     ...(options.kept ? { kept: true as const } : {}),
     ...(options.fresh ? { fresh: options.fresh } : {}),
   });

@@ -26,6 +26,7 @@ import { GATE_SIMULATOR, removePhoneLeftovers, SCRATCH_PREFIX } from "./phone-le
 import { buildPhoneHinge, type PhoneHinge, type PhoneKey, type PhoneTurn, pressPhoneKey, setPhoneHinge, turnPhone } from "./phone-hinge.ts";
 import { phoneRecording } from "./phone-recording.ts";
 import { phoneBuildArguments, readPhoneBuildIdentity, useSharedPhoneBuild } from "./phone-build.ts";
+import { checkPhoneBundleLoads } from "./phone-bundle-loads.ts";
 import { endPhoneHang, PHONE_COMMAND_BUDGET_MS, PHONE_WRAP_UP_BUDGET_MS, PhoneDeadlinePassed, phoneCommandBudget, phoneCommandName, phonePartBudget, withinPhoneDeadline } from "./phone-deadlines.ts";
 import { startPhoneGuestObserver } from "./phone-guest-observer.ts";
 import { buildPhoneFaceId, PHONE_BOOT_BUDGET_MS, PHONE_FACE_ID_BUDGET_MS, PHONE_PREWARM_BUDGET_MS, phoneFaceIdStarted, phonePrewarmFinished, phoneSharedCacheFolder, phoneSimulator, phoneSimulatorBooted, phoneSimulatorInEnglish, phoneXcode, removeEmptyPhoneSharedCache } from "./phone-simulator.ts";
@@ -628,6 +629,7 @@ const everyPartOn = async (starting: Map<string, Promise<Lane>>, xcode: string) 
   const plans = readdirSync(products).filter((name) => name.endsWith(".xctestrun"));
   const [plan] = plans;
   if (!plan || plans.length !== 1) throw new Error(`The build made ${plans.length} test plans, not one`);
+  await checkPhoneBundleLoads(join(products, "Debug-iphonesimulator", "Infinitary.app"));
   // A run of several devices keeps a folder per device, as piece 1 did; each part writes its own folder in it, and a
   // later pass of it a folder beside it named for its round (INF-2582).
   const folder = ({ device, part, round }: PhoneJob) => {
@@ -769,7 +771,7 @@ const onePart = async () => {
   await demo.prepare();
   // INF-3563: only the part that reads the phone's Settings pages starts its computer with accounts, projects,
   // recorded usage and automations; every other part's computer stays as it was.
-  fixture = await startPhoneHome(root, recording, { settings: values.part![0] === "settings-pages",
+  fixture = await startPhoneHome(root, recording, { settings: values.part![0] === "settings-pages", call: values.part![0] === "call",
     launch: values.test?.includes(PHONE_STORE_TEST) });
   writeFileSync(join(evidence, "published-client.json"), JSON.stringify(await fixture.checkPublishedClient(), null, 2));
   const destination = ["-parallel-testing-enabled", "NO", "-destination", `platform=iOS Simulator,id=${owned}`,

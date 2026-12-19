@@ -13,7 +13,7 @@ import {
   limitBand,
   type PastedText,
 } from "@shared/composer";
-import { ENDED_CLOSE_CARD_LABEL } from "@shared/endedCard";
+import { endedLineWords } from "@shared/endedCard";
 import { formatTime } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
 import { hasNotTypingKeys } from "@shared/keyboard";
@@ -157,6 +157,18 @@ function WhoCell({ who, color }: { who: CardMessageWho; color: string }) {
 function timeOf(at: number): string {
   return formatTime(at, { hour: "2-digit", minute: "2-digit" });
 }
+
+/**
+ * A line's time trails its words inside their span, so it wraps with them; it takes no
+ * selection, so words copied from the line never end glued to its time (#494).
+ */
+const TIME_STYLE = {
+  fontFamily: "var(--font-mono)",
+  fontSize: "var(--text-xs)",
+  marginInlineStart: 6,
+  whiteSpace: "nowrap",
+  userSelect: "none",
+} as const;
 
 /** Chat's speech bubble (Lucide's message-square). */
 const chatIcon = (
@@ -392,6 +404,7 @@ export function ReplyRow({
   // An empty reply shows its own key instead, as the main message shows its placeholder.
   const showMark = typingMark !== undefined && draft !== "" && !sending;
   const field = useRef<HTMLTextAreaElement | null>(null);
+  const replyBox = useRef<HTMLDivElement | null>(null);
   // The dictation key writes here while the field has focus (docs/composer.md, "Voice").
   const dictation = useDictationField(
     field,
@@ -406,6 +419,29 @@ export function ReplyRow({
     field.current?.focus();
     void sendReply(cardId, collect);
   };
+  // The words leave the field as the send starts, but the sent line paints in
+  // the thread only once the core answers, a frame or more later: the row
+  // keeps the height it was last drawn at until then, or the card drops by
+  // the lines the field gave back and grows again (#1055). Read by a resize
+  // observer, so typing forces no extra layout; it reads the height last
+  // drawn, never one a commit has not painted yet.
+  const drawnHeight = useRef(0);
+  const sendingNow = useRef(sending);
+  const [heldHeight, setHeldHeight] = useState<number>();
+  useLayoutEffect(() => {
+    sendingNow.current = sending;
+    setHeldHeight(sending && drawnHeight.current > 0 ? drawnHeight.current : undefined);
+  }, [sending]);
+  useEffect(() => {
+    const box = replyBox.current;
+    if (!box) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const size = entry?.borderBoxSize[0];
+      if (size && !sendingNow.current) drawnHeight.current = size.blockSize;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, []);
   useLayoutEffect(() => {
     if (focusCarried.delete(cardId) || focusOpened.delete(cardId)) field.current?.focus();
     const own = field.current;
@@ -433,6 +469,7 @@ export function ReplyRow({
       notes.length > 0);
   return (
     <div
+      ref={replyBox}
       data-card-reply={cardId}
       data-file-drop={drop.over ? "over" : undefined}
       {...drop.handlers}
@@ -442,6 +479,7 @@ export function ReplyRow({
         gap: 6,
         ...(drop.over ? { boxShadow: "inset 0 0 0 1px var(--accent)" } : {}),
         ...(inThread ? { padding: "10px 12px 14px" } : {}),
+        ...(heldHeight !== undefined ? { boxSizing: "border-box", minHeight: heldHeight } : {}),
       }}
     >
       {lead}
@@ -452,6 +490,8 @@ export function ReplyRow({
             <PastedTextChip
               key={paste.id}
               paste={paste}
+              field={field}
+              sending={sending}
               onRemove={() => removePaste(cardId, paste.id)}
             />
           ))}
@@ -469,6 +509,8 @@ export function ReplyRow({
         images={images}
         sending={sending}
         onRemove={(id) => removeReplyImage(cardId, id)}
+        box={replyBox}
+        field={field}
       />
       <div style={{ display: "flex" }}>
         <div
@@ -839,7 +881,8 @@ type ThreadCard = Pick<Card, "author" | "awaiting" | "taskId" | "sentBackAt"> &
 /**
  * An ended card's app line (INF-3071): who ended it, its reason and that
  * nothing on it waits, with Close card under it - the same close as the
- * card's own Close. The core wrote the words; the thread keeps no row.
+ * card's own Close. The core saved the line's fact beside its English, so
+ * the window words it in its own language; the thread keeps no row.
  */
 function EndedLine({ card }: { card: Pick<Card, "id" | "ended" | "lifecycleId" | "offerId"> }) {
   const pressNote = useShellStore((s) => s.pressNote);
@@ -869,17 +912,8 @@ function EndedLine({ card }: { card: Pick<Card, "id" | "ended" | "lifecycleId" |
         }}
       >
         <span style={{ alignSelf: "stretch", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
-          {card.ended.line}
-          <span
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "var(--text-xs)",
-              marginInlineStart: 6,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {timeOf(card.ended.at)}
-          </span>
+          {endedLineWords(card.ended)}
+          <span style={TIME_STYLE}>{timeOf(card.ended.at)}</span>
         </span>
         <Button
           size="sm"
@@ -890,7 +924,7 @@ function EndedLine({ card }: { card: Pick<Card, "id" | "ended" | "lifecycleId" |
             void pressNote(card.id, card, pressInputOf(event.nativeEvent, event.currentTarget))
           }
         >
-          {ENDED_CLOSE_CARD_LABEL}
+          {m.cardEndedCloseCard()}
         </Button>
       </div>
     </div>
@@ -990,8 +1024,7 @@ export function MessageList({
   const scrolled = useCallback(() => {
     const node = listRef.current;
     if (!node) return;
-    if (atFoot.current && node.scrollTop >= measuredTop.current - 1)
-      node.scrollTop = node.scrollHeight;
+    if (atFoot.current && node.scrollTop >= measuredTop.current - 1) toFoot(node);
     measure();
   }, [measure]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a message or the tail is the trigger; `messages` is read as it stands then.
@@ -1003,7 +1036,7 @@ export function MessageList({
     const arrived = messages.slice(from);
     if (arrived.some((message) => message.who === "captain")) {
       // The captain's own reply: the foot, to watch the author take it up.
-      node.scrollTop = node.scrollHeight;
+      toFoot(node);
     } else if (!atFoot.current) {
       // Reading above: the list stays, and the jump down counts the arrivals.
       const [first] = arrived;
@@ -1018,10 +1051,9 @@ export function MessageList({
       // At the foot it follows, but new messages taller than the list open
       // at their first line, so they read down from their start.
       const start = arrived[0] ? topOf(node, arrived[0].id) : undefined;
-      node.scrollTop =
-        start !== undefined && node.scrollHeight - start > node.clientHeight
-          ? start
-          : node.scrollHeight;
+      if (start !== undefined && node.scrollHeight - start > node.clientHeight)
+        node.scrollTop = start;
+      else toFoot(node);
     }
     measure();
   }, [count, tail, pendingCount, measure]);
@@ -1032,7 +1064,7 @@ export function MessageList({
     const node = listRef.current;
     if (!node) return;
     const observer = new ResizeObserver(() => {
-      if (atFoot.current) node.scrollTop = node.scrollHeight;
+      if (atFoot.current) toFoot(node);
       measure();
     });
     observer.observe(node);
@@ -1074,6 +1106,12 @@ export function MessageList({
           flex: 1,
           minHeight: 0,
           overflowY: "auto",
+          // A scroll bar that takes width (a Mac set to always show them or
+          // with a mouse attached, Linux, Windows) comes as the list starts
+          // to scroll by a pixel; narrowing the status line would start its
+          // height hold again and drop the card, which then fits and loses
+          // the bar (#1055). Its room is kept whether or not the list scrolls.
+          scrollbarGutter: "stable",
           padding: `${LIST_PAD_TOP}px 16px 10px`,
           display: "flex",
           flexDirection: "column",
@@ -1106,6 +1144,18 @@ export function MessageList({
       )}
     </div>
   );
+}
+
+/**
+ * Takes the list to its foot, writing its scroll only when it stands short
+ * of it. A write that moves nothing still cancels a smooth scroll in flight,
+ * and with it that scroll's `scrollend`: the jump down's own scroll fires
+ * the list's scroll events, and on a busy computer its last frame can come
+ * right after the one that brought it within the follow's slack.
+ */
+function toFoot(list: HTMLElement) {
+  if (list.scrollHeight - list.clientHeight - list.scrollTop >= 1)
+    list.scrollTop = list.scrollHeight;
 }
 
 /**
@@ -1290,17 +1340,7 @@ function Message({ message }: { message: CardMessage }) {
         {/* Line breaks kept: a multi-line reply reads the way it was typed. */}
         <span style={{ alignSelf: "stretch", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
           <LinkedText text={shownText(message)} />
-          <span
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: "var(--text-xs)",
-              color: "var(--fg-3)",
-              marginInlineStart: 6,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {timeOf(message.at)}
-          </span>
+          <span style={{ ...TIME_STYLE, color: "var(--fg-3)" }}>{timeOf(message.at)}</span>
         </span>
         {message.contributor || message.clarification ? (
           <span

@@ -21,7 +21,7 @@ import { AxiChannel, type TaskShell } from "../axi/channel";
 import { hostEnv } from "../hostEnv";
 import { forkChildProcess } from "../sql/forkChildProcess";
 import { ComputerLoads } from "./computerLoads";
-import { LoadLine, type LoadReceipt } from "./loadLine";
+import { LoadLine, type LoadReceipt, MOVING_REFUSAL } from "./loadLine";
 import { ProcessAttribution, readProcesses, readProcessPass } from "./processResources";
 import { processRoots } from "./processRoots";
 import { ResourceSampler } from "./resourceSampler";
@@ -499,7 +499,7 @@ describe("the declared heavy-run line through its native command", () => {
   // The captain's approved plan for long heavy-run line waits, part 3: a move ends a
   // run still waiting in the line it leaves, before its program starts, and a cancel
   // lets the task's runs in again.
-  it("ends a moving task's waiting command with the run-it-again words and starts nothing", async () => {
+  it("ends a moving task's waiting command with the words that it keeps its place and starts nothing", async () => {
     const dir = scratchDir("infinitary-load-moving-");
     const moving = new Set<string>();
     const line = new LoadLine({
@@ -524,11 +524,7 @@ describe("the declared heavy-run line through its native command", () => {
       moving.add("moving");
       expect(await waiting.ended).not.toBe(0);
       expect(waiting.output()).toBe("");
-      await expect
-        .poll(waiting.errors)
-        .toContain(
-          "This task is moving to another computer, so this run left the line before it started; nothing ran. End this turn and run it again once the task continues there.",
-        );
+      await expect.poll(waiting.errors).toContain(MOVING_REFUSAL);
       expect(line.snapshot().runs).toEqual([]);
       console.info("Moving refusal proof", JSON.stringify({ refused: waiting.errors() }));
 
@@ -1379,6 +1375,58 @@ describe("the declared heavy-run line through its native command", () => {
       first.child.stdin.end("finish\n");
       channel.close();
       await first.ended;
+    }
+  });
+
+  /**
+   * INF-12524: the app's sampler reads its process table, then working folders and memory, and
+   * only then gives the line that reading, so its table can predate a wrapper admitted meanwhile.
+   * Fixture: real native wrappers through the task channel and real process tables; the late
+   * reading is a table read before the outer run started, given after its admission.
+   * Failure: the outer hold leaves the line on that table, and the program's nested run is
+   * refused with "The inherited hold does not belong to this running process group.", as the
+   * local Mac journey launcher's setup was after its build.
+   */
+  it("keeps an outer hold through a reading older than its admission, so its nested run rides it", async () => {
+    const dir = scratchDir("infinitary-load-late-reading-");
+    const line = new LoadLine({ stateFile: join(dir, "load.json") });
+    lines.push(line);
+    const channel = await AxiChannel.open({
+      spawner: forkChildProcess(entry),
+      binDir: bin,
+      version: "9.9.9-test",
+      keysDir: join(dir, "keys"),
+    });
+    channels.push(channel);
+    const began = performance.now();
+    const before = await readProcesses();
+    line.observe(reading, before, began);
+    const nested = join(bin, "infinitary-load-axi");
+    const program = `const {spawnSync}=require('node:child_process');let seen='',asked=false;process.stdin.setEncoding('utf8');process.stdin.on('data',data=>{seen+=data;if(!asked&&seen.includes('go\\n')){asked=true;const r=spawnSync(${JSON.stringify(nested)},['run','--processors','2','--memory-mib','1024','--',process.execPath,'-e','console.log("nested admitted")'],{encoding:'utf8'});console.log(JSON.stringify({nested:{status:r.status,stdout:r.stdout,stderr:r.stderr}}))}if(seen.includes('finish'))process.stdin.pause()});`;
+    const outer = run(
+      channel.grant("late-reading", { load: line.forTask("late-reading") }),
+      dir,
+      [process.execPath, "-e", program],
+      { processors: "2", memoryMiB: "1024" },
+    );
+    try {
+      await expect.poll(() => line.snapshot().runs.map((run) => run.state)).toEqual(["running"]);
+      line.observe(reading, before, began);
+      outer.child.stdin.write("go\n");
+      await expect.poll(outer.output).toContain('"nested"');
+      expect(JSON.parse(outer.output().trim())).toEqual({
+        nested: { status: 0, stdout: "nested admitted\n", stderr: "" },
+      });
+      expect(line.snapshot().runs.map((run) => [run.taskId, run.state])).toEqual([
+        ["late-reading", "running"],
+      ]);
+      outer.child.stdin.end("finish\n");
+      expect(await outer.ended).toBe(0);
+      await expect.poll(() => line.snapshot().runs).toEqual([]);
+    } finally {
+      outer.child.stdin.end("finish\n");
+      channel.close();
+      await outer.ended;
     }
   });
 });

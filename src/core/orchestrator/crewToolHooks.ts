@@ -22,7 +22,8 @@ import type {
   GithubWriteInput,
   ReadWorkflowInput,
 } from "../forge";
-import { hostEnv } from "../hostEnv";
+import { unstepped } from "../freeze/passSteps";
+import { hostEnv, withTaskGitKey } from "../hostEnv";
 import { knowledgeBinding } from "../knowledge/knowledgeTools";
 import {
   crewmateCardBodiesDir,
@@ -34,7 +35,12 @@ import {
 } from "../paths";
 import type { PanelPlaceResult } from "../personal/personalExtensions";
 import { renderPlaceText } from "../pi/panelTools";
-import { forOlderComputer } from "../secrets/elsewhere";
+import {
+  forOlderComputer,
+  withoutFailure,
+  withoutFirstInPlace,
+  withoutRunFiles,
+} from "../secrets/elsewhere";
 import { followCompletions } from "../session/followCompletions";
 import {
   type LimitedRequest,
@@ -68,27 +74,61 @@ import { deliverableOf } from "./workShape";
 const SECRET_USE_CONFIRMATION = contractChange("secret-use-confirmation");
 /** Allow for this task on a computer that runs work (`secret-task-yes-elsewhere.md`). */
 const SECRET_TASK_YES_ELSEWHERE = contractChange("secret-task-yes-elsewhere");
+/** A receipt's count of removed files, and an in-place pre-check (`secret-run-files.md`). */
+const SECRET_RUN_FILES = contractChange("secret-run-files");
+/** Allow for this task's first run starts in place there too (`secret-first-run-in-place.md`). */
+const SECRET_FIRST_RUN_IN_PLACE = contractChange("secret-first-run-in-place");
+/** A failed run's typed reason (`secret-use-failure.md`). */
+const SECRET_USE_FAILURE = contractChange("secret-use-failure");
 
 /**
  * A task's uses as `machine` reads them: the typed confirmation refusal only
  * where that computer listed `secret-use-confirmation`, `forOlderComputer`'s
  * answer otherwise; and the computer marked `inPlace`, so its runs can be
- * allowed for their task, only where it listed `secret-task-yes-elsewhere`.
+ * allowed for their task, only where it listed `secret-task-yes-elsewhere`;
+ * and where a run's files go only where it listed `secret-run-files`; and
+ * that a card's Allow for this task starts its run in place, in the check's
+ * answer and a taken use, only where it listed `secret-first-run-in-place`;
+ * and a failed run's typed reason only where it listed `secret-use-failure`.
  */
-export function usesForComputer<T extends Pick<SecretUsesElsewhere, "use">>(
+export function usesForComputer<
+  T extends Pick<SecretUsesElsewhere, "use"> & Partial<Pick<SecretUsesElsewhere, "take">>,
+>(
   uses: T,
   machine: string,
   machines?: { listsChange?(machine: string, change: ContractChangeName): boolean },
 ): T {
   const inPlace = machines?.listsChange?.(machine, SECRET_TASK_YES_ELSEWHERE) === true;
   const confirmation = machines?.listsChange?.(machine, SECRET_USE_CONFIRMATION) === true;
-  if (!inPlace && confirmation) return uses;
+  const runFiles = machines?.listsChange?.(machine, SECRET_RUN_FILES) === true;
+  const firstInPlace = machines?.listsChange?.(machine, SECRET_FIRST_RUN_IN_PLACE) === true;
+  const failure = machines?.listsChange?.(machine, SECRET_USE_FAILURE) === true;
+  if (!inPlace && confirmation && runFiles && firstInPlace && failure) return uses;
+  const take = uses.take;
   return {
     ...uses,
     use: async (computer, input) => {
       const answer = await uses.use(inPlace ? { ...computer, inPlace: true } : computer, input);
-      return confirmation ? answer : forOlderComputer(answer);
+      const read = confirmation ? answer : forOlderComputer(answer);
+      const shaped = runFiles ? read : withoutRunFiles(read);
+      const started = firstInPlace ? shaped : withoutFirstInPlace(shaped);
+      return failure ? started : withoutFailure(started);
     },
+    // An older computer's strict schema refuses the field: it starts the run as bound.
+    ...(take && !firstInPlace
+      ? {
+          take: async (
+            computer: Parameters<SecretUsesElsewhere["take"]>[0],
+            request: string,
+            call: string,
+          ) => {
+            const answer = await take(computer, request, call);
+            if (!("values" in answer)) return answer;
+            const { inPlace: _inPlace, ...values } = answer;
+            return values;
+          },
+        }
+      : {}),
   };
 }
 
@@ -211,6 +251,7 @@ export class CrewToolHooks {
               runs: () =>
                 this.core.options.hooks?.runsFor(
                   this.core.options.tasks.get(task.id)?.repoId ?? null,
+                  this.core.options.policyOf?.(task.id),
                 ) ?? [],
               context: { copies: this.core.options.hooks.copies(), owner: task.id },
             },
@@ -437,6 +478,9 @@ export class CrewToolHooks {
           this.appCommandHome(taskId, command),
         );
     }
+    // Its git reaches a code host only through the app's endpoint, with this
+    // task's own key (docs/forge.md, "Crew git through the app").
+    shell = withTaskGitKey(shell, taskId);
     return commitName ? withCommitName(shell, await commitName(spec.cwd, taskId)) : shell;
   }
 
@@ -594,6 +638,8 @@ export class CrewToolHooks {
         task.heldAssignment = heardDirections(task.heldAssignment, event);
         task.heldReview = heardDirections(task.heldReview, event);
         task.heldPending = heardDirections(task.heldPending, event);
+        task.heldComputers = heardDirections(task.heldComputers, event);
+        task.heldTimeZone = heardDirections(task.heldTimeZone, event);
         // A fold is told on the next input, until its session reads it.
         this.core.sessions.hearFold(task, event);
         if (event.type === "background_work_changed") {
@@ -833,17 +879,20 @@ export class CrewToolHooks {
   /**
    * The live-build checks a crewmate on the personal workspace gets (Step 4):
    * absent on every other posture, so the tools never appear where there is
-   * no panel to check.
+   * no panel to check. Its own writes and edits are told to the workspace,
+   * so a turn's commit carries the folders this task wrote and leaves out
+   * those another live task wrote.
    */
   private panelToolHooks(
     task: TaskRuntime,
     personal: PersonalLiveDelegate | undefined,
-  ): Pick<CrewmateSpec, "onLintPanel" | "onPlacePanel" | "onCapturePanel"> {
+  ): Pick<CrewmateSpec, "onLintPanel" | "onPlacePanel" | "onCapturePanel" | "edits"> {
     if (!personal) return {};
     return {
       onLintPanel: (input) => personal.lint(input),
       onPlacePanel: (input) => this.placePanel(task, personal, input.id),
       onCapturePanel: (input) => personal.capture({ id: input.id, taskId: task.id }),
+      edits: (path) => personal.wrote(task.id, path),
     };
   }
 
@@ -903,6 +952,7 @@ export class CrewToolHooks {
         task.lastTurnCutOff = event.cutOff;
         task.lastTurnContextOverflow = event.contextOverflow;
         task.lastTurnRefused = event.refused;
+        task.lastTurnServerReason = event.serverReason;
         task.lastTurnBypassWithheld = event.bypassWithheld;
         task.lastTurnCut = event.cut;
         task.lastTurnUnexpected = event.unexpected;
@@ -959,7 +1009,13 @@ export class CrewToolHooks {
       (repoId) => this.core.options.repos.get(repoId)?.name,
       (taskId) => servedNewestBody(this.core.cards, taskId),
       (taskId) => servedResolutionForTask(this.core.cards, taskId),
-      this.taskQueryReach(),
+      {
+        ...this.taskQueryReach(),
+        // INF-14038: crew reads held 44.7 s of alpha.202's stalls, which the
+        // pass record could not time; tallied, since crews read many a minute.
+        step: (run) =>
+          (this.core.options.step ?? unstepped)("crew-task-read", run, { tally: true }),
+      },
     );
   }
 

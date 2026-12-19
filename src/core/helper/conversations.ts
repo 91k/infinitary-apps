@@ -7,7 +7,7 @@ import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import type { WorkInvokeChannel } from "@shared/ipc";
-import { CLAUDE_PROVIDER_ID, CODEX_PROVIDER_ID } from "@shared/providers";
+import { CLAUDE_PROVIDER_ID, CODEX_PROVIDER_ID, GROK_PROVIDER_ID } from "@shared/providers";
 import type { PlacedSpec } from "@shared/work";
 import { checkMissingLogin } from "../accounts/loginMissing";
 import { ANTIGRAVITY_CONTROL_PROFILE } from "../antigravity/session";
@@ -253,6 +253,8 @@ export type ComputerBrowserParts = Pick<
 export async function startConversations(options: {
   source?: import("../selfSource/resolve").SelfSourceReader;
   dataDir: string;
+  /** Infinitary's own command folders here, which a protected run may never name. */
+  commandFolders?: string[];
   /**
    * The run's own task folders' writer, whose open tasks the resource sample
    * reads, so a close saved here leaves that list.
@@ -275,6 +277,11 @@ export async function startConversations(options: {
   policy?: ComputerBrowsersOptions["policy"];
   /** This computer's own sign-ins, which a Pi conversation binds to. */
   accounts?: () => Promise<ComputerAccounts>;
+  /**
+   * This computer's git endpoint (`openGitRoute`), awaited before any work
+   * starts so no git runs outside it; it reads each task's branch here.
+   */
+  gitRoute?: Promise<import("../forge/gitEndpoint/openGitRoute").GitRouteHandle>;
   /**
    * Those sign-ins when this computer keeps or is making any, without loading
    * them: a Claude conversation runs on this user's login either way, and
@@ -322,11 +329,22 @@ export async function startConversations(options: {
   const ticker = new Ticker();
   ticker.start();
   // Its clones and pushes answer where a project lives with this
-  // computer's own sign-in there, when it has one (`configureComputerGit`).
+  // computer's own sign-in there, when it has one, through its git endpoint.
   const copies = new WorkingCopies(options.dataDir, {
     signedInTo: (host) =>
       new ForgeSignInStore(computerForgesDir(options.dataDir)).hosts().includes(host),
     knownHosts: () => computerKnownHosts(options.dataDir),
+  });
+  // Here a task owns the branch the home named for its working copy, and a
+  // project's working branch is the one the home named with it, both kept
+  // in this computer's own data: the repository's branch mark is the crew's
+  // to write.
+  (await options.gitRoute?.catch(() => undefined))?.attach({
+    ownedBranches: async (task) => {
+      const branch = await copies.branchOf(task).catch(() => null);
+      return branch ? [branch] : [];
+    },
+    workingBranches: (forgeHost, repository) => copies.workingBranchesOf(forgeHost, repository),
   });
   copies.sweep();
   const tasks = options.tasks;
@@ -356,7 +374,7 @@ export async function startConversations(options: {
           ...(options.policy ? { policy: options.policy } : {}),
           // The signed-in sites this computer keeps for this home (docs/task-browser.md, "Signed-in sites").
           signInsDir: join(options.dataDir, "web-sign-ins"),
-          // The home's last disableBuiltInBrowserEngine answer, kept for when it is out of reach.
+          // The home's last disableBuiltInBrowserEngine and browser keys answer, kept for when it is out of reach.
           homeKeyFile: join(options.dataDir, "home-browser-engine.json"),
           ...(options.load ? { load: options.load } : {}),
           // Its crewmate stops its own background job here with its load command's cancel.
@@ -394,6 +412,7 @@ export async function startConversations(options: {
     commitName: (cwd, taskId) =>
       sessionCommitName(cwd, { taskId }, (host) => forgeStore.commitIdentity(host)),
     secretRunsDir,
+    ...(options.commandFolders ? { commandFolders: options.commandFolders } : {}),
     personal: new PersonalCopy(join(options.dataDir, "personal")),
     ...(options.source ? { source: options.source } : {}),
     ask: options.ask,
@@ -414,6 +433,12 @@ export async function startConversations(options: {
           const accounts = await options.signedIn?.();
           return accountId ? accounts?.speedCapabilities?.(accountId, id) : undefined;
         },
+        onServedSpeed: (accountId, id, speed) =>
+          void options
+            .signedIn?.()
+            ?.then((accounts) => accounts?.noteServedSpeed?.(accountId, id, speed))
+            // A served speed is a display fact; losing one never fails the request.
+            .catch(() => undefined),
       }),
       claude: createClaudeSessionFactory({
         configDir: defaultClaudeConfigDir(),
@@ -475,9 +500,12 @@ export async function startConversations(options: {
       claudeLoginHere: CLAUDE_LOGIN_HERE,
       exaUrl: exaFreeUrl(options.packaged ?? false),
     },
-    // A crewmate's pictures are made here, on this computer's own Codex accounts (docs/image-generation.md).
+    // A crewmate's pictures are made here, on this computer's own Codex and Grok accounts (docs/image-generation.md).
     images: {
-      accounts: async () => (await options.signedIn?.())?.vault.list(CODEX_PROVIDER_ID) ?? [],
+      accounts: async () => {
+        const vault = (await options.signedIn?.())?.vault;
+        return vault ? [...vault.list(CODEX_PROVIDER_ID), ...vault.list(GROK_PROVIDER_ID)] : [];
+      },
       allowance: async () => (await options.signedIn?.())?.allowance?.() ?? undefined,
       refusals: new PlanRefusals(),
     },

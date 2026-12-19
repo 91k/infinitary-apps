@@ -2,13 +2,15 @@
 import type { CrewApproval } from "@shared/approvalMode";
 import type { HookRun } from "@shared/hooks";
 import { offeringKey } from "@shared/modelSlots";
-import { backendForProvider } from "@shared/providers";
+import { backendForProvider, type SpeedOffer, speedOfferFor } from "@shared/providers";
+import { ROUTED_SEARCH } from "@shared/webSearch";
 import { type PlacedSpec, type PlacedState, placedSpecSchema, workOrders } from "@shared/work";
 import {
   ComputerBehindError,
   type ContractChangeName,
   contractChange,
 } from "../connection/contractChanges";
+import { GENERATE_IMAGE_TOOL_NAME } from "../pi/generateImageTool";
 import { compactionNow } from "../session/compaction";
 import type { SessionBackend, SessionShape, SessionSpec } from "../session/session";
 import { sameNames } from "../session/workRecovery";
@@ -22,6 +24,26 @@ import {
 
 /** A computer that applies the skill switches of a task's policy (`policy-skill-switches.md`). */
 export const POLICY_SKILL_SWITCHES = contractChange("policy-skill-switches");
+/** A computer that holds runbooks from a project's own folder in a session's policy (`project-runbooks.md`). */
+export const PROJECT_RUNBOOKS = contractChange("project-runbooks");
+
+/** Whether a session serves a runbook from a project's own folder, which only a computer listing `PROJECT_RUNBOOKS` reads. */
+export function servesProjectRunbook(spec: Pick<SessionSpec, "runbooks">): boolean {
+  return spec.runbooks?.some((runbook) => runbook.source === "project") === true;
+}
+
+/**
+ * The runbooks an open names to a computer, by what it lists now: an older
+ * one cannot read a project source, and takes no turn of that session until
+ * it is updated (`placedOpens`). Each open and reopen asks again, so an
+ * updated computer hears every one and holds it to its own policy.
+ */
+export function runbooksThere(
+  runbooks: NonNullable<SessionSpec["runbooks"]>,
+  takesProjects: boolean,
+): NonNullable<SessionSpec["runbooks"]> {
+  return takesProjects ? runbooks : runbooks.filter((runbook) => runbook.source !== "project");
+}
 
 /** A computer that opens a session at the Max reasoning level (`reasoning-max.md`). */
 const REASONING_ABOVE_XHIGH = contractChange("reasoning-max");
@@ -39,7 +61,10 @@ export const ACTION_GATE = contractChange("action-gate");
 /** A computer that runs the person's hooks at its crewmates' calls (`personal-hooks.md`). */
 export const PERSONAL_HOOKS = contractChange("personal-hooks");
 
-/** The task's turned-on hooks a computer is sent now: none while Hooks is off. */
+/** A computer that runs an organization's hooks as the home sends them, refusals included (`organization-hooks.md`). */
+export const ORGANIZATION_HOOKS = contractChange("organization-hooks");
+
+/** The task's hooks a computer is sent now: the organization's, and the person's while Hooks is on. */
 export function hooksNow(spec: Pick<SessionSpec, "hooks">): HookRun[] | undefined {
   const runs = spec.hooks?.runs();
   return runs && runs.length > 0 ? [...runs] : undefined;
@@ -47,24 +72,38 @@ export function hooksNow(spec: Pick<SessionSpec, "hooks">): HookRun[] | undefine
 
 /**
  * The refusal for a computer without `personal-hooks.md` while the task has
- * a hook turned on: it would run the crewmate's calls with no hook, so no
- * message is sent there until it updates. It holds only while a hook is on,
- * read again each time.
+ * a hook to run, or without `organization-hooks.md` while one is the
+ * organization's: it would run the crewmate's calls with no hook, or run a
+ * hook the policy wrote wrong instead of stopping its calls, so no message
+ * is sent there until it updates. It holds only while such a hook is
+ * there, read again each time.
  */
 export function hooksRefusal(
   spec: Pick<SessionSpec, "hooks">,
   deviceId: string,
   lists: (change: ContractChangeName) => boolean,
 ): ComputerBehindError | undefined {
-  const required = () => hooksNow(spec) !== undefined && !lists(PERSONAL_HOOKS);
-  if (!required()) return undefined;
-  return new ComputerBehindError(
-    // i18n-exempt: served to the first mate, which words it for the captain.
-    "This computer must be updated before a crewmate can work on it while Hooks is on in Settings, General.",
-    deviceId,
-    PERSONAL_HOOKS,
-    required,
-  );
+  // A computer without personal-hooks.md lacks organization-hooks.md too, so the organization's words come first.
+  const organization = () =>
+    (hooksNow(spec) ?? []).some((hook) => hook.organization) && !lists(ORGANIZATION_HOOKS);
+  const personal = () => hooksNow(spec) !== undefined && !lists(PERSONAL_HOOKS);
+  if (organization())
+    return new ComputerBehindError(
+      // i18n-exempt: served to the first mate, which words it for the captain.
+      "This computer must be updated before a crewmate can work on it while the organization's policy sets hooks.",
+      deviceId,
+      ORGANIZATION_HOOKS,
+      organization,
+    );
+  if (personal())
+    return new ComputerBehindError(
+      // i18n-exempt: served to the first mate, which words it for the captain.
+      "This computer must be updated before a crewmate can work on it while Hooks is on in Settings, General.",
+      deviceId,
+      PERSONAL_HOOKS,
+      personal,
+    );
+  return undefined;
 }
 
 /**
@@ -115,6 +154,24 @@ export function takesSpeed(version: string | undefined): boolean {
       (Number(version.split(".")[0]) > 5 ||
         (Number(version.split(".")[0]) === 5 && Number(version.split(".")[1]) >= 2)),
   );
+}
+
+/** The change each provider's crew speed waits for on a computer that runs work (`SpeedOffer.since`). */
+const SPEED_SINCE: Record<NonNullable<SpeedOffer["since"]>, ContractChangeName> = {
+  "grok-crew-speed": contractChange("grok-crew-speed"),
+};
+
+/**
+ * Whether a computer that takes crew speed settings also sends this
+ * provider's speed: a provider whose speed came later (`SpeedOffer.since`)
+ * waits for that change in the computer's list.
+ */
+export function providerSpeedThere(
+  provider: string | undefined,
+  lists: (change: ContractChangeName) => boolean,
+): boolean {
+  const since = provider ? speedOfferFor(provider)?.since : undefined;
+  return since === undefined || lists(SPEED_SINCE[since]);
 }
 
 /** What a computer takes, as the spec the home asks of it reads it (`PlacedSessions`). */
@@ -196,7 +253,9 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
     instructions: spec.instructions.base,
     ...(spec.homeSource ? { homeSource: spec.homeSource } : {}),
     ...(spec.runbookSkills ? { runbookSkills: spec.runbookSkills } : {}),
-    ...(spec.runbooks ? { runbooks: spec.runbooks } : {}),
+    ...(spec.runbooks
+      ? { runbooks: runbooksThere(spec.runbooks, takes.listsChange(deviceId, PROJECT_RUNBOOKS)) }
+      : {}),
     ...(spec.personalResources !== undefined
       ? {
           // A computer that cannot leave plugin skills out reads no personal
@@ -269,12 +328,27 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
 }
 
 /**
- * The spec to open there again. Tool names are what the supervisor binds
- * now (`names`); instructions stay exactly as the home opened the
- * conversation with them, so a restart does not start it over.
+ * The tools a session is served beside its crewmate's own (`crewHostedTools`),
+ * each only where its instructions name it: the routed `web_search`
+ * (docs/web-search.md) and `generate_image` (docs/image-generation.md).
+ */
+const HOSTED_TOOLS: ReadonlySet<string> = new Set([ROUTED_SEARCH.tool, GENERATE_IMAGE_TOOL_NAME]);
+
+/**
+ * The spec to open there again. Instructions stay exactly as the home
+ * opened the conversation with them, so a restart does not start it over,
+ * and so do the hosted tools, which those instructions name: the supervisor
+ * binds no hosted tool (`toolsNow`), so taking them from `names` would drop
+ * them, and a Claude conversation whose tools changed starts over
+ * (`renewIfChanged`). The other tool names are what the supervisor binds now.
  */
 export function withToolsNow(spec: PlacedSpec, names: readonly string[] | undefined): PlacedSpec {
-  return names && !sameNames(names, spec.tools) ? { ...spec, tools: [...names] } : spec;
+  if (!names) return spec;
+  const tools = [
+    ...names.filter((name) => !HOSTED_TOOLS.has(name)),
+    ...spec.tools.filter((name) => HOSTED_TOOLS.has(name)),
+  ];
+  return sameNames(tools, spec.tools) ? spec : { ...spec, tools };
 }
 
 export function withReplacementBrowser(

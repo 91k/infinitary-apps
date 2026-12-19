@@ -30,7 +30,7 @@ export const updateHoldSchema = z.strictObject({
   saved: z.boolean(),
   /** What the crew's work is doing around the update, as the update notice shows it. */
   work: updateWorkSchema.optional(),
-  /** The save passed its limit and let the update go (`UPDATE_SAVE_LIMIT_MS`), naming what still ran. */
+  /** Sent only by an older first mate (`updateLetGoSchema`), read as Update later. */
   letGo: updateLetGoSchema.optional(),
 });
 export type UpdateHold = z.infer<typeof updateHoldSchema>;
@@ -110,8 +110,8 @@ export const ownWindowChannels = {
    * and answers once it is saved or let go, `later` lets it go, `release`
    * carries the work on when nothing replaced the copy, and `replaced`
    * ends that first mate with its work still saved, for the new copy to
-   * resume. The hold ends when the window's connection drops. `save` with
-   * `now` is Update now, after a save let the update go: running work is cut.
+   * resume. The hold ends when the window's connection drops. `now`, sent
+   * only by an older window, saves as without it.
    */
   "inf:update:hold": {
     effect: "change",

@@ -1,10 +1,9 @@
 import type { AccountView } from "@shared/accounts";
-import {
-  AUTOMATION_UNREADABLE,
-  type AutomationList,
-  type AutomationRule,
-  type AutomationRun,
-  type AutomationSave,
+import type {
+  AutomationList,
+  AutomationRule,
+  AutomationRun,
+  AutomationSave,
 } from "@shared/automation";
 import {
   automationDateWords,
@@ -29,7 +28,7 @@ import type { IntegrationsView } from "@shared/integrations";
 import { catalogEntry, isOneActiveProvider, type ProviderView } from "@shared/providers";
 import type { AccountSpend, QuotaSnapshotView } from "@shared/quota";
 import { hostTakesBatches, projectDeliveryChoices, type RepoView } from "@shared/repos";
-import type { RunbookView } from "@shared/runbooks";
+import type { ProjectRunbookView, RunbookView } from "@shared/runbooks";
 import { runbookName, runbooksSummary } from "@shared/runbookWords";
 import { type DeviceSignIns, signInPlace, wordedPlace } from "@shared/signIns";
 import type { ProjectView } from "@shared/tasks";
@@ -53,6 +52,7 @@ import { quotaMicroMeterLook } from "../design/quota/quotaMeterLook";
 import { accountsSummary, awayNote, clockOf, DEVICE_SIGN_INS_WORDS, rowView } from "./accountRows";
 import {
   AUTOMATION_SHEET_WORDS,
+  automationStoppedWhen,
   DELIVERY_TONES,
   deliveryNote,
   type ListenedEvent,
@@ -133,6 +133,8 @@ export const PHONE_SETTINGS_WORDS = {
   pauseAllAsk: (count: number) => m.settingsPhonePauseAllAsk({ count }),
   /** Why a rule stopped, then where its integration is picked again. */
   stoppedThere: (reason: string, home: string) => m.settingsPhoneStoppedThere({ reason, home }),
+  /** Why a rule its connection's Use on keeps out reads nothing, then where Use on changes. */
+  limitedThere: (home: string) => m.settingsPhoneUseOnThere({ home }),
   get byFirstMate() {
     return m.settingsPhoneByFirstMate();
   },
@@ -430,9 +432,7 @@ export type PhoneAutomation = {
 };
 
 function ruleWhen(rule: AutomationRule): string {
-  return rule.stopped
-    ? AUTOMATION_SHEET_WORDS.stoppedWhen
-    : automationWhenWords(rule.spec, rule.when);
+  return rule.stopped ? automationStoppedWhen(rule) : automationWhenWords(rule.spec, rule.when);
 }
 
 function runsNext(rule: AutomationRule): boolean {
@@ -457,9 +457,9 @@ export function automationPage(input: { list: AutomationList; home: string }): P
   const unreadable = list.state === "unavailable";
   const running = list.rules.filter((rule) => rule.state === "enabled").length;
   return {
-    summary: automationSummary(list.rules, unreadable).join(" · "),
+    summary: automationSummary(list.rules, unreadable),
     lead: m.settingsPhoneAutomationLead(),
-    ...(unreadable ? { unreadable: AUTOMATION_UNREADABLE } : {}),
+    ...(unreadable ? { unreadable: m.settingsAutomationUnreadable() } : {}),
     rules: list.rules.map((rule) => {
       const action = ruleAction(rule);
       return {
@@ -615,7 +615,13 @@ export function automationRulePage(input: RuleInput): PhoneRule {
     state: automationStateWords(rule),
     notes: [
       ...(rule.failing ? automationLooksFailingWords(rule.failing) : []),
-      ...(rule.stopped ? [PHONE_SETTINGS_WORDS.stoppedThere(rule.stopped, home)] : []),
+      ...(rule.stopped
+        ? [
+            rule.stoppedBy === "use-on"
+              ? PHONE_SETTINGS_WORDS.limitedThere(home)
+              : PHONE_SETTINGS_WORDS.stoppedThere(rule.stopped, home),
+          ]
+        : []),
       ...(rule.state === "draft" && !rule.stopped ? [AUTOMATION_SHEET_WORDS.draftNote] : []),
       // A rule from a repository's files names its file below instead.
       ...(rule.captainRequested || rule.source ? [] : [PHONE_SETTINGS_WORDS.byFirstMate]),
@@ -1078,14 +1084,71 @@ export type PhoneRunbook = {
   description: string;
   enabled: boolean;
   error?: string;
+  /** A project's runbook: the repository and commit it comes from. */
+  from?: string;
+  /** A project's runbook: what waits on the person, each its own line. */
+  notes?: string[];
+  /** A project's runbook: the commit of the change waiting for Apply, and the button's words. */
+  apply?: { commit: string; label: string };
 };
 
 export type PhoneRunbooks = {
   summary: string;
   lead: string;
-  groups: { id: "builtin" | "yours"; label: string; empty?: string; books: PhoneRunbook[] }[];
+  /** Built-in, yours, then one group per project whose own files bring runbooks (`project-<id>`). */
+  groups: { id: string; label: string; empty?: string; books: PhoneRunbook[] }[];
   foot: string;
 };
+
+/** A project runbook's lines beside its row on the phone, in the order Settings shows them. */
+function projectRunbookLines(
+  project: ProjectRunbookView,
+): Pick<PhoneRunbook, "from" | "notes" | "apply"> {
+  const notes: string[] = [];
+  if (project.asking) notes.push(m.settingsRunbooksProjectAsking());
+  if (project.replaces) notes.push(m.settingsRunbooksProjectReplaces({ name: project.replaces }));
+  if (project.panels?.length)
+    notes.push(m.settingsRunbooksProjectPanels({ panels: formatList(project.panels) }));
+  const waiting = project.waiting;
+  if (waiting) {
+    const commit = waiting.commit.slice(0, 7);
+    notes.push(
+      waiting.removed
+        ? m.settingsRunbooksProjectRemoved({ commit })
+        : waiting.more
+          ? m.settingsRunbooksProjectAsksMore({ commit })
+          : m.settingsRunbooksProjectWaiting({ commit }),
+    );
+    for (const file of waiting.files) {
+      notes.push(
+        file.change === "add"
+          ? m.settingsRunbooksProjectFileAdded({ path: file.path })
+          : file.change === "remove"
+            ? m.settingsRunbooksProjectFileRemoved({ path: file.path })
+            : m.settingsRunbooksProjectFileChanged({ path: file.path }),
+      );
+      if (file.before !== undefined) notes.push(`${m.projectFilesBefore()}\n${file.before}`);
+      if (file.after !== undefined) notes.push(`${m.projectFilesAfter()}\n${file.after}`);
+    }
+  }
+  return {
+    from: project.commit
+      ? m.settingsRunbooksProjectFrom({
+          repository: project.repository.name,
+          commit: project.commit.slice(0, 7),
+        })
+      : project.repository.name,
+    ...(notes.length ? { notes } : {}),
+    ...(waiting
+      ? {
+          apply: {
+            commit: waiting.commit,
+            label: waiting.more ? m.panelAllow() : m.projectFilesApply(),
+          },
+        }
+      : {}),
+  };
+}
 
 /** Settings → Runbooks on the phone: the built-in ones and the person's own, each with its switch. */
 export function runbooksPage(input: { books: RunbookView[]; home: string }): PhoneRunbooks {
@@ -1098,19 +1161,43 @@ export function runbooksPage(input: { books: RunbookView[]; home: string }): Pho
     ...(book.error ? { error: book.error } : {}),
     // The phone's row has one line beside a runbook it cannot switch: the policy's words ride it.
     ...(book.policyOff && !book.error ? { error: m.settingsRunbooksPersonalPolicy() } : {}),
+    ...(book.policyBlocked && !book.error ? { error: m.settingsRunbooksBlockedPolicy() } : {}),
+    // The policy is the first mate's computer's, and a phone is never that computer, so it names it.
     ...(book.policyLocked && !book.error
       ? {
-          error: m.settingsPolicyRefused({
-            setting: m.settingsPolicyRunbook({ name: runbookName(book) }),
-          }),
+          error: hereAs(
+            m.settingsPolicyRefused({
+              setting: m.settingsPolicyRunbook({ name: runbookName(book) }),
+            }),
+            home,
+          ),
         }
       : {}),
     ...(book.policyReplacedBy && !book.error
       ? { error: m.settingsRunbooksReplacedByPolicy({ name: book.policyReplacedBy }) }
       : {}),
+    ...(book.project
+      ? {
+          ...projectRunbookLines(book.project),
+          ...(book.project.policyOff && !book.error
+            ? { error: m.settingsRunbooksProjectPolicy() }
+            : {}),
+        }
+      : {}),
   });
   const builtin = books.filter((book) => book.source === "builtin");
-  const yours = books.filter((book) => book.source !== "builtin");
+  // A project's runbook carries no source; it has a group of its project's own.
+  const yours = books.filter((book) => book.source !== "builtin" && !book.project);
+  const projects = new Map<string, { label: string; books: RunbookView[] }>();
+  for (const book of books) {
+    if (!book.project) continue;
+    const group = projects.get(book.project.id) ?? {
+      label: m.settingsRunbooksFromProjectNamed({ project: book.project.name }),
+      books: [],
+    };
+    group.books.push(book);
+    projects.set(book.project.id, group);
+  }
   return {
     summary: runbooksSummary(books),
     lead: PHONE_SETTINGS_WORDS.runbooksLead,
@@ -1122,6 +1209,11 @@ export function runbooksPage(input: { books: RunbookView[]; home: string }): Pho
         ...(yours.length === 0 ? { empty: m.settingsRunbooksYoursEmpty() } : {}),
         books: yours.map(row),
       },
+      ...[...projects.entries()].map(([id, group]) => ({
+        id: `project-${id}`,
+        label: group.label,
+        books: group.books.map(row),
+      })),
     ],
     foot: m.settingsRunbooksFolderRemote({ computer: home }),
   };

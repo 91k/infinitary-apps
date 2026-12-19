@@ -7,6 +7,7 @@ import {
   validSecretBring,
 } from "../secrets/bring";
 import {
+  type InjectAnswer,
   type Injection,
   SECRETS_COMMAND,
   type SecretReference,
@@ -30,7 +31,7 @@ export type SecretsAnswer = {
   secrets?: SecretReference[];
   secret?: SecretReference;
   requests?: UseReceipt[];
-  receipt?: UseReceipt;
+  receipt?: InjectAnswer;
   /** The crew's pre-check: the failed check, or the checked run and its saved decision. */
   check?: UseCheck;
   /** An ask to keep secrets: waiting, kept with references, not kept, unavailable (its help beside it), or withdrawn. */
@@ -43,7 +44,7 @@ export type SecretsAnswer = {
   unavailable?: true;
   /** The id a status read found no use, ask or bring by; its help says so. */
   unknown?: string;
-  /** Why a use is unavailable, or what a check means; host words, never a backend's. */
+  /** Why a use is unavailable, what a check means, or where a run's files go; host words, never a backend's. */
   help?: string;
 };
 export type SecretsReply = ChannelReply<SecretsAnswer>;
@@ -120,6 +121,7 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
     description:
       "Check one exact program operation before asking: the same checks inject makes. Asks no one, records nothing and runs nothing.",
     flags: { "--env": "value" },
+    parse: { programAfterDash: true },
     run: async (args, connection) => {
       let env: unknown;
       try {
@@ -135,8 +137,9 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
   inject: {
     usage: "inject --env '<JSON references>' --reason '<why>' --id <intent> -- <program> [args...]",
     description:
-      "Request one exact program operation. Values go only to the approved recipient, not this shell. Approval is separate.",
+      "Request one exact program operation. Values go only to the approved recipient, not this shell. Approval is separate. --reason is what the captain reads on the card: for a check, name it, what it may cost and that its yes lasts for the rest of the task.",
     flags: { "--env": "value", "--reason": "value", "--id": "value" },
+    parse: { programAfterDash: true },
     run: async (args, connection) => {
       let env: unknown;
       try {

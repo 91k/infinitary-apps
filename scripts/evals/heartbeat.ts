@@ -45,6 +45,7 @@ const heartbeatCase = (
   context: "",
   tasks: {},
   runbooks: { heartbeat: true },
+  openWork: true,
   list,
   guideAsks,
   ...(summary ? { summary } : {}),
@@ -237,6 +238,9 @@ export const heartbeatHost: typeof approvalHost = async (test, dir, model, prote
     }),
   };
 };
+
+// Separate sheet: the scheduler controls keep their original request allowances.
+export { evaluation as handoffComparison } from "./heartbeatHandoffs.ts";
 
 export const evaluation = {
   name: "heartbeat-guide",

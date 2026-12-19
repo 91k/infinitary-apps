@@ -1,3 +1,4 @@
+import type { CardFile } from "@shared/cardFiles";
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import { said, saidMark } from "@shared/i18n/said";
@@ -7,6 +8,7 @@ import {
   TERMINAL_STEP_OP,
   type TerminalStepPress,
 } from "@shared/terminalStep";
+import type { CardStore } from "../storage/cardStore";
 import { stepWaits } from "../tasks/stepWaits";
 import type { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
@@ -27,10 +29,16 @@ export type RequiredActionProvenance = {
   waitEnded?: (taskId: string) => { tag?: string; unmerged?: string[] };
   /** A computer's name by the id a terminal step names it with; absent, the card shows the id. */
   computerName?: (id: string) => string;
+  /**
+   * The files on the version of the card a requirement's offer recorded, as the captain saw
+   * them (docs/required-actions.md, "The step's own card"); absent or undefined, none.
+   */
+  offerFiles?: (offerId: string) => readonly CardFile[] | undefined;
 };
 
 export function requiredActionProvenance(
   tasks: Pick<TaskService, "get" | "graph" | "delivery">,
+  cards?: Pick<CardStore, "observationById">,
 ): RequiredActionProvenance {
   return {
     filedFrom: (sourceId) => tasks.get(sourceId)?.key || sourceId,
@@ -43,7 +51,28 @@ export function requiredActionProvenance(
       };
     },
     computerName: (id) => tasks.delivery.terminalComputers.name(id),
+    ...(cards
+      ? {
+          offerFiles: (offerId: string) => {
+            const offer = cards.observationById(offerId);
+            return offer?.kind === "offer" ? offer.payload.files : undefined;
+          },
+        }
+      : {}),
   };
+}
+
+/**
+ * Every file the step's requirements' offers carried, each once in the order first named: a
+ * step goes up on a card of its own after the merge, so the files its words name must ride it.
+ * A file's id locates its kept copy under the task that kept it, so the step's card serves it.
+ */
+function stepFiles(action: CaptainAction, provenance?: RequiredActionProvenance): CardFile[] {
+  const files = new Map<string, CardFile>();
+  for (const { offer } of action.requirements)
+    for (const file of provenance?.offerFiles?.(offer) ?? [])
+      if (!files.has(file.id)) files.set(file.id, file);
+  return [...files.values()];
 }
 
 /** Instructions stay inert; completion and deferral alone carry host lifecycle effects. */
@@ -57,12 +86,34 @@ export function requiredActionCard(
   const first = requirements[0];
   if (!first) throw new Error("A required action has no requirements.");
   const e = escapeCardText;
-  const manual = requirements.every((entry) => entry.action.completion.kind === "manual");
   const ranCompletes = requirements.every((entry) => entry.action.completion.kind === "terminal");
+  // The captain's word finishes every step but one a device's version
+  // confirms, a command's step too (`completionAllowed`): someone who ran the
+  // command by hand, or in a window Run in Terminal skips, finishes it there.
+  const byHand = requirements.every((entry) => entry.action.completion.kind !== "device-version");
   const terminal = terminalOf(action);
   const site = crewBrowserSite(action);
+  const confirm = {
+    id: "confirm",
+    // One button for every step that carries a command, whichever completes it.
+    label: terminal
+      ? m.cardRequiredActionTerminalIRanIt()
+      : first.action.completion.kind === "manual"
+        ? first.action.completion.label
+        : "I completed it",
+    // Where its exit completes the step, Run in Terminal stays its default,
+    // and on a website step the crew's browser is.
+    variant: ranCompletes || site ? ("secondary" as const) : ("primary" as const),
+    ...(ranCompletes || site ? {} : { default: true }),
+    effect: {
+      kind: "host" as const,
+      op: "confirm-required-action" as const,
+      arg: `${taskId}:${action.generation}`,
+    },
+  };
   const ended = provenance?.waitEnded?.(taskId);
   const name = provenance?.computerName ?? ((id: string) => id);
+  const files = stepFiles(action, provenance);
   return {
     id: action.cardId,
     taskId,
@@ -72,6 +123,7 @@ export function requiredActionCard(
     meta: "Waiting on you",
     status: "ready",
     createdAt: now,
+    ...(files.length ? { files } : {}),
     body:
       (ended?.tag
         ? `<p>${saidMark(said("cardRequiredActionTagFound", { tag: ended.tag }))}</p>`
@@ -93,9 +145,9 @@ export function requiredActionCard(
       "<p>If this fails, paste the output below and choose It failed.</p>" +
       (ranCompletes
         ? saidMark(said("cardRequiredActionTerminalCompletes"), "p")
-        : manual
+        : byHand
           ? "<p>Your confirmation runs nothing.</p>"
-          : "<p>Your first mate will check a fresh connection from this computer. Opening Settings does not complete this action.</p>") +
+          : "<p>Your first mate will check a fresh connection from its own computer. Opening Settings does not complete this action.</p>") +
       (terminal ? COPY_SCRIPT : ""),
     actions: [
       {
@@ -107,16 +159,20 @@ export function requiredActionCard(
       { id: "failed", label: "It failed", variant: "secondary" },
       // Like It failed, a choice with no effect: it reaches the first mate in
       // the card's thread, which starts the task that does the step
-      // (docs/required-actions.md, "A step on a website").
+      // (docs/required-actions.md, "A step on a website"). It is the default,
+      // since website work is the crew's; the done button stays for a step
+      // the captain already did.
       ...(site
         ? [
             {
               id: REQUIRED_ACTION_CREW_BROWSER,
               label: site.label,
-              variant: "secondary" as const,
+              default: true,
+              variant: "primary" as const,
             },
           ]
         : []),
+      ...(ranCompletes ? [confirm] : []),
       // Each window drops it unless it stands in front of one of `on`
       // (`terminalStepPress`); the step's own press, not a confirmation.
       ...(terminal
@@ -140,23 +196,8 @@ export function requiredActionCard(
         : []),
       ...(ranCompletes
         ? []
-        : manual
-          ? [
-              {
-                id: "confirm",
-                label:
-                  first.action.completion.kind === "manual"
-                    ? first.action.completion.label
-                    : "I completed it",
-                default: true,
-                variant: "primary" as const,
-                effect: {
-                  kind: "host" as const,
-                  op: "confirm-required-action" as const,
-                  arg: `${taskId}:${action.generation}`,
-                },
-              },
-            ]
+        : byHand
+          ? [confirm]
           : [
               {
                 id: "devices",

@@ -83,6 +83,7 @@ describe("the command catalog", () => {
       "cards.done",
       "cards.decline",
       "cards.maximize",
+      "cards.link-input", // INF-14427's plan: a shared card's From the link view, chosen by name.
       "cards.find-or-task", // INF-8998's plan: Vim's / alone, no key in Legacy.
       "cards.cursor", // INF-9440's plan: command search under every preset, tmux prefix [.
       "cards.select-words", // INF-9001's plan: Vim's v alone, no key in Legacy.
@@ -111,12 +112,12 @@ describe("the command catalog", () => {
       "settings.panels", // INF-2344: Arrange panels is chosen by name.
       "updates.show", // INF-640: the update notice is also chosen by name.
       "updates.later", // INF-2245: Update later is chosen by name while work saves.
-      "updates.now", // INF-7992: Update now is chosen by name once an update's save let it go.
       "updates.check", // INF-2073: Check for updates is chosen by name.
       "updates.home", // INF-4012: the first mate's computer's update row is chosen by name.
       "whats-new.show",
       "feedback.start", // INF-6172: /feedback in the message box, chosen by name or from the Help menu.
       "firstmate.reply",
+      "call.mute", // INF-13692: the dictation key mutes a call, so command search alone names this.
       "message.take-back", // INF-6763: taking back the newest message is chosen by name; its icon sits beside the message.
       // INF-1988: the approved Runbooks tab and folder are chosen by name.
       "settings.runbooks",
@@ -129,14 +130,16 @@ describe("the command catalog", () => {
       "projects.move-from-firstmate", // INF-9424 part 3: migrates a kunchenguid/firstmate setup, chosen by name.
       "automation.pause-all",
       "ambient.style", // INF-5610's plan: Choose ambient music is chosen by name.
-      "crew-grouping.toggle", // INF-6955's plan: a command search entry with no default key.
+      // INF-14053's plan: one command search entry for each choice, with no default key.
+      "crew-grouping.computer",
+      "crew-grouping.project",
+      "crew-grouping.none",
       "usage.unit",
       "usage.wrapped",
       "allowance.recheck",
       "allowance.reader",
       "allowance.budget",
       "models.check",
-      "devices.update-now", // INF-7992: Update now on Devices is chosen by name.
       "devices.try-again",
       "cards.go-to",
       "settings.find", // #385's plan, part 3: Find a setting is chosen by name.
@@ -203,6 +206,10 @@ describe("the command catalog", () => {
       "cards.done",
       "cards.decline",
       "cards.maximize",
+      // INF-14427's plan: the shell opens the shown card's Share panel.
+      "cards.share",
+      // INF-14427's plan: the shell opens the shown card's From the link view.
+      "cards.link-input",
       "cards.find",
       "cards.find-next",
       "cards.find-previous",
@@ -249,12 +256,13 @@ describe("the command catalog", () => {
       "settings.panels", // INF-2344: the shell opens Settings → Panels.
       "updates.show",
       "updates.later",
-      "updates.now",
       "updates.check",
       "updates.home",
       "whats-new.show",
       "feedback.start",
       "firstmate.reply",
+      "call.toggle",
+      "call.mute", // INF-13692: the shell mutes the call on.
       "message.take-back", // INF-6763: the shell takes back the newest message.
       // INF-1988: the shell opens the approved Runbooks tab and folder.
       "settings.runbooks",
@@ -268,14 +276,15 @@ describe("the command catalog", () => {
       "automation.pause-all",
       "ambient.toggle",
       "ambient.style",
-      "crew-grouping.toggle",
+      "crew-grouping.computer",
+      "crew-grouping.project",
+      "crew-grouping.none",
       "usage.unit",
       "usage.wrapped",
       "allowance.recheck",
       "allowance.reader",
       "allowance.budget",
       "models.check",
-      "devices.update-now",
       "devices.try-again",
       "cards.go-to",
       "settings.find", // #385's plan, part 3: Find a setting is chosen by name.

@@ -133,7 +133,8 @@ export function tailnetStanding(
  * What a phone's Tailscale row says (`phone-tailscale`): on in its app, on
  * through the Tailscale app, or a gap naming who cannot reach the first mate's
  * computer (`home`) and where on the phone to turn it on, since only the phone
- * turns it on. Nothing while the phone has not said, as one on an older app.
+ * turns it on: on both phone apps, the page Settings opens from that computer's
+ * own row. Nothing while the phone has not said, as one on an older app.
  */
 export function phoneTailnetWords(
   tailnet: Tailnet,
@@ -147,7 +148,7 @@ export function phoneTailnetWords(
   return {
     lines: [
       m.settingsDevicesTailscaleGap({ device: phone, home }),
-      m.settingsDevicesTailscalePhoneTurnOn({ device: phone }),
+      m.settingsDevicesTailscalePhoneTurnOn({ device: phone, home }),
     ],
     warn: true,
   };

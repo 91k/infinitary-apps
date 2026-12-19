@@ -1,6 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { SavedHooks } from "@shared/hooks";
+import type { ManagedPolicy } from "@shared/managedPolicy";
 import { hostEnv } from "../hostEnv";
 import { type HomePersonalSet, homePersonalSetOver } from "../session/homePersonalSet";
 import { HomeHooks } from "./homeHooks";
@@ -21,6 +22,7 @@ export function openHomeHooks(
   userData: string,
   repos: { list(): readonly { id: string; name: string; path: string }[] },
   now: () => number,
+  policy: { current(): ManagedPolicy },
 ): { homeHooks: HomeHooks; homePersonalSet: HomePersonalSet } {
   const homeHooks = new HomeHooks({
     saved: { get: () => settings.getHooks(), set: (hooks) => settings.setHooks(hooks) },
@@ -28,6 +30,7 @@ export function openHomeHooks(
     home: hostEnv().HOME ?? homedir(),
     projects: () => repos.list().map((repo) => ({ id: repo.id, name: repo.name, path: repo.path })),
     now,
+    policy: () => policy.current(),
   });
   const homePersonalSet = homePersonalSetOver(settings, {
     now,

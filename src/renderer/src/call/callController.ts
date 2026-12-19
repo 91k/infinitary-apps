@@ -1,0 +1,271 @@
+import type { CallEnd, CallLive, CallState } from "@shared/liveVoice";
+import { create } from "zustand";
+import { isHeldEntry, shownEntry } from "../app/stack";
+import { useShellStore } from "../app/store";
+import { setCallLevels } from "../voice/callLevels";
+import { readMicAccess, settledMicLine } from "../voice/micAccess";
+import { CallCapture, CallPlayback } from "./callAudio";
+import { type CallCaption, type Captions, captioned, NO_CAPTIONS } from "./callCaption";
+
+/**
+ * The window's side of a call with the first mate (docs/live-voice.md): it
+ * starts and ends the call, sends the microphone, plays the voice, and
+ * names the card in front whenever it changes. It draws nothing; the call's
+ * look reads `useCallStore`, the one place the window keeps a call.
+ */
+
+/**
+ * Why a call is over without the captain ending it, as the line under the
+ * message box says it: a call that was on dropped, or one could not start.
+ */
+export type CallProblem = "dropped" | "not-started" | "unavailable" | "busy";
+
+export type CallView = {
+  callId: string | null;
+  /** `connecting` until the voice answers and the microphone is open. */
+  state: CallState | "idle";
+  /** When the call came on, on `performance.now()`'s clock: the timer counts from here. */
+  liveAt: number | null;
+  problem: CallProblem | null;
+  caption: CallCaption | null;
+  /** Requests the voice sent to the first mate that have no answer yet. */
+  working: number;
+  muted: boolean;
+  /** The dictation key is held while muted: the microphone is open until it comes up. */
+  heldOpen: boolean;
+};
+
+const IDLE: CallView = {
+  callId: null,
+  state: "idle",
+  liveAt: null,
+  problem: null,
+  caption: null,
+  working: 0,
+  muted: false,
+  heldOpen: false,
+};
+
+export const useCallStore = create<CallView>(() => IDLE);
+
+export const callOn = (call: Pick<CallView, "state">): boolean => call.state !== "idle";
+
+/** Whether what the captain says now goes to the first mate, once the call is on. */
+export const microphoneOpen = (call: Pick<CallView, "muted" | "heldOpen">): boolean =>
+  !call.muted || call.heldOpen;
+
+/**
+ * One press of Call, from its start to its end. Everything it holds is
+ * given back by `finish`, and every answer it waits for finds it here, so an
+ * answer that comes after the hang-up opens nothing.
+ */
+type Attempt = {
+  id: string | null;
+  /** Why it ended, once it has; `hung-up` only when the captain ended it here. */
+  over: CallEnd | null;
+  captions: Captions;
+  capture: CallCapture | null;
+  playback: CallPlayback;
+  unhear: () => void;
+  unfollow: () => void;
+};
+
+let current: Attempt | null = null;
+/**
+ * Settles once the newest start has its answer. The core holds one call at a
+ * time, so a call started right after a hang-up waits for the hung-up one's
+ * answer, and the first state pushed after a start is always that start's.
+ */
+let answered: Promise<unknown> = Promise.resolve();
+
+/** The card in front, as the composer names it: none while a held entry or no card shows. */
+function cardInFront(): string | undefined {
+  const entry = shownEntry(useShellStore.getState());
+  return entry && !isHeldEntry(entry) ? (entry.pastCardId ?? entry.id) : undefined;
+}
+
+function tellEnd(callId: string): void {
+  void window.infinitary.voice.callEnd(callId).catch(() => {});
+}
+
+function caption(call: Attempt, event: Parameters<typeof captioned>[1]): void {
+  call.captions = captioned(call.captions, event);
+  if (useCallStore.getState().caption !== call.captions.shown)
+    useCallStore.setState({ caption: call.captions.shown });
+}
+
+function heard(call: Attempt, live: CallLive): void {
+  if (call.id === null) {
+    if (live.kind !== "state" || live.state !== "connecting") return;
+    call.id = live.callId;
+    // Hung up before the core had named the call: it ends as soon as it has a name.
+    if (call.over) tellEnd(live.callId);
+    else useCallStore.setState({ callId: live.callId });
+    return;
+  }
+  if (call.over || live.callId !== call.id) return;
+  if (live.kind === "audio") call.playback.play(live.pcm);
+  else if (live.kind === "cut") call.playback.cut();
+  else if (live.kind === "working") {
+    useCallStore.setState({ working: live.open });
+    if (live.open === 0) caption(call, { kind: "answered" });
+  } else if (live.kind === "words")
+    caption(call, { kind: live.who === "captain" ? "heard" : "said", text: live.text });
+  else if (live.state === "ended") finish(call, live.ended ?? "failed");
+}
+
+/**
+ * What the line under the message box says of this end; nothing for the
+ * captain's own, nor while no model is picked, since Settings opens instead.
+ * `listener-gone` reaches a window only when its connection to the first
+ * mate's computer dropped, so it reads as the dropped call it is.
+ */
+function problemOf(reason: CallEnd, wasLive: boolean): CallProblem | null {
+  if (reason === "hung-up" || reason === "no-model") return null;
+  if (reason === "unavailable" || reason === "busy") return reason;
+  return wasLive ? "dropped" : "not-started";
+}
+
+/** Ends the call in this window, whoever ended it: the microphone and the voice stop here and now. */
+function finish(call: Attempt, reason: CallEnd): void {
+  if (call.over) return;
+  call.over = reason;
+  call.capture?.stop();
+  call.playback.stop();
+  call.unfollow();
+  // Unnamed yet, it still listens for its name, to end the call the core is opening.
+  if (call.id !== null) call.unhear();
+  current = null;
+  setCallLevels(null);
+  useCallStore.setState({
+    ...IDLE,
+    problem: problemOf(reason, useCallStore.getState().state === "live"),
+  });
+}
+
+/** Names the card in front to the call whenever it changes, and lets a new round take the caption's place. */
+function follow(call: Attempt, cardAtStart: string | undefined): void {
+  let lastCard = cardAtStart;
+  let lastRound = useShellStore.getState().lastTurnSeq;
+  const look = () => {
+    const card = cardInFront();
+    if (card !== lastCard) {
+      lastCard = card;
+      if (call.id) void window.infinitary.voice.callCard(call.id, card ?? null).catch(() => {});
+    }
+    const { lastTurnSeq, lastTurn } = useShellStore.getState();
+    if (lastTurnSeq === lastRound) return;
+    lastRound = lastTurnSeq;
+    caption(call, { kind: "round", spoken: lastTurn?.spoken === true });
+  };
+  call.unfollow = useShellStore.subscribe(look);
+  // A card that came to the front while the call was connecting.
+  look();
+}
+
+/** Starts a call; answers why it could not start, or null once it is on or was hung up. */
+export async function startCall(): Promise<CallEnd | null> {
+  if (current) return null;
+  const call: Attempt = {
+    id: null,
+    over: null,
+    captions: NO_CAPTIONS,
+    capture: null,
+    playback: new CallPlayback(),
+    unhear: () => {},
+    unfollow: () => {},
+  };
+  current = call;
+  useCallStore.setState({ ...IDLE, state: "connecting" });
+  const before = answered;
+  const place = (async () => {
+    await before;
+    if (call.over) return null;
+    const api = window.infinitary.voice;
+    // Listen before starting: the call's first pushes can arrive before its answer.
+    call.unhear = api.onCall((live) => heard(call, live));
+    const cardId = cardInFront();
+    const started = await api
+      .callStart(cardId ? { cardId } : {})
+      .catch(() => ({ started: false as const, reason: "failed" as const }));
+    return { started, cardId };
+  })();
+  answered = place;
+  const placed = await place;
+  if (!placed) return null;
+  const { started, cardId } = placed;
+  if (!started.started) {
+    // The call's own end may arrive before this answer, and is no hang-up.
+    const hungUp = call.over === "hung-up";
+    call.unhear();
+    finish(call, started.reason);
+    return hungUp ? null : started.reason;
+  }
+  if (call.over) {
+    call.unhear();
+    tellEnd(started.callId);
+    return null;
+  }
+  call.id = started.callId;
+  useCallStore.setState({ callId: started.callId });
+  follow(call, cardId);
+  await openMicrophone(call, started.callId);
+  return null;
+}
+
+async function openMicrophone(call: Attempt, callId: string): Promise<void> {
+  const api = window.infinitary.voice;
+  const capture = new CallCapture((pcm) => {
+    void api.callAudio(callId, pcm).catch(() => {});
+  }, microphoneOpen(useCallStore.getState()));
+  call.capture = capture;
+  setCallLevels(() => ({
+    captain: capture.level,
+    firstMate: call.playback.level,
+    speaking: call.playback.speaking,
+  }));
+  try {
+    await capture.start();
+  } catch {
+    if (call.over) return;
+    tellEnd(callId);
+    finish(call, "failed");
+    // The computer keeps the microphone shut: its own line says where to open it.
+    const line = settledMicLine(await readMicAccess());
+    if (!line || current) return;
+    useCallStore.setState({ problem: null });
+    useShellStore.setState({ voiceNotice: { kind: "mic", line }, voiceField: null });
+    return;
+  }
+  if (call.over) return;
+  call.playback.open();
+  useCallStore.setState({ state: "live", liveAt: performance.now() });
+}
+
+export function endCall(): void {
+  const call = current;
+  if (!call) return;
+  if (call.id !== null) tellEnd(call.id);
+  finish(call, "hung-up");
+}
+
+function setMicrophone(next: Partial<Pick<CallView, "muted" | "heldOpen">>): void {
+  if (!current) return;
+  useCallStore.setState(next);
+  current.capture?.setOpen(microphoneOpen(useCallStore.getState()));
+}
+
+/** Mute, or open the microphone again. It may be pressed while the call connects. */
+export function toggleMute(): void {
+  setMicrophone({ muted: !useCallStore.getState().muted, heldOpen: false });
+}
+
+/** The dictation key held while muted: the microphone is open until it comes up. */
+export function holdMicrophoneOpen(held: boolean): void {
+  setMicrophone({ heldOpen: held && useCallStore.getState().muted });
+}
+
+/** Takes the line under the message box down. */
+export function dismissCallProblem(): void {
+  if (useCallStore.getState().problem) useCallStore.setState({ problem: null });
+}

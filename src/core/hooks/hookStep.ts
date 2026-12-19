@@ -9,17 +9,21 @@ import { type HookRunContext, runHook } from "./hookRunner";
 import { hookInput, matches, postAnswer, preAnswer, type WireCall, wireCall } from "./hookWire";
 
 /**
- * The person's hooks at one crewmate call (docs/hooks.md, "Answers"): every
- * turned-on hook whose matcher covers the call runs at once, as Claude Code
- * runs them. Before a call, any stop wins over an ask, and an ask over
- * nothing; a hook that could not finish stops the call. After a call, any
- * block or unfinished hook fails its result, and each hook's added words
- * join it.
+ * The hooks at one crewmate call (docs/hooks.md, "Answers"): the
+ * organization's hooks run first, then the person's, each set at once, as
+ * Claude Code runs a set. Before a call, any stop wins over an ask, and an
+ * ask over nothing; a hook that could not finish stops the call, and an
+ * organization's stop or ask is the answer without the person's hooks
+ * running. After a call, any block or unfinished hook fails its result, and
+ * each hook's added words join it.
  */
 
 /** What a crewmate's runtime needs to run its task's hooks at a call. */
 export type CrewHooks = {
-  /** The turned-on hooks now; none while Hooks is off. */
+  /**
+   * The hooks that run now: the organization's, which run whether or not
+   * Hooks is on, and the person's turned-on hooks, none while Hooks is off.
+   */
   runs: () => readonly HookRun[];
   context: Omit<HookRunContext, "signal" | "cwd">;
   sessionId: () => string;
@@ -35,7 +39,8 @@ export type HookStop = {
 
 export type PreHooks = { stop?: HookStop; notes: string[] };
 export type PostHooks = {
-  fail?: { hook: string; words: string };
+  /** `organization` when only the organization's hooks failed it. */
+  fail?: { hook: string; words: string; organization?: true };
   context: string[];
   notes: string[];
 };
@@ -59,18 +64,24 @@ export async function beforeCall(
   const call = wireCall(runtime, cwd, tool, input, options.appTools);
   const run = covering(hooks, "PreToolUse", call.tool);
   if (run.length === 0) return NONE;
-  const answers = await Promise.all(
-    run.map(async (hook) => ({
-      hook,
-      answer: preAnswer(
-        await runHook(hook, wireInput(hooks, "PreToolUse", call, cwd), {
-          ...hooks.context,
-          cwd,
-          ...(options.signal ? { signal: options.signal } : {}),
-        }),
-      ),
-    })),
-  );
+  const runSet = (set: readonly HookRun[]) =>
+    Promise.all(
+      set.map(async (hook) => ({
+        hook,
+        answer: preAnswer(
+          await runHook(hook, wireInput(hooks, "PreToolUse", call, cwd), {
+            ...hooks.context,
+            cwd,
+            ...(options.signal ? { signal: options.signal } : {}),
+          }),
+        ),
+      })),
+    );
+  const first = await runSet(run.filter((hook) => hook.organization));
+  const stopped = first.some(({ answer }) => ["deny", "failed", "ask"].includes(answer.kind));
+  const answers = stopped
+    ? first
+    : [...first, ...(await runSet(run.filter((hook) => !hook.organization)))];
   const notes = answers.flatMap(({ hook, answer }) =>
     answer.kind === "note" ? [`${hook.name}: ${answer.words}`] : [],
   );
@@ -105,18 +116,24 @@ export async function afterCall(
   const call = wireCall(runtime, cwd, tool, input, options.appTools);
   const run = covering(hooks, "PostToolUse", call.tool);
   if (run.length === 0) return none;
-  const answers = await Promise.all(
-    run.map(async (hook) => ({
-      hook,
-      answer: postAnswer(
-        await runHook(hook, wireInput(hooks, "PostToolUse", call, cwd, response), {
-          ...hooks.context,
-          cwd,
-          ...(options.signal ? { signal: options.signal } : {}),
-        }),
-      ),
-    })),
-  );
+  const runSet = (set: readonly HookRun[]) =>
+    Promise.all(
+      set.map(async (hook) => ({
+        hook,
+        answer: postAnswer(
+          await runHook(hook, wireInput(hooks, "PostToolUse", call, cwd, response), {
+            ...hooks.context,
+            cwd,
+            ...(options.signal ? { signal: options.signal } : {}),
+          }),
+        ),
+      })),
+    );
+  // After a call every hook still runs, the organization's first: a failed result stops nothing more.
+  const answers = [
+    ...(await runSet(run.filter((hook) => hook.organization))),
+    ...(await runSet(run.filter((hook) => !hook.organization))),
+  ];
   const failed = answers.filter(
     ({ answer }) => answer.kind === "block" || answer.kind === "failed",
   );
@@ -135,6 +152,9 @@ export async function afterCall(
       ? {
           fail: {
             hook: failed.map(({ hook }) => hook.name).join(", "),
+            ...(failed.every(({ hook }) => hook.organization)
+              ? { organization: true as const }
+              : {}),
             words: failed
               .map(({ hook, answer }) => `${hook.name}: ${"words" in answer ? answer.words : ""}`)
               .join("\n"),
@@ -186,7 +206,7 @@ export function afterWords(after: PostHooks, before: readonly string[] = []): st
   // i18n-exempt: served to the crewmate's model, never shown
   if (after.fail)
     lines.push(
-      `A hook the captain turned on failed this call's result after it ran, so treat the call as failed: ${after.fail.words}`,
+      `${after.fail.organization ? "A hook the captain's organization set" : "A hook the captain turned on"} failed this call's result after it ran, so treat the call as failed: ${after.fail.words}`,
     );
   // i18n-exempt: served to the crewmate's model, never shown
   for (const words of after.context) lines.push(`A hook added: ${words}`);

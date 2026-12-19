@@ -19,7 +19,7 @@ source:
   "#if-your-other-computer-already-has-a-first-mate":
     "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -159,6 +159,15 @@ Windows PC는 암호를 묻지 않으므로, Windows PC에서 참여하려면 �
 
 1단계와 같은 방법으로 새 패키지를 설치하세요.
 그곳의 Infinitary가 새 버전을 알아차리고, 멈춘 다음 새 버전으로 알아서 다시 시작해요.
+
+다른 컴퓨터에서 Ubuntu나 Fedora 패키지를 암호 없이 업데이트하려면, 그 컴퓨터에서 이것을 한 번 실행하세요:
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run`도 같은 줄을 보여줘요.
+그러면 그 컴퓨터의 **업데이트**가 그곳에서 아무것도 묻지 않고 새 버전을 설치하고, 추가한 컴퓨터는 알아서 업데이트돼요.
 
 ## 중지하기 {#stop-it}
 

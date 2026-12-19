@@ -1,8 +1,9 @@
 import type { OpenEffect } from "@shared/cards";
-import { isRepairAssessment } from "@shared/checkRepair";
 import { fixedHoldWords, overridePasses } from "@shared/holds";
+import { isHostAssessment } from "@shared/planCritique";
 import { assignedToFirstmate } from "@shared/routingPolicy";
 import { taskStatusSchema } from "@shared/tasks";
+import { seatTool } from "../axi/appToolWords";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type { TaskLink, TaskLinkType } from "../storage/taskLinkStore";
 import type { MergeAuthorization, TaskRecord, TaskStatus } from "../storage/taskRecords";
@@ -137,6 +138,36 @@ const LINK_WORDS: Record<TaskLinkType, string> = {
   "replaced-by": "replacing",
   related: "related",
 };
+
+/**
+ * The `linked` line a new link writes on the task it points to
+ * (`TaskGraph.insertLink`), naming the task it runs from by title and key.
+ * An agent's read writes it again with that title marked when an unsafe
+ * data reader wrote it (`servedLinkEvent`), so the line has this one writer.
+ */
+export function linkedLine(type: TaskLinkType, title: string, key: string): string {
+  const named = `"${title}" (${key})`;
+  switch (type) {
+    case "blocks":
+      return `waits for ${named}`;
+    case "related":
+      return `related to ${named}`;
+    case "replaced-by":
+      return `replaces ${named}`;
+    case "discovered-from":
+      return `follow-up filed: ${named}`;
+  }
+}
+
+/** The `unlinked` line a removed link writes on the task it pointed to, as `linkedLine`. */
+export function unlinkedLine(type: TaskLinkType, title: string): string {
+  return `no longer ${LINK_WORDS[type]} "${title}"`;
+}
+
+/** Whether a saved link line's `type` is one a link has. */
+export function isLinkType(type: unknown): type is TaskLinkType {
+  return typeof type === "string" && Object.hasOwn(LINK_WORDS, type);
+}
 
 /**
  * The task graph (design sections 7 to 9): parents and children, the typed
@@ -358,7 +389,7 @@ export class TaskGraph {
       .filter(
         (child) =>
           child.shape?.kind === "review" &&
-          !isRepairAssessment(child.shape) &&
+          !isHostAssessment(child.shape) &&
           child.createdAt <= reviewedAt,
       )
       .at(-1);
@@ -1303,7 +1334,7 @@ export class TaskGraph {
       // rather than look free until the merge refuses. A dropped blocker does
       // not hold a close (`blockerHoldsClose`), so it is no dead wait here. A
       // gate holds an active row the way it holds an open one: a card up
-      // for the captain, a round cap, or a timed wait (docs/task-graph.md).
+      // for the captain, or a timed wait (docs/task-graph.md).
       // The captain's words pass the wait (the recorded override), so a
       // released row reads free, as its Blocked by and the close gate do.
       return {
@@ -1460,7 +1491,7 @@ export class TaskGraph {
         args: { from: blocker.key, to: task.key, type: "blocks", remove: true },
       });
     }
-    const text = `Cannot close ${task.key} while ${one ? "it waits on" : `it waits on ${holding.length} tasks`}: ${names}. The wait ends when ${one ? "that task closes" : "they close"}: merge ${them}, close ${one ? "it" : "one"} with settle_task done, why answered, when it is a step whose report was all ${task.key} needed, or drop ${them} if the work is not wanted; remove ${one ? "the" : "a"} wait with link_tasks remove only when it names the wrong task.`;
+    const text = `Cannot close ${task.key} while ${one ? "it waits on" : `it waits on ${holding.length} tasks`}: ${names}. The wait ends when ${one ? "that task closes" : "they close"}: merge ${them}, close ${one ? "it" : "one"} with ${seatTool("settle_task")} done, why answered, when it is a step whose report was all ${task.key} needed, or drop ${them} if the work is not wanted; remove ${one ? "the" : "a"} wait with ${seatTool("link_tasks")} remove only when it names the wrong task.`;
     return { refused: "waits-on", task, tasks: blockers, ways, text };
   }
 
@@ -1546,7 +1577,7 @@ export class TaskGraph {
           at,
           actor,
           kind: "unlinked",
-          text: `no longer ${LINK_WORDS[type]} "${from?.title ?? fromId}"`,
+          text: unlinkedLine(type, from?.title ?? fromId),
           data: { fromId, type },
           ref: fromId,
           feed: false,
@@ -1653,7 +1684,7 @@ export class TaskGraph {
       at,
       actor,
       kind: "unlinked",
-      text: `no longer ${LINK_WORDS.blocks} "${this.writer.store.get(link.fromId)?.title ?? link.fromId}"`,
+      text: unlinkedLine("blocks", this.writer.store.get(link.fromId)?.title ?? link.fromId),
       data: { fromId: link.fromId, type: "blocks", movedTo },
       ref: link.fromId,
       feed: false,
@@ -1744,14 +1775,7 @@ export class TaskGraph {
         at,
         actor,
         kind: "linked",
-        text:
-          type === "blocks"
-            ? `waits for "${from.title}" (${keyOrId(from)})`
-            : type === "related"
-              ? `related to "${from.title}" (${keyOrId(from)})`
-              : type === "replaced-by"
-                ? `replaces "${from.title}" (${keyOrId(from)})`
-                : `follow-up filed: "${from.title}" (${keyOrId(from)})`,
+        text: linkedLine(type, from.title, keyOrId(from)),
         data: { fromId, type, ...saved },
         ref: fromId,
         feed: false,

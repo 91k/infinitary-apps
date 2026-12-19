@@ -843,6 +843,30 @@ describe("the device's side of the connection", () => {
     expect(air.link.state().heardAt).toBeNull();
   });
 
+  // Review of INF-12012 (F4): whether the package's updater needs no password
+  // asks sudo, so it is read once a connection is open, never before each dial.
+  it("reads whether its package updates itself once the connection opens, never while the home is out of reach", async () => {
+    const at = await home();
+    const grant = await at.joinWork();
+    await at.quit();
+    const reads = vi.fn(async () => true);
+    const air = follow(grant, { systemPackage: () => true, updatesItself: reads });
+    air.link.start();
+    await air.until(() => air.link.state().contact === "lost");
+    expect(reads).not.toHaveBeenCalled();
+    air.link.close();
+
+    const back = await home();
+    const again = await back.joinWork();
+    const near = follow(again, { systemPackage: () => true, updatesItself: reads });
+    near.link.start();
+    await near.until(() => near.link.state().contact === "in-reach");
+    expect(reads).toHaveBeenCalledTimes(1);
+    const hello = near.wire.sent.find((frame) => frame.t === "hello");
+    expect(hello).toBeDefined();
+    expect(hello?.systemPackage).toBeUndefined();
+  });
+
   // Main's check failed on two uncaught "WebSocket was closed before the
   // connection was established" errors: a computer's restart closed its link
   // while a dial was under way, and the link ended the socket that dial

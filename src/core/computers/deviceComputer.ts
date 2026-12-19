@@ -34,6 +34,7 @@ export function signInsNowOf(said: ComputerSignIns, now: number): SignInsNow {
       providerId: row.providerId,
       label: row.label,
       enabled: row.enabled,
+      kind: row.kind,
       onTerminalLogin: row.claudeLogin === "terminal" || row.antigravityLogin === "terminal",
       onAccess: row.access !== undefined,
       spent: standingCutOff(row, now)?.class === "no_headroom",

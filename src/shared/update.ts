@@ -28,16 +28,29 @@ export const updateWorkSchema = z.object({
 export type UpdateWork = z.infer<typeof updateWorkSchema>;
 
 /**
- * An update its save let go at its limit (`UPDATE_SAVE_LIMIT_MS`; docs/alpha.md,
- * "Saving work before an update"): nothing was replaced, and each task whose
- * running work it still waited for then, by its title. Update now updates with
- * no wait, cutting that work, which carries on after the update.
+ * An update its save let go at its limit, naming each task whose running work
+ * it still waited for then. Only a copy from before the limit cut what still
+ * ran (`UPDATE_SAVE_LIMIT_MS`) sends it; nothing reads it, and its fields stay
+ * so a published shape keeps parsing (`update-save-limit.md`).
  */
 export const updateLetGoSchema = z.object({ tasks: z.array(z.string()) });
 export type UpdateLetGo = z.infer<typeof updateLetGoSchema>;
 
-/** How an install is asked: `now`, Update now, cuts running work instead of waiting for it. */
-export const updateInstallOptionsSchema = z.strictObject({ now: z.literal(true).optional() });
+/**
+ * How an install is asked. `now` comes only from a view from before the
+ * save's limit cut what still ran, and is read as a plain install.
+ */
+export const updateInstallOptionsSchema = z.strictObject({
+  now: z.literal(true).optional(),
+  /**
+   * The person ticked "From now on, install updates with no password" beside
+   * Install on this computer's own Version row (`linux-password-free-updates.md`):
+   * the system asks the password once to allow Infinitary's own updater,
+   * then this install and every later one runs it with none. Only this
+   * computer's own window sends it; a view's install never does.
+   */
+  allowPasswordFree: z.literal(true).optional(),
+});
 export type UpdateInstallOptions = z.infer<typeof updateInstallOptionsSchema>;
 
 export const updateStatusSchema = z.object({
@@ -66,6 +79,14 @@ export const updateStatusSchema = z.object({
       restarts: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * A deb or rpm whose package ships Infinitary's own updater
+   * (docs/linux-packages.md, "Updates with no password";
+   * `linux-password-free-updates.md`): `on` when this account may run it
+   * with no password now, and `line`, the one command that allows it at
+   * the computer, with no screen too. Absent for every other copy.
+   */
+  passwordFree: z.object({ on: z.boolean(), line: z.string() }).optional(),
   /** The local app owns a persistent choice, independently of the installed version. */
   channelChoice: z.boolean().optional(),
   phase: z.enum(["idle", "checking", "downloading", "installing", "ready", "error"]).optional(),
@@ -80,7 +101,7 @@ export const updateStatusSchema = z.object({
   checkedAt: z.number().optional(),
   /** The crew's work around this update, while there is any to save or resume. */
   work: updateWorkSchema.optional(),
-  /** The last update's save passed its limit and let it go, until the next install. */
+  /** Sent only by an older core (`updateLetGoSchema`). */
   letGo: updateLetGoSchema.optional(),
   /**
    * A copy run from source by `pnpm dev`'s starter (docs/alpha.md, "Updates

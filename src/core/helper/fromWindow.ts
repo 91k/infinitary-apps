@@ -1,5 +1,4 @@
-import { sign, X509Certificate } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { sign } from "node:crypto";
 import { dirname, join } from "node:path";
 import {
   type DeviceFold,
@@ -7,7 +6,7 @@ import {
   deviceFoldText,
   splitDialAddress,
 } from "@shared/devices";
-import { keyPin } from "../devices/identity";
+import { ownHomePin } from "../devices/identity";
 import { type Joined, JoinedHome } from "../devices/joinedHome";
 import { FolderBusyError, lockFolder } from "./lock";
 import type { Launcher } from "./serviceLifecycle";
@@ -161,15 +160,6 @@ export function adoptWindowGrant(dataDir: string, homeKey: string): boolean {
     return true;
   } finally {
     release();
-  }
-}
-
-function ownHomePin(userData: string): string | null {
-  try {
-    const cert = readFileSync(join(userData, "devices", "home-cert.pem"), "utf8");
-    return keyPin(new X509Certificate(cert).publicKey);
-  } catch {
-    return null;
   }
 }
 

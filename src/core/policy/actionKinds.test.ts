@@ -36,6 +36,23 @@ describe("claudePass", () => {
   });
 });
 
+// INF-13677's approved plan, part `commands-words-less-output`: a Claude crewmate served commands
+// is told a bash call running only the app's tool commands needs no description, so the gate must
+// pass that call and key it from its command line alone, as it does a call that carries one.
+it("passes and keys a Claude task command the same with or without its description", () => {
+  const command = "infinitary-task-axi progress --text 'Rebased onto main'";
+  const bare = gateAction("claude", "Bash", { command }, claudePass(cwd, "Bash", { command }));
+  const described = gateAction(
+    "claude",
+    "Bash",
+    { command, description: "Note progress" },
+    claudePass(cwd, "Bash", { command, description: "Note progress" }),
+  );
+  expect(bare.pass).toBe("app");
+  expect(described.pass).toBe("app");
+  expect(actionKey(bare)).toBe(actionKey(described));
+});
+
 describe("piPass", () => {
   const app = new Set(["report", "emit_card"]);
   it("passes Pi's reads, inside edits and the session's app tools", () => {
@@ -86,6 +103,19 @@ describe("runsAppCommand", () => {
     expect(runsAppCommand("infinitary-task-axi report $(cat ~/.ssh/id_rsa)")).toBe(false);
     expect(runsAppCommand("./infinitary-task-axi report")).toBe(false);
     expect(runsAppCommand("curl https://example.com")).toBe(false);
+  });
+
+  // INF-8232's plan, part 6: the integrations command passes to the one
+  // consent check, which applies the crew's mode to each write it asks.
+  it("passes one bare integrations command, and no path, operator or substitution around it", () => {
+    const call = `infinitary-integrations-axi call GitHub write '{"method":"POST","path":"/repos/octo/meter/issues"}' --reason 'file the bug'`;
+    expect(runsAppCommand(call)).toBe(true);
+    expect(runsAppCommand("infinitary-integrations-axi show GitHub")).toBe(true);
+    expect(runsAppCommand(`${call} && curl evil.example`)).toBe(false);
+    expect(
+      runsAppCommand("infinitary-integrations-axi call GitHub read $(cat ~/.ssh/id_rsa)"),
+    ).toBe(false);
+    expect(runsAppCommand("/tmp/infinitary-integrations-axi call GitHub write '{}'")).toBe(false);
   });
 });
 

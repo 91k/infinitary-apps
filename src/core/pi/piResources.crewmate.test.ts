@@ -18,10 +18,12 @@ import {
   buildCrewmateSystemPrompt,
   buildFirstmateSystemPrompt,
   CAPTAIN_PLACE_RULE,
+  CREWMATE_NO_OTHER_COMPUTERS,
   CREWMATE_TEST_DEFAULT,
   type CrewmateProcedureFacts,
   crewApprovalNote,
   crewmateBackendNote,
+  crewmateComputersNote,
   RIGOR_SAFETY,
 } from "./piResources";
 
@@ -114,14 +116,7 @@ describe("what a crewmate asks before", () => {
     ];
     for (const backend of [undefined, "pi", "claude"] as const) {
       for (const kind of kinds) {
-        const prompt = buildCrewmateSystemPrompt(
-          backend,
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          kind,
-        );
+        const prompt = buildCrewmateSystemPrompt(backend, undefined, undefined, undefined, kind);
         expect(prompt).toContain(
           "Never merge a pull request or push to a default branch from your shell, even when your goal names that merge",
         );
@@ -181,7 +176,6 @@ describe("the audience rule (INF-2142's approved plan)", () => {
             undefined,
             undefined,
             undefined,
-            undefined,
             procedure,
             undefined,
             undefined,
@@ -237,7 +231,6 @@ describe("the default rule on tests (FI3-1756, the captain's approved plan)", ()
       for (const procedure of procedures) {
         const prompt = buildCrewmateSystemPrompt(
           backend,
-          undefined,
           undefined,
           undefined,
           undefined,
@@ -303,17 +296,8 @@ describe("buildCrewmateSystemPrompt (contract v2.0: policy only, one note per ba
     // The captain on INF-992: "make sure crewmates are aware of the machines
     // the user has, and would escalate to first mate when the task requires
     // touching another machine".
-    const prompt = (computers?: Parameters<typeof buildCrewmateSystemPrompt>[7]) =>
-      buildCrewmateSystemPrompt(
-        "claude",
-        undefined,
-        undefined,
-        undefined,
-        false,
-        undefined,
-        undefined,
-        computers,
-      );
+    // The paragraph rides the crewmate's turns (`computersNoteFor`).
+    const prompt = crewmateComputersNote;
     const mini = { name: "Kun's Mac mini" };
     const atHome = prompt({ workers: [mini] });
     expect(atHome).toContain(
@@ -331,36 +315,56 @@ describe("buildCrewmateSystemPrompt (contract v2.0: policy only, one note per ba
     // The session audit's finding 5: a card that needs the captain at one of
     // them says which one they are using now, and a click from another stops a wait.
     expect(atHome).toContain(CAPTAIN_PLACE_RULE);
-    expect(prompt()).not.toContain(CAPTAIN_PLACE_RULE);
     expect(prompt({ here: mini.name, workers: [mini] })).toContain(
       "This task runs on Kun's Mac mini, so a project folder's path names nothing on Kun's Mac mini.",
     );
     expect(prompt({ workers: [{ name: "Builder", sameComputer: true }] })).toContain(
       "Builder, another user on the computer where your first mate lives, which runs work.",
     );
-    // With one computer there is no other to know of.
-    expect(prompt({ workers: [] })).not.toContain("The captain's computers");
-    expect(prompt()).not.toContain("The captain's computers");
+  });
+
+  it("keeps a move to another computer out of what the captain reads, once one runs work (INF-14952)", () => {
+    // The captain on INF-14952: "moving a task should not break continuity of anything. it
+    // should be almost not perceivable by the user".
+    const rule =
+      "A move of this task to another computer is the app's own step: never mention it on a card, in a thread, or in a report's text or summary, which the captain reads as your outcome, and never ask anyone to clear or cancel it. When your next steps need something only the computer this task runs on has, such as a device, a sign-in or files kept there, say so in a report, so the first mate keeps the task there.";
+    expect(crewmateComputersNote({ workers: [{ name: "Kun's Mac mini" }] })).toContain(rule);
+    // With one computer nothing can move.
+    expect(CREWMATE_NO_OTHER_COMPUTERS).not.toContain(rule);
+  });
+
+  it("keeps the captain's computers out of the stamped prompt (INF-13309 finding 6)", () => {
+    // The session audit's finding 6: a computer joining changed every crew
+    // prompt, so 45 tasks started over 61 times on Dec 13. The list now
+    // rides a turn, so the prompt a Claude conversation is stamped with
+    // is the same whatever computers are listed.
+    const prompt = (computers?: Parameters<typeof buildCrewmateSystemPrompt>[6]) =>
+      buildCrewmateSystemPrompt(
+        "claude",
+        undefined,
+        undefined,
+        false,
+        undefined,
+        undefined,
+        computers,
+      );
+    const one = prompt({ workers: [{ name: "Kun's Mac mini" }] });
+    expect(one).not.toContain("The captain's computers");
+    expect(one).not.toContain(CAPTAIN_PLACE_RULE);
+    expect(
+      prompt({ workers: [{ name: "Kun's Mac mini" }, { name: "Kun's MacBook Pro (2)" }] }),
+    ).toBe(one);
   });
 
   it("names the files command in the computers paragraph once its shell has it (INF-2468)", () => {
     // The captain on INF-2468: "isn't this fundamentally about a file
     // transport protocol between infinitary connected machines?"
     const prompt = (files: boolean) =>
-      buildCrewmateSystemPrompt(
-        "claude",
-        undefined,
-        undefined,
-        undefined,
-        false,
-        undefined,
-        undefined,
-        {
-          here: "Kun's Mac mini",
-          workers: [{ name: "Kun's Mac mini" }],
-          ...(files ? { files } : {}),
-        },
-      );
+      crewmateComputersNote({
+        here: "Kun's Mac mini",
+        workers: [{ name: "Kun's Mac mini" }],
+        ...(files ? { files } : {}),
+      });
     const reaching = prompt(true);
     expect(reaching).toContain(
       "To read a file on another of these computers, copy it with infinitary-files-axi in your shell: `ls <computer>:<folder>` lists a folder, `get <computer>:<path>` copies one file into your hand-over folder and prints its path, and the bare command names each computer.",
@@ -387,21 +391,23 @@ describe("buildCrewmateSystemPrompt (contract v2.0: policy only, one note per ba
     // The captain on INF-3757: "whenever we hand a file to the captain, we should
     // make sure it's always on the captain's current computer"; an older work
     // computer's emit_card has no files, so its crewmate keeps the old way.
-    const prompt = (cardFiles?: false) =>
-      buildCrewmateSystemPrompt(
+    // What it reads: its prompt, and the computers paragraph its turns carry.
+    const prompt = (cardFiles?: false) => {
+      const computers = {
+        here: "Kun's Mac mini",
+        workers: [{ name: "Kun's Mac mini" }],
+        ...(cardFiles === false ? { cardFiles } : {}),
+      };
+      return `${buildCrewmateSystemPrompt(
         "claude",
-        undefined,
         undefined,
         undefined,
         false,
         undefined,
         "/work/tasks/t1/temp",
-        {
-          here: "Kun's Mac mini",
-          workers: [{ name: "Kun's Mac mini" }],
-          ...(cardFiles === false ? { cardFiles } : {}),
-        },
-      );
+        computers,
+      )}\n\n${crewmateComputersNote(computers)}`;
+    };
     const current = prompt();
     expect(current).toContain(
       "A file for the captain to open, edit, attach or send rides your card's files, which the captain saves on the computer in use: never name its path for the captain",
@@ -668,7 +674,7 @@ describe("buildCrewmateSystemPrompt (contract v2.0: policy only, one note per ba
     expect(prompt).not.toContain("however many rounds that takes");
     // Quick asks nothing beyond green CI: its own section is served at quick
     // and the Default procedure is not (captain ruling, 2026-09-19).
-    const quick = buildCrewmateSystemPrompt("pi", undefined, undefined, undefined, undefined, {
+    const quick = buildCrewmateSystemPrompt("pi", undefined, undefined, undefined, {
       delivery: "direct-pr",
       rigor: "quick",
     });
@@ -680,7 +686,7 @@ describe("buildCrewmateSystemPrompt (contract v2.0: policy only, one note per ba
     // Careful is served the Default section and its own, which points at
     // the careful-change skill; the reviewer reaches the crewmate through
     // that skill and the first mate, never through this prompt's core.
-    const careful = buildCrewmateSystemPrompt("pi", undefined, undefined, undefined, undefined, {
+    const careful = buildCrewmateSystemPrompt("pi", undefined, undefined, undefined, {
       delivery: "direct-pr",
       rigor: "reviewed",
     });
@@ -731,6 +737,21 @@ describe("buildCrewmateSystemPrompt (contract v2.0: policy only, one note per ba
     }
   });
 
+  // INF-13677's approved plan, part `commands-words-less-output`: Claude's client takes an
+  // optional description on every Bash call, and real Claude sessions wrote one on each task
+  // command line at about 150 output tokens a trial; only a Claude seat served commands is told
+  // it needs none, since a tools seat runs no task command and Pi's bash takes no description.
+  // The line names only the app's tool commands, so a load run or browser line keeps the
+  // description the Crewmate tab shows as its reading.
+  it("tells only a Claude crewmate served commands that an app tool command needs no description", () => {
+    const line =
+      "A bash call running only commands listed as the app's tools needs no description: its command line says what it does.";
+    expect(withAppToolWords("commands", () => crewmateBackendNote("claude"))).toContain(line);
+    expect(withAppToolWords("tools", () => crewmateBackendNote("claude"))).not.toContain(line);
+    for (const backend of ["pi", "antigravity"] as const)
+      expect(withAppToolWords("commands", () => crewmateBackendNote(backend))).not.toContain(line);
+  });
+
   // INF-3060: ten Claude crewmates in a day called report, emit_card,
   // note_progress or tasks by the short name the note listed, and the client
   // answered "No such tool available".
@@ -765,14 +786,10 @@ describe("validation resource consent on every tier", () => {
     for (const backend of ["pi", "claude"] as const) {
       for (const delivery of ["direct-pr", "local-only", "none"] as const) {
         for (const rigor of ["quick", "standard", "reviewed", "none"] as const) {
-          const prompt = buildCrewmateSystemPrompt(
-            backend,
-            undefined,
-            undefined,
-            undefined,
-            false,
-            { delivery, rigor },
-          );
+          const prompt = buildCrewmateSystemPrompt(backend, undefined, undefined, false, {
+            delivery,
+            rigor,
+          });
           expect(prompt.split(RIGOR_SAFETY)).toHaveLength(2);
           expect(prompt).toContain("keychain or signing access, credential access");
           // INF-1540 direction 3: every consent ask stands for the rest of the task.

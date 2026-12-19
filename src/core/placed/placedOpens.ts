@@ -43,11 +43,15 @@ import {
   openWithBrowserPolicy,
   PERSONAL_HOOKS,
   POLICY_SKILL_SWITCHES,
+  PROJECT_RUNBOOKS,
+  providerSpeedThere,
   type ReopenProgress,
   readyPlacedPrompt,
   reopenedSpec,
   requireGrantRefresh,
+  runbooksThere,
   sameModel,
+  servesProjectRunbook,
   takesSpeed,
   withReplacementBrowser,
   withToolsNow,
@@ -127,15 +131,21 @@ export class PlacedOpens {
       );
     const resume = crewmateResumeToken(spec.shape.record.resume);
     const supportsSpeed = takesSpeed(this.options.devices.version(deviceId)?.contract);
-    if (spec.speed && !supportsSpeed) {
+    // A computer from before crew speed, or before the model's provider's
+    // own speed, sends its requests at Standard; the home says why.
+    const speedThere =
+      supportsSpeed &&
+      providerSpeedThere(spec.model?.provider, (change) =>
+        this.reach.listsChange(deviceId, change),
+      );
+    if (spec.speed && !speedThere) {
       const model = spec.model ?? { provider: "openai-codex", id: "This model" };
       const requested = await spec.speed.requested(model);
       if (requested !== "standard")
         spec.speed.record(model, {
           requested,
           sent: "standard",
-          reason:
-            "the computer running this task has not confirmed support for crew speed settings",
+          reason: `${this.reach.nameOf(deviceId)} must be updated before it can use this speed for ${catalogEntry(model.provider)?.name ?? model.provider}`,
         });
     }
     const placedSpec = askedSpec(backend, spec, {
@@ -168,6 +178,7 @@ export class PlacedOpens {
     if (!("state" in outcome)) throw new NeedsNewConversation(task);
     const { state } = outcome;
     placed.reopening = undefined;
+    placed.runbooks = spec.runbooks;
     const recordDir = spec.shape.record.dir;
     placed.record.dir = recordDir;
     // The spec open there; one adopted on another model than asked has none until a reopen confirms one.
@@ -206,6 +217,13 @@ export class PlacedOpens {
                 m.settingsPolicyRepositorySkillsBehind({ computer: this.reach.nameOf(deviceId) }),
                 deviceId,
                 POLICY_SKILL_SWITCHES,
+              );
+            // A computer that cannot hold a project's runbook in the task's policy takes no turn of it.
+            if (servesProjectRunbook(spec) && !this.reach.listsChange(deviceId, PROJECT_RUNBOOKS))
+              throw new ComputerBehindError(
+                m.settingsRunbooksProjectBehind({ computer: this.reach.nameOf(deviceId) }),
+                deviceId,
+                PROJECT_RUNBOOKS,
               );
             if (state.backend === "claude") {
               if (!this.options.devices.version(deviceId)) throw new DeviceOutOfReachError();
@@ -270,6 +288,7 @@ export class PlacedOpens {
           `${this.reach.nameOf(deviceId)} no longer runs this turn, and its end never arrived here, so its messages go again.`,
         released: (released) => {
           if (placed.session === released) {
+            placed.letGoAccount = released.servingAccount();
             placed.session = undefined;
             placed.reopening = undefined;
             placed.openCalls.clear();
@@ -303,8 +322,8 @@ export class PlacedOpens {
    * Opens the conversation there again, from where its record ends, for the
    * session this Mac still holds; the lane waits until it is open, and until
    * the supervisor took a conversation that started over there. Tool names
-   * are what that computer allows now, so a version-gated tool arrives
-   * without this Mac restarting.
+   * and runbooks are what that computer takes now, so a version-gated one
+   * arrives without this Mac restarting.
    */
   reopen(
     placed: Placed,
@@ -319,8 +338,18 @@ export class PlacedOpens {
       if (ours()) this.reach.host()?.letGo?.(placed.task);
       return false;
     };
-    const previous =
+    const held =
       placed.spec && withToolsNow(placed.spec, this.reach.host()?.toolsNow?.(placed.task));
+    const previous =
+      held && placed.runbooks
+        ? {
+            ...held,
+            runbooks: runbooksThere(
+              placed.runbooks,
+              this.reach.listsChange(deviceId, PROJECT_RUNBOOKS),
+            ),
+          }
+        : held;
     if (refresh)
       requireGrantRefresh(
         deviceId,

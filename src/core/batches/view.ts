@@ -5,6 +5,7 @@ import {
   type BatchRecord,
   type BatchRepairView,
   batchRepairOf,
+  mergingAt,
   repairFixesOf,
   repairTrialOf,
 } from "@shared/batches";
@@ -13,6 +14,8 @@ import {
   awaitedJoins,
   declarationsOf,
   finishedWithin,
+  lineLoops,
+  loopNoteWords,
   nextBatchAt,
   practiceStands,
   rebuildStands,
@@ -84,13 +87,17 @@ function repoView(
     return { taskId, key: task?.key ?? null, title: title ?? task?.title ?? "" };
   };
   const open = record.open;
+  const merging = mergingAt(open);
   const trial = repairTrialOf(record);
   const fixIds = repairFixesOf(record);
   const gap = repo.batchGap ?? null;
   const reading = open ? sources.reading(repo.id) : undefined;
   const practice = sources.practice?.(repo.id);
-  const waitingLine = record.line.filter((change) => !rebuildStands(record, change));
-  const lineHeads = waitingLine.map(({ taskId, head }) => ({ taskId, head }));
+  const waiting = record.line.filter((change) => !rebuildStands(record, change));
+  const loops = lineLoops(waiting);
+  const waitingLine = waiting.filter((change) => !loops.has(change.taskId));
+  // A loop stays in the record's line, so a practice still reads those versions as waiting.
+  const lineHeads = waiting.map(({ taskId, head }) => ({ taskId, head }));
   const activePracticeRebuild = (change: { taskId: string; head: string }) => {
     const told = record.rebuilds?.find(
       (entry) => entry.taskId === change.taskId && entry.head === change.head && !entry.merged,
@@ -171,6 +178,7 @@ function repoView(
                 at: open.hold.at,
                 checks: open.hold.checks,
                 detail: open.hold.detail ?? null,
+                ...(open.hold.unconfirmed ? { unconfirmed: true as const } : {}),
               }
             : null,
           queued: open.queued === open.head,
@@ -185,6 +193,15 @@ function repoView(
                   ),
                   since: wait.since,
                 })),
+              }
+            : {}),
+          ...(merging
+            ? {
+                merging: {
+                  since: merging.since,
+                  tries: merging.tries ?? 0,
+                  said: merging.said ?? null,
+                },
               }
             : {}),
           checks: reading ?? null,
@@ -216,11 +233,22 @@ function repoView(
       })),
       ...record.line.flatMap((change) => {
         const waits = standingRebuild(record, change);
-        return waits
+        if (waits)
+          return [
+            {
+              ...taskOf(change.taskId, change.title),
+              reason: waits.reason,
+              aheadKey: null,
+              ...nextFacts(change.taskId, change.head, sources, taskOf),
+              alone: false,
+            },
+          ];
+        const loop = loops.get(change.taskId);
+        return loop
           ? [
               {
                 ...taskOf(change.taskId, change.title),
-                reason: waits.reason,
+                reason: loopNoteWords(loop, (id) => keyOf(id) ?? id),
                 aheadKey: null,
                 ...nextFacts(change.taskId, change.head, sources, taskOf),
                 alone: false,

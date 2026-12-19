@@ -37,7 +37,12 @@ import {
   forgeKeySignInSchema,
 } from "../forges";
 import { homeAtAnswerSchema, homeAtOptionsSchema } from "../homeAt";
-import { homeDialAnswerSchema, homeDialAskSchema, homeMoveReadySchema } from "../homeMove";
+import {
+  homeDialAnswerSchema,
+  homeDialAskSchema,
+  homeMoveProgressSchema,
+  homeMoveReadySchema,
+} from "../homeMove";
 import {
   joinAtAnswerSchema,
   joinAtOptionsSchema,
@@ -48,6 +53,7 @@ import {
 import { managedPolicySchema } from "../managedPolicy";
 import { nearbyMacsViewSchema } from "../nearbyMacs";
 import { phonePushAnswerSchema, phonePushRegistrationSchema } from "../phonePush";
+import { computerDirectedSchema } from "../placement";
 import {
   packageUpdateAddressQuestionSchema,
   remoteLoginAddAnswerSchema,
@@ -98,6 +104,15 @@ export const deviceChannels = {
     reach: "views",
     request: z.tuple([]),
     response: computerResourcesSchema,
+  },
+  // What the standing directions said of each computer, for its Devices row
+  // (`computer-directions-hours.md`).
+  "inf:computers:directions": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(computerDirectedSchema),
   },
   // Devices and pairing (docs/devices.md). A paired view asks them too, as
   // the captain at another computer (`DEVICES_FROM_A_VIEW`): the invite's
@@ -206,12 +221,25 @@ export const deviceChannels = {
     surface: "core",
     reach: "views",
     // What the computer the move leaves keeps on (`MoveLeave`); both when absent (`home-move-leave`).
+    // Then the checked address, null for none, and whether the first mate starts when the new
+    // computer signs in, absent to leave that as it is there (`home-move-start-at-login`).
     request: z.tuple([
       z.string().min(1).max(64),
       moveLeaveSchema.optional(),
-      dialAddressSchema.optional(),
+      dialAddressSchema.nullish(),
+      z.boolean().optional(),
     ]),
     response: z.strictObject({ ok: z.boolean(), text: z.string().min(1).max(600) }),
+  },
+  // Where the running move stands, as its last push said, so a Devices tab
+  // opened mid-move shows it at once rather than at the next push; null with
+  // no move running (`home-move-steps.md`).
+  "inf:home-move:now": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: homeMoveProgressSchema.nullable(),
   },
   "inf:home-move:cancel": {
     effect: "change",

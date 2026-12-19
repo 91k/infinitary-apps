@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { type AttachmentRef, sentFilesOf } from "@shared/attachments";
+import { secretsAllowWords } from "@shared/captainAllowances";
 import type { CardNote } from "@shared/cardNotes";
 import { TURN_IMAGES_MAX, type TurnImage } from "@shared/cards";
 import type { AskedResponsePolicy, ResponsePolicy } from "@shared/crewResponses";
@@ -9,11 +10,13 @@ import { isTurnReferencedFile, ridingAndMore, type TurnFile } from "@shared/pict
 import { CREWMATE_TAB_VIA, type TASK_CARD_VIA } from "@shared/provenance";
 import type { CrewStop } from "@shared/tasks";
 import { keepFiles, keepImages } from "../attachments";
+import { seatTool } from "../axi/appToolWords";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { capWithOverflow, type MessageFile, withPastedFiles } from "../overflow";
 import { NotOpenThere } from "../placed/crewMachines";
 import type { SecretAskEnded } from "../secrets/asks";
 import type { SecretBringEnded } from "../secrets/bring";
+import type { SecretUseConsent } from "../secrets/requesters";
 import type { EndedUseReceipt } from "../secrets/requests";
 import { LOCAL_MACHINE_ID, type ModelSession, type SessionEvent } from "../session/session";
 import { withoutOutsideWords } from "../storage/outsideDataScrub";
@@ -76,6 +79,9 @@ import {
  * reach line a task's own computer coming back announces. Shares the
  * crew's state through `CrewCore`.
  */
+/** A steer the task cannot take now, in `steerRefusal`'s words. */
+class SteerRefused extends Error {}
+
 /** A steer's source once checked: its card reference names a lifecycle. */
 type CheckedSteerSource = Omit<
   NonNullable<Parameters<CrewSteer["steerCrewmate"]>[3]>,
@@ -112,10 +118,14 @@ export class CrewSteer {
    * The captain's approval started a use its crewmate was told waits on the captain
    * (docs/secrets.md, "Trusted controller"): it hears once, through the same durable
    * lane as the use's end, which it is always recorded before.
+   * A crew program's `consent` is also kept as the captain's yes for the
+   * check its reason names (docs/secrets.md, "One yes for a check and its
+   * key"), apart from the key's permission, which Secrets alone keeps.
    */
-  secretsUseStarted(taskId: string, request: string): void {
+  secretsUseStarted(taskId: string, request: string, consent?: SecretUseConsent): void {
     const once = `secrets-use-started:${request}`;
     if (this.core.options.inbox.woken(taskId, once)) return;
+    if (consent) this.keepCheckConsent(taskId, consent);
     this.core.options.tasks.turns.endIdle(taskId);
     void this.steerInternal(
       taskId,
@@ -124,6 +134,28 @@ export class CrewSteer {
     ).catch(() => {
       console.warn("[crew] Secrets start's steer not delivered.");
     });
+  }
+
+  /**
+   * The captain's Allow on a Secrets card, kept on the task's Already allowed
+   * list: what it covers is the crewmate's reason. Two rows of one task on
+   * one card keep one entry covering both reasons, since an entry is keyed
+   * by its card; a reason already on the list, as when a key set to ask
+   * every time asks again for the same check, adds nothing.
+   */
+  private keepCheckConsent(taskId: string, consent: SecretUseConsent): void {
+    const reason = consent.reason.trim();
+    if (!reason) return;
+    const kept = this.core.options.tasks.get(taskId)?.delivery?.captainAllowances ?? [];
+    if (kept.some((entry) => entry.covers.includes(reason))) return;
+    const same = kept.find((entry) => entry.card === consent.card);
+    this.core.options.tasks.delivery.recordAllowance(taskId, {
+      words: secretsAllowWords(consent.title),
+      covers: same ? `${same.covers}; ${reason}` : reason,
+      card: consent.card,
+      at: this.core.now(),
+    });
+    this.core.overrides.allowedNoticed(taskId);
   }
 
   /** Metadata-only completion, delivered once through the task's existing durable lane. */
@@ -180,6 +212,23 @@ export class CrewSteer {
       cardId: null,
     }).catch(() => {
       console.warn("[crew] A quiet heavy run's steer not delivered.");
+    });
+  }
+
+  /**
+   * The kernel held a task's programs at the crew's memory ceiling, or stopped
+   * one (docs/helper.md, "Task programs in groups of their own"): its crewmate
+   * hears once per event, which `CrewMemoryNotices` records before it steers.
+   */
+  crewMemory(taskId: string, wake: TypedWake): void {
+    this.core.options.tasks.turns.endIdle(taskId);
+    void this.steerInternal(taskId, wake, {
+      actor: "supervisor",
+      via: "supervision",
+      decision: null,
+      cardId: null,
+    }).catch(() => {
+      console.warn("[crew] A program memory steer not delivered.");
     });
   }
 
@@ -435,11 +484,12 @@ export class CrewSteer {
     const task = this.core.tasks.get(taskId);
     if (task?.session && !task.turn.closing) return undefined;
     const record = this.core.options.tasks.get(taskId);
-    if (!record) return `Unknown task "${taskId}". Check crew_status for live task ids.`;
+    if (!record)
+      return `Unknown task "${taskId}". Check ${seatTool("crew_status")} for live task ids.`;
     if (actor !== "supervisor" && (this.waitsToStart(record) || this.opensNow(record)))
       return undefined;
     if (!TaskService.isResumable(record))
-      return `Task ${taskId} is ${describeStatus(record)} and no longer steerable. ${record.status === "dropped" ? "On the captain’s request, use update_task start_again to create a replacement." : "Spawn a follow-up crewmate instead."}`;
+      return `Task ${taskId} is ${describeStatus(record)} and no longer steerable. ${record.status === "dropped" ? `On the captain’s request, use ${seatTool("update_task")} start_again to create a replacement.` : "Spawn a follow-up crewmate instead."}`;
     if (!record.sessionFile)
       return `Task ${taskId} has no session to resume. Spawn a follow-up instead.`;
     const retired = this.core.sessions.retiredProviderOf(taskId);
@@ -577,7 +627,11 @@ export class CrewSteer {
         onHeld,
         attachedFiles,
       ),
-    );
+    ).catch((caught: unknown) => {
+      // A refusal answers the sender, so it is worded again outside the task's words.
+      if (!(caught instanceof SteerRefused)) throw caught;
+      throw new Error(this.steerRefusal(taskId, given.actor) ?? caught.message);
+    });
   }
 
   private async steerInWords(
@@ -912,9 +966,8 @@ export class CrewSteer {
     const recordMessage = (): number => {
       const mark = guidance ? this.core.settling.approvals.holdForGuidance(taskId) : undefined;
       if (mark !== undefined) {
-        const scope =
-          this.core.options.tasks.get(taskId)?.delivery?.mergeAuthorization?.guidance?.scope;
-        const marked = withGuidanceMark(body, mark, scope);
+        const approval = this.core.options.tasks.get(taskId)?.delivery?.mergeAuthorization;
+        const marked = withGuidanceMark(body, mark, approval?.guidance?.scope, approval?.issuer);
         message = renderWake(marked);
         durable = withPictures(marked);
       }
@@ -960,7 +1013,7 @@ export class CrewSteer {
     if (held) {
       if (!task?.session || task.turn.closing) {
         const refused = this.steerRefusal(taskId, given.actor);
-        if (refused) throw new Error(refused);
+        if (refused) throw new SteerRefused(refused);
       }
       noteSend(this.core, taskId, sender);
       const id = enqueue();
@@ -1050,7 +1103,7 @@ export class CrewSteer {
     }
     const refused = this.steerRefusal(taskId, given.actor);
     const record = this.core.options.tasks.get(taskId);
-    if (refused || !record) throw new Error(refused);
+    if (refused || !record) throw new SteerRefused(refused);
     noteSend(this.core, taskId, sender);
     if (given.actor !== "supervisor" && (this.waitsToStart(record) || this.opensNow(record))) {
       const queued = enqueue();
@@ -1603,7 +1656,7 @@ export class CrewSteer {
     also: Pick<InterruptSource, "switching"> = {},
   ): Promise<CrewSendResult> {
     const task = this.core.tasks.get(taskId);
-    if (!task || !task.turn.busy) {
+    if (!task?.turn.busy) {
       return { ok: false, text: "Its turn is not running." };
     }
     try {

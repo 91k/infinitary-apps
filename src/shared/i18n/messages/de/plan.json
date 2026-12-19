@@ -5,6 +5,8 @@
   "planNeedPartMerged": "Teil {part} zusammengeführt ist",
   "planNeedPartMergedFor": "Teil {part} zusammengeführt ist (für {why})",
   "planNeedStepDone": "du „{title}“ erledigt hast",
+  "planNeedTag": "ein Tag diese Arbeit enthält",
+  "planNeedTagMatching": "ein Tag, der zu {expression} passt, diese Arbeit enthält",
   "planNeedTaskApproved": "{key} „{title}“ zum Zusammenführen freigegeben ist",
   "planNeedTaskDone": "{key} „{title}“ fertig ist",
   "planNeedTaskMerged": "{key} „{title}“ zusammengeführt ist",
@@ -28,5 +30,11 @@
   "planStepAsksAfter": "Fragt dich, sobald {need}",
   "planStepAsksAfterAll": "Fragt dich, sobald all das erledigt ist:",
   "planStepAsksAtApproval": "Fragt dich, sobald du diesen Plan freigibst",
+  "planStepAtApproval": "Fragt dich, sobald du freigibst",
+  "planStepAtApprovalAfterWork": "Fragt dich, sobald du freigibst und die Arbeit fertig ist, auf die er wartet",
+  "planStepCardUpAfterWork": "Seine eigene Karte kommt, sobald die Arbeit fertig ist, auf die er wartet",
+  "planStepCardUpNow": "Seine eigene Karte ist jetzt da",
+  "planStepClosed": "Schon abgeschlossen, er fragt dich nicht noch einmal",
+  "planStepCommand": "Der Befehl, den er ausführt",
   "planStepYou": "Du"
 }

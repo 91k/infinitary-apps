@@ -66,8 +66,8 @@ object PhoneWords {
         /** One message in the app's language, its fills in the order `fills(name)` lists them; `count` picks a plural's form. */
         fun format(name: String, fills: List<Any>, count: Int?): String
 
-        /** Items joined as one list, as the Mac's `formatList` joins them in the app's language. */
-        fun list(items: List<String>): String
+        /** Items joined as one list, as the Mac's `formatList` joins them in the app's language; `or` joins choices. */
+        fun list(items: List<String>, or: Boolean = false): String
     }
 
     @Volatile
@@ -77,7 +77,7 @@ object PhoneWords {
 
     fun format(name: String, fills: List<Any>, count: Int? = null): String = words().format(name, fills, count)
 
-    fun list(items: List<String>): String = words().list(items)
+    fun list(items: List<String>, or: Boolean = false): String = words().list(items, or)
 
     /**
      * Words led by a capital, as a heading reads the Mac's lowercase name of a group: its first letter in upper case,
@@ -92,7 +92,9 @@ object PhoneWords {
     fun count(name: String): String? = table[name]?.second
 
     private val table: Map<String, Pair<List<String>, String?>> by lazy {
-        val stream = PhoneWords::class.java.getResourceAsStream("PhoneMessageFills.generated.tsv")
+        // By its whole name: the release build's R8 moves this class to another package and leaves the table where it
+        // is, so a name relative to the class finds nothing there (#1955; `:kit:releaseBuildCheck`).
+        val stream = PhoneWords::class.java.getResourceAsStream("/com/getinfinitary/kit/PhoneMessageFills.generated.tsv")
             ?: error("The kit carries PhoneMessageFills.generated.tsv")
         stream.bufferedReader().useLines { lines ->
             lines.associate { line ->

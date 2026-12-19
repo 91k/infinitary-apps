@@ -3,6 +3,7 @@
   "refuseACardCoversTheProjects": "بطاقة تغطي المشاريع",
   "refuseARecordingIsRunning": "يجري تسجيل الآن",
   "refuseBrowserTabCannotBeFound": "تعرض علامة تبويب المتصفح صورة لصفحة، لذا لا يمكن البحث في كلماتها",
+  "refuseCallsAreNotInThisBuild": "المكالمات غير موجودة في هذا الإصدار",
   "refuseCardIsComingUp": "ما زالت البطاقة تظهر",
   "refuseCloseTheOpenDialogFirst": "أغلق مربع الحوار المفتوح أولًا",
   "refuseCommandSearchIsOpen": "البحث في الأوامر مفتوح",
@@ -12,6 +13,7 @@
   "refuseFirstMateCannotControl": "لا يمكن لهذا الكمبيوتر التحكم فيه",
   "refuseFirstMateShownNow": "إنه معروض الآن",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "تعذّر على Infinitary التأكد من طريقة تثبيت هذه النسخة",
+  "refuseNoCallIsOn": "لا توجد مكالمة جارية",
   "refuseNoCardIsShown": "لا توجد بطاقة معروضة",
   "refuseNoCardIsShownOrPutAside": "لا توجد بطاقة معروضة أو موضوعة جانبًا",
   "refuseNoCardThreadIsReadAboveIts": "لا توجد سلسلة بطاقة مقروءة حتى ما قبل أحدث رسائلها",
@@ -23,7 +25,6 @@
   "refuseNoReleaseNotesYet": "لا توجد ملاحظات إصدار بعد",
   "refuseNoUpdateIsAvailable": "لا يوجد تحديث متاح",
   "refuseNoUpdateIsSavingWorkNow": "لا يوجد تحديث يحفظ العمل الآن",
-  "refuseNoUpdateWasLetGo": "لم يُترك أي تحديث",
   "refuseNothingIsBeingFound": "لا يجري البحث عن شيء في هذه البطاقة",
   "refuseOnlyOneFirstMate": "لا يوجد هنا سوى نائب قبطان واحد",
   "refuseRunbooksFolderOn": "مجلد أدلة التشغيل على {computer}",
@@ -50,6 +51,7 @@
   "refuseTheseAreTheLastProjects": "هذه المشاريع الأخيرة",
   "refuseThisCardAsksNoQuestions": "لا تطرح هذه البطاقة أسئلة",
   "refuseThisCardCannotBeFound": "يُبحث عن الكلمات في بطاقة أو بطاقة سابقة أو سجل مهمة",
+  "refuseThisCardCannotBeShared": "لا يمكن مشاركة هذه البطاقة",
   "refuseThisCardHasNoBodyToSelect": "لا تحتوي هذه البطاقة على نص لتحديد كلماته",
   "refuseThisCardHasNoButtons": "ليس في هذه البطاقة أزرار",
   "refuseThisCardHasNoChangeLinks": "ليس في هذه البطاقة روابط تغيير",
@@ -63,5 +65,6 @@
   "refuseThisCardIsPlayingNoSound": "هذه البطاقة لا تشغّل صوتًا",
   "refuseThisCardIsWorking": "هذه البطاقة قيد العمل",
   "refuseThisCardTakesNoReply": "هذه البطاقة لا تقبل ردًا",
+  "refuseThisCardWasNeverShared": "لم تُشارَك هذه البطاقة كرابط قط",
   "refuseThisIsTheOnlyCard": "هذه البطاقة الوحيدة"
 }

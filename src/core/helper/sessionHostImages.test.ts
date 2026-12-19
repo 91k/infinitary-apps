@@ -1,4 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { WorkInvokeChannel } from "@shared/ipc";
 import type { QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
@@ -10,6 +12,7 @@ import { PlanRefusals } from "../image/imageService";
 import { crewImages } from "../orchestrator/crewImages";
 import type { CrewmateSpec } from "../orchestrator/crewSession";
 import { catalogRefreshesSettled } from "../pi/modelRuntime";
+import type { ModelRuntime } from "../pi/types";
 import { answerCall, type CallbackReach, type CallingTask } from "../placed/placedCallbacks";
 import type { PlacedSession } from "../placed/placedSession";
 import type { SessionBinding } from "../session/session";
@@ -53,12 +56,18 @@ const PLUS: QuotaSnapshotView = {
 } as QuotaSnapshotView;
 
 /** The home: its switch, the computer's accounts as that computer said them, and what it booked. */
-function homeSide(deviceId: string, switchOn: boolean) {
+function homeSide(
+  deviceId: string,
+  switchOn: boolean,
+  there: { accounts: (typeof CODEX_ACCOUNT)[]; allowance: QuotaSnapshotView } = {
+    accounts: [CODEX_ACCOUNT],
+    allowance: PLUS,
+  },
+) {
   const booked: unknown[] = [];
   const images = new HomeImages({
-    choice: () => ({ codex: switchOn }),
-    signIns: (machineId) =>
-      machineId === deviceId ? { accounts: [CODEX_ACCOUNT], allowance: PLUS } : null,
+    choice: () => ({ codex: switchOn, grok: switchOn }),
+    signIns: (machineId) => (machineId === deviceId ? there : null),
     workComputers: () => [deviceId],
     sessions: {},
     bindAccount: async () => {
@@ -130,7 +139,7 @@ describe("a crewmate's generate_image on a computer that runs work", () => {
   it("makes the picture there, asks the home first, and books what it spent at the home", async () => {
     const { text, backend, home, asked, dataDir } = await pictureThere(true);
     expect(text).toMatch(
-      /^generate_image made "art\/fox.png": 64 x 64 PNG, with transparent pixels\./,
+      /^generate_image made "art\/fox.png" with Codex: 64 x 64 PNG, with transparent pixels\./,
     );
     expect(backend.requests).toHaveLength(1);
     expect(backend.requests[0]?.model).toBe(CHEAPEST.id);
@@ -156,5 +165,97 @@ describe("a crewmate's generate_image on a computer that runs work", () => {
     expect(backend.requests).toEqual([]);
     expect(home.booked).toEqual([]);
     expect(asked()).toEqual(["inf:work:image-choice"]);
+  });
+});
+
+/**
+ * INF-12002's approved plan: a Grok subscription on a computer that runs work
+ * makes the picture there too, with the cost xAI reports booked at the home.
+ * xAI's images endpoint is a stand-in on this computer that answers as xAI
+ * answered a live SuperGrok sign-in on 2026-12-11.
+ */
+describe("a crewmate's Grok picture on a computer that runs work", () => {
+  const JPEG = readFileSync(join(__dirname, "../../../tests/fixtures/viewable/moving-box.jpg"));
+  const GROK_ACCOUNT = {
+    id: "acct-grok",
+    providerId: "xai",
+    enabled: true,
+    kind: "subscription_oauth" as const,
+  };
+  /** That computer's Grok meter: 20% of the weekly shared credits used. */
+  const CREDITS_LEFT = {
+    providers: [
+      {
+        provider: "grok",
+        label: "Grok",
+        accountId: GROK_ACCOUNT.id,
+        status: "ok",
+        stale: false,
+        windows: [{ id: "credits", label: "credits", percentRemaining: 80 }],
+      } as QuotaProviderView,
+    ],
+  } as QuotaSnapshotView;
+
+  async function xaiStandIn() {
+    const paths: string[] = [];
+    const server = createServer((request, response) => {
+      request.resume();
+      request.on("end", () => {
+        paths.push(request.url ?? "");
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({
+            data: [{ b64_json: JPEG.toString("base64"), mime_type: "image/jpeg" }],
+            usage: { cost_in_usd_ticks: 400_000_000 },
+          }),
+        );
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    stops.push(() => new Promise<void>((resolve) => server.close(() => resolve())));
+    return { paths, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1` };
+  }
+
+  it("makes the picture there with that computer's Grok subscription and books its cost at the home", async () => {
+    const xai = await xaiStandIn();
+    const at = await placed({
+      images: {
+        accounts: async () => [GROK_ACCOUNT],
+        allowance: async () => CREDITS_LEFT,
+        refusals: new PlanRefusals(),
+        grokUrl: xai.url,
+      },
+      grok: {
+        isUsingOAuth: (provider: string) => provider === "xai",
+        getAuth: async () => ({ auth: { apiKey: "xai-oauth-access", headers: {} } }),
+      } as unknown as ModelRuntime,
+    });
+    const home = homeSide(at.deviceId, true, {
+      accounts: [GROK_ACCOUNT],
+      allowance: CREDITS_LEFT,
+    });
+    for (const channel of ["inf:work:image-choice", "inf:work:image-usage"] as const)
+      at.home.route(channel, home.answer(channel));
+    at.spec.tools = [...at.spec.tools, "generate_image"];
+    await at.open();
+    const tool = at.opened[0]?.tools?.find((served) => served.name === "generate_image");
+    expect(tool).toBeDefined();
+    const output = await tool?.run({ prompt: "A small fox in snow", path: "art/fox.jpg" });
+    const text = typeof output === "string" ? output : (output as { text: string }).text;
+    expect(text).toMatch(/^generate_image made "art\/fox.jpg" with Grok: /);
+    expect(xai.paths).toEqual(["/v1/images/generations"]);
+    const written = filesNamed(at.dataDir, join("art", "fox.jpg"));
+    expect(written).toHaveLength(1);
+    expect(readFileSync(written[0] as string).equals(JPEG)).toBe(true);
+    await expect.poll(() => home.booked.length).toBe(1);
+    // xAI reported 400,000,000 ticks of a dollar: $0.04.
+    expect(home.booked).toEqual([
+      expect.objectContaining({
+        taskId: TASK,
+        accountId: GROK_ACCOUNT.id,
+        model: { provider: "xai", id: "grok-imagine-image-2.0" },
+        usage: expect.objectContaining({ cost: 0.04 }),
+      }),
+    ]);
   });
 });

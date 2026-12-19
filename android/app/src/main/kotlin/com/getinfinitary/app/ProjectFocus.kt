@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -126,10 +130,15 @@ fun FocusRow(session: PhoneSession, focus: ProjectFocus, openFilter: () -> Unit)
     }
 }
 
-/** Filter: All projects, then each project with what waits on you, works and stands idle in it. A pick applies at once. */
+/**
+ * Filter: All projects, then each project with what waits on you, works and stands idle in it. A pick applies at once.
+ * Opened from the keys, it starts on the checked row, so the arrows move from it and Enter picks: the arrows search only
+ * among the focused node's neighbours, so from the sheet itself, which holds focus otherwise, they reach no row.
+ */
 @Composable
-fun FilterSheet(session: PhoneSession, focus: ProjectFocus, frosted: Boolean, onClose: () -> Unit) {
+fun FilterSheet(session: PhoneSession, focus: ProjectFocus, frosted: Boolean, fromKeys: Boolean, onClose: () -> Unit) {
     val palette = LocalPalette.current
+    val checked = remember { FocusRequester() }
     PhoneSheet(frosted, onClose) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = PhoneTheme.space4)
@@ -139,28 +148,34 @@ fun FilterSheet(session: PhoneSession, focus: ProjectFocus, frosted: Boolean, on
             Text(PhoneMessages.`phoneFilterTitle`(), style = PhoneFonts.title, color = palette.text)
             Text(PhoneMessages.`phoneFilterProject`(), style = PhoneFonts.callout, color = palette.secondary)
             val pills = focus.pills
-            FilterChoice(PhoneMessages.`shellProjectAll`(), counts(pills.waiting, pills.working, pills.idle), focus.focus == null, "filter-all") {
+            FilterChoice(PhoneMessages.`shellProjectAll`(), counts(pills.waiting, pills.working, pills.idle), focus.focus == null, "filter-all", checked) {
                 focus.choose(null); onClose()
             }
             for (pill in pills.projects) {
-                FilterChoice(pill.name, counts(pill.waiting, pill.working, pill.idle), focus.focus == pill.id, "filter-${pill.id}") {
+                FilterChoice(pill.name, counts(pill.waiting, pill.working, pill.idle), focus.focus == pill.id, "filter-${pill.id}", checked) {
                     focus.choose(pill.id); onClose()
                 }
             }
         }
+        if (fromKeys) LaunchedEffect(checked) { runCatching { checked.requestFocus() } }
     }
 }
 
 private fun counts(waiting: Int, working: Int, idle: Int): String =
     PhoneMessages.`phoneFilterCounts`(`waiting` = waiting.toString(), `working` = working.toString(), `idle` = idle.toString())
 
+/** One row of Filter; the chosen row carries `checked`, the requester the sheet opens on. */
 @Composable
-private fun FilterChoice(name: String, counts: String, chosen: Boolean, tag: String, pick: () -> Unit) {
+private fun FilterChoice(name: String, counts: String, chosen: Boolean, tag: String, checked: FocusRequester, pick: () -> Unit) {
     val palette = LocalPalette.current
     val shape = RoundedCornerShape(PhoneTheme.controlRadius)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(if (chosen) palette.accentDim else palette.raised)
             .border(1.dp, if (chosen) palette.accent else palette.line, shape)
+            .then(if (chosen) Modifier.focusRequester(checked) else Modifier)
+            // A row keeps focus under touch: a swipe on a sheet the keys opened would otherwise take it from the row and
+            // leave nothing in the sheet focused, and Escape would reach no one.
+            .focusProperties { canFocus = true }
             .clickable(role = Role.RadioButton, onClick = pick).semantics { selected = chosen }
             .padding(PhoneTheme.space3).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,

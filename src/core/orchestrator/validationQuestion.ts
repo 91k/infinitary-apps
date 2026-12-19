@@ -61,14 +61,12 @@ export function refuseValidationBinding(
   shown: ShownQuestion,
 ): void {
   if (
-    card.actions.some((action) => {
-      const typed = action as Parameters<typeof mergeEffectOf>[0];
-      return (
-        mergeEffectOf(typed) !== undefined ||
-        settleEffectOf(typed) !== undefined ||
-        requestWriteEffectOf(typed) !== undefined
-      );
-    })
+    card.actions.some(
+      (action) =>
+        mergeEffectOf(action) !== undefined ||
+        settleEffectOf(action) !== undefined ||
+        requestWriteEffectOf(action) !== undefined,
+    )
   )
     throw new Error(
       "A validation question cannot also merge or send another write; keep those separate.",

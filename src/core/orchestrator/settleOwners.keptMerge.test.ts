@@ -40,7 +40,6 @@ import {
   repair,
   repairTurn,
 } from "../../../tests/helpers/crewHarnessGit";
-import { BUNDLED_NAMING } from "../../../tests/helpers/namingRunbook";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import {
   type Forge,
@@ -58,6 +57,7 @@ import { NO_RECORDED_WORDS_LEAD } from "./intentBrief";
 import { guidanceHold, keptApprovalLine, keptFeedLine, keptNote } from "./mergeAuthorization";
 import { POLICY_GUIDANCE_HEADING } from "./noticeWakes";
 import { closingNoteTitle } from "./settleWords";
+import { Ticker } from "./ticker";
 import { renderWake } from "./wakes";
 
 // This file chains real git and is not about the utility-QoS clamp, so what
@@ -274,6 +274,7 @@ describe("CrewSupervisor", () => {
             instructions: ["Rebuild using the updated files."],
             criterion: "The rebuild succeeds.",
             prerequisites: [],
+            at_merge: true,
             completion: { kind: "manual", label: "The rebuild succeeded" },
           },
         ],
@@ -344,6 +345,7 @@ describe("CrewSupervisor", () => {
       );
       expect(guidanceHold(approval)).toEqual({ setAside: 1 });
       const note = keptNote(
+        "captain",
         "guidance",
         APPROVED,
         "GitHub",
@@ -568,6 +570,44 @@ describe("CrewSupervisor", () => {
       );
     });
 
+    // Issue #1170: GitHub's branch rules held the pull request for a minute
+    // after its checks passed. The watch's try met them, and the read a
+    // minute later found it clean and did nothing, so the merge waited for
+    // the rules' timed try minutes later. The kept merge's own words promise
+    // it "runs once GitHub allows it".
+    it("merges on the shared tick's next read once GitHub's rules let go, before their timed try", async () => {
+      const h = await approved({ checkWatch: true });
+      const ticker = new Ticker({
+        now: () => Date.now(),
+        timers: { repeat: () => 0, cancel: () => {} },
+      });
+      h.supervisor.watch.startWatchdog(ticker);
+      h.forge.states = ["success", "pending"];
+      await h.declare({});
+      h.supervisor.cardActions.act(h.card.id, "merge");
+      await vi.waitFor(() => expect(h.authorization()?.waiting).toMatchObject({ on: "checks" }));
+      await vi.waitFor(() => expect(h.supervisor.settling.locks.holder(h.taskId)).toBeUndefined());
+      const prompts = h.crewmate.promptCalls.length;
+      h.forge.states = ["success"];
+      h.forge.readiness = "blocked";
+      vi.setSystemTime(Date.now() + 60_000);
+      ticker.tick();
+      await vi.waitFor(() =>
+        expect(h.authorization()?.waiting).toMatchObject({ on: "protected", head: APPROVED }),
+      );
+      await vi.waitFor(() => expect(h.supervisor.settling.locks.holder(h.taskId)).toBeUndefined());
+      const retryAt = h.authorization()?.retryAt ?? 0;
+      expect(h.forge.merges).toEqual([]);
+
+      h.forge.readiness = "clean";
+      vi.setSystemTime(Date.now() + 60_000);
+      expect(Date.now()).toBeLessThan(retryAt);
+      ticker.tick();
+      await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
+      // No turn of the crewmate's was spent on it.
+      expect(h.crewmate.promptCalls).toHaveLength(prompts);
+    });
+
     // The saved story of a kept merge's card (INF-3623, INF-3799): the app's
     // own story service holds it, published on #7 at the approved version.
     const destination = {
@@ -586,6 +626,7 @@ describe("CrewSupervisor", () => {
       revision,
       destination,
       title: "Ready to merge",
+      squash: { subject: "fix: ship the meter", body: whatChanged.join("\n\n") },
       base: APPROVED,
       head: APPROVED,
       why: ["The meter dropped readings."],
@@ -611,6 +652,7 @@ describe("CrewSupervisor", () => {
         head: shown.head,
         state: "confirmed" as const,
         region,
+        title: shown.squash?.subject,
         regionHash: createHash("sha256").update(region).digest("hex"),
         contentHash: presentationContentHash(shown),
         number: 7,
@@ -665,7 +707,7 @@ describe("CrewSupervisor", () => {
         h.supervisor.cardActions.act(h.card.id, "merge");
         await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
         expect(h.forge.squashes).toEqual(["The meter keeps every reading across a restart."]);
-        expect(presentationCommitMessage(revised, BUNDLED_NAMING)).toBe(h.forge.squashes[0]);
+        expect(presentationCommitMessage(revised)).toBe(h.forge.squashes[0]);
         await vi.waitFor(() => expect(h.tasks.get(h.taskId)?.closedReason).toBe("merged"));
         expect(
           h.tasks
@@ -1105,6 +1147,48 @@ describe("CrewSupervisor", () => {
       expect(h.tasks.get(h.taskId)?.delivery?.captainWait).toBeUndefined();
       await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
       await vi.waitFor(() => expect(h.tasks.get(h.taskId)?.status).toBe("done"));
+    });
+
+    /**
+     * INF-11293's plan: a standing direction can leave a merge to the
+     * captain on a project that merges on its own, through asks_first; the
+     * captain merges that card personally, so it offers Review carefully
+     * as a card on an ask-first project does, and a card without asks_first
+     * there merges with no buttons.
+     */
+    it("offers Review carefully on a merge card declaring asks_first where autonomy is on", async () => {
+      const h = await approved();
+      const repoId = h.tasks.get(h.taskId)?.repoId;
+      if (!repoId) throw new Error("Missing project");
+      h.repos.configure(repoId, { autonomy: true });
+      const revise = async (title: string, asksFirst: string) => {
+        await h.supervisor.steer.steerCrewmate(h.taskId, "Show the merge card again");
+        await h.specs[0]?.onCard?.({
+          requiredActions: [],
+          title,
+          body: completionBody("<p>The PR is ready.</p><p>CI is green on the tested head.</p>"),
+          actions: [
+            {
+              id: "merge-pr",
+              label: "Merge PR",
+              default: true,
+              effect: { ...SETTLE_MERGE, asksFirst },
+            },
+          ],
+        });
+        h.crewmate.finishPrompt();
+        await tick();
+        return h.cards().find((card) => card.title === title);
+      };
+      const held = await revise(
+        "Ready to merge, held for you",
+        "d:d-meter-undo leaves a change rated high on Undo to the captain",
+      );
+      expect(held?.actions.map((action) => action.label)).toEqual([
+        "Discard",
+        REVIEW_CAREFULLY_WORDS,
+        MERGE_WORDS["merge-pr"],
+      ]);
     });
 
     /**

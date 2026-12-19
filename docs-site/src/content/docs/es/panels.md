@@ -6,6 +6,8 @@ source:
     "34f3e368de2569f9"
   "#arrange-your-panels":
     "03bec221a1bf3117"
+  "#show-a-panel-only-in-some-projects":
+    "64037fac2732e70e"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -14,8 +16,10 @@ source:
     "ff78e25c6348225f"
   "#files-a-panel-shows":
     "6168c3b263e83377"
+  "#panels-from-your-projects":
+    "ea85538008423599"
   "#turn-your-panels-off":
-    "eb9704164cae1067"
+    "8fe81eec21e4708d"
 title: Paneles
 description: Los paneles están a los lados izquierdo y derecho de la ventana y muestran tus tareas, la actividad de tu tripulación y cualquier otra cosa que pidas a tu primer oficial que construya.
 ---
@@ -66,6 +70,24 @@ Un panel que ocultas se queda en la lista de **Configuración**, para que puedas
 Cuando una barra se queda sin espacio, los paneles más cercanos a su centro se pliegan primero.
 Si ni siquiera caben sus encabezados, una fila como **2 más** enumera el resto.
 Elige uno ahí para devolverlo a la barra.
+
+## Mostrar un panel solo en algunos proyectos {#show-a-panel-only-in-some-projects}
+
+El filtro de proyecto de la parte superior de la ventana la centra en un proyecto.
+Puedes elegir a qué proyectos pertenece cada panel, para que el filtro aparte los demás paneles.
+
+1. Abre **Configuración** y luego **Paneles**.
+2. Haz clic en **Proyectos** en la fila de un panel, o pulsa P en la fila.
+3. Elige **Proyectos elegidos** y marca los proyectos del panel.
+   Busca por el nombre o la clave de un proyecto, o usa **Elegir todos los mostrados**.
+4. Haz clic en **Guardar**.
+
+La fila dice entonces en cuántos proyectos se muestra el panel; detente sobre ella para ver cuáles.
+Mientras la ventana está centrada en otro proyecto, el panel deja su barra y su fila dice **Apagado en** ese proyecto.
+Elige uno de sus proyectos o **Todos los proyectos** para que el panel vuelva al mismo sitio.
+Cada panel empieza en **Todos los proyectos**, que lo muestra con cualquier filtro.
+También puedes pedírselo a tu primer oficial, por ejemplo «muestra Tareas solo en mi proyecto web».
+Un panel nuevo que pides sobre algunos de tus proyectos empieza solo en ellos, y su nota dice cómo cambiarlo.
 
 ## Quitar un panel {#remove-a-panel}
 
@@ -122,9 +144,21 @@ El panel guarda su propia copia de cada archivo, hasta 2 GB, y suelta primero la
 Sus copias se van cuando quitas el panel.
 En tu iPhone o iPad, el archivo se abre en el visor de tu teléfono, como [los archivos de una tarjeta](/es/iphone-and-ipad/#open-a-cards-files).
 
+## Paneles de tus proyectos {#panels-from-your-projects}
+
+Un repositorio puede traer paneles propios, en su carpeta `.infinitary/panels` (consulta [Archivos del proyecto](/es/project-files/#panels)).
+Un panel así llega desactivado.
+Abre **Configuración**, luego **Paneles**, y búscalo en **De tus proyectos**, por su proyecto.
+Activa su interruptor y elige **Agregar** en la tarjeta que dice qué lee y qué hace.
+Desde entonces se muestra solo en su propio proyecto, con el nombre del proyecto en su cabecera.
+
+Cuando una versión más nueva pide leer o hacer más, la versión que agregaste se sigue mostrando y aparece un pequeño punto junto a su nombre.
+Pulsa el punto y luego **Permitir** para ver la nueva tarjeta; **Agregar** muestra la versión más nueva.
+Quitar el repositorio de Infinitary se lleva sus paneles con sus datos guardados.
+
 ## Desactivar tus paneles {#turn-your-panels-off}
 
-**Configuración**, **General**, **Tus paneles** desactiva de una vez todos los paneles que tu primer oficial construyó para ti.
+**Configuración**, **General**, **Tus paneles** desactiva de una vez todos los paneles que tu primer oficial construyó para ti, incluidos los paneles de tus proyectos.
 Los paneles propios de la app se quedan.
 Vuelve a activar el interruptor para recuperar tus paneles.
 
@@ -135,9 +169,9 @@ Vuelve a activarlos cuando estés listo.
 Si uno de tus paneles deja de funcionar, el panel lo dice, y el resto de la ventana sigue adelante.
 
 Cuando uno de tus paneles necesita que lo mires, aparece un pequeño punto junto a su nombre.
-El punto aparece cuando el trabajo de fondo del panel se detuvo o está en pausa, cuando espera tu OK para llegar a un servicio, o cuando sus lecturas en segundo plano siguen fallando.
+El punto aparece cuando el trabajo de fondo del panel se detuvo o está en pausa, cuando espera tu OK para llegar a un servicio, cuando sus lecturas en segundo plano siguen fallando, o cuando una versión más nueva de tu proyecto pide más.
 Deja el puntero sobre el punto, o llega a él con Tab, para ver una línea sobre él.
-Pulsa el punto, o pulsa Enter, para abrir sus detalles, y usa el botón que hay ahí: **Reintentar**, **Actualizar el panel**, **Volver a preguntar** o **Preguntar al primer oficial**.
+Pulsa el punto, o pulsa Enter, para abrir sus detalles, y usa el botón que hay ahí: **Reintentar**, **Actualizar el panel**, **Permitir**, **Volver a preguntar** o **Preguntar al primer oficial**.
 Pulsa Esc para cerrar los detalles.
 La app Infinitary en tu iPhone o iPad muestra el mismo punto; tócalo para leer los detalles.
 

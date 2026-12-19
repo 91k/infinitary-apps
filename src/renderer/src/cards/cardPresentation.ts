@@ -65,6 +65,24 @@ function chromeParts(card: Element): Element[] {
   );
 }
 
+/** The surfaces the held shell stretches to its own height (design/styles.css), and the peeks behind them. */
+const FOLLOWS_SHELL =
+  "[data-card-surface], [data-card-pair], [data-response-card], [data-card-peek]";
+
+/**
+ * The shown entry's surfaces that keep their content's height under the held
+ * shell, such as a task's Crewmate tab. Each is an intrinsic input itself:
+ * words streaming into the tab grow it with no element added and no card part
+ * moving. Unwatched, the shell would keep the tab's height from when it opened
+ * while the tab grew past it, under the stack's pager.
+ */
+function selfSized(shown: HTMLElement | null): Element[] {
+  return shown ? Array.from(shown.children).filter((part) => !part.matches(FOLLOWS_SHELL)) : [];
+}
+
+const sameParts = (a: readonly Element[], b: readonly Element[]) =>
+  a.length === b.length && a.every((part, i) => part === b[i]);
+
 /** The shown stack entry inside the shell (`StageEntry`); prepared and leaving entries are not it. */
 const SHOWN = ':scope > [data-stage-entry="shown"]';
 
@@ -118,6 +136,7 @@ export function useCardPresentation(
   const reconcile = useRef<() => void>(() => {});
   const watch = useRef<() => void>(() => {});
   const watched = useRef<HTMLElement | null>(null);
+  const watchedSurfaces = useRef<Element[]>([]);
 
   reconcile.current = () => {
     const shell = ref.current;
@@ -293,13 +312,38 @@ export function useCardPresentation(
     window.addEventListener("blur", release);
   }, [cancelGeometry, ref]);
 
+  // The hold starts in the window's capture phase, ahead of every document
+  // listener and React's own: a document listener's state change (the key
+  // reminder's hide) makes React commit what it had pending, and the shell
+  // watchers then reconcile in a microtask before the next listener runs. A
+  // pending late body growth jumped the card there, after the press had hit
+  // its choice, and the release and click landed beside it (INF-9786).
+  // Registered once, so later window listeners that set state run after it.
+  useLayoutEffect(() => {
+    const press = (event: PointerEvent) => {
+      const shell = ref.current;
+      if (shell && event.target instanceof Node && shell.contains(event.target)) pressGeometry();
+    };
+    window.addEventListener("pointerdown", press, true);
+    return () => window.removeEventListener("pointerdown", press, true);
+  }, [pressGeometry, ref]);
+
   scheduleRef.current = () => {
     if (queued.current) return;
     queued.current = true;
     queueMicrotask(() => {
       queued.current = false;
       const shell = ref.current;
-      if (shell && shownEntry(shell) !== watched.current) watch.current();
+      const shown = shell ? shownEntry(shell) : null;
+      // A surface mounts after its entry when its code loads late (the
+      // Crewmate tab's), so a new surface is watched as a new entry is.
+      // Watching again only on a change matters: observing reports at once,
+      // which schedules this again.
+      if (
+        shell &&
+        (shown !== watched.current || !sameParts(selfSized(shown), watchedSurfaces.current))
+      )
+        watch.current();
       reconcile.current();
     });
   };
@@ -324,7 +368,9 @@ export function useCardPresentation(
       // natural target. A prepared or leaving entry never moves it.
       const shown = shownEntry(shell);
       watched.current = shown;
+      watchedSurfaces.current = selfSized(shown);
       if (!shown) return;
+      for (const surface of watchedSurfaces.current) observer.observe(surface);
       for (const card of shown.querySelectorAll("[data-response-card]")) {
         for (const part of chromeParts(card)) observer.observe(part);
         for (const body of card.querySelectorAll(":scope > [data-card-middle] > [data-card-body]"))
@@ -355,11 +401,12 @@ export function useCardPresentation(
       observer.disconnect();
       watch.current = () => {};
       watched.current = null;
+      watchedSurfaces.current = [];
       state.current.animation?.cancel();
       motion.removeEventListener("change", reduced);
       window.removeEventListener("resize", resize);
       window.removeEventListener("blur", blur);
     };
   }, [present, cancelGeometry, ref]);
-  return { cancelGeometry, pressGeometry };
+  return { cancelGeometry };
 }

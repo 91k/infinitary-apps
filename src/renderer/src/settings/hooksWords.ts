@@ -1,4 +1,4 @@
-import type { FoundHook, HookNotRun, HookState } from "@shared/hooks";
+import type { FoundHook, HookNotRun, HookState, OrganizationHookProblem } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 
 /** Settings → General's Hooks words (`HooksRow.tsx`, docs/hooks.md). */
@@ -99,5 +99,23 @@ export function hookNotRunWords(why: HookNotRun): string {
       return m.settingsHooksNotRunTimeout();
     case "too-many":
       return m.settingsHooksNotRunTooMany();
+  }
+}
+
+/** Why an organization's hook stops every call it covers. */
+export function organizationProblemWords(problem: OrganizationHookProblem): string {
+  switch (problem) {
+    case "no-command":
+      return m.settingsHooksProblemNoCommand();
+    case "not-absolute":
+      return m.settingsHooksProblemNotAbsolute();
+    case "working-copy":
+      return m.settingsHooksProblemWorkingCopy();
+    case "matcher":
+      return m.settingsHooksProblemMatcher();
+    case "timeout":
+      return m.settingsHooksProblemTimeout();
+    case "args":
+      return m.settingsHooksProblemArgs();
   }
 }

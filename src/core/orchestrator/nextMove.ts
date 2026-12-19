@@ -13,6 +13,7 @@ import type { IdleLadderHost } from "./idleLadder";
 import type { NextMoveBegun } from "./idleWakes";
 import { type ClosedParts, lastPartCard, lastPartCardId } from "./lastPartCard";
 import { asksAbout, questionsNaming } from "./reviewCard";
+import { keepsCaptainTurn } from "./stackHold";
 import type { TypedWake } from "./wakes";
 
 /**
@@ -62,6 +63,8 @@ type Standing = {
   stands: "on-request" | "backlog" | "filing";
   begun: NextMoveBegun;
   since: number;
+  /** The newest of `since` and the end of another card about it, which the settle time counts from. */
+  settledFrom: number;
   /** The stop its crew declared, when that moved it to the backlog (#357). */
   stop?: CrewStop;
 };
@@ -90,7 +93,7 @@ type Pass = {
   stopped: Map<string, boolean>;
   putOff: Map<string, boolean>;
   putOffs?: PutOffIndex;
-  openCards?: Set<string>;
+  captainCards?: Set<string>;
 };
 
 export class NextMove {
@@ -145,8 +148,9 @@ export class NextMove {
     if (this.host.bypassesSupervision(record.id)) return undefined;
     const open = record.status === "open";
     // A gate holds an open part's start: a wait for a time, a quota reset or
-    // a computer starts it by itself, and a gate on the captain is theirs.
-    if (open && record.gate) return undefined;
+    // a computer starts it by itself. A gate naming a card still held
+    // from the captain is not a next move they can take.
+    if (open && this.startGateHolds(record)) return undefined;
     // An uncleared wait holds an open part's start: it moves once that work
     // closes, and a wait that can never clear has its own wake.
     if (open && tasks.graph.waitingOn(record.id).length > 0) return undefined;
@@ -168,21 +172,27 @@ export class NextMove {
     if (!found) return undefined;
     // The stay begins at the newest typed fact that left it standing: its
     // filing, a line that stopped or started it, its move to the backlog,
-    // the close of the last work it waited on, the start of the work that
-    // made it begun, or the end of another card about it, a first mate
-    // question that named it included.
+    // the close of the last work it waited on, or the start of the work that
+    // made it begun. The end of another card about it, a first mate question
+    // that named it included, only settles it again: an answer that kept it
+    // waiting changed nothing about the part, so it begins no new stay and
+    // brings back no wake or card (#1001), while the settle time still keeps
+    // the first mate's turn on that answer from being raced.
     const since = Math.max(
       record.createdAt,
       tasks.starts.latestStopAt(record.id) ?? 0,
       record.backlogSince ?? 0,
       found.at,
       tasks.graph.latestBlockerClose(record.id) ?? 0,
+    );
+    const settledFrom = Math.max(
+      since,
       tasks.capture.cardResolvedAt(record.id, nextMoveCardId(record.id)) ?? 0,
       ...questionsNaming(record.id, tasks).map((asking) => asking.closedAt ?? 0),
     );
     const stands = !open ? "backlog" : begun ? "on-request" : "filing";
     const stop = open ? undefined : tasks.starts.crewStopOf(record);
-    return { record, stands, begun: found.begun, since, ...(stop ? { stop } : {}) };
+    return { record, stands, begun: found.begun, since, settledFrom, ...(stop ? { stop } : {}) };
   }
 
   /**
@@ -257,7 +267,8 @@ export class NextMove {
     }
     if (!this.stopped(record, pass) || this.stopped(parent, pass)) return undefined;
     const open = record.status === "open";
-    if (open && (record.gate || tasks.graph.waitingOn(record.id).length > 0)) return undefined;
+    if (open && (this.startGateHolds(record) || tasks.graph.waitingOn(record.id).length > 0))
+      return undefined;
     const others = tasks.graph
       .children(parent.id)
       .filter(
@@ -347,6 +358,11 @@ export class NextMove {
     return undefined;
   }
 
+  private startGateHolds({ gate }: TaskRecord): boolean {
+    if (gate?.kind !== "captain" || !gate.ref) return Boolean(gate);
+    return keepsCaptainTurn(this.host.stackHold?.(gate.ref));
+  }
+
   /**
    * The captain holds it: a card about it asks them something (its
    * reviewer's question card included, INF-5004), a first mate's
@@ -360,6 +376,7 @@ export class NextMove {
     let anyCard = false;
     for (const card of this.host.openCards()) {
       if (!asksAbout(card, record.id, this.host.tasks) || own.has(card.id)) continue;
+      if (!keepsCaptainTurn(this.host.stackHold?.(card.id))) continue;
       anyCard = true;
       if (cardWord(card) === "decision") return true;
     }
@@ -380,14 +397,18 @@ export class NextMove {
         asking.status === "open" &&
         asking.gate?.kind === "captain" &&
         asking.gate.ref !== undefined &&
-        this.openCardIds(pass).has(asking.gate.ref),
+        this.captainCardIds(pass).has(asking.gate.ref),
     );
   }
 
-  private openCardIds(pass: Pass): Set<string> {
-    if (!pass.openCards)
-      pass.openCards = new Set([...this.host.openCards()].map((card) => card.id));
-    return pass.openCards;
+  private captainCardIds(pass: Pass): Set<string> {
+    if (!pass.captainCards)
+      pass.captainCards = new Set(
+        [...this.host.openCards()]
+          .filter((card) => keepsCaptainTurn(this.host.stackHold?.(card.id)))
+          .map((card) => card.id),
+      );
+    return pass.captainCards;
   }
 
   /**
@@ -441,7 +462,7 @@ export class NextMove {
   private act(found: Standing, now: number): void {
     const { record, since } = found;
     const inbox = this.host.inbox;
-    if (now - since < this.settleMs) return;
+    if (now - found.settledFrom < this.settleMs) return;
     if (inbox.holdsUnhandled(FIRSTMATE_RECIPIENT, record.id)) return;
     const once = nextMoveOnce(since);
     if (!inbox.woken(record.id, once)) {

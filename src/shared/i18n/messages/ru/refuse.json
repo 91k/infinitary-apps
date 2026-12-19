@@ -3,6 +3,7 @@
   "refuseACardCoversTheProjects": "Карточка закрывает проекты",
   "refuseARecordingIsRunning": "Идёт запись",
   "refuseBrowserTabCannotBeFound": "На вкладке «Браузер» показано изображение страницы, поэтому текст в ней не найти",
+  "refuseCallsAreNotInThisBuild": "Звонков нет в этой сборке",
   "refuseCardIsComingUp": "Карточка ещё появляется",
   "refuseCloseTheOpenDialogFirst": "Сначала закройте открытое диалоговое окно",
   "refuseCommandSearchIsOpen": "Открыт поиск команд",
@@ -12,6 +13,7 @@
   "refuseFirstMateCannotControl": "Этот компьютер не может им управлять",
   "refuseFirstMateShownNow": "Он показан сейчас",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "Infinitary не удалось определить, как была установлена эта копия",
+  "refuseNoCallIsOn": "Сейчас нет звонка",
   "refuseNoCardIsShown": "Ни одна карточка не показана",
   "refuseNoCardIsShownOrPutAside": "Нет показанных или убранных в сторону карточек",
   "refuseNoCardThreadIsReadAboveIts": "Ни одна переписка карточки не прокручена выше последнего сообщения",
@@ -23,7 +25,6 @@
   "refuseNoReleaseNotesYet": "Примечаний к выпуску пока нет",
   "refuseNoUpdateIsAvailable": "Обновлений нет",
   "refuseNoUpdateIsSavingWorkNow": "Сейчас никакое обновление не сохраняет работу",
-  "refuseNoUpdateWasLetGo": "Нет прерванного обновления",
   "refuseNothingIsBeingFound": "Поиск в этой карточке не идёт",
   "refuseOnlyOneFirstMate": "Здесь хранится только один старпом",
   "refuseRunbooksFolderOn": "Папка ваших руководств находится на компьютере {computer}",
@@ -50,6 +51,7 @@
   "refuseTheseAreTheLastProjects": "Это последние проекты",
   "refuseThisCardAsksNoQuestions": "В этой карточке нет вопросов",
   "refuseThisCardCannotBeFound": "Искать текст можно в карточке, прошлой карточке или журнале задачи",
+  "refuseThisCardCannotBeShared": "Этой карточкой нельзя поделиться",
   "refuseThisCardHasNoBodyToSelect": "В этой карточке нет текста, в котором можно выделить слова",
   "refuseThisCardHasNoButtons": "В этой карточке нет кнопок",
   "refuseThisCardHasNoChangeLinks": "В этой карточке нет ссылок на изменения",
@@ -63,5 +65,6 @@
   "refuseThisCardIsPlayingNoSound": "Эта карточка не воспроизводит звук",
   "refuseThisCardIsWorking": "Эта карточка ещё выполняет действие",
   "refuseThisCardTakesNoReply": "Эта карточка не принимает ответов",
+  "refuseThisCardWasNeverShared": "Этой карточкой никогда не делились по ссылке",
   "refuseThisIsTheOnlyCard": "Это единственная карточка"
 }

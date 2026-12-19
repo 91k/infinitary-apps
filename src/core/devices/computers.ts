@@ -1,5 +1,6 @@
 import type { ActionActor } from "@shared/actions";
 import { APP_FOLLOW_ONLY, APP_UPDATE_LIVE, type AppFollowReport } from "@shared/appFollow";
+import type { AwakeLine } from "@shared/awake";
 import { sourceCommitOf } from "@shared/buildIdentity";
 import { HERE, PLACE_SAID } from "@shared/deviceNames";
 import type { DeviceRestartResult } from "@shared/deviceRestart";
@@ -103,6 +104,10 @@ import {
 export type { ComputersOptions, DeviceUpdateEvent } from "./computersOptions";
 
 type Removing = { stage: DeviceRemovalStage; runs: string[] };
+
+function awakeOf(line: AwakeLine | undefined): { awake?: AwakeLine } {
+  return line ? { awake: line } : {};
+}
 
 /** Runs `run` once after `ms`, never holding the process open. */
 function schedule(ms: number, run: () => void): () => void {
@@ -249,6 +254,7 @@ export class Computers {
     const projects = working ? repos.list() : [];
     const resuming = working ? this.readResumingTasks() : new Map<string, string[]>();
     const booted = this.options.bootedAt();
+    const joinFailedId = this.options.joinFailedId?.() ?? null;
     const listening = work.listening();
     // What each app open now said of its version, read once for the whole list.
     const apps = appVersions(devices, this.options, this.appFollows);
@@ -306,6 +312,7 @@ export class Computers {
       return {
         ...device,
         inReach,
+        ...(joinFailedId && device.id === joinFailedId ? { joinFailed: true as const } : {}),
         ...(otherVersion ? { otherVersion } : {}),
         // On this computer's version, its work's version is said as it is.
         ...(version?.app && !otherVersion ? { workVersion: version.app } : {}),
@@ -335,10 +342,7 @@ export class Computers {
           ? { carriesOn: movable }
           : {}),
         ...(carrying ? { carrying } : {}),
-        ...this.workSaves.workOf(device.id, resuming, {
-          behind: version ? !!otherVersion : undefined,
-          target: this.homeTarget(),
-        }),
+        ...this.workSaves.workOf(device.id, resuming),
         ...(ssh ? { ssh } : {}),
         // A Mac that also controls this Firstmate says so while Firstmate is open there.
         ...(deviceControls(device.kind) ? { controlling: work.controlling(device.id) } : {}),
@@ -347,6 +351,7 @@ export class Computers {
           deviceControls(device.kind) && !inReach && !version,
           !stranded,
         ),
+        ...awakeOf(this.options.awake?.(device.id)),
       };
     });
   }
@@ -406,8 +411,16 @@ export class Computers {
     if (!deviceRunsWork(device.kind))
       throw new Error(`${device.name} controls your first mate, and runs no work to update.`);
     if (this.removing.has(deviceId)) throw new Error(`${deviceLabel(device)} is being removed.`);
-    // No home sends a Windows PC a build: a newer Infinitary is installed there.
-    if (installedThere(device)) throw new Error(installItThereWords(deviceLabel(device)));
+    // A Windows PC whose work keeps no copy of its own is updated by a newer
+    // Infinitary installed there.
+    const running = this.options.work.version(deviceId);
+    if (
+      installedThere(
+        device,
+        running ? compareOtherVersion(device, running, this.options) : undefined,
+      )
+    )
+      throw new Error(installItThereWords(deviceLabel(device)));
     const homeApp = this.options.home?.app;
     if (homeApp && !isStableVersion(homeApp) && this.options.keepsStable?.(deviceId))
       throw new Error(remoteLoginWords.policyStable(deviceLabel(device), homeApp).join(" "));
@@ -427,17 +440,13 @@ export class Computers {
     const doing = this.restarts.has(deviceId) ? "restarted" : "updated";
     if (this.updating.has(deviceId) || this.restarts.has(deviceId))
       throw new Error(`${deviceLabel(device)} is being ${doing} already.`);
-    // Update now: its save, past every question this update asks first, cuts the
-    // running turns only for the target whose save its limit let go (`ComputerWorkSaves.save`).
-    const target = this.homeTarget();
-    const now = options?.now === true;
     // This Mac's commit, built there from its source over the connection (docs/devices.md,
     // "Matching the home's build"), whichever way it was added: a home run from source has
     // no release for Remote Login. Only an address the order names takes that route.
     if (!options?.address) {
       const version = this.options.work.version(deviceId);
       const other = version ? compareOtherVersion(device, version, this.options) : undefined;
-      if (other?.source) return this.updates.matchSource(device, other.source.commit, now);
+      if (other?.source) return this.updates.matchSource(device, other.source.commit);
     }
     if (device.remoteLogin || options?.address) {
       const update = this.options.updateOverRemoteLogin;
@@ -458,14 +467,11 @@ export class Computers {
         needed();
         paused = true;
         this.follow(deviceId);
-        const saved = await this.workSaves.save(device, lost, { caughtUp: onRelease, now, target });
+        const saved = await this.workSaves.save(device, lost, { caughtUp: onRelease });
         if (saved !== "saved") throw new UpdateLetGo(saved);
         needed();
       };
-      // A save that cut its turns from here holds nothing there to ask again.
-      const stillSaving = () => {
-        if (!this.workSaves.cutTurns(deviceId)) askSaveAgain(this.options.work, deviceId);
-      };
+      const stillSaving = () => askSaveAgain(this.options.work, deviceId);
       const back = oneTime ? this.updates.backOnThisVersion(device, true) : null;
       this.updating.add(deviceId);
       try {
@@ -483,7 +489,7 @@ export class Computers {
             return this.updates.ranThisVersion(device);
           if (!(caught instanceof UpdateLetGo)) throw caught;
           if (caught.why === "caught-up") return this.updates.ranThisVersion(device);
-          this.workSaves.sayLetGo(device, caught.why);
+          this.workSaves.sayLetGo(device);
           return this.viewOf(deviceId) ?? device;
         }
         if ("asks" in updated) return updated;
@@ -503,18 +509,17 @@ export class Computers {
       options?.connection &&
       takesPackageOrder(device, this.options.work.version(deviceId), !!options.password)
     )
-      return this.packageOverConnection(device, options.password, now, options.continues);
+      return this.packageOverConnection(device, options.password);
     const packageWorker = mayKeepNoCopy(device, this.options.work.version(deviceId));
     const fallback = options?.packageFallback === true && packageWorker;
     const answer = await this.updates.updateOverConnection(device, {
       fallback,
       packageWorker,
-      now,
     });
     if (answer !== "package-address") return answer;
     // The probe can change after the hello. Only an explicit update can ask for a password.
     if (options?.connection && takesPackageOrder(device, this.options.work.version(deviceId), true))
-      return this.packageOverConnection(device, options.password, now, options.continues);
+      return this.packageOverConnection(device, options.password);
     const peer = this.options.pairing.packageUpdatePeer(deviceId);
     const address =
       device.packageUpdateAt ??
@@ -525,7 +530,7 @@ export class Computers {
     const line = known ? { line: known.line, ...(known.ubuntu ? { lineUbuntu: true } : {}) } : {};
     if (!address) return { asks: "package-address", ...line };
     try {
-      return await this.update(deviceId, { address, ...(now ? { now: true } : {}) });
+      return await this.update(deviceId, { address });
     } catch (error) {
       // Any refusal of the address tried on its own - unreachable, or another
       // account, worker or package there - opens it prefilled with why, to correct.
@@ -542,12 +547,7 @@ export class Computers {
   }
 
   /** The package route over the connection, on this list's own steps (`installPackageOverConnection`). */
-  private packageOverConnection(
-    device: DeviceView,
-    password: string | undefined,
-    now: boolean,
-    continues: string | undefined,
-  ) {
+  private packageOverConnection(device: DeviceView, password: string | undefined) {
     const current = () => this.updates.runsThisVersion(device);
     return installPackageOverConnection(
       {
@@ -570,15 +570,8 @@ export class Computers {
           this.updating.add(device.id);
           this.follow(device.id);
         },
-        saveWork: (lost) =>
-          this.workSaves.save(device, lost, {
-            caughtUp: current,
-            now,
-            target: this.homeTarget(),
-            answering: continues,
-          }),
-        sayLetGo: (why) => this.workSaves.sayLetGo(device, why),
-        askAgain: () => this.workSaves.askAgain(device.id),
+        saveWork: (lost) => this.workSaves.save(device, lost, { caughtUp: current }),
+        sayLetGo: () => this.workSaves.sayLetGo(device),
         end: (paused) => {
           this.updating.delete(device.id);
           this.unfollow(device.id);
@@ -1063,7 +1056,10 @@ export class Computers {
    * What a Mac's row says of its work half while its window is connected and
    * its work is not in reach: what the window found, and once a run it found
    * or asked for has had its moment, the home's own reading of why that run has not
-   * reached it, from the work's own contact.
+   * reached it, from the work's own contact. While this computer updates or
+   * restarts that work (`updatingOf`), the work is out of reach on purpose and
+   * the row says updating, so the home reads nothing of its reach, and the
+   * window that reads this row shows no notice.
    */
   private workSetupOf(
     deviceId: string,
@@ -1075,6 +1071,7 @@ export class Computers {
     const { report, at } = heard;
     if (report.state === "blocked")
       return { workSetup: { state: "blocked", reason: report.reason ?? "not-reached" } };
+    if (this.updatingOf(deviceId)) return {};
     if (this.options.now() - at < WORK_REACH_GRACE_MS) return { workSetup: { state: "starting" } };
     const held = mayBeHeld && this.options.pairing.heldOnLocalNetwork(deviceId);
     return { workSetup: { state: "blocked", reason: held ? "local-network" : "not-reached" } };

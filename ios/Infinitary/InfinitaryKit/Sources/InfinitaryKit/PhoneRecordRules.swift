@@ -116,7 +116,10 @@ public enum PhoneRecord {
     /// Why a start could not begin, which the bar says above its buttons, as the Mac's says it between Drop task and
     /// Try again; nil when no start failed.
     public static func startNotice(_ task: PhoneTask) -> String? {
-        task.startNotice.map { PhoneMessages.phoneRecordStartFailed(reason: $0.reason) }
+        task.startNotice.map {
+            $0.retries == true ? PhoneMessages.taskQueueWaitCouldNotStartRetries(reason: $0.reason)
+                : PhoneMessages.phoneRecordStartFailed(reason: $0.reason)
+        }
     }
 
     /// `plain` for a start in flight, `quiet` for every other reason.
@@ -128,7 +131,7 @@ public enum PhoneRecord {
     static func waitStatus(_ task: PhoneTask, _ reading: PhoneTaskFacts.Status, now: Double, zone: TimeZone) -> PhoneTaskFacts.Status {
         guard let waits = task.waits, !waits.isEmpty, reading.mark != "done", reading.mark != "dropped" else { return reading }
         let owned = Set(attentionWaits(task).map(\.id))
-        let remaining = waits.filter { !checksWait($0) && !owned.contains($0.id) }
+        let remaining = waits.filter { !checksWait($0) && !owned.contains($0.id) && !noticeOwns($0, task) }
         let reason = remaining.map { wait in
             let named = wait.kind == "decision" && reading.mark == "waiting" && !reading.reason.isEmpty
                 ? PhoneTask.Wait(id: wait.id, kind: wait.kind, label: reading.reason, since: wait.since, next: wait.next) : wait
@@ -147,9 +150,15 @@ public enum PhoneRecord {
 
     static func checksWait(_ wait: PhoneTask.Wait) -> Bool { wait.kind == "checks" || wait.kind == "run" }
 
-    /// The waits the attention sentence says: all but checks, and a decision whose card is up, once the box shows.
+    /// `noticeOwns`: a failed start's Could not start notice owns its Waiting for Start wait, as on the Mac.
+    static func noticeOwns(_ wait: PhoneTask.Wait, _ task: PhoneTask) -> Bool {
+        wait.kind == "backlog" && task.startNotice != nil
+    }
+
+    /// The waits the attention sentence says: all but checks, a decision whose card is up, and a failed start's
+    /// Waiting for Start, which its notice owns, once the box shows.
     public static func attentionWaits(_ task: PhoneTask) -> [PhoneTask.Wait] {
-        let waits = (task.waits ?? []).filter { !checksWait($0) && ($0.kind != "decision" || task.waitingCardId == nil) }
+        let waits = (task.waits ?? []).filter { !checksWait($0) && !noticeOwns($0, task) && ($0.kind != "decision" || task.waitingCardId == nil) }
         let box = task.hold != nil || task.queueWait != nil || !task.blockedBy.isEmpty || task.activity == "interrupted"
             || waits.contains { $0.kind != "job" }
         return box ? waits : []
@@ -264,12 +273,13 @@ public enum PhoneRecord {
         let crashHeld = live && task.workPosture?.crashHeld == true
         if task.closedReason == "failed" || (live && task.activity == "interrupted" && !crashHeld) {
             title = task.closedReason == "failed" ? PhoneMessages.phoneRecordAttentionFailed() : PhoneMessages.phoneRecordAttentionInterrupted()
-            guidance = task.problem ?? PhoneMessages.phoneRecordAttentionInterruptedGuidance()
+            guidance = task.problem?.text ?? PhoneMessages.phoneRecordAttentionInterruptedGuidance()
             urgent = true
             danger = true
         } else if let parent = partsAttention(task) {
             (title, guidance) = parent
-        } else if let wait = task.queueWait {
+        } else if let wait = task.queueWait, task.startNotice == nil {
+            // A failed start's wait line repeats the bar's Could not start notice, which says it once.
             title = wait.line
             guidance = task.hold?.text ?? ""
             urgent = task.flags?.blocked == true
@@ -309,19 +319,20 @@ public enum PhoneRecord {
         return title.isEmpty ? nil : Attention(title: title, guidance: guidance, urgent: urgent, danger: danger)
     }
 
-    /// `partsAttentionOf`: what an unstarted parent waits on, from what its open parts are doing, most pressing first;
-    /// nil on any other task, on a parent a blocker holds, and from an older Mac that sends no parts.
+    /// `partsAttentionOf`: what an unstarted parent waits on, from what its open parts and the open work under its
+    /// finished parts are doing, most pressing first; nil on any other task, on a parent a blocker holds, and from an
+    /// older Mac that sends no parts.
     static func partsAttention(_ task: PhoneTask) -> (String, String)? {
         // Only a parent that never runs itself: a program runs while open, and a when-ready parent starts later.
         guard task.status == "open", task.startPolicy == "on-request", task.program != true,
               task.blockedBy.isEmpty, task.flags?.blocked != true else { return nil }
         let parts = task.parts ?? []
         let open = parts.filter { $0.status == "open" || $0.status == "active" }
-        if open.isEmpty { return nil }
-        let marks = open.map { PhoneTaskFacts.status($0).mark }
-        if open.count == 1, let part = open.first, let mark = marks.first {
+        let deeper = task.partsUnderFinished ?? []
+        if open.isEmpty && deeper.isEmpty { return nil }
+        if open.count == 1, deeper.isEmpty, let part = open.first {
             let key = part.key.isEmpty ? part.id : part.key
-            switch mark {
+            switch PhoneTaskFacts.status(part).mark {
             case "backlog": return (PhoneMessages.recordPartsLastBacklog(), PhoneMessages.recordPartsLastBacklogGuidance(key: key))
             case "waiting": return (PhoneMessages.recordPartsLastWaiting(), PhoneMessages.recordPartsLastWaitingGuidance(key: key))
             case "interrupted": return (PhoneMessages.recordPartsLast(), PhoneMessages.recordPartsLastInterrupted(key: key))
@@ -341,12 +352,20 @@ public enum PhoneRecord {
             ("queued", { PhoneMessages.recordPartsCountQueued(count: $0) }),
             ("backlog", { PhoneMessages.recordPartsCountBacklog(count: $0) }),
         ]
-        let counts = said.compactMap { mark, words in
-            let count = marks.filter { $0 == mark }.count
-            return count > 0 ? words(count) : nil
+        let countsOf = { (tasks: [PhoneTask]) -> String in
+            let marks = tasks.map { PhoneTaskFacts.status($0).mark }
+            return PhoneFormats.list(said.compactMap { mark, words in
+                let count = marks.filter { $0 == mark }.count
+                return count > 0 ? words(count) : nil
+            })
         }
-        return (PhoneMessages.recordPartsOpen(open: open.count.formatted(.number.locale(PhoneFormats.locale)), total: parts.count),
-                PhoneMessages.recordPartsOpenGuidance(counts: PhoneFormats.list(counts)))
+        if open.isEmpty {
+            return (PhoneMessages.recordPartsUnderFinished(), PhoneMessages.recordPartsUnderFinishedGuidance(under: countsOf(deeper)))
+        }
+        let guidance = deeper.isEmpty
+            ? PhoneMessages.recordPartsOpenGuidance(counts: countsOf(open))
+            : PhoneMessages.recordPartsOpenUnderFinishedGuidance(counts: countsOf(open), under: countsOf(deeper))
+        return (PhoneMessages.recordPartsOpen(open: open.count.formatted(.number.locale(PhoneFormats.locale)), total: parts.count), guidance)
     }
 
     static var closeWords: [String: String] {

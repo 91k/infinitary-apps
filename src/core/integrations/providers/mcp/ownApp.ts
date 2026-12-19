@@ -1,18 +1,29 @@
 import type { IntegrationOwnApp } from "@shared/integrations";
 import type { HttpCredential } from "../../../secrets/httpBroker";
+import { parseRuns } from "./runs";
 import type { McpOwnApp } from "./signIn";
-import type { McpSavedSignIn } from "./store";
+import type { McpSavedServer, McpSavedSignIn } from "./store";
 
 /**
- * Whether an app of the person's own may sign in where the page they approve
- * it on is `page` and its code and secret go to `token`: only on one host,
- * port included, read as a browser reads the address.
+ * The host an app of the person's own sends its code and secret to, when it
+ * is not the host of the page the person approves the app on, read as a
+ * browser reads each address, port included; undefined when both are on one
+ * host. Services such as X, Box and Google split the two, and a server may
+ * name any token address, so the wait for the browser names this host
+ * beside the page's (docs/integrations.md, "An app of the person's own").
+ * An address that cannot be read is named as written.
  */
-export function oneHost(page: string, token: string): boolean {
+export function tokenHostToName(page: string, token: string): string | undefined {
+  let host: string;
   try {
-    return new URL(page).host === new URL(token).host;
+    host = new URL(token).host;
   } catch {
-    return false;
+    return token.length <= 120 ? token : `${token.slice(0, 119)}…`;
+  }
+  try {
+    return new URL(page).host === host ? undefined : host;
+  } catch {
+    return host;
   }
 }
 
@@ -117,4 +128,27 @@ export function ownAppOf(
         }
       : {}),
   };
+}
+
+/**
+ * The sign-in of another row whose app a new sign-in uses again: one made
+ * with the person's own app, for a server saved at the same address as
+ * `url`; undefined for anything else, which is refused before the browser
+ * opens.
+ */
+export function keptAppSignIn(
+  from: string,
+  url: string,
+  signIns: readonly McpSavedSignIn[],
+  servers: readonly Pick<McpSavedServer, "id" | "runs">[],
+): McpSavedSignIn | undefined {
+  const signIn = signIns.find((entry) => entry.id === from);
+  const server = servers.find((entry) => entry.id === from);
+  try {
+    const runs = server ? parseRuns(server.runs) : undefined;
+    const same = runs?.kind === "address" && new URL(runs.url).href === new URL(url).href;
+    return signIn?.ownApp && same ? signIn : undefined;
+  } catch {
+    return undefined;
+  }
 }

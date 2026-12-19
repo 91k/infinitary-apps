@@ -45,6 +45,7 @@
   "batchesPanelHoldMergeWay": "Seit {time} angehalten: Die Einstellungen deines Projekts erlauben diese Art des Zusammenführens nicht",
   "batchesPanelHoldRefused": "Seit {time} angehalten: Das Zusammenführen wurde abgelehnt ({detail})",
   "batchesPanelHoldRules": "Seit {time} angehalten: Die Branch-Regeln deines Projekts lehnen das Zusammenführen ab",
+  "batchesPanelHoldUnconfirmed": "Seit {time} angehalten: Das Zusammenführen wurde dort, wo dein Projekt liegt, nicht bestätigt, und der Pull Request ist noch offen",
   "batchesPanelHours": "{hours} Std. {minutes} Min.",
   "batchesPanelInQueue": "in der Merge-Warteschlange",
   "batchesPanelLastDay": "Letzter Tag",
@@ -60,6 +61,7 @@
   "batchesPanelMembersLabel": "Änderungen in diesem Bündel",
   "batchesPanelMerged": "zusammengeführt",
   "batchesPanelMergedNumber": "#{number} zusammengeführt",
+  "batchesPanelMerging": "führt seit {duration} zusammen",
   "batchesPanelMinutes": {
     "plural": "count",
     "one": "{count} Min.",
@@ -154,6 +156,12 @@
   "batchesPanelStartNow": "Jetzt starten",
   "batchesPanelStateChecking": "Wird seit {time} überprüft",
   "batchesPanelStateCombining": "Die Änderungen werden auf dem neuesten Hauptbranch neu zusammengestellt",
+  "batchesPanelStateMergeFailing": {
+    "plural": "count",
+    "one": "Überprüfungen bestanden; wird seit {time} zusammengeführt. Das Zusammenführen ist dort, wo das Projekt liegt, einmal fehlgeschlagen; die App versucht es weiter ({detail})",
+    "other": "Überprüfungen bestanden; wird seit {time} zusammengeführt. Das Zusammenführen ist dort, wo das Projekt liegt, {count}-mal fehlgeschlagen; die App versucht es weiter ({detail})"
+  },
+  "batchesPanelStateMerging": "Überprüfungen bestanden; wird seit {time} zusammengeführt",
   "batchesPanelStateOpening": "Der Pull Request des Bündels wird geöffnet",
   "batchesPanelStateQueue": "Überprüfungen erfolgreich, wartet in der Merge-Warteschlange deines Projekts",
   "batchesPanelStateWaitsForWords": "Überprüfungen bestanden; wartet seit {time} darauf, dass das Crewmitglied von {key} deine neueren Worte beantwortet",
@@ -221,5 +229,6 @@
   "batchesPanelWhoRule": "Eine Regel dort, wo dein Projekt liegt, hält es an, zum Beispiel ein erforderliches Review.",
   "batchesPanelWhoSentBack": "{key} hat die fehlgeschlagenen Änderungen herausgenommen und korrigiert den Rest.",
   "batchesPanelWhoStalled": "Nichts bringt dieses Bündel voran: {key} hat angehalten, und keine Überprüfungen laufen.",
+  "batchesPanelWhoUnconfirmed": "Dort, wo dein Projekt liegt, wurde das Zusammenführen nicht bestätigt. Nichts wurde erneut gesendet: Erneut versuchen sendet ein neues Zusammenführen.",
   "batchesReadWords": "deine Bündel freigegebener Änderungen"
 }

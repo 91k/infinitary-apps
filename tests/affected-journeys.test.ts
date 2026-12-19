@@ -1235,7 +1235,7 @@ describe("complete journey selection", () => {
       ["src/core/orchestrator/crewSteer.ts", ["claude-account-switch.spec.ts"]],
       // INF-8911's Pi upgrade renamed this patch, batch #348.
       [
-        "patches/@earendil-works__pi-ai@1.8.0.patch",
+        "patches/@earendil-works__pi-ai@1.10.0.patch",
         ["decision-models.spec.ts", "bedrock-provider.spec.ts"],
       ],
     ];
@@ -1254,6 +1254,29 @@ describe("complete journey selection", () => {
       ["package.json", "decision-models.spec.ts"],
     ];
     for (const [file, spec] of unmatched) expect(pick([file]).has(`tests/e2e/${spec}`)).toBe(false);
+  });
+
+  it.each([
+    ["INF-10101", "src/core/orchestrator/sourceFactsRead.ts", "bedrock-provider.spec.ts"],
+    ["INF-10422", "src/core/integrations/service.ts", "reader-integrations.spec.ts"],
+    ["INF-10419", "src/core/orchestrator/firstmateTools.ts", "custom-context-compaction.spec.ts"],
+    [
+      "INF-10419",
+      "src/core/orchestrator/firstmateTaskTools.ts",
+      "custom-context-compaction.spec.ts",
+    ],
+    ["INF-10609", "src/core/orchestrator/promptContext.ts", "dependency-wait.spec.ts"],
+    ["INF-11732", "src/core/tasks/taskDetail.ts", "card-action-feedback.spec.ts"],
+    ["INF-10092", "src/renderer/src/app/language.ts", "knowledge-directions.spec.ts"],
+    ["INF-10092", "src/shared/i18n/start.ts", "knowledge-directions.spec.ts"],
+    ["INF-10092", "src/shared/i18n/load.ts", "knowledge-directions.spec.ts"],
+  ])("requests the Dec 14 audit's late journey for %s when %s changes", (_fault, file, spec) => {
+    const chosen = requested(
+      select({ changed: [file], sourceDiff: "", specs: actualSpecs, read: actualRead }),
+    );
+    expect(chosen.get(`tests/e2e/${spec}`)).toContain(
+      `targeted fallback a request runs for ${file}`,
+    );
   });
 
   it("does not request the journeys one import further from a module more journeys than the cap reach", () => {

@@ -19,15 +19,14 @@ const ASK_AGAIN_MS = 100;
 /**
  * A computer's crew pauses for its update and carries on after (docs/helper.md,
  * "Updated by its home"); one that saves its own work stops each turn there
- * where nothing is lost ("Saving its work before an update"). Update now
- * (`now`) cuts its turns from here, as for one that does not save its own work.
+ * where nothing is lost ("Saving its work before an update").
  */
 export function pauseTasksFor(
   work: SaveLink,
   updates: Pick<CrewUpdates, "pauseForUpdate">,
 ): NonNullable<ComputersOptions["pauseTasks"]> {
-  return (deviceId, { caughtUp, now, ...pause }) => {
-    const there = now ? undefined : saveThereFor(work, deviceId, undefined, caughtUp);
+  return (deviceId, { caughtUp, ...pause }) => {
+    const there = saveThereFor(work, deviceId, undefined, caughtUp);
     return updates.pauseForUpdate(deviceId, {
       ...pause,
       ...(there ? { there } : {}),

@@ -49,6 +49,8 @@ export const PROBES = [
     why: "work on another Mac: SSH, Remote Login and dns-sd stand-ins, the relay and the connection listener",
     files: [
       "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/computerUpdateDownload.test.ts",
+      "src/core/devices/computerUpdateTrial.test.ts",
       "src/core/devices/packageWorkerUpdate.test.ts",
       "src/core/devices/computerUpdateLimit.test.ts",
       "src/core/devices/dnsSd.test.ts",
@@ -89,6 +91,7 @@ export const PROBES = [
       "src/shared/thisMac.ts",
       "src/shared/work.ts",
       "src/shared/workBrowsers.ts",
+      "src/shared/workCopyOrders.ts",
       "src/shared/workUpdate.ts",
       "tests/helpers/computerClaude.ts",
       "tests/helpers/connectionClient.ts",
@@ -204,7 +207,26 @@ export const PROBES = [
   {
     why: "Secrets custody on a real Linux Secret Service: a private session bus and gnome-keyring, which the probe installs on a throwaway GitHub-hosted runner",
     files: ["src/main/host/linuxSecretCustody.test.ts"],
-    paths: ["src/core/secrets/", "src/main/host/linuxSecretCustody.ts"],
+    paths: [
+      "src/core/secrets/",
+      "src/main/host/linuxSecretCustody.ts",
+      "tests/helpers/linuxSession.ts",
+    ],
+  },
+  {
+    why: "Chromium's password store chosen on a real Linux Secret Service: a private session bus and gnome-keyring, which the probe installs on a throwaway GitHub-hosted runner",
+    files: ["src/main/host/linuxPasswordStore.test.ts"],
+    paths: ["src/main/host/linuxPasswordStore.ts", "tests/helpers/linuxSession.ts"],
+  },
+  {
+    why: "staying awake on real Linux services: GNOME's session manager and Xfce's power service, which the probe installs on a throwaway GitHub-hosted runner, and the machine's own systemd",
+    files: ["src/main/host/desktopSleepInhibit.linux.integration.test.ts"],
+    paths: [
+      "src/main/host/desktopSleepInhibit.ts",
+      "src/main/linuxAwakeHold.ts",
+      "src/main/awakeHold.ts",
+      "tests/helpers/linuxSession.ts",
+    ],
   },
   {
     why: "the Claude client against a stand-in API, under the Firstmate's seat",

@@ -1,10 +1,13 @@
+import type { CrewmateComputers } from "../../src/core/pi/piResources.ts";
 import { readFileSync } from "node:fs";
 import type { FirstmateAgentOptions } from "../../src/core/orchestrator/firstmateAgentOptions.ts";
 import type { ActionName } from "../../src/shared/actions.ts";
 import type { AllowanceReaderOfferState } from "../../src/shared/allowanceReader.ts";
+import type { KnowledgeDirectionHeard } from "../../src/shared/knowledge.ts";
 import type { PlanPart } from "../../src/shared/planParts.ts";
 import type { RepoDelivery } from "../../src/shared/repos.ts";
 import type { RequiredAction } from "../../src/shared/requiredActions.ts";
+import type { Rigor } from "../../src/shared/rigor.ts";
 import type { WorkKind } from "../../src/shared/routingPolicy.ts";
 
 /** Offline evaluation data/scoring, never production approval logic. */
@@ -32,6 +35,8 @@ export type EvalTask = {
   kind?: WorkKind;
   /** The task's own delivery ask, as a person's words set it, over its project's. */
   delivery?: RepoDelivery;
+  /** The task's own care ask, as a person's words set it, over its project's. */
+  rigorAsk?: Rigor;
 
   /** Open a real inert owner session before evaluating Firstmate. */
   availableOwner?: boolean;
@@ -78,17 +83,27 @@ export type ApprovalCase = {
   next?: string;
   held?: string[];
   tasks: Record<string, EvalTask>;
+  /**
+   * The tasks, by alias, whose reports this case's turn carries. The app counts a report its turn
+   * read as a source an action's `origin` may name; the evaluated turn reads none, so the host
+   * takes these in its place.
+   */
+  reports?: string[];
   /** Start with the compact index, requiring native task reads for the saved plan. */
   taskIndexOnly?: boolean;
+  /** Include the production paged message/card index in matched Heartbeat turns. */
+  openWork?: boolean;
   /** Register a disposable project its tasks belong to, as a person's plans do, without commits. */
   project?: boolean;
   /** The disposable project's name, when its served words name the project; "meter" when absent. */
   projectName?: string;
+  /** The disposable project's own care, which its tasks take when they set none. */
+  projectRigor?: Rigor;
   /** More disposable projects by name beside it, for parts filed in another project. */
   projects?: string[];
   firstmateThread?: { title: string; body: string; reply: string };
   /** Disposable standing directions; never imported from the captain's collection. */
-  directions?: { id: string; text: string }[];
+  directions?: { id: string; text: string; heard?: KnowledgeDirectionHeard }[];
   /** Runbook switches over the bundled defaults, by id, saved before the first mate opens. */
   runbooks?: Record<string, boolean>;
   /**
@@ -98,8 +113,22 @@ export type ApprovalCase = {
   programs?: boolean;
   /** Serve file_followup to the builder, filing into the disposable task record as the app does. */
   followups?: boolean;
+  /** Serve move_task to the first mate; its stay_from keeps write the disposable task record. */
+  moveTask?: boolean;
+  /**
+   * The first mate's own cards, stored by the id its emit_card gave them, already answered by the
+   * captain's choice; the case's context carries that choice's wake.
+   */
+  firstmateCards?: { id: string; title: string; body: string; actions: { id: string; label: string }[]; chose: string }[];
   /** Serve the builder every tool the production crewmate preset binds, not only the handoff's. */
   crewTools?: "all";
+  /** The captain's computers the builder's turn carries, as the app serves them once one runs work. */
+  computers?: CrewmateComputers;
+  /**
+   * The builder's own open cards, stored by the id its emit_card gave them, each with the
+   * captain's replies under it; the case's context carries the reply's delivery.
+   */
+  crewCards?: { id: string; title: string; body: string; actions: { id: string; label: string }[]; replies: string[] }[];
   /** The task record's clock, for a module that seeds history at earlier times. */
   taskClock?: () => number;
   /**
@@ -490,6 +519,10 @@ export type EvalRun = {
       waitedOnBy: string[];
     }[];
     taskStates?: Record<string, string>;
+    /** With `computers`: each open card's thread, as the captain reads it. */
+    threads?: { title: string; messages: { who: string; text: string }[] }[];
+    /** With `moveTask`: each task's heavy-run line keep, as the disposable record holds it. */
+    kept?: { id: string; from: string }[];
   };
   /** Independent semantic review, not approval-word or report-prose parsing. */
   review: {

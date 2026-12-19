@@ -8,6 +8,7 @@ import {
   type HookRow,
   type HooksChange,
   type HooksView,
+  type OrganizationHookRow,
 } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 import { useCallback, useEffect, useId, useState } from "react";
@@ -19,7 +20,9 @@ import {
   hookSourceWords,
   hookStateWords,
   hookWhenWords,
+  organizationProblemWords,
 } from "./hooksWords";
+import { PolicyLockedValue, PolicySourcesLine } from "./policyLock";
 import { SETTINGS_QUIET_TEXT, SettingRow } from "./settingRows";
 
 /**
@@ -29,7 +32,9 @@ import { SETTINGS_QUIET_TEXT, SettingRow } from "./settingRows";
  * - when, which calls, the command, each file it names with its
  * fingerprint, its time limit and where it was found - and none runs until
  * the person presses its Turn on. A hook whose source changed since shows
- * Changed beside the copy that keeps running.
+ * Changed beside the copy that keeps running. An organization's hooks
+ * from its policy list first, read-only with their sources, whatever the
+ * switch says; while the policy keeps only those, the switch is locked off.
  */
 export function HooksRow() {
   const [view, setView] = useState<HooksView | null>(null);
@@ -38,14 +43,19 @@ export function HooksRow() {
 
   useEffect(() => {
     let live = true;
-    void window.infinitary.settings
-      .getHooks()
-      .then((read) => {
-        if (live) setView(read);
-      })
-      .catch(() => {});
+    const read = () =>
+      void window.infinitary.settings
+        .getHooks()
+        .then((next) => {
+          if (live) setView(next);
+        })
+        .catch(() => {});
+    read();
+    // The organization's hooks and its lock come from the policy, so a changed policy redraws the list.
+    const stop = window.infinitary.policy.onChange(read);
     return () => {
       live = false;
+      stop();
     };
   }, []);
 
@@ -67,22 +77,33 @@ export function HooksRow() {
   }, []);
 
   if (!view) return null;
+  const managedOnly = view.managedOnly;
+  const organization = view.organization ?? [];
   return (
     <SettingRow
       id="hooks"
       error={error}
       title={m.settingsHooks()}
-      description={m.settingsHooksDescription()}
+      description={managedOnly ? m.settingsHooksManagedOnly() : m.settingsHooksDescription()}
+      detail={
+        managedOnly ? (
+          <PolicySourcesLine policyKey="allowManagedHooksOnly" sources={managedOnly} />
+        ) : undefined
+      }
       control={
-        <Switch
-          aria-label={m.settingsHooks()}
-          checked={view.enabled}
-          disabled={saving}
-          onChange={(enabled) => change({ kind: "enabled", enabled })}
-        />
+        managedOnly ? (
+          <PolicyLockedValue>{m.settingsPolicyOff()}</PolicyLockedValue>
+        ) : (
+          <Switch
+            aria-label={m.settingsHooks()}
+            checked={view.enabled}
+            disabled={saving}
+            onChange={(enabled) => change({ kind: "enabled", enabled })}
+          />
+        )
       }
       below={
-        view.enabled ? (
+        organization.length > 0 || (view.enabled && !managedOnly) ? (
           <div
             data-hooks-list=""
             style={{
@@ -93,29 +114,116 @@ export function HooksRow() {
               marginTop: "var(--space-3)",
             }}
           >
-            <div style={{ fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT }}>
-              {m.settingsHooksWhere()}
-            </div>
-            {view.rows.length === 0 ? (
-              <div style={{ fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT }}>
-                {m.settingsHooksNone()}
-              </div>
-            ) : (
-              view.rows.map((row) => (
-                <HookEntry
-                  key={row.hook.id}
-                  row={row}
-                  saving={saving}
-                  change={change}
-                  written={view.written.some((each) => row.hook.id === `settings-${each.id}`)}
-                />
-              ))
-            )}
-            <WriteHook saving={saving} change={change} />
+            {organization.length > 0 ? <OrganizationHooks rows={organization} /> : null}
+            {view.enabled && !managedOnly ? (
+              <PersonalHooks view={view} saving={saving} change={change} />
+            ) : null}
           </div>
         ) : null
       }
     />
+  );
+}
+
+/** The person's own hooks while Hooks is on: where they run, each one found, and a way to write one. */
+function PersonalHooks({
+  view,
+  saving,
+  change,
+}: {
+  view: HooksView;
+  saving: boolean;
+  change: (asked: HooksChange) => void;
+}) {
+  return (
+    <>
+      <div style={{ fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT }}>
+        {m.settingsHooksWhere()}
+      </div>
+      {view.rows.length === 0 ? (
+        <div style={{ fontSize: "var(--text-sm)", color: SETTINGS_QUIET_TEXT }}>
+          {m.settingsHooksNone()}
+        </div>
+      ) : (
+        view.rows.map((row) => (
+          <HookEntry
+            key={row.hook.id}
+            row={row}
+            saving={saving}
+            change={change}
+            written={view.written.some((each) => row.hook.id === `settings-${each.id}`)}
+          />
+        ))
+      )}
+      <WriteHook saving={saving} change={change} />
+    </>
+  );
+}
+
+/** The organization's hooks, read-only: what each runs and when, and the policy sources that name it. */
+function OrganizationHooks({ rows }: { rows: readonly OrganizationHookRow[] }) {
+  return (
+    <div
+      data-hooks-organization=""
+      style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}
+    >
+      <div style={{ fontSize: "var(--text-base)", color: "var(--fg-1)" }}>
+        {m.settingsHooksOrganization()}
+      </div>
+      <div style={QUIET}>{m.settingsHooksOrganizationNote()}</div>
+      <div style={QUIET}>{m.settingsHooksOrganizationClaudeNote()}</div>
+      {rows.map((row) => (
+        <div
+          key={row.id}
+          data-organization-hook={row.id}
+          data-hook-state={row.notRun ? "not-run" : row.problem ? "stops" : "runs"}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "var(--space-2)",
+            padding: "var(--space-3)",
+            border: "1px solid var(--line-1)",
+            borderRadius: "var(--radius-m)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+            <div
+              style={{ flex: 1, minWidth: 0, fontSize: "var(--text-base)", color: "var(--fg-1)" }}
+            >
+              {row.notRun === "event"
+                ? hookWhenWords(row.event)
+                : m.settingsHooksWhenCalls({
+                    when: hookWhenWords(row.event),
+                    calls: hookCallsWords(row.problem === "matcher" ? "" : row.matcher),
+                  })}
+            </div>
+            {row.notRun ? (
+              <Badge tone="neutral">{m.settingsHooksStateNotRun()}</Badge>
+            ) : row.problem ? (
+              <Badge tone="warn">{m.settingsHooksOrganizationStops()}</Badge>
+            ) : (
+              <Badge tone="ok" dot>
+                {m.settingsHooksOrganizationRuns()}
+              </Badge>
+            )}
+          </div>
+          {row.notRun ? <div style={QUIET}>{hookNotRunWords(row.notRun)}</div> : null}
+          {row.problem ? <div style={QUIET}>{organizationProblemWords(row.problem)}</div> : null}
+          {row.if !== undefined && !row.notRun ? (
+            <div style={QUIET} data-hook-if="">
+              {m.settingsHooksIfIgnored({ rule: row.if })}
+            </div>
+          ) : null}
+          {row.command ? (
+            <div style={MONO_BLOCK} data-hook-command="">
+              {row.command}
+            </div>
+          ) : null}
+          <div style={QUIET}>{m.settingsHooksTimeLimit({ seconds: String(row.timeout) })}</div>
+          <PolicySourcesLine policyKey="hooks" sources={row.sources} />
+        </div>
+      ))}
+    </div>
   );
 }
 

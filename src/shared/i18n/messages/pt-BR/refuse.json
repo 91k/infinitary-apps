@@ -3,6 +3,7 @@
   "refuseACardCoversTheProjects": "Um cartão está cobrindo os projetos",
   "refuseARecordingIsRunning": "Há uma gravação em andamento",
   "refuseBrowserTabCannotBeFound": "A aba Navegador mostra uma imagem de uma página, então as palavras dela não podem ser buscadas",
+  "refuseCallsAreNotInThisBuild": "As ligações não estão nesta versão",
   "refuseCardIsComingUp": "O cartão ainda está aparecendo",
   "refuseCloseTheOpenDialogFirst": "Feche primeiro a caixa de diálogo aberta",
   "refuseCommandSearchIsOpen": "A busca de comandos está aberta",
@@ -12,6 +13,7 @@
   "refuseFirstMateCannotControl": "Este computador não pode controlá-lo",
   "refuseFirstMateShownNow": "Ele já está sendo exibido",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "O Infinitary não conseguiu confirmar como esta cópia foi instalada",
+  "refuseNoCallIsOn": "Nenhuma ligação em andamento",
   "refuseNoCardIsShown": "Nenhum cartão está sendo mostrado",
   "refuseNoCardIsShownOrPutAside": "Nenhum cartão está sendo mostrado nem foi deixado de lado",
   "refuseNoCardThreadIsReadAboveIts": "Nenhuma conversa de cartão está sendo lida acima da última mensagem",
@@ -23,7 +25,6 @@
   "refuseNoReleaseNotesYet": "Ainda não há notas de versão",
   "refuseNoUpdateIsAvailable": "Nenhuma atualização disponível",
   "refuseNoUpdateIsSavingWorkNow": "Nenhuma atualização está salvando trabalho agora",
-  "refuseNoUpdateWasLetGo": "Nenhuma atualização foi deixada de lado",
   "refuseNothingIsBeingFound": "Nada está sendo buscado neste cartão",
   "refuseOnlyOneFirstMate": "Só há um imediato aqui",
   "refuseRunbooksFolderOn": "Sua pasta de manuais está em {computer}",
@@ -50,6 +51,7 @@
   "refuseTheseAreTheLastProjects": "Estes são os últimos projetos",
   "refuseThisCardAsksNoQuestions": "Este cartão não faz perguntas",
   "refuseThisCardCannotBeFound": "As palavras são buscadas em um cartão, um cartão anterior ou o registro de uma tarefa",
+  "refuseThisCardCannotBeShared": "Este cartão não pode ser compartilhado",
   "refuseThisCardHasNoBodyToSelect": "Este cartão não tem um corpo onde selecionar palavras",
   "refuseThisCardHasNoButtons": "Este cartão não tem botões",
   "refuseThisCardHasNoChangeLinks": "Este cartão não tem links de alteração",
@@ -63,5 +65,6 @@
   "refuseThisCardIsPlayingNoSound": "Este cartão não está tocando nenhum som",
   "refuseThisCardIsWorking": "Este cartão está trabalhando",
   "refuseThisCardTakesNoReply": "Este cartão não aceita resposta",
+  "refuseThisCardWasNeverShared": "Este cartão nunca foi compartilhado como link",
   "refuseThisIsTheOnlyCard": "Este é o único cartão"
 }

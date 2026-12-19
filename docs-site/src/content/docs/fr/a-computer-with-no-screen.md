@@ -19,7 +19,7 @@ source:
   "#if-your-other-computer-already-has-a-first-mate":
     "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -159,6 +159,15 @@ Vous vous reconnectez là-bas à vos abonnements, et les [Secrets](/fr/secrets/)
 
 Installez le nouveau paquet de la même façon qu’à l’étape 1.
 Infinitary y remarque la nouvelle version, s’arrête et redémarre dessus de lui-même.
+
+Pour mettre à jour un paquet Ubuntu ou Fedora depuis votre autre ordinateur sans mot de passe, exécutez ceci une fois là-bas :
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` affiche la même ligne.
+Ensuite, **Mettre à jour** pour cet ordinateur installe la nouvelle version sans rien demander là-bas, et un ordinateur que vous avez ajouté se met à jour de lui-même.
 
 ## L’arrêter {#stop-it}
 

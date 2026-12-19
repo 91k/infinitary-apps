@@ -1,5 +1,5 @@
 import { lstat, readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { personalIdSchema, personalTitleSchema } from "@shared/personal/manifest";
 import type { OffPanel, RemovablePanelSource } from "@shared/personal/panelRemoval";
 import type { InstalledRoot } from "./framedPanels";
@@ -53,9 +53,57 @@ export async function findOffPanel(
       : panel;
   }
   const record = installed?.list().find((panel) => panel.id === id);
-  if (!installed || !record) return null;
+  if (!installed || !record) return findBlockedPanel(workspace, installed, id);
   const panel = await addedPanelMetadata(installed, record);
   return panel && (await hasOwnPanelFolder(workspace, id)) ? { ...panel, sharedData: true } : panel;
+}
+
+/** An added panel the policy keeps from serving, as its row lists it. */
+async function findBlockedPanel(
+  workspace: string,
+  installed: InstalledRoot | undefined,
+  id: string,
+): Promise<OffPanel | null> {
+  const record = installed?.blocked?.().find((panel) => panel.id === id);
+  if (!installed || !record) return null;
+  const panel = await addedPanelMetadata(installed, record);
+  if (!panel) return null;
+  return (await hasOwnPanelFolder(workspace, id))
+    ? { ...panel, sharedData: true, blocked: true }
+    : { ...panel, blocked: true };
+}
+
+/**
+ * The added panels the policy keeps from serving, each listed with Remove
+ * whether or not your panels are on (`InstalledRoot.blocked`).
+ */
+export async function listBlockedPanels(
+  workspace: string,
+  installed: InstalledRoot | undefined,
+): Promise<OffPanel[]> {
+  const ids = installed?.blocked?.().map((panel) => panel.id) ?? [];
+  const found = await Promise.all(ids.map((id) => findBlockedPanel(workspace, installed, id)));
+  return found.filter((panel) => panel !== null);
+}
+
+/**
+ * The panels a project's own folder brings that would draw with your
+ * panels on, each named with its project and listed without Remove.
+ */
+export async function listProjectOffPanels(installed?: InstalledRoot): Promise<OffPanel[]> {
+  const found = await Promise.all(
+    (installed?.runbooks?.() ?? []).flatMap((panel) => {
+      const project = panel.project;
+      if (!project || !personalIdSchema.safeParse(panel.id).success) return [];
+      return [
+        metadata(join(panel.dir, ".."), basename(panel.dir), "installed", project.name).then(
+          (one): OffPanel | null =>
+            one && { ...one, id: panel.id, project: project.name.slice(0, 100) },
+        ),
+      ];
+    }),
+  );
+  return found.filter((panel) => panel !== null);
 }
 
 export async function listOffPanels(
@@ -77,10 +125,11 @@ export async function listOffPanels(
     found.filter((panel) => panel.source === "yours").map((panel) => panel.id),
   );
   const addedIds = new Set(added.map((record) => record.id));
-  return found.map(
+  const listed = found.map(
     (panel): OffPanel =>
       (panel.source === "yours" ? addedIds : ownIds).has(panel.id)
         ? { ...panel, sharedData: true }
         : panel,
   );
+  return [...listed, ...(await listBlockedPanels(workspace, installed))];
 }

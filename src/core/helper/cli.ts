@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { homedir, hostname, userInfo } from "node:os";
+import { hostname, userInfo } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import type { BuildIdentity } from "@shared/buildIdentity";
@@ -30,11 +30,13 @@ import { homeFinder } from "../devices/findHome";
 import { JoinedHome } from "../devices/joinedHome";
 import { shellWord } from "../devices/shellWord";
 import type { HostCapabilities, HostChildSpawner, HostTaskBrowser } from "../host";
+import type { AwakePort } from "../placed/stayAwake";
 import { hostPlatform } from "../platform";
 import { readLocalYes } from "../policy/localYes";
 import { askDoor } from "../policy/localYesDoor";
 import { createManagedPolicy, type ManagedPolicyOwner } from "../policy/managedPolicy";
 import { POLICY_ADDRESS_FOLDER, policyUserAgent } from "../policy/policyAddress";
+import { appCommandFolders } from "../secrets/commandFolders";
 import type { StandbyLockHost } from "../standby/lock";
 import { readStandIns } from "../standIns";
 import { createClientTailscaleDialer, isTailscaleEnabledInDir } from "../tailscale/clientDialer";
@@ -68,7 +70,13 @@ import { fetchedLauncher, type HelperIO, joinHome } from "./join";
 import { moveWork } from "./moveWork";
 import type { HelperPlace } from "./place";
 import { finishRemoval, helperStatus, startHelper, workLog } from "./run";
-import { startRunAgent } from "./runAgent";
+import {
+  type RunAgentContext,
+  type RunManager,
+  runAgentAtLogin,
+  setRunAgentAtLogin,
+  startRunAgent,
+} from "./runAgent";
 import { type Launcher, userUnitsDir } from "./serviceLifecycle";
 import { runsSourceBuild } from "./sourceBuild";
 import { markLegacyWorkTask } from "./windowsTask";
@@ -90,7 +98,7 @@ export type CliContext = Pick<
   HostCapabilities,
   "mediaProbe" | "typefaceProbe" | "resourceMemory" | "diskDiscovery" | "setAsideProcess"
 > &
-  Partial<Pick<HostCapabilities, "keychain" | "processesGone">> & {
+  Partial<Pick<HostCapabilities, "keychain" | "processesGone" | "someoneUsing">> & {
     /** The desktop notification that asks for the yes at this computer (docs/managed-policy.md, "A yes on this computer"). */
     notifications?: Pick<HostCapabilities["notifications"], "ask">;
     source?: import("../selfSource/resolve").SelfSourceReader;
@@ -102,7 +110,7 @@ export type CliContext = Pick<
     /** Where its data lives, and whether it runs from a packaged app. */
     place: HelperPlace;
     /** The app's own git helper, which every git it starts answers a host's sign-in with. */
-    gitAskpass?: string;
+    gitHelper?: string;
     /** The app's own automatic fseventsd restart program, on a Mac (`placed/fseventsdAutoRestart.ts`). */
     fseventsdHelper?: string;
     /**
@@ -113,6 +121,8 @@ export type CliContext = Pick<
     appGit?: BundledGitApp;
     /** This computer's own lock for the secrets kept with its copy (`HelperOptions.standbyLock`). */
     standbyLock?: StandbyLockHost;
+    /** This computer's own way to stay awake while work runs there (`StartHelperOptions.awake`). */
+    awake?: AwakePort;
     /**
      * This computer's browser engine, the process a task's command runs in
      * and the launcher's folder: its tasks' own browsers run here
@@ -129,6 +139,14 @@ export type CliContext = Pick<
      * background.
      */
     serviceManager: ServiceManager | null;
+    /**
+     * This user's home folder, whose `Library/LaunchAgents` (or systemd's
+     * services folder under `.config`) holds the background agent. Named by
+     * the caller, never read here from the process: a test that runs the
+     * command against a stand-in service manager writes its agent into a
+     * scratch folder, never the real account's.
+     */
+    homeDir: string;
     /**
      * What the background carries of this process's environment: a
      * development run's stand-ins alone, never anything of an installed app's.
@@ -199,7 +217,7 @@ function backgroundOf(
     flavor: context.place.flavor,
     dataDir: at.dataDir,
     spelling: at.spelling,
-    homeDir: homedir(),
+    homeDir: context.homeDir,
     uid,
     ...context.serviceManager,
   };
@@ -710,6 +728,19 @@ async function runCommand(
           owner !== undefined && !someRemoteAllowed(owner.current().effective, ["work-computers"]),
       });
       const { serviceManager } = context;
+      // The first mate, when its home moves here (docs/devices.md, "Moving
+      // the first mate"): the app's own run on the data folder beside this
+      // work folder, in the background, as the window starts it.
+      const homeAgent = (manager: RunManager): RunAgentContext => ({
+        label: runLabelOf(place.flavor),
+        dataDir: dirname(dataDir),
+        homeDir: context.homeDir,
+        uid,
+        unitsDir: userUnitsDir(context.env, context.homeDir),
+        launcher: fetchedLauncher(readInstalled(dataDir).app) ?? context.launcher,
+        env: context.backgroundEnv,
+        ...manager,
+      });
       const started = startHelper({
         ...(owner && dataDir === place.dataDir ? { managedPolicy: owner } : {}),
         dataDir,
@@ -729,13 +760,16 @@ async function runCommand(
         ...(context.source ? { source: context.source } : {}),
         ...(verifier ? { verifier } : {}),
         background: inBackground ? { context: inBackground, env: context.backgroundEnv } : null,
-        ...(context.gitAskpass ? { gitAskpass: context.gitAskpass } : {}),
+        ...(context.gitHelper ? { gitHelper: context.gitHelper } : {}),
         ...(context.fseventsdHelper ? { fseventsdHelper: context.fseventsdHelper } : {}),
+        ...(context.appGit ? { commandFolders: appCommandFolders(context.appGit) } : {}),
         ...(context.keychain ? { keychain: context.keychain } : {}),
         ...(context.standbyLock ? { standbyLock: context.standbyLock } : {}),
+        ...(context.awake ? { awake: context.awake } : {}),
         ...(context.mediaProbe ? { mediaProbe: context.mediaProbe } : {}),
         ...(context.typefaceProbe ? { typefaceProbe: context.typefaceProbe } : {}),
         ...(context.resourceMemory ? { resourceMemory: context.resourceMemory } : {}),
+        ...(context.someoneUsing ? { someoneUsing: context.someoneUsing } : {}),
         ...(context.browser
           ? { browser: { ...context.browser, ...browserLookup(place.packaged) } }
           : {}),
@@ -743,22 +777,13 @@ async function runCommand(
         ...(context.setAsideProcess ? { setAsideProcess: context.setAsideProcess } : {}),
         signOutClaude,
         cleanUp: removing,
-        // The first mate, when its home moves here (docs/devices.md, "Moving
-        // the first mate"): the app's own run starts on the data folder beside
-        // this work folder, in the background, as the window's would.
         ...(serviceManager
           ? {
-              startHome: async () =>
-                (await startRunAgent({
-                  label: runLabelOf(place.flavor),
-                  dataDir: dirname(dataDir),
-                  homeDir: homedir(),
-                  uid,
-                  unitsDir: userUnitsDir(context.env, homedir()),
-                  launcher: fetchedLauncher(readInstalled(dataDir).app) ?? context.launcher,
-                  env: context.backgroundEnv,
-                  ...serviceManager,
-                })) === "running",
+              startHome: async () => (await startRunAgent(homeAgent(serviceManager))) === "running",
+              homeAtLogin: {
+                get: () => runAgentAtLogin(homeAgent(serviceManager)),
+                set: (on: boolean) => setRunAgentAtLogin(homeAgent(serviceManager), on),
+              },
             }
           : {}),
       });

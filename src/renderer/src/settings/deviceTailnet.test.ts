@@ -155,7 +155,7 @@ describe("a phone that says its own Tailscale", () => {
     expect(phoneTailnetWords({ state: "off" }, "Studio", "iPad")).toEqual({
       lines: [
         "Not on Tailscale. On another network, iPad cannot reach Studio.",
-        "Turn it on in Infinitary on iPad, under Settings, Devices.",
+        "Turn it on in Infinitary on iPad, on the page for Studio in Settings.",
       ],
       warn: true,
     });

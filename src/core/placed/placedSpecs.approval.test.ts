@@ -1,11 +1,15 @@
 import type { CrewApproval } from "@shared/approvalMode";
 import type { HookRun } from "@shared/hooks";
+import { NO_POLICY } from "@shared/managedPolicy";
 import { describe, expect, it } from "vitest";
+import { homeCrewHooks } from "../helper/homeActionGate";
+import { organizationRuns } from "../hooks/organizationHooks";
 import {
   ACTION_GATE,
   approvalRefusal,
   CREW_APPROVAL,
   hooksRefusal,
+  ORGANIZATION_HOOKS,
   PERSONAL_HOOKS,
 } from "./placedSpecs";
 
@@ -89,5 +93,70 @@ describe("a computer that cannot run the person's hooks", () => {
     const spec = { hooks: { runs: () => [GUARD], context: { copies: undefined, owner: "t" } } };
     expect(hooksRefusal({}, "work-mac", () => false)).toBe(undefined);
     expect(hooksRefusal(spec, "work-mac", (change) => change === PERSONAL_HOOKS)).toBe(undefined);
+  });
+});
+
+/**
+ * INF-11292's plan, part organization-hooks: an administrator's hooks run
+ * ahead of the person's on every computer that runs a crewmate, and
+ * `allowManagedHooksOnly` leaves only those. A computer that runs the
+ * person's hooks but not the organization's refusals would run a hook the
+ * policy wrote wrong instead of stopping its calls, so it waits too.
+ */
+describe("a computer and an organization's hooks", () => {
+  const PERSON: HookRun = {
+    id: "user-guard",
+    name: "Claude Code user settings: guard",
+    event: "PreToolUse",
+    matcher: "Bash",
+    timeout: 60,
+    parts: ["exit 0"],
+    files: [],
+  };
+  const pre = (command: string) => ({
+    PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command" as const, command }] }],
+  });
+  const [HOME_ORG] = organizationRuns(pre("/opt/company/home-guard.sh"));
+  const [OWN_ORG] = organizationRuns(pre("/opt/company/own-guard.sh"));
+  const BOTH = [...(HOME_ORG ? [HOME_ORG] : []), PERSON];
+
+  it("is refused with the organization's words when it lacks the change, until no organization hook is left", () => {
+    let runs: HookRun[] = BOTH;
+    const spec = { hooks: { runs: () => runs, context: { copies: undefined, owner: "t" } } };
+    const behind = hooksRefusal(spec, "work-mac", () => false);
+    expect(behind?.change).toBe(ORGANIZATION_HOOKS);
+    expect(behind?.message).toContain("organization's policy sets hooks");
+    const personalOnly = hooksRefusal(spec, "work-mac", (change) => change === PERSONAL_HOOKS);
+    expect(personalOnly?.change).toBe(ORGANIZATION_HOOKS);
+    runs = [PERSON];
+    expect(personalOnly?.stillRequired?.()).toBe(false);
+    expect(hooksRefusal(spec, "work-mac", (change) => change === PERSONAL_HOOKS)).toBe(undefined);
+  });
+
+  it("runs the home's organization hooks and its own ahead of the person's, each once", () => {
+    const own = { ...NO_POLICY, hooks: pre("/opt/company/own-guard.sh") };
+    const sent = {
+      hooks: [PERSON, ...(HOME_ORG ? [HOME_ORG] : []), ...(OWN_ORG ? [OWN_ORG] : [])],
+      task: "t",
+    };
+    const { hooks } = homeCrewHooks([PERSONAL_HOOKS], sent, undefined, () => own);
+    expect(hooks?.runs().map((hook) => hook.id)).toEqual([HOME_ORG?.id, OWN_ORG?.id, PERSON.id]);
+  });
+
+  it("runs its own organization's hooks even when the home sends none", () => {
+    const own = { ...NO_POLICY, hooks: pre("/opt/company/own-guard.sh") };
+    const { hooks } = homeCrewHooks(null, { hooks: [PERSON], task: "t" }, undefined, () => own);
+    expect(hooks?.runs().map((hook) => hook.id)).toEqual([OWN_ORG?.id]);
+  });
+
+  it("leaves only the organization's hooks when its own policy sets allowManagedHooksOnly", () => {
+    const own = { ...NO_POLICY, allowManagedHooksOnly: true };
+    const { hooks } = homeCrewHooks(
+      [PERSONAL_HOOKS],
+      { hooks: BOTH, task: "t" },
+      undefined,
+      () => own,
+    );
+    expect(hooks?.runs().map((hook) => hook.id)).toEqual([HOME_ORG?.id]);
   });
 });

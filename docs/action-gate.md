@@ -11,11 +11,12 @@ One function decides every call from typed facts (`gateOrder`, `src/core/policy/
 1. An administrator's typed rule refuses the call, whatever a yes says.
    The order holds this step (`OrderFacts.adminRefusal`) and its bounded check reads it, but no rule fills it yet, and the home's gate passes none.
    A runtime runs a Full access call before it asks the home (`gateCall`), so the administrator rules, when they arrive, are read on each computer ahead of that shortcut.
-2. A hook the person turned on stops the call, which no yes lifts, or holds it for the captain's yes on this exact call ([hooks](hooks.md), `OrderFacts.hook`).
+2. A hook stops the call, which no yes lifts, or holds it for the captain's yes on this exact call ([hooks](hooks.md), `OrderFacts.hook`): the organization's hooks from the administrator policy first, whether or not Hooks is on, then those the person turned on.
    A hook only stops or asks: a call it lets through still meets the steps after it, and its ask is lifted by the one yes any later step would also need.
 3. A read, an edit inside the working copy or one of the app's own tools runs.
    Each runtime types its own calls (`claudePass`, `piPass`, `acpPass`, `src/core/policy/actionKinds.ts`); an edit is inside only when every path it names resolves, links followed, inside the working copy and outside its `.git` folder.
-   A shell command is one of the app's tools only when it is a single bare command of the app's own (`infinitary-task-axi`, `infinitary-card-axi`, `infinitary-change-axi`, `infinitary-forge-axi`, `infinitary-knowledge-axi` or `infinitary-panel-axi`, `APP_TOOL_COMMANDS`) with no shell operator and no path.
+   A shell command is one of the app's tools only when it is a single bare command of the app's own (`infinitary-task-axi`, `infinitary-card-axi`, `infinitary-change-axi`, `infinitary-forge-axi`, `infinitary-knowledge-axi` or `infinitary-panel-axi`, `APP_TOOL_COMMANDS`, or the integrations command `infinitary-integrations-axi`) with no shell operator and no path (`runsAppCommand`).
+   The integrations command passes because the one consent check applies the mode to each outside write it asks ([integrations](integrations.md), "The crew's mode"), so one write meets the mode once and asks on one card.
    Steps 1 and 2 come before this pass, so an administrator's rule and a hook see reads and inside edits too.
 4. The mode decides:
    - Full access runs the call.
@@ -32,7 +33,7 @@ A call the gate cannot decide - no gate to ask, a failed or late ask, an answer 
 ## Where it runs
 
 The first step and Full access read nothing the home holds alone, so a runtime decides them where the crewmate runs and records nothing, unless a hook stopped or held the call.
-The person's hooks run where the crewmate runs, before the gate is asked, and their answer travels with the call (`GateAction.hook`); a computer holds a hook's stop whatever the home answers ([hooks](hooks.md), "Where it runs").
+The organization's hooks and the person's run where the crewmate runs, before the gate is asked, and their answer travels with the call (`GateAction.hook`); a computer holds a hook's stop whatever the home answers ([hooks](hooks.md), "Where it runs").
 Every other call asks the home's gate (`ActionGate`, `src/core/policy/actionGateService.ts`), which holds the task, the captain's yeses, the transcript and the reviewer: directly on the home, and over `inf:work:action-gate` from a computer that runs work (`homeActionGate`, `src/core/helper/homeActionGate.ts`).
 A computer that runs work asks only a home that lists the `action-gate` contract change; with an older home, a call the gate would ask about does not run.
 The home reads the mode of the computer the task runs on, the strictest of its policy and the home's, and decides and records each ask under the stricter of that and the approval the ask carries, the one that computer holds the call under by its own policy ([managed policy](managed-policy.md), "A session's own computer").
@@ -125,6 +126,7 @@ A crewmate's instructions name the mode when it is not Full access and say the s
 Each verdict that decided something - an administrator's refusal, a hook's stop or ask, a review, a yes, Ask first, a held call - is a line on the task's timeline, `Action gate: Ran|Stopped <tool> (<key>): <why>.`, with its facts as data: runtime, tool, key, step, mode and the reviewer's verdict, source and question version (`GateRecord`, `src/shared/actionGate.ts`).
 A stop the captain's yes can lift also keeps the call's whole input, which its consent card shows, or `uncarried` for a call too long to carry.
 An after-call hook that failed a call's result adds a line too, with step `hook` and answer `fail-result`.
+The reviewer's verdict on an outside write, which the one consent check asks under Automatic review ([integrations](integrations.md), "The crew's mode"), adds a line `Action gate: reviewed the outside write <tool> (<key>): <why>; <next>.` with step `reviewer`, no runtime and never the input, since that write's own approval card is the captain's yes on it.
 A pass, Full access and a call the model's own reviewer decides add no line.
 
 ## Repeated stops

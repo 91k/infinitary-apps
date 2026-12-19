@@ -28,6 +28,7 @@ import { sshMustBeOn } from "../devices/NearbyList";
 import { useHereAs } from "../devices/useFirstMatePlace";
 import { abilitiesLead, DeviceAbilities, type FirstMateSwitches } from "./DeviceAbilities";
 import { TailscaleWayRow } from "./DevicesLinks";
+import { DirectedLine } from "./DirectedLine";
 import type { CarryAsk, DevicesTabViewProps } from "./devicesState";
 import {
   addingWords,
@@ -40,13 +41,13 @@ import {
   removeLines,
   sshStoppedLine,
   strandedLine,
-  updateLetGoLine,
   updateWorkLine,
   wayBack,
   workSetupLine,
 } from "./devicesWords";
 import { tailnetStanding } from "./deviceTailnet";
 import { LocalTailscaleRow } from "./LocalTailscaleRow";
+import { awakeWords } from "./ownComputerNames";
 import { PhoneApprovals } from "./PhoneApprovals";
 import { PhoneTailscaleRow } from "./PhoneTailscaleRow";
 import { StandbyLine } from "./Standby";
@@ -91,7 +92,6 @@ export function DeviceRow({
   onFixWork,
   onUpdateApp,
   onUpdateLater,
-  onUpdateNow,
   onRestart,
   onAskChangeAddress,
   standby,
@@ -107,6 +107,7 @@ export function DeviceRow({
   homePlace,
   askAbility,
   onAbilityAsked,
+  directions,
 }: DevicesTabViewProps & {
   device: DeviceView;
   /** A card's button arrived to turn this switch off: its question opens on the row. */
@@ -184,26 +185,6 @@ export function DeviceRow({
           {device.restarting ? m.devicesRestartLater() : m.devicesUpdateLater()}
         </Button>
       ) : undefined,
-    });
-  // Its last update's save passed its limit and let it go: Update now takes it with no wait.
-  const letGoLine = updatingHere ? null : updateLetGoLine(device);
-  if (letGoLine)
-    notices.unshift({
-      id: "update-let-go",
-      text: here(letGoLine),
-      hook: { "data-device-update-let-go": "" },
-      act:
-        onUpdateNow && !settling ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={m.devicesUpdateNowNamed({ device: label })}
-            data-device-update-now={device.id}
-            onClick={() => onUpdateNow(device.id)}
-          >
-            {m.devicesUpdateNow()}
-          </Button>
-        ) : undefined,
     });
   const versions = deviceWords.copyVersions(device);
   const behind = device.appVersion !== undefined && appBehind(device, device.appVersion);
@@ -349,11 +330,17 @@ export function DeviceRow({
             {here(workLine)}
           </span>
         )}
+        {device.awake && (
+          <span className="fm-devices-summary" data-device-awake="" title={device.awake.direction}>
+            {awakeWords(device.awake)}
+          </span>
+        )}
         {versions && !behind && !updatingHere && (
           <span className="fm-devices-version" data-device-copy-versions="">
             {here(versions)}
           </span>
         )}
+        {works && <DirectedLine directions={directions} computerId={device.id} />}
         {standby && !firstMate && <StandbyLine view={standby} now={now} />}
         {approvesSecretUses(device) && <PhoneApprovals paired={device.id} name={label} />}
       </div>
@@ -533,6 +520,16 @@ function computerNotices({
     </Button>
   );
   const notices: Notice[] = [];
+  // This computer's own work service, put back after its work could not
+  // join the first mate (docs/devices.md, "Work a move left beside the first
+  // mate"): nothing for the captain to do, since the next update tries again.
+  if (device.joinFailed)
+    notices.push({
+      id: "join-failed",
+      text: m.settingsDevicesWorkJoinFailed(),
+      tone: "warn",
+      hook: { "data-device-join-failed": "" },
+    });
   if (device.removal === "when-back")
     notices.push({
       id: "removal",
@@ -600,14 +597,14 @@ function computerNotices({
       text: here(
         deviceWords.otherVersion(
           other,
-          installedThere(device),
+          installedThere(device, other),
           device.systemPackage,
           device.packageOrder,
         ),
       ),
       tone: other.takesWork ? undefined : "warn",
       act:
-        !settling && device.removal !== "when-back" && !installedThere(device)
+        !settling && device.removal !== "when-back" && !installedThere(device, other)
           ? act(m.settingsDevicesMatch(), () => onUpdate(device), {
               disabled: busy === "link",
               "aria-label": m.settingsDevicesMatchNamed({ device: label }),

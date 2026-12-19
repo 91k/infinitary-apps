@@ -3,6 +3,7 @@ import * as m from "@shared/i18n/messages.generated";
 import type {
   TaskBrowserAskKind,
   TaskBrowserControl,
+  TaskBrowserDialogKind,
   TaskBrowserFact,
   TaskBrowserHandle,
   TaskBrowserRequest,
@@ -12,6 +13,7 @@ import type {
 import type {
   HostBrowserPage,
   HostBrowserViewport,
+  HostDialogAnswer,
   HostEngineRefused,
   HostFileChooser,
   HostLoadOutcome,
@@ -21,7 +23,9 @@ import type { ConnectionGuardHandle, GuardRefusal } from "./connectionGuard";
 import type { CrewmateCommands } from "./crewmateCommands";
 import { opensAnotherApp, originKey, type pageBlock } from "./destinations";
 import type { PageDiagnostics } from "./diagnostics";
+import { hidePageKeys } from "./keyShapes";
 import type { OutlineOptions, RefBook } from "./outline";
+import type { PageDialogs } from "./pageDialogs";
 import type { PageNotices } from "./pageNotices";
 import type { ProjectServer } from "./projectServer";
 import type { SavedSignInGrants } from "./savedSignInGrants";
@@ -64,6 +68,22 @@ export type PageAsk = {
   entry: PageEntry;
   answer?: (allow: boolean) => void;
   shown?: boolean;
+};
+
+/**
+ * A page's dialog waiting on the captain (docs/task-browser.md, "A page's
+ * dialog"): `answer` sends the captain's OK or Cancel to the page that
+ * raised it, and is gone once the dialog is answered or closed.
+ */
+export type PageDialog = {
+  id: number;
+  kind: TaskBrowserDialogKind;
+  site: string;
+  message: string;
+  /** A prompt's own filled-in answer, which OK gives the page unless the captain wrote another. */
+  text?: string;
+  entry: PageEntry;
+  answer?: (answer: HostDialogAnswer) => void;
 };
 
 export type Browser = {
@@ -134,6 +154,16 @@ export type Browser = {
   askedApp?: string;
   /** How many asks it put to the captain: the next one's number follows. */
   asks?: number;
+  /** What a page's dialog waits on the captain to answer now: one dialog at a time. */
+  dialog?: PageDialog;
+  /** How many dialogs it put to the captain: the next one's number follows. */
+  dialogs?: number;
+  /**
+   * Whether the captain's window that last took, drove or answered it shows
+   * a page's dialog (docs/task-browser.md, "A page's dialog"); until one
+   * says so, every dialog is Cancel.
+   */
+  showsDialogs?: boolean;
   /** How many times the captain handed it back: the next return's wake is named by it. */
   returns: number;
   /** Handed back and not read since: the crewmate's next read is its fresh look. */
@@ -250,6 +280,8 @@ export type BrowsersCore = {
   serial<T>(taskId: string, run: () => Promise<T>): Promise<T>;
   /** Whether a name is on the captain's private sites list, as last read. */
   listed(hostname: string): boolean;
+  /** The organization's rules for this computer's browsers, as they stand now. */
+  rules(): import("@shared/browserRules").BrowserRules;
   /** Read the private sites list again, before a crewmate's open is checked. */
   readSites(taskId: string): Promise<void>;
   /** One click or resize at a time per browser, in the order they came. */
@@ -263,6 +295,7 @@ export type BrowsersCore = {
   readonly commands: CrewmateCommands;
   readonly grants: SavedSignInGrants;
   readonly asks: SiteAsks;
+  readonly dialogs: PageDialogs;
 };
 
 /**
@@ -423,9 +456,9 @@ export function shown(browser: Browser, url: string, held = false): string {
   return held || signedIn(browser) ? hideKeys(bareAddress(url)) : url;
 }
 
-/** Words the page shows, as the crewmate reads them: with a key in a known format hidden once signed in (`held`: see `shown`). */
+/** Words the page shows, as the crewmate reads them: with a key, in a known format or shaped like one, hidden once signed in (`held`: see `shown`). */
 export function pageWords(browser: Browser, text: string, held = false): string {
-  return held || signedIn(browser) ? hideKeys(text) : text;
+  return held || signedIn(browser) ? hidePageKeys(text) : text;
 }
 
 /**

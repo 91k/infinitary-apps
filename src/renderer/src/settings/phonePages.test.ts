@@ -1,6 +1,11 @@
 import type { AccountView } from "@shared/accounts";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
-import { automationRuleSchema, automationRunSchema, eventsWords } from "@shared/automation";
+import {
+  type AutomationList,
+  automationRuleSchema,
+  automationRunSchema,
+  eventsWords,
+} from "@shared/automation";
 import { inLanguage } from "@shared/i18n/current";
 import * as m from "@shared/i18n/messages.generated";
 import { quotaSnapshotViewSchema } from "@shared/quota";
@@ -16,6 +21,7 @@ import {
 } from "@shared/usage";
 import { describe, expect, it } from "vitest";
 import {
+  automationPage,
   automationRulePage,
   intelligencePage,
   projectsPage,
@@ -559,9 +565,11 @@ describe("the phone's Usage page for a model with no price", () => {
 
 // The runbooks key (docs/managed-policy.md, "The runbooks key", the approved
 // enterprise plan's locked values part): the phone keeps its row's switch,
-// which the home refuses, so the row's one line says the organization sets it.
+// which the home refuses, so the row's one line says the organization sets it,
+// naming the first mate's computer, since the phone is not that computer
+// (INF-14374's approved plan: this computer means only the screen showing it).
 describe("the phone's Runbooks page under a policy that locks a runbook", () => {
-  it("says on a locked runbook's row that the organization sets it, and on no other", () => {
+  it("says on a locked runbook's row that the organization sets it on the named computer, and on no other", () => {
     const books = [
       {
         id: "lessons",
@@ -578,7 +586,7 @@ describe("the phone's Runbooks page under a policy that locks a runbook", () => 
       [
         "lessons",
         false,
-        "Set by your organization on this computer: the Lessons runbook. It cannot be changed here.",
+        "Set by your organization on Studio Mac: the Lessons runbook. It cannot be changed here.",
       ],
       ["sequences", true, undefined],
     ]);
@@ -604,5 +612,77 @@ describe("the phone's Runbooks page under a policy that locks a runbook", () => 
         "Off: your organization keeps the My workflows runbook on in its place. It cannot be changed here.",
       ],
     ]);
+  });
+});
+
+/**
+ * INF-13784: the Runbooks and Automation rows' one line is said in the
+ * phone's language, as the other rows' lines are; an Arabic phone read
+ * "11 on · 7 off" and "1 active · 2 paused" in English, laid out right to
+ * left. Fixture: runbooks and rules as the home lists them, parsed by the
+ * published schemas, with a draft among the rules that neither count names.
+ */
+describe("the phone's Runbooks and Automation rows in the phone's language", () => {
+  it("say how many runbooks are on and off", () => {
+    const books = [
+      { id: "lessons", enabled: false },
+      { id: "sequences", enabled: true },
+      { id: "naming", enabled: true },
+    ].map((book) =>
+      runbookViewSchema.parse({ ...book, name: book.id, description: "", source: "builtin" }),
+    );
+    const summary = inLanguage("ar", () => runbooksPage({ books, home: "Studio Mac" }).summary);
+    expect(summary).toBe("مفعّلة: 2 · معطّلة: 1");
+  });
+
+  it("say how many automations are active and paused, and when they cannot be read", () => {
+    const rule = (id: string, state: "enabled" | "paused" | "draft") =>
+      automationRuleSchema.parse({ ...eventRule("enabled"), id, state, lastFired: null });
+    const rules = [
+      rule("rule_invoices", "enabled"),
+      rule("rule_quotes", "paused"),
+      rule("rule_receipts", "paused"),
+      rule("rule_orders", "draft"),
+    ];
+    const summary = (list: AutomationList) =>
+      inLanguage("ar", () => automationPage({ list, home: "Studio Mac" }).summary);
+    expect(summary({ state: "ready", rules })).toBe("نشطة: 1 · موقوفة مؤقتًا: 2");
+    expect(summary({ state: "unavailable", reason: "The rules file is locked", rules })).toBe(
+      "نشطة: 1 · موقوفة مؤقتًا: 2 · تتعذّر قراءتها",
+    );
+  });
+});
+
+// INF-14675's approved plan, part 2 (review finding runbook-row-asks-more): a project runbook whose
+// merged change lists panels asking for more says so, never that it is a change you did not merge,
+// and its button is Allow, which puts the add card up again.
+describe("the phone's Runbooks page for a project runbook whose panels ask for more", () => {
+  it("says its panels ask for more and offers Allow, and a plain waiting change keeps Apply", () => {
+    const book = (more: boolean) =>
+      runbookViewSchema.parse({
+        id: "release@harbour",
+        name: "Release",
+        description: "",
+        enabled: true,
+        project: {
+          id: "harbour-project",
+          name: "Harbour",
+          repository: { id: "harbour", name: "harbour" },
+          folder: "release",
+          commit: "0123456789abcdef",
+          panels: ["board"],
+          waiting: { commit: "fedcba9876543210", ...(more ? { more: true } : {}), files: [] },
+        },
+      });
+    const row = (more: boolean) =>
+      runbooksPage({ books: [book(more)], home: "Studio Mac" })
+        .groups.flatMap((group) => group.books)
+        .find((one) => one.id === "release@harbour");
+    expect(row(true)?.notes).toContain(
+      "Its panels at fedcba9 ask to read or do more than you agreed to. The version you added serves until you allow them.",
+    );
+    expect(row(true)?.apply).toEqual({ commit: "fedcba9876543210", label: "Allow" });
+    expect(row(false)?.notes?.join(" ")).toContain("in a change you did not merge");
+    expect(row(false)?.apply).toEqual({ commit: "fedcba9876543210", label: "Apply" });
   });
 });

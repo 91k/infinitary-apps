@@ -1544,8 +1544,11 @@ describe("CrewSupervisor", () => {
     // The record says so, and names the new conversation before its turn ends.
     const note = tasks
       .timeline("t-renew")
-      .find((event) => event.kind === "note" && event.text === crewmateRenewedNote(renewal));
-    expect(note?.data).toMatchObject({ conversation: { from: earlier, changed: ["prompt"] } });
+      .find((event) => event.kind === "note" && event.text === crewmateRenewedNote(renewal).text);
+    expect(note?.data).toMatchObject({
+      said: { m: "taskRecordRenewedBoth" },
+      conversation: { from: earlier, changed: ["prompt"] },
+    });
     expect(tasks.get("t-renew")?.sessionFile).toBe("/tmp/s-new.jsonl");
     // INF-1288: renewal is recorded before the first turn completes.
     expect(tasks.archive.sessions("t-renew")).toMatchObject([
@@ -1559,12 +1562,15 @@ describe("CrewSupervisor", () => {
     // Its first prompt says why, where its record and earlier conversation
     // are, and its brief, then the message that woke it.
     expect(crewmate.promptCalls).toHaveLength(1);
+    // After the brief, the task's yeses and policies as they stand now (#1523): none recorded.
+    const policies = tasks.policiesOf(tasks.get("t-renew"));
     expect(crewmate.promptCalls[0]).toBe(
       `${crewmateRestartText({
         restart: renewal,
         taskKey: tasks.get("t-renew")?.key ?? "",
         brief: "Goal: count the rivets.",
         earlier,
+        now: { allowed: { allowances: [] }, ...(policies ? { policies } : {}) },
       })}\n\ncarry on`,
     );
     // Once a turn took it in, the next prompt is the message alone.
@@ -1602,11 +1608,14 @@ describe("CrewSupervisor", () => {
       createdAt: now,
     });
     tasks.recordBrief("t-renew-restart", ["Goal: count the rivets."]);
+    // After the brief, the task's yeses and policies as they stand now (#1523): none recorded.
+    const policies = tasks.policiesOf(tasks.get("t-renew-restart"));
     const reason = crewmateRestartText({
       restart: renewal,
       taskKey: tasks.get("t-renew-restart")?.key ?? "",
       brief: "Goal: count the rivets.",
       earlier,
+      now: { allowed: { allowances: [] }, ...(policies ? { policies } : {}) },
     });
 
     await supervisor.steer.steerCrewmate("t-renew-restart", "carry on");

@@ -278,7 +278,7 @@ describe("a task whose builder rebuilt its work on a new branch", () => {
       at.tasks.delivery.recordPermissionRecords(ID, {
         mergeAuthorization: standingApproval(),
       });
-      await refusedWith(at, NEW, REBUILD_WORDS.approved(OLD));
+      await refusedWith(at, NEW, REBUILD_WORDS.approved(OLD, "captain"));
     });
 
     it("while a Careful merge approval stands on the old branch", async () => {
@@ -306,7 +306,7 @@ describe("a task whose builder rebuilt its work on a new branch", () => {
       recordCarefulApproval(at.tasks, at.tasks.get(ID) as TaskRecord, offer, 21);
       expect(currentCarefulApproval(at.tasks.get(ID))).toBeDefined();
       expect(at.tasks.get(ID)?.delivery?.mergeAuthorization).toBeUndefined();
-      await refusedWith(at, NEW, REBUILD_WORDS.approved(OLD));
+      await refusedWith(at, NEW, REBUILD_WORDS.approved(OLD, undefined));
     });
 
     it("while the old branch's own pull request is open", async () => {
@@ -401,7 +401,7 @@ describe("a task whose builder rebuilt its work on a new branch", () => {
         insertTask(at.tasks, { id: ID, repoId: REPO, branch: OLD, deviceId: "mini" });
         expect(
           await at.service.checkTool.checkForCrew(ID, { rebuild: { branch: NEW, evidence } }),
-        ).toBe(REBUILD_WORDS.approved(OLD));
+        ).toBe(REBUILD_WORDS.approved(OLD, "captain"));
         expect(at.tasks.get(ID)?.branch).toBe(OLD);
         expect(at.adopted).toEqual([`${ID} ${OLD} -> ${NEW}`, `${ID} ${NEW} -> ${OLD} (restore)`]);
         markedOld(folder);
@@ -440,7 +440,7 @@ describe("a task whose builder rebuilt its work on a new branch", () => {
       expect(
         await at.service.checkTool.checkForCrew(ID, { rebuild: { branch: NEW, evidence } }),
       ).toBe(
-        `${REBUILD_WORDS.approved(OLD).replace(/ Nothing moved\.$/, "")} ${REBUILD_WORDS.notRestored(OLD, NEW, "The computer is out of reach.")}`,
+        `${REBUILD_WORDS.approved(OLD, "captain").replace(/ Nothing moved\.$/, "")} ${REBUILD_WORDS.notRestored(OLD, NEW, "The computer is out of reach.")}`,
       );
       expect(at.tasks.get(ID)?.branch).toBe(OLD);
     });

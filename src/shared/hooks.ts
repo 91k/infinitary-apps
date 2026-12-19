@@ -123,6 +123,18 @@ export const hookRunSchema = z.object({
   id: z.string().min(1).max(128),
   /** How the crewmate's words and the record name it: its source and command. */
   name: z.string().max(512),
+  /**
+   * An organization's hook from the administrator's policy, which runs
+   * ahead of the person's, whether or not Hooks is on, as written: the
+   * administrator installed what it runs (`organization-hooks.md`).
+   */
+  organization: z.literal(true).optional(),
+  /**
+   * Why an organization's hook cannot run as written: it stops every call
+   * it covers before a call, and fails every result after one, with these
+   * words, as a hook that cannot start does.
+   */
+  refuse: z.string().max(512).optional(),
   event: hookEventSchema,
   matcher: z.string().max(1024),
   timeout: z.number().int().positive().max(HOOK_TIMEOUT_MAX_SECONDS),
@@ -136,6 +148,43 @@ export const hookRunSchema = z.object({
   ),
 });
 export type HookRun = z.infer<typeof hookRunSchema>;
+
+/**
+ * Why an organization's hook that Infinitary runs cannot run as written, so
+ * it stops every call it covers: a program or script that is not an
+ * absolute path, a file from the project's folder, a matcher that is not a
+ * regular expression (it then covers every call), a time limit outside 1
+ * second to 10 minutes, or arguments, which Infinitary does not add.
+ */
+export const ORGANIZATION_HOOK_PROBLEMS = [
+  "no-command",
+  "not-absolute",
+  "working-copy",
+  "matcher",
+  "timeout",
+  "args",
+] as const;
+export const organizationHookProblemSchema = z.enum(ORGANIZATION_HOOK_PROBLEMS);
+export type OrganizationHookProblem = z.infer<typeof organizationHookProblemSchema>;
+
+/** One hook of the administrator's policy, as Settings lists it read-only. */
+export const organizationHookRowSchema = z.object({
+  id: z.string().min(1).max(128),
+  event: z.string().max(64),
+  matcher: z.string().max(1024),
+  type: z.string().max(64),
+  command: z.string().max(HOOK_COMMAND_MAX),
+  timeout: z.number().int().positive(),
+  /** Each policy source that names it, as Settings names a source. */
+  sources: z.array(z.object({ kind: z.string().max(64), location: z.string().max(4096) })),
+  /** Another event or hook type, which Infinitary does not run. */
+  notRun: z.enum(["event", "type"]).optional(),
+  /** Why it stops every call it covers. */
+  problem: organizationHookProblemSchema.optional(),
+  /** Claude Code's `if` rule as the policy writes it, which Infinitary does not read. */
+  if: z.string().max(HOOK_COMMAND_MAX).optional(),
+});
+export type OrganizationHookRow = z.infer<typeof organizationHookRowSchema>;
 
 /** A row's state in the list: off, on (its approved copy runs), or on with a source that changed since. */
 export const HOOK_STATES = ["off", "on", "changed", "removed"] as const;
@@ -155,6 +204,19 @@ export const hooksViewSchema = z.object({
   rows: z.array(hookRowSchema),
   /** Hooks written in Settings, as written. */
   written: z.array(writtenHookSchema),
+  /**
+   * The administrator's hooks on the home, which run ahead of the person's
+   * whatever the switch says; an older home lists none.
+   */
+  organization: z.array(organizationHookRowSchema).default([]),
+  /**
+   * The sources of the administrator's `allowManagedHooksOnly` when it
+   * holds: the person's and projects' hooks run nowhere and the row cannot
+   * change them. Absent when it does not hold.
+   */
+  managedOnly: z
+    .array(z.object({ kind: z.string().max(64), location: z.string().max(4096) }))
+    .optional(),
 });
 export type HooksView = z.infer<typeof hooksViewSchema>;
 

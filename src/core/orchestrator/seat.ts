@@ -1,7 +1,9 @@
 import type { CutOffClass } from "@shared/authFailure";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
+import { englishOf, type Said, said } from "@shared/i18n/said";
 import { FIRSTMATE_SESSION_ID } from "@shared/observe";
+import { seatCommandsNote } from "../axi/seatCommands";
 import type { AppPaths } from "../paths";
 import {
   buildFirstmateSystemPrompt,
@@ -10,6 +12,7 @@ import {
   toolFingerprints,
   toolsFingerprint,
 } from "../pi/piResources";
+import { FIRSTMATE_SUMMARY_INSTRUCTIONS } from "../prompts/firstmateSummary";
 import { requestTimeoutErrorMessage, turnTimeoutErrorMessage } from "../session/bounds";
 import { SESSION_COMPACTION } from "../session/compaction";
 import {
@@ -225,16 +228,29 @@ export function seatPausedLine(pause: SeatPauseClass, sentence: string, provider
 
 /**
  * The feed line once the seat runs somewhere new (`FirstmateAgent`'s
- * announced move): where Firstmate went, or, when its instructions changed,
- * that it carries on in a new conversation there.
+ * announced move), as a fact each window and phone words in its own
+ * language: where Firstmate went and whether its conversation carried over
+ * (`carried`, the same session reopened) or a new one started there, with
+ * the digest of recent turns (`seatDigest.ts`); or, when its instructions
+ * changed, that it carries on in a new conversation there.
  */
+export function seatMovedSaid(
+  to: { provider: string; model: string },
+  move: { reason?: SeatPauseClass | "instructions" | undefined; carried: boolean },
+): Said {
+  const where = { provider: to.provider, model: to.model };
+  if (move.reason === "instructions") return said("feedFirstMateRenewedInstructions", where);
+  return move.carried
+    ? said("feedFirstMateMovedKeptConversation", where)
+    : said("feedFirstMateMovedNewConversation", where);
+}
+
+/** `seatMovedSaid` in English: the feed line's saved text. */
 export function seatMovedLine(
   to: { provider: string; model: string },
-  reason?: SeatPauseClass | "instructions",
+  move: { reason?: SeatPauseClass | "instructions" | undefined; carried: boolean },
 ): string {
-  return reason === "instructions"
-    ? `Your first mate's instructions changed, so it carries on in a new conversation on ${to.provider} (${to.model}).`
-    : `Your first mate moved to ${to.provider} (${to.model}).`;
+  return englishOf(seatMovedSaid(to, move));
 }
 
 /** The instructions text and its sha (`instructions_sha` in the contract entry). */
@@ -282,12 +298,15 @@ export type ServedState = {
 export function firstmateContractStamp(
   tools: readonly BoundTool[],
   backend: SeatBackend = "pi",
+  commands?: readonly BoundTool[],
 ): ContractStamp {
+  // A command's help is its tool's own words, so the tools behind the commands are stamped too.
+  const contract = [...tools, ...(commands ?? [])];
   return {
     version: FIRSTMATE_CONTRACT_VERSION,
-    promptSha: firstmatePromptSha(backend),
-    toolsSha: toolsFingerprint(tools),
-    tools: toolFingerprints(tools),
+    promptSha: firstmatePromptSha(backend, commands && seatCommandsNote(commands)),
+    toolsSha: toolsFingerprint(contract),
+    tools: toolFingerprints(contract),
   };
 }
 
@@ -303,6 +322,8 @@ export type SeatSessionInput = {
    * own tools from them.
    */
   tools: readonly BoundTool[];
+  /** The typed tools `tools`' command tool runs (`SeatServing`); absent serves no commands. */
+  commands?: readonly BoundTool[];
   /** The captain-owned instructions served after the prompt (docs/sequences.md); absent serves none. */
   instructions?: ServedInstructions;
   resume?: SessionResume;
@@ -323,7 +344,7 @@ export type SeatSessionInput = {
  * queued, so it needs a backend that steers natively.
  */
 export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
-  const { paths, binding, tools } = input;
+  const { paths, binding, tools, commands } = input;
   return {
     machine: LOCAL_MACHINE_ID,
     owner: FIRSTMATE_SESSION_ID,
@@ -332,7 +353,7 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
     model: input.model,
     thinking: { level: FIRSTMATE_OPERATIONAL_THINKING_LEVEL, perTurn: true },
     instructions: {
-      base: buildFirstmateSystemPrompt(binding.backend),
+      base: buildFirstmateSystemPrompt(binding.backend, commands && seatCommandsNote(commands)),
       ...(input.instructions ? { served: input.instructions } : {}),
     },
     builtins: "none",
@@ -342,7 +363,7 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
       record: {
         dir: binding.backend === "claude" ? paths.firstmateClaudeDir : paths.firstmateSessionsDir,
         ...(input.resume ? { resume: input.resume } : {}),
-        stamp: firstmateContractStamp(tools, binding.backend),
+        stamp: firstmateContractStamp(tools, binding.backend, commands),
       },
     },
     bounds: {
@@ -357,6 +378,7 @@ export function seatSessionSpec(input: SeatSessionInput): SessionSpec {
       },
     },
     compaction: input.compaction ?? SESSION_COMPACTION,
+    summaryInstructions: FIRSTMATE_SUMMARY_INSTRUCTIONS,
     needs: { steer: "native" },
   };
 }

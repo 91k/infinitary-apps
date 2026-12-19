@@ -4,7 +4,9 @@ import { type GateAction, gateVerdictSchema } from "@shared/actionGate";
 import type { CrewApproval } from "@shared/approvalMode";
 import { HOOK_SET_ROOT, type HookRun } from "@shared/hooks";
 import type { WorkInvokeChannel } from "@shared/ipc";
+import { type EffectivePolicy, NO_POLICY } from "@shared/managedPolicy";
 import { contractChange, listsChange } from "../connection/contractChanges";
+import { organizationRuns } from "../hooks/organizationHooks";
 import type { SessionSpec } from "../session/session";
 
 /** A home that decides crewmate calls through its action gate (`action-gate.md`). */
@@ -44,14 +46,27 @@ export function homeActionGate(
 /**
  * The spec's `hooks` on a computer that runs work: the person's hooks run
  * here from the copies the set kept here holds, and one whose copy is
- * missing stops its call (docs/hooks.md, "On another computer").
+ * missing stops its call (docs/hooks.md, "On another computer"). This
+ * computer's own administrator's hooks join the organization's hooks the
+ * home sent, and its own `allowManagedHooksOnly` leaves only those, so an
+ * older home, which sends none, still runs them.
  */
 export function homeCrewHooks(
   homeChanges: readonly string[] | null | undefined,
   held: { hooks?: HookRun[] | undefined; task: string },
   personalRoot: string | undefined,
+  ownPolicy: () => EffectivePolicy = () => NO_POLICY,
 ): Pick<SessionSpec, "hooks"> {
-  if (!listsChange(homeChanges, PERSONAL_HOOKS)) return {};
+  const fromHome = listsChange(homeChanges, PERSONAL_HOOKS);
   const copies = personalRoot ? join(personalRoot, HOOK_SET_ROOT) : undefined;
-  return { hooks: { runs: () => held.hooks ?? [], context: { copies, owner: held.task } } };
+  const runs = () => {
+    const own = ownPolicy();
+    const sent = fromHome ? (held.hooks ?? []) : [];
+    const organization = sent.filter((hook) => hook.organization);
+    const ids = new Set(organization.map((hook) => hook.id));
+    for (const hook of organizationRuns(own.hooks)) if (!ids.has(hook.id)) organization.push(hook);
+    if (own.allowManagedHooksOnly) return organization;
+    return [...organization, ...sent.filter((hook) => !hook.organization)];
+  };
+  return { hooks: { runs, context: { copies, owner: held.task } } };
 }

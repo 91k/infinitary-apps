@@ -168,7 +168,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         },
       },
       words:
-        '[fm-op] This Mac reports critical memory pressure. Nothing was killed, paused or slowed. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Current resource facts: {"kind":"resource-pressure","computerId":null,"label":"This Mac","pressure":"critical","tasks":[{"taskId":"479823ee","key":"INF-2696","processCount":41,"residentBytes":6442450944,"cpuCores":3.5}],"other":{"residentBytes":2147483648,"processCount":212},"processCount":253,"swapUsedBytes":1073741824}. Task use is attributed only to known process trees; everything else is unclaimed, resident bytes may count shared pages more than once, and missing facts are unknown.',
+        '[fm-op] This Mac reports critical memory pressure. Nothing was killed, paused or slowed. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Current resource facts: {"kind":"resource-pressure","computerId":null,"label":"This Mac","pressure":"critical","tasks":[{"taskId":"479823ee","key":"INF-2696","processCount":41,"residentBytes":6442450944,"cpuCores":3.5}],"other":{"residentBytes":2147483648,"processCount":212},"processCount":253,"swapUsedBytes":1073741824}. Task use is attributed only to known process trees, programs working in a task\'s folders, and container or virtual machines, simulators and emulators one task\'s folder, registered stop or name ties, with the programs they started; everything else is unclaimed, resident bytes may count shared pages more than once, and missing facts are unknown.',
     },
     {
       name: "a memory warning's one notice",
@@ -189,7 +189,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         },
       },
       words:
-        '[fm-op] Mac mini reports warning memory pressure. Nothing was killed, paused or slowed. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Current resource facts: {"kind":"resource-pressure","computerId":"mac-mini","label":"Mac mini","pressure":"warning","warning":{"id":"memory-warning:mac-mini:1794574800000","since":"2026-11-13T13:00:00.000Z"},"tasks":[],"other":{"residentBytes":20548157440,"processCount":936},"processCount":936,"swapUsedBytes":13448972861}. Task use is attributed only to known process trees; everything else is unclaimed, resident bytes may count shared pages more than once, and missing facts are unknown. This is memory warning memory-warning:mac-mini:1794574800000: the computer has read warning or critical since 2026-11-13T13:00:00.000Z without a normal reading. It is told once: while it lasts, only a first turn to critical is told again, and its end is told when the computer reads normal after a quiet stretch. Offer the captain at most one card for this warning ID; after their answer, offer again only for a new warning ID.',
+        '[fm-op] Mac mini reports warning memory pressure. Nothing was killed, paused or slowed. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Current resource facts: {"kind":"resource-pressure","computerId":"mac-mini","label":"Mac mini","pressure":"warning","warning":{"id":"memory-warning:mac-mini:1794574800000","since":"2026-11-13T13:00:00.000Z"},"tasks":[],"other":{"residentBytes":20548157440,"processCount":936},"processCount":936,"swapUsedBytes":13448972861}. Task use is attributed only to known process trees, programs working in a task\'s folders, and container or virtual machines, simulators and emulators one task\'s folder, registered stop or name ties, with the programs they started; everything else is unclaimed, resident bytes may count shared pages more than once, and missing facts are unknown. This is memory warning memory-warning:mac-mini:1794574800000: the computer has read warning or critical since 2026-11-13T13:00:00.000Z without a normal reading. It is told once: while it lasts, only a first turn to critical is told again, and its end is told when the computer reads normal after a quiet stretch. Offer the captain at most one card for this warning ID; after their answer, offer again only for a new warning ID. Each task\'s state is working (its crewmate\'s turn, a background job or a heavy run of it runs), idle, or waiting-in-line (a heavy run of it waits for room); a task with no state is closed or unknown. That card names each task\'s holding and state: its memory, and its machines from machines by kind and size, such as two iOS simulators at 23 GB; name a machine with two or more task keys as shared by those tasks, and name no kind of machine the facts do not list. For an idle task\'s holding, the card may offer one press beside any other offer that asks that task to shut down what it holds, such as simulators, emulators or virtual machines, until it needs them again. Only on that press, ask it with steer_crewmate: its crewmate decides whether shutting down now costs more than it frees. Never ask a working or waiting task this way, and never stop its programs yourself.',
     },
   ],
   "memory-warning-ended": [
@@ -253,6 +253,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
       words: `[fm-op] On Mac mini, a run of finished task INF-2413 still counts as running in the heavy-run line while 2 other runs wait there. Nothing was stopped. In response to this notice, do not kill, pause or slow running work; judge these facts and steer future work instead. Facts: {"kind":"line-blocked","computerId":"mac-mini","label":"Mac mini","run":{"taskId":"479823ee","key":"INF-2413","id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","demand":{"cpu":4,"memoryBytes":8589934592}},"waiting":2,"leftBehind":{"stops":[{"task":"479823ee","key":"INF-2413","id":"s1","label":"Stop the test machine","outcome":"timed-out"}],"programs":[],"runs":[{"task":"479823ee","key":"INF-2413","id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","state":"running","demand":{"cpu":4,"memoryBytes":8589934592}}]}}. What finished tasks left is the app's record, not a reading of memory use.`,
     },
   ],
+  // INF-14952 part C: no move is offered for a task whose crewmate said it needs its computer.
   "line-wait": [
     {
       name: "the one move card for a computer's line lists each task that can move, by move_task's names",
@@ -294,7 +295,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
       },
       words: [
         "[fm-op] On Mac mini, a heavy run of task INF-2413 has waited 30 minutes. Nothing was stopped. Never kill, pause or slow running work in response to this notice.",
-        "Offer the captain one card for this computer's line, with id line-move-mac-mini, listing each task under movable as a choice and its destinations by label. If that card is up, revise it in place with the same id; never take it down to raise another. Say what each move would wait for, from its waitsFor. Call move_task only on the captain's ask, with the destination's moveTo as computer and from_card line-move-mac-mini.",
+        "First judge, for each task under movable, whether a standing direction already says where such work runs. For each task one does, call move_task with stay_from that direction's d: id and leave it off the card. Leave off the card, too, each task whose crewmate said its next steps need the computer it is on. If any task under movable is left, offer the captain one card for this computer's line, with id line-move-mac-mini, listing each task left as a choice and its destinations by label. If that card is up, revise it in place with the same id; never take it down to raise another. Say what each move would wait for, from its waitsFor. Call move_task only on the captain's ask, with the destination's moveTo as computer and from_card line-move-mac-mini; for each task their choice keeps here, call move_task with stay_from line-move-mac-mini.",
         'Facts: {"kind":"line-wait","computerId":"mac-mini","label":"Mac mini","run":{"id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","taskId":"479823ee","demand":{"cpu":4,"memoryBytes":8589934592},"state":"waiting","ahead":1,"reason":"line","ageMs":1800000,"key":"INF-2413","taskState":"open"},"running":[],"destinations":[{"computerId":null,"label":"This computer","room":{"cpu":8,"memoryBytes":16000000000}}],"card":"line-move-mac-mini","movable":[{"taskId":"479823ee","key":"INF-2413","ageMs":1800000,"to":[{"computerId":null,"label":"This computer","moveTo":"this-mac"}],"waitsFor":["its independent review finishes"]}]}',
       ].join("\n"),
     },
@@ -329,8 +330,90 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
       },
       words: [
         "[fm-op] On Mac mini, a heavy run of task INF-2413 has waited 30 minutes. Nothing was stopped. Never kill, pause or slow running work in response to this notice.",
-        "Offer the captain one card for this computer's line, with id line-move-mac-mini, listing each task under movable as a choice and its destinations by label. If that card is up, revise it in place with the same id; never take it down to raise another. Say what each move would wait for, from its waitsFor. Call move_task only on the captain's ask, with the destination's moveTo as computer and from_card line-move-mac-mini.",
+        "First judge, for each task under movable, whether a standing direction already says where such work runs. For each task one does, call move_task with stay_from that direction's d: id and leave it off the card. Leave off the card, too, each task whose crewmate said its next steps need the computer it is on. If any task under movable is left, offer the captain one card for this computer's line, with id line-move-mac-mini, listing each task left as a choice and its destinations by label. If that card is up, revise it in place with the same id; never take it down to raise another. Say what each move would wait for, from its waitsFor. Call move_task only on the captain's ask, with the destination's moveTo as computer and from_card line-move-mac-mini; for each task their choice keeps here, call move_task with stay_from line-move-mac-mini.",
         'Facts: {"kind":"line-wait","computerId":"mac-mini","label":"Mac mini","run":{"id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","taskId":"479823ee","demand":{"cpu":4,"memoryBytes":8589934592},"state":"waiting","ahead":1,"reason":"line","ageMs":1800000,"key":"INF-2413","taskState":"open"},"running":[],"moveDestinations":[{"computerId":null,"label":"This computer"}],"destinations":[{"computerId":null,"label":"This computer","room":{"cpu":8,"memoryBytes":16000000000}}],"card":"line-move-mac-mini","movable":[{"taskId":"479823ee","key":"INF-2413","ageMs":1800000,"to":[{"computerId":null,"label":"This computer","moveTo":"this-mac"}]}]}',
+      ].join("\n"),
+    },
+    {
+      // INF-12506 finding 3: on Dec 12 the captain kept INF-11061 and INF-12185 on
+      // the Mac mini, and the next card offered both again beside INF-12178.
+      name: "a task the captain already kept stays off the card beside one that can move",
+      wake: {
+        facts: {
+          kind: "line-wait",
+          computerId: "mac-mini",
+          label: "Mac mini",
+          run: {
+            id: "6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10",
+            taskId: TASK.id,
+            demand: { cpu: 4, memoryBytes: 8_589_934_592 },
+            state: "waiting",
+            ahead: 1,
+            reason: "line",
+            ageMs: 1_800_000,
+            key: "INF-12178",
+            taskState: "open",
+          },
+          running: [],
+          destinations: [
+            {
+              computerId: null,
+              label: "This computer",
+              room: { cpu: 8, memoryBytes: 16_000_000_000 },
+            },
+          ],
+          card: "line-move-mac-mini-4",
+          movable: [
+            {
+              taskId: TASK.id,
+              key: "INF-12178",
+              ageMs: 1_800_000,
+              to: [{ computerId: null, label: "This computer", moveTo: "this-mac" }],
+            },
+          ],
+          kept: ["INF-11061", "INF-12185"],
+        },
+      },
+      words: [
+        "[fm-op] On Mac mini, a heavy run of task INF-12178 has waited 30 minutes. Nothing was stopped. Never kill, pause or slow running work in response to this notice.",
+        "First judge, for each task under movable, whether a standing direction already says where such work runs. For each task one does, call move_task with stay_from that direction's d: id and leave it off the card. Leave off the card, too, each task whose crewmate said its next steps need the computer it is on. If any task under movable is left, offer the captain one card for this computer's line, with id line-move-mac-mini-4, listing each task left as a choice and its destinations by label. If that card is up, revise it in place with the same id; never take it down to raise another. Say what each move would wait for, from its waitsFor. Call move_task only on the captain's ask, with the destination's moveTo as computer and from_card line-move-mac-mini-4; for each task their choice keeps here, call move_task with stay_from line-move-mac-mini-4.",
+        "Tasks under kept were already kept on this computer by the captain and stay off the card.",
+        'Facts: {"kind":"line-wait","computerId":"mac-mini","label":"Mac mini","run":{"id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","taskId":"479823ee","demand":{"cpu":4,"memoryBytes":8589934592},"state":"waiting","ahead":1,"reason":"line","ageMs":1800000,"key":"INF-12178","taskState":"open"},"running":[],"destinations":[{"computerId":null,"label":"This computer","room":{"cpu":8,"memoryBytes":16000000000}}],"card":"line-move-mac-mini-4","movable":[{"taskId":"479823ee","key":"INF-12178","ageMs":1800000,"to":[{"computerId":null,"label":"This computer","moveTo":"this-mac"}]}],"kept":["INF-11061","INF-12185"]}',
+      ].join("\n"),
+    },
+    {
+      name: "a line whose every movable task the captain kept shows no card",
+      wake: {
+        facts: {
+          kind: "line-wait",
+          computerId: "mac-mini",
+          label: "Mac mini",
+          run: {
+            id: "6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10",
+            taskId: TASK.id,
+            demand: { cpu: 4, memoryBytes: 8_589_934_592 },
+            state: "waiting",
+            ahead: 1,
+            reason: "line",
+            ageMs: 1_800_000,
+            key: "INF-12185",
+            taskState: "open",
+          },
+          running: [],
+          destinations: [
+            {
+              computerId: null,
+              label: "This computer",
+              room: { cpu: 8, memoryBytes: 16_000_000_000 },
+            },
+          ],
+          kept: ["INF-12185"],
+        },
+      },
+      words: [
+        "[fm-op] On Mac mini, a heavy run of task INF-12185 has waited 30 minutes. Nothing was stopped. Never kill, pause or slow running work in response to this notice.",
+        "Each task in this line that could move is under kept: the captain already kept it on this computer. Show no card unless a run holding the line looks stuck; then name that run without stopping it.",
+        'Facts: {"kind":"line-wait","computerId":"mac-mini","label":"Mac mini","run":{"id":"6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10","taskId":"479823ee","demand":{"cpu":4,"memoryBytes":8589934592},"state":"waiting","ahead":1,"reason":"line","ageMs":1800000,"key":"INF-12185","taskState":"open"},"running":[],"destinations":[{"computerId":null,"label":"This computer","room":{"cpu":8,"memoryBytes":16000000000}}],"kept":["INF-12185"]}',
       ].join("\n"),
     },
     {
@@ -451,7 +534,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         },
       },
       words:
-        '[fm-op] the app has started on a version after 0.6.3-alpha.280, so that version\'s freeze record is complete: over 3 runs of it on this computer and 150 minutes awake, the freeze recorder saw its main thread, which handles the captain\'s clicks and keys, stop answering 500 times (about 3.3 a minute awake), 79400 ms in all, 77100 ms of that the main thread\'s own processor time, from 2026-11-07T08:18:22.000Z through 2026-11-07T10:47:51.000Z, and found 1 that never finished, whose duration, processor time and location are unknown. Version build identity: {"computer":"a Mac","version":"0.6.3-alpha.280","commit":"8421eddf0010a80709febc5ad5d8fbfd661878a1","mutable":false}. Every captured location, most time first; each is one captured JavaScript call path, innermost first, not a cause or per-function timing ("waited": the main thread spent under half that stall on its own processor, so it was likely waiting outside JavaScript and the names may come from code that ran after the wait; "late": the names were read only after that stall had ended):\n1. 179 stalls, 32220 ms in all, 31870 ms processor time, longest 1204 ms, first 2026-11-07T08:18:22.000Z, last 2026-11-07T10:47:51.000Z, 2 marked late: listFeed (out/main/index.js:52310:11) <- recentFeed (out/main/index.js:61022:7)\n2. 124 stalls, 19840 ms in all, 19510 ms processor time, longest 412 ms, first 2026-11-07T08:20:01.000Z, last 2026-11-07T10:44:12.000Z: resolveKey (out/main/index.js:40118:5)\n3. 197 stalls, 27340 ms in all, 25720 ms processor time, longest 980 ms, first 2026-11-07T08:19:40.000Z, last 2026-11-07T10:46:02.000Z, 31 marked waited: no JavaScript frames captured\nThe longest stopped it for 1204 ms at 2026-11-07T08:41:13.000Z, 1188 ms of that its own processor time; capture requested: 2026-11-07T08:41:13.060Z; captured: 2026-11-07T08:41:14.210Z; incident: fz-77; status: completed. The app\'s own source is the captain\'s project "infinitary" (repo_id b3483155). Every stack is only a captured location, not a cause: even high processor use and a capture before recovery can name short JavaScript after long native work. Treat any cause as a hypothesis until measured. Judge whether investigation is worthwhile; if it is, tell the captain once and offer a fix task in that project on a decision card whose first work is diagnosis, not a targeted repair. Carry the version and build identity, each location\'s counts and times, the longest stall\'s incident and capture timing and missing evidence into its brief, without inventing unavailable facts. Before choosing a targeted repair, measure the suspected work in the affected context; require causal before/after evidence with comparable workload and instrumentation, not just a faster unrelated snapshot or a changed stack. If the evidence does not establish a cause, report it as unknown rather than substituting another hypothesis. File or start nothing before their choice. You hear one automatic summary per installed app version, when the app first starts on the next one; individual incidents stay in the local record.',
+        '[fm-op] the app has started on a version after 0.6.3-alpha.280, so that version\'s freeze record is complete: over 3 runs of it on this computer and 150 minutes awake, the freeze recorder saw its main thread, which handles the captain\'s clicks and keys, stop answering 500 times (about 3.3 a minute awake), 79400 ms in all, 77100 ms of that the main thread\'s own processor time, from 2026-11-07T08:18:22.000Z through 2026-11-07T10:47:51.000Z, and found 1 that never finished, whose duration, processor time and location are unknown. Version build identity: {"computer":"a Mac","version":"0.6.3-alpha.280","commit":"8421eddf0010a80709febc5ad5d8fbfd661878a1","mutable":false}. Every captured location, most time first; each is one captured JavaScript call path, innermost first, not a cause or per-function timing ("waited": the main thread spent under half that stall on its own processor, so it was likely waiting outside JavaScript and the names may come from code that ran after the wait; "late": the names were read only after that stall had ended):\n1. 179 stalls, 32220 ms in all, 31870 ms processor time, longest 1204 ms, first 2026-11-07T08:18:22.000Z, last 2026-11-07T10:47:51.000Z, 2 marked late: listFeed (out/main/index.js:52310:11) <- recentFeed (out/main/index.js:61022:7)\n2. 124 stalls, 19840 ms in all, 19510 ms processor time, longest 412 ms, first 2026-11-07T08:20:01.000Z, last 2026-11-07T10:44:12.000Z: resolveKey (out/main/index.js:40118:5)\n3. 197 stalls, 27340 ms in all, 25720 ms processor time, longest 980 ms, first 2026-11-07T08:19:40.000Z, last 2026-11-07T10:46:02.000Z, 31 marked waited: no JavaScript frames captured\nThe longest stopped it for 1204 ms at 2026-11-07T08:41:13.000Z, 1188 ms of that its own processor time; capture requested: 2026-11-07T08:41:13.060Z; captured: 2026-11-07T08:41:14.210Z; incident: fz-77; status: completed. The app\'s own source is the captain\'s project "infinitary" (repo_id b3483155). Every stack is only a captured location, not a cause: even high processor use and a capture before recovery can name short JavaScript after long native work. Treat any cause as a hypothesis until measured. Judge whether investigation is worthwhile. If it is, first judge whether a standing direction already says what to do with this app\'s stalls: if one says to start diagnosis, start a fix task in that project now whose first work is diagnosis, not a targeted repair, cite that direction\'s d: id, and show no card. If an open task already investigates these stalls, hand it this notice instead. Otherwise tell the captain once and offer that fix task on a decision card. Carry the version and build identity, each location\'s counts and times, the longest stall\'s incident and capture timing and missing evidence into its brief, without inventing unavailable facts. Before choosing a targeted repair, measure the suspected work in the affected context; require causal before/after evidence with comparable workload and instrumentation, not just a faster unrelated snapshot or a changed stack. If the evidence does not establish a cause, report it as unknown rather than substituting another hypothesis. Unless a direction already answered, file or start nothing before their choice. You hear one automatic summary per installed app version, when the app first starts on the next one; individual incidents stay in the local record.',
     },
     {
       name: "a measured stall with frames, saved before the version summary",
@@ -480,7 +563,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         },
       },
       words:
-        '[fm-op] the freeze recorder saw this app\'s main thread, which handles the captain\'s clicks and keys, stop answering for 2412 ms at 2026-11-05T17:02:08.000Z; 2380 ms of that was the main thread\'s own processor time. One captured JavaScript location, innermost first (not a cause or per-function timing): renderWake (out/main/index.js:41022:17) <- drainWakes (out/main/index.js:41510:9). These names are uncertain: they were read only after the stall had ended, so they may come from code that ran later. Capture requested: 2026-11-05T17:02:09.000Z; captured: 2026-11-05T17:02:09.400Z. Incident build identity: {"computer":"a Mac","version":"0.6.2-alpha.115","commit":"8421eddf0010a80709febc5ad5d8fbfd661878a1","mutable":false}. Incident: fz-31; status: completed. The app\'s own source is the captain\'s project "infinitary" (repo_id b3483155). Every stack is only a captured location, not a cause: even high processor use and a capture before recovery can name short JavaScript after long native work. Treat any cause as a hypothesis until measured. Judge whether investigation is worthwhile; if it is, tell the captain once and offer a fix task in that project on a decision card whose first work is diagnosis, not a targeted repair. Carry the incident and build identity, interval measurements, capture request/capture timing and missing evidence into its brief, without inventing unavailable facts. Before choosing a targeted repair, measure the suspected work in the affected context; require causal before/after evidence with comparable workload and instrumentation, not just a faster unrelated snapshot or a changed stack. If the evidence does not establish a cause, report it as unknown rather than substituting another hypothesis. File or start nothing before their choice. You hear one automatic summary per installed app version; later evidence stays in the local record.',
+        '[fm-op] the freeze recorder saw this app\'s main thread, which handles the captain\'s clicks and keys, stop answering for 2412 ms at 2026-11-05T17:02:08.000Z; 2380 ms of that was the main thread\'s own processor time. One captured JavaScript location, innermost first (not a cause or per-function timing): renderWake (out/main/index.js:41022:17) <- drainWakes (out/main/index.js:41510:9). These names are uncertain: they were read only after the stall had ended, so they may come from code that ran later. Capture requested: 2026-11-05T17:02:09.000Z; captured: 2026-11-05T17:02:09.400Z. Incident build identity: {"computer":"a Mac","version":"0.6.2-alpha.115","commit":"8421eddf0010a80709febc5ad5d8fbfd661878a1","mutable":false}. Incident: fz-31; status: completed. The app\'s own source is the captain\'s project "infinitary" (repo_id b3483155). Every stack is only a captured location, not a cause: even high processor use and a capture before recovery can name short JavaScript after long native work. Treat any cause as a hypothesis until measured. Judge whether investigation is worthwhile. If it is, first judge whether a standing direction already says what to do with this app\'s stalls: if one says to start diagnosis, start a fix task in that project now whose first work is diagnosis, not a targeted repair, cite that direction\'s d: id, and show no card. If an open task already investigates these stalls, hand it this notice instead. Otherwise tell the captain once and offer that fix task on a decision card. Carry the incident and build identity, interval measurements, capture request/capture timing and missing evidence into its brief, without inventing unavailable facts. Before choosing a targeted repair, measure the suspected work in the affected context; require causal before/after evidence with comparable workload and instrumentation, not just a faster unrelated snapshot or a changed stack. If the evidence does not establish a cause, report it as unknown rather than substituting another hypothesis. Unless a direction already answered, file or start nothing before their choice. You hear one automatic summary per installed app version; later evidence stays in the local record.',
     },
     {
       name: "a run's stalls with its longest, saved before the version summary",
@@ -507,7 +590,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         },
       },
       words:
-        "[fm-op] since this app started at 2026-11-07T08:18:00.000Z, the freeze recorder saw its main thread, which handles the captain's clicks and keys, stop answering 94 times in 30 minutes (about 3.1 a minute), 15870 ms in all, through 2026-11-07T08:48:00.000Z, and found 1 that never finished, a previous run's included, whose duration is unknown. The longest stopped it for 1204 ms at 2026-11-07T08:41:13.000Z; 1188 ms of that was the main thread's own processor time. One captured JavaScript location, innermost first (not a cause or per-function timing): listFeed (out/main/index.js:52310:11) <- recentFeed (out/main/index.js:61022:7). Capture requested: not recorded; captured: not recorded. Incident build identity: not recorded. Incident: fz-77; status: completed. The app's own source is the captain's project \"infinitary\" (repo_id b3483155). Every stack is only a captured location, not a cause: even high processor use and a capture before recovery can name short JavaScript after long native work. Treat any cause as a hypothesis until measured. Judge whether investigation is worthwhile; if it is, tell the captain once and offer a fix task in that project on a decision card whose first work is diagnosis, not a targeted repair. Carry the incident and build identity, interval measurements, capture request/capture timing and missing evidence into its brief, without inventing unavailable facts. Before choosing a targeted repair, measure the suspected work in the affected context; require causal before/after evidence with comparable workload and instrumentation, not just a faster unrelated snapshot or a changed stack. If the evidence does not establish a cause, report it as unknown rather than substituting another hypothesis. File or start nothing before their choice. You hear one automatic summary per installed app version; later evidence stays in the local record.",
+        "[fm-op] since this app started at 2026-11-07T08:18:00.000Z, the freeze recorder saw its main thread, which handles the captain's clicks and keys, stop answering 94 times in 30 minutes (about 3.1 a minute), 15870 ms in all, through 2026-11-07T08:48:00.000Z, and found 1 that never finished, a previous run's included, whose duration is unknown. The longest stopped it for 1204 ms at 2026-11-07T08:41:13.000Z; 1188 ms of that was the main thread's own processor time. One captured JavaScript location, innermost first (not a cause or per-function timing): listFeed (out/main/index.js:52310:11) <- recentFeed (out/main/index.js:61022:7). Capture requested: not recorded; captured: not recorded. Incident build identity: not recorded. Incident: fz-77; status: completed. The app's own source is the captain's project \"infinitary\" (repo_id b3483155). Every stack is only a captured location, not a cause: even high processor use and a capture before recovery can name short JavaScript after long native work. Treat any cause as a hypothesis until measured. Judge whether investigation is worthwhile. If it is, first judge whether a standing direction already says what to do with this app's stalls: if one says to start diagnosis, start a fix task in that project now whose first work is diagnosis, not a targeted repair, cite that direction's d: id, and show no card. If an open task already investigates these stalls, hand it this notice instead. Otherwise tell the captain once and offer that fix task on a decision card. Carry the incident and build identity, interval measurements, capture request/capture timing and missing evidence into its brief, without inventing unavailable facts. Before choosing a targeted repair, measure the suspected work in the affected context; require causal before/after evidence with comparable workload and instrumentation, not just a faster unrelated snapshot or a changed stack. If the evidence does not establish a cause, report it as unknown rather than substituting another hypothesis. Unless a direction already answered, file or start nothing before their choice. You hear one automatic summary per installed app version; later evidence stays in the local record.",
     },
     {
       name: "an interrupted stall with nothing captured, saved before the version summary",
@@ -522,7 +605,7 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         },
       },
       words:
-        "[fm-op] the freeze recorder saw this app's main thread, which handles the captain's clicks and keys, stop answering for an unknown duration (recording was interrupted) at 2026-11-05T17:02:08.000Z; its processor time is unknown. The recorder captured no JavaScript frames; the cause remains unknown. Capture requested: not recorded; captured: not recorded. Incident build identity: not recorded. Incident: not recorded; status: not recorded. The app's own source is the captain's project \"infinitary\" (repo_id b3483155). Every stack is only a captured location, not a cause: even high processor use and a capture before recovery can name short JavaScript after long native work. Treat any cause as a hypothesis until measured. Judge whether investigation is worthwhile; if it is, tell the captain once and offer a fix task in that project on a decision card whose first work is diagnosis, not a targeted repair. Carry the incident and build identity, interval measurements, capture request/capture timing and missing evidence into its brief, without inventing unavailable facts. Before choosing a targeted repair, measure the suspected work in the affected context; require causal before/after evidence with comparable workload and instrumentation, not just a faster unrelated snapshot or a changed stack. If the evidence does not establish a cause, report it as unknown rather than substituting another hypothesis. File or start nothing before their choice. You hear one automatic summary per installed app version; later evidence stays in the local record.",
+        "[fm-op] the freeze recorder saw this app's main thread, which handles the captain's clicks and keys, stop answering for an unknown duration (recording was interrupted) at 2026-11-05T17:02:08.000Z; its processor time is unknown. The recorder captured no JavaScript frames; the cause remains unknown. Capture requested: not recorded; captured: not recorded. Incident build identity: not recorded. Incident: not recorded; status: not recorded. The app's own source is the captain's project \"infinitary\" (repo_id b3483155). Every stack is only a captured location, not a cause: even high processor use and a capture before recovery can name short JavaScript after long native work. Treat any cause as a hypothesis until measured. Judge whether investigation is worthwhile. If it is, first judge whether a standing direction already says what to do with this app's stalls: if one says to start diagnosis, start a fix task in that project now whose first work is diagnosis, not a targeted repair, cite that direction's d: id, and show no card. If an open task already investigates these stalls, hand it this notice instead. Otherwise tell the captain once and offer that fix task on a decision card. Carry the incident and build identity, interval measurements, capture request/capture timing and missing evidence into its brief, without inventing unavailable facts. Before choosing a targeted repair, measure the suspected work in the affected context; require causal before/after evidence with comparable workload and instrumentation, not just a faster unrelated snapshot or a changed stack. If the evidence does not establish a cause, report it as unknown rather than substituting another hypothesis. Unless a direction already answered, file or start nothing before their choice. You hear one automatic summary per installed app version; later evidence stays in the local record.",
     },
   ],
   "panel-update-asked": [
@@ -584,7 +667,61 @@ const CASES: WordsCases<FirstmateNoticeWakeKind> = {
         },
       },
       words:
-        "[fm-op] the captain pressed Look for space to free on the sheet that moves the first mate, under its line for MacBook Pro (the computer you live on): it has 512 MB free and needs about 3.0 GB to prepare the move, so it is short about 2.5 GB. The press is the captain's yes to one read-only look for disk space to free on that computer, on their plan's allowance; it permits deleting nothing. Follow Computer cleanup's procedure for this press.",
+        "[fm-op] the captain pressed Look for space to free on the sheet that moves the first mate, under its line for MacBook Pro (this computer): it has 512 MB free and needs about 3.0 GB to prepare the move, so it is short about 2.5 GB. The press is the captain's yes to one read-only look for disk space to free on that computer, on their plan's allowance; it permits deleting nothing. Follow Computer cleanup's procedure for this press.",
+    },
+  ],
+  // INF-13309's finding 4, the captain's pick: "A move that does not finish wakes your first
+  // mate, which answers on the card or message that asked for it." INF-14952 part C: it asks
+  // again only once what stopped the move changed.
+  "computer-move-unfinished": [
+    {
+      name: "a move the captain chose on a card, which the destination could not take",
+      wake: {
+        facts: {
+          kind: "computer-move-unfinished",
+          task: { ...TASK, key: "INF-204" },
+          from: "Kun's MacBook Pro",
+          to: "Kun's Mac mini",
+          reason: "the Mac mini's disk is full",
+          by: "firstmate",
+          card: "move-lab",
+          at: 1797224457494,
+        },
+      },
+      words:
+        "[fm-op] task INF-204 \"Restructure the wakes file\" did not move from Kun's MacBook Pro to Kun's Mac mini: the Mac mini's disk is full. It stays on Kun's MacBook Pro with its work and conversation, and nothing of it moved. The captain asked for it on card move-lab: answer once in that card's thread, with emit_card id move-lab and reply. Say that it did not move and why, in plain words. Ask again with move_task only on the captain's word and only once what stopped it has changed; until then it fails the same way, so tell them what still stops it.",
+    },
+    {
+      name: "a move the first mate asked on the captain's message, its reason ending in a full stop",
+      wake: {
+        facts: {
+          kind: "computer-move-unfinished",
+          task: { ...TASK, key: "INF-204" },
+          from: "Kun's Mac mini",
+          to: "Kun's MacBook Pro",
+          reason: "The task's conversation there is still held here.",
+          by: "firstmate",
+          at: 1797240945160,
+        },
+      },
+      words:
+        "[fm-op] task INF-204 \"Restructure the wakes file\" did not move from Kun's Mac mini to Kun's MacBook Pro: The task's conversation there is still held here. It stays on Kun's Mac mini with its work and conversation, and nothing of it moved. You asked for it on the captain's words: tell the captain where they asked for it. Say that it did not move and why, in plain words. Ask again with move_task only on the captain's word and only once what stopped it has changed; until then it fails the same way, so tell them what still stops it.",
+    },
+    {
+      name: "a move the captain pressed on the task's record",
+      wake: {
+        facts: {
+          kind: "computer-move-unfinished",
+          task: { ...TASK, key: "INF-204" },
+          from: "Kun's Mac mini",
+          to: "this computer",
+          reason: "this computer has no signed-in account that serves Claude Opus 5.5",
+          by: "captain",
+          at: 1797224457494,
+        },
+      },
+      words:
+        "[fm-op] task INF-204 \"Restructure the wakes file\" did not move from Kun's Mac mini to this computer: this computer has no signed-in account that serves Claude Opus 5.5. It stays on Kun's Mac mini with its work and conversation, and nothing of it moved. The captain asked for it from the task's record: tell the captain in your conversation. Say that it did not move and why, in plain words. Ask again with move_task only on the captain's word and only once what stopped it has changed; until then it fails the same way, so tell them what still stops it.",
     },
   ],
   // A read of the captain's panel failing for an hour (INF-6767's plan: "a card only when there is something to decide").

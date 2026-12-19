@@ -199,7 +199,7 @@ describe("a repair of an approved change while its builder rests (INF-10951 part
     await tick();
     const heard = [...repair.promptCalls, ...repair.steers.map((steer) => steer.text)].join("\n");
     expect(heard.split("kept merge of your approved change stopped")).toHaveLength(2);
-    const told = ops.filter((line) => line.includes(keptStopSentNote(APPROVED)));
+    const told = ops.filter((line) => line.includes(keptStopSentNote(APPROVED, "captain")));
     expect(told).toHaveLength(1);
     supervisor.disposeAll();
   });

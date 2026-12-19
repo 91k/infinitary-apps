@@ -5,6 +5,7 @@ import { deviceJoinedLine, deviceRunsWork } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import type { Said } from "@shared/i18n/said";
 import type { NearbyMacsView } from "@shared/nearbyMacs";
+import type { ComputerDirected } from "@shared/placement";
 import {
   type RemoteLoginAddAnswer,
   type RemoteLoginConfirmQuestion,
@@ -386,6 +387,8 @@ export type PackageLineShown = { line: string; ubuntu?: true };
 
 export type DevicesTabViewProps = {
   devices: DeviceView[];
+  /** What the standing directions said of each computer; absent before the home answers. */
+  directions?: readonly ComputerDirected[];
   /** What each computer that runs work last said of its sign-ins. */
   signIns: DeviceSignIns[];
   addresses: DeviceAddresses | null;
@@ -498,13 +501,6 @@ export type DevicesTabViewProps = {
    * where it cannot be asked.
    */
   onUpdateLater?: (deviceId: string) => void;
-  /**
-   * Update now: updates a computer whose last update's save passed its
-   * limit and let it go, cutting its running work rather than waiting
-   * (docs/devices.md, "Saving work before an update"); absent where it
-   * cannot be asked.
-   */
-  onUpdateNow?: (deviceId: string) => void;
   /**
    * Restart Infinitary on a computer that runs work (docs/devices.md,
    * "Restarting"); absent where it cannot be asked.

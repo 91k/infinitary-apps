@@ -153,6 +153,13 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      */
     homeUpdates: z.literal(true).optional(),
     /**
+     * The first mate there also checks for updates and changes its update
+     * channel when this Mac asks (`inf:home-update:check` and `:channel`,
+     * the `home-update-check` contract change), so its update row offers
+     * Check for updates and the Update channel row sets that computer's channel.
+     */
+    homeUpdateChecks: z.literal(true).optional(),
+    /**
      * The first mate's computer resets itself when this Mac's Reset
      * Infinitary row asks (`inf:home-reset:start`, the `home-reset` contract
      * change), so Settings → General offers that row (docs/reset.md).
@@ -197,6 +204,12 @@ export const thisMacSchema = z.discriminatedUnion("role", [
      * Integrations offers its fields (docs/integrations.md, "An app of your own").
      */
     mcpOwnApps: z.literal(true).optional(),
+    /**
+     * The first mate's computer knows X's row (the `x-integration` contract
+     * change), so Settings → Integrations offers X's setup and a kept app
+     * (docs/integrations.md, "X").
+     */
+    xIntegration: z.literal(true).optional(),
     homeUsageTaskSort: z.literal(true).optional(),
     /**
      * What this Mac's cards ask of the first mate there, read from its latest

@@ -181,6 +181,42 @@ const NUMBERED_LOCKS_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 `;
 
+/**
+ * The organization-hooks part's keys as a profile writes them: a company's
+ * managed Claude Code hooks as a dict by event of arrays of matcher-group
+ * dicts, the time limit an integer, and allowManagedHooksOnly a boolean.
+ */
+const HOOKS_PROFILE = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>allowManagedHooksOnly</key>
+	<true/>
+	<key>hooks</key>
+	<dict>
+		<key>PreToolUse</key>
+		<array>
+			<dict>
+				<key>matcher</key>
+				<string>Bash</string>
+				<key>hooks</key>
+				<array>
+					<dict>
+						<key>type</key>
+						<string>command</string>
+						<key>command</key>
+						<string>/usr/local/bin/acme-guard --mode strict</string>
+						<key>timeout</key>
+						<integer>30</integer>
+					</dict>
+				</array>
+			</dict>
+		</array>
+	</dict>
+</dict>
+</plist>
+`;
+
 const FILE = "com.getinfinitary.infinitary.plist";
 
 describe.runIf(process.platform === "darwin")("a Mac configuration profile", () => {
@@ -235,6 +271,40 @@ describe.runIf(process.platform === "darwin")("a Mac configuration profile", () 
           disableDiagnostics: true,
           disableUsageConnection: false,
           updateChannel: "stable",
+        },
+        unknownKeys: [],
+        unknownValues: [],
+      },
+    ]);
+  });
+
+  it("reads a company's hooks and allowManagedHooksOnly from a binary profile", async () => {
+    const folder = scratchDir("policy-hooks-profile-");
+    writeFileSync(join(folder, FILE), HOOKS_PROFILE);
+    execFileSync("/usr/bin/plutil", ["-convert", "binary1", join(folder, FILE)]);
+    expect(
+      await readPolicySources({ profiles: { folder, user: "nobody-here" } }, systemPolicyIo()),
+    ).toEqual([
+      {
+        kind: "mac-profile",
+        location: join(folder, FILE),
+        state: "read",
+        values: {
+          allowManagedHooksOnly: true,
+          hooks: {
+            PreToolUse: [
+              {
+                matcher: "Bash",
+                hooks: [
+                  {
+                    type: "command",
+                    command: "/usr/local/bin/acme-guard --mode strict",
+                    timeout: 30,
+                  },
+                ],
+              },
+            ],
+          },
         },
         unknownKeys: [],
         unknownValues: [],

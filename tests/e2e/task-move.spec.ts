@@ -12,8 +12,12 @@ import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { joinHome } from "../../src/core/helper/join";
 import { cancelWhyRefusal } from "../../src/core/orchestrator/cancelledOnCard";
+import { CONTEXT_CONTINUE_TEXT } from "../../src/core/orchestrator/crewRenewals";
+import { crewmateRestartText } from "../../src/core/orchestrator/crewSession";
+import { NOTICE_WORDS } from "../../src/core/orchestrator/noticeWakes";
 import { captainTurn, renderWake } from "../../src/core/orchestrator/wakes";
 import { catalogRefreshesSettled } from "../../src/core/pi/modelRuntime";
+import { MOVING_KEEPS_PLACE } from "../../src/core/placed/loadLine";
 import { HERE } from "../../src/shared/deviceNames";
 import { deviceLabel } from "../../src/shared/devices";
 import * as m from "../../src/shared/i18n/messages.generated";
@@ -28,6 +32,7 @@ import type { TaskView } from "../../src/shared/tasks";
 import { scratchDir } from "../helpers/scratchDirs";
 import type { ScriptedCall } from "../helpers/scriptedCalls";
 import { seedAccountAuth, seedAccountRegistry, seedAccountStore } from "./accountFixtures";
+import { computerMemory, computerTaskChannel } from "./computerTaskChannel";
 import { waitForFirstmateIdle } from "./crew";
 import { openDevices } from "./deviceFixtures";
 import { FIRST_CONTACT_TIMEOUT_MS } from "./helperContact";
@@ -36,10 +41,18 @@ import { type LaunchedApp, launchApp } from "./launch";
 import { MOCK_PROVIDER_ID, mockModelsJson } from "./mockModels";
 import { regionShot } from "./pictures";
 import { promptInput } from "./prompt";
-import { served } from "./providerRequest";
+import { served, sinceLastUser } from "./providerRequest";
 import { seedQuotaFixture } from "./quotaFixtures";
 import { expandDock, nowRow, recordBar, recordCard } from "./rails";
+import { readSavedData } from "./savedData";
 import { HELD_MOVE_TURN_MARKER, heldMoveTurn } from "./scenarios/heldMoveTurn";
+import { LOAD_RUN_DEMAND, LOAD_RUN_READY, LOAD_RUN_RELEASE } from "./scenarios/loadRun";
+import {
+  MOVED_RUN_HOLD,
+  MOVED_RUN_MARKER,
+  MOVED_RUN_WOKEN,
+  movedLoadRun,
+} from "./scenarios/movedLoadRun";
 import { cardSurface, cardThread, showCard, shownCard } from "./stack";
 import { starterFor } from "./starters";
 import { pressKey, pressWindowKey, runFromSearch, typeInto } from "./windowKeys";
@@ -113,7 +126,7 @@ function grokModels(port: number): string {
   return JSON.stringify(config);
 }
 
-async function homeAndComputer() {
+async function homeAndComputer(options: { heavyRuns?: boolean } = {}) {
   process.env.PI_OFFLINE = "1";
   const userDataDir = scratchDir("infinitary-e2e-task-move-home-");
   seedGrokKey(userDataDir);
@@ -132,22 +145,28 @@ async function homeAndComputer() {
   const app = await launchApp({
     userDataDir,
     withMockProvider: true,
-    scenarios: [heldMoveTurn],
+    scenarios: [heldMoveTurn, movedLoadRun],
     modelsJson: grokModels,
     env: { INFINITARY_QUOTA_FIXTURE_DIR: quota },
   });
   apps.push(app);
   const { page } = app;
-  const { deviceId, dataDir } = await joinComputer(app, "infinitary-e2e-computer-");
+  const { deviceId, dataDir } = await joinComputer(app, "infinitary-e2e-computer-", options);
   return { app, page, deviceId, dataDir };
 }
 
 /**
  * The Mac mini joins the home as builder from a fresh data folder of its
  * own, signed in to the same Grok key, its model answering at the
- * stand-in, and its work runs until it is in reach.
+ * stand-in, and its work runs until it is in reach. With `heavyRuns`,
+ * its crewmates' shells there have the task commands, the load command among
+ * them, and its line reads its memory, so it admits a heavy run.
  */
-async function joinComputer(app: LaunchedApp, prefix: string) {
+async function joinComputer(
+  app: LaunchedApp,
+  prefix: string,
+  options: { heavyRuns?: boolean } = {},
+) {
   const { page } = app;
   const invite = await page.evaluate(() => window.infinitary.devices.invite({ kind: "work" }));
   const dataDir = scratchDir(prefix);
@@ -164,7 +183,15 @@ async function joinComputer(app: LaunchedApp, prefix: string) {
     timeoutMs: 5_000,
   });
   if (!joined.ok) throw new Error(joined.reason);
-  const started = startHelper({ dataDir, say: () => {}, retryMs: [50], log: () => {} });
+  const started = startHelper({
+    dataDir,
+    say: () => {},
+    retryMs: [50],
+    log: () => {},
+    ...(options.heavyRuns
+      ? { browser: await computerTaskChannel(), resourceMemory: computerMemory }
+      : {}),
+  });
   if (!started.ok) throw new Error(started.reason);
   runs.push(started.run);
   await expect
@@ -199,6 +226,30 @@ async function started(page: Page, title: string): Promise<{ key: string; id: st
   const task = tasks.find((each) => each.title === title);
   if (!task) throw new Error(`No task "${title}" was started`);
   return { key: task.key, id: task.id };
+}
+
+/** Whether the stand-in served a moved crewmate's own turn on `computer`: the restart words, then the carry-on line. */
+function carriedOn(app: LaunchedApp, computer: string): boolean {
+  const [moved = ""] = crewmateRestartText({
+    restart: { from: "earlier", changed: "computer", to: computer },
+    taskKey: "",
+  }).split("\n\n");
+  return (app.mockProvider?.requestBodies() ?? []).some((body) => {
+    const at = body.lastIndexOf(moved);
+    return at >= 0 && body.indexOf(CONTEXT_CONTINUE_TEXT, at) > at;
+  });
+}
+
+/**
+ * The activity feed's lines about a task's move: its landed line or the account it took there.
+ * A landed move is the app's own step, so the feed holds neither (INF-14952, "Moves stay out of
+ * your view": "it should be almost not perceivable by the user").
+ */
+async function moveFeedLines(page: Page, key: string): Promise<string[]> {
+  return (await page.evaluate(() => window.infinitary.feed.recent()))
+    .filter((line) => line.taskKey === key)
+    .map((line) => line.text)
+    .filter((text) => /moved it from|moved to|previous account/.test(text));
 }
 
 const view = (page: Page, id: string): Promise<TaskView | undefined> =>
@@ -289,6 +340,13 @@ test("a started task moves to another computer and back from its record, by keys
     expect(detail.events.map((event) => event.text)).toContain(
       `the captain moved it from ${HERE.this} to ${MINI}; it keeps its key, branch, working copy and files`,
     );
+    expect(await moveFeedLines(page, key)).toEqual([]);
+  });
+
+  // INF-14952 part A, the captain: "moving a task should not break continuity
+  // of anything". With nothing sent to it, its crewmate there goes on at once.
+  await test.step("its crewmate goes on there at once, told it moved", async () => {
+    await expect.poll(() => carriedOn(app, MINI), { timeout: 60_000 }).toBe(true);
   });
 
   // The plan's return move: a computer the task ran on before takes it back
@@ -323,6 +381,8 @@ test("a started task moves to another computer and back from its record, by keys
     expect(detail.events.map((event) => event.text)).toContain(
       `the captain moved it from ${MINI} to ${HERE.this}; it keeps its key, branch, working copy and files`,
     );
+    await expect.poll(() => carriedOn(app, HERE.this), { timeout: 60_000 }).toBe(true);
+    expect(await moveFeedLines(page, key)).toEqual([]);
   });
 });
 
@@ -784,6 +844,23 @@ test("a move that fails after its work reached the computer removes what it made
   await expect.poll(() => existsSync(there), { timeout: 30_000 }).toBe(false);
   expect(readdirSync(elsewhere)).toEqual([]);
   expect(readFileSync(join(here, "notes.md"), "utf8")).toBe("the banner's height\n");
+  // INF-13309's finding 4, the captain's pick: "A move that does not finish wakes your first mate,
+  // which answers on the card or message that asked for it." This move was asked on the
+  // captain's message, so the first mate is told to answer where they asked.
+  await expect
+    .poll(
+      () =>
+        app.mockProvider
+          ?.requestBodies()
+          .filter(
+            (body) =>
+              body.includes(`[fm-op] task ${key} `) &&
+              body.includes(`did not move from ${HERE.this} to ${MINI}`) &&
+              body.includes("tell the captain where they asked for it"),
+          ).length ?? 0,
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThan(0);
 });
 
 // A computer that joins again under a new key (docs/devices.md, "Joined
@@ -922,4 +999,250 @@ test("a computer that joins again under a new key carries its earlier entry's ta
     await expect.poll(() => existsSync(copy), { timeout: 60_000 }).toBe(true);
     expect(execFileSync("git", ["rev-parse", "HEAD"], { cwd: copy }).toString().trim()).toBe(held);
   });
+});
+
+// INF-15034, the captain: "moving a task should not break continuity of
+// anything. it should be almost not perceivable by the user". A declared heavy
+// run still waiting in line when its task moves keeps its place: the crewmate
+// is woken once where the task continues, and its same command rejoins with
+// its first join time. Fixture: the first mate's own memory reading fails, so
+// a run waits there; the Mac mini's line reads its real one.
+
+type KeptRun = { how: string; computer: string | null; joined: number; ended: number };
+
+/** The heavy runs kept on the task, oldest first, from the saved record. */
+const keptRuns = (app: LaunchedApp, taskId: string): KeptRun[] =>
+  readSavedData(app.userDataDir, (db) =>
+    (
+      db
+        .prepare(
+          "SELECT data_json AS data FROM task_events WHERE task_id = ? AND kind = 'note' AND ref LIKE 'heavy-run:%' ORDER BY id",
+        )
+        .all(taskId) as { data: string }[]
+    ).map((row) => JSON.parse(row.data).heavyRun as KeptRun),
+  );
+
+/** The task's runs in the first mate's own line, as Settings reads them. */
+const homeRuns = (page: Page, taskId: string) =>
+  page.evaluate(
+    async (id) =>
+      (await window.infinitary.plugins.read("computers.resources", {})).computers
+        .find((computer) => computer.computerId === null)
+        ?.load?.runs.filter((run) => run.taskId === id) ?? [],
+    taskId,
+  );
+
+/** Requests carrying the words anywhere: each later step of a conversation repeats them. */
+const servedBodies = (app: LaunchedApp, words: string): number =>
+  (app.mockProvider?.requestBodies() ?? []).filter((body) => body.includes(words)).length;
+
+/** Turns that opened on the words: a turn's later steps carry tool results and its words again. */
+const servedWords = (app: LaunchedApp, words: string): number =>
+  (app.mockProvider?.requestBodies() ?? []).filter((body) => {
+    const { user, results } = sinceLastUser(body);
+    return results.length === 0 && user.includes(words);
+  }).length;
+
+/** The first mate's own memory reading fails until `restore`, so its line keeps runs waiting. */
+async function failHomeReading(app: LaunchedApp) {
+  await app.app.evaluate(() => {
+    const kept = globalThis as typeof globalThis & {
+      keptMemory?: typeof process.getSystemMemoryInfo;
+    };
+    kept.keptMemory = process.getSystemMemoryInfo;
+    process.getSystemMemoryInfo = () => {
+      throw new Error("Isolated unavailable load reading");
+    };
+  });
+  return () =>
+    app.app.evaluate(() => {
+      const kept = (
+        globalThis as typeof globalThis & { keptMemory?: typeof process.getSystemMemoryInfo }
+      ).keptMemory;
+      if (kept) process.getSystemMemoryInfo = kept;
+    });
+}
+
+/** From the task's record, by keys: Move to a computer, `to`, Move. */
+async function moveByKeys(app: LaunchedApp, page: Page, key: string, to: string) {
+  await expandDock(page, "now");
+  await pressKey(nowRow(page, key), "Enter");
+  await expect(recordCard(page)).toBeVisible();
+  await runFromSearch(app.app, page, "task.move-computer");
+  const target = page.locator(`[data-record-move-to="${to}"]`);
+  await expect(target).toBeFocused();
+  await pressKey(target, "Space");
+  await page.keyboard.press("Tab");
+  await expect(page.locator("[data-record-move-confirm]")).toBeFocused();
+  await page.keyboard.press("Enter");
+}
+
+/** The waiting run as the move's end names it: the stand-in's declared processors and memory in MiB. */
+const movedRun = {
+  processors: LOAD_RUN_DEMAND.cpu,
+  memoryMib: LOAD_RUN_DEMAND.memoryBytes / 1024 ** 2,
+};
+
+async function heavyRunTask(app: LaunchedApp, words: string) {
+  const { repo } = await app.page.evaluate(async (path) => {
+    const result = await window.infinitary.repos.setup({ kind: "adopt", path, name: "website" });
+    await window.infinitary.devices.runsOn(result.repo.id, null);
+    return result;
+  }, projectWithOrigin());
+  // e2e-typed-words: the captain asks for a heavy build in the project
+  await ask(app, words, [
+    {
+      name: "spawn_crewmate",
+      args: {
+        title: "Build the site",
+        goal: `The site is built: ${words}`,
+        user_words: words,
+        repo_id: repo.id,
+        shape: { skipped_plan_because: "One build" },
+      },
+    },
+  ]);
+  return started(app.page, "Build the site");
+}
+
+test("a heavy run waiting in line when its task moves keeps its place, and its crewmate runs it again there from its first join", async () => {
+  test.setTimeout(300_000);
+  // The Mac mini's crewmate runs the command again there, and the Mac mini's line admits it.
+  const { app, page, deviceId, dataDir } = await homeAndComputer({ heavyRuns: true });
+  const restore = await failHomeReading(app);
+  const { key, id } = await heavyRunTask(app, `Build website: ${MOVED_RUN_MARKER}.`);
+  const there = join(dataDir, "worktrees", id);
+  let movedAt = 0;
+  try {
+    await test.step("its run waits in the first mate's line", async () => {
+      await expect
+        .poll(async () => (await homeRuns(page, id))[0]?.state, { timeout: 60_000 })
+        .toBe("waiting");
+      await expect
+        .poll(async () => (await view(page, id))?.movable, { timeout: 60_000 })
+        .toBe(true);
+      // Long enough in line that a fresh join could not pass for the first one.
+      await page.waitForTimeout(6_000);
+    });
+
+    await test.step("the move takes it out of the line, and its command says it keeps its place", async () => {
+      movedAt = Date.now();
+      await moveByKeys(app, page, key, deviceId);
+      await expect.poll(() => homeRuns(page, id), { timeout: 30_000 }).toEqual([]);
+      await expect
+        .poll(() => servedBodies(app, MOVING_KEEPS_PLACE), { timeout: 60_000 })
+        .toBeGreaterThan(0);
+    });
+
+    await test.step("once the task runs on the Mac mini, its crewmate is woken there once, naming the run", async () => {
+      await expect
+        .poll(async () => (await view(page, id))?.executionDeviceId, { timeout: 90_000 })
+        .toBe(deviceId);
+      await expect.poll(() => servedWords(app, MOVED_RUN_WOKEN), { timeout: 60_000 }).toBe(1);
+      expect(
+        servedWords(
+          app,
+          NOTICE_WORDS["computer-move-ended"](
+            {
+              kind: "computer-move-ended",
+              computer: MINI,
+              runs: [movedRun],
+            },
+            { ways: [], text: "" },
+          ),
+        ),
+      ).toBe(1);
+    });
+
+    await test.step("its same command runs on the Mac mini, its wait counted from its first join", async () => {
+      await expect
+        .poll(() => existsSync(join(there, LOAD_RUN_READY)), { timeout: 60_000 })
+        .toBe(true);
+      writeFileSync(join(there, LOAD_RUN_RELEASE), "done");
+      await expect
+        .poll(() => keptRuns(app, id).map((run) => [run.how, run.computer]), { timeout: 60_000 })
+        .toEqual([
+          ["left", null],
+          ["released", deviceId],
+        ]);
+      const [left, again] = keptRuns(app, id);
+      // A fresh join would come after the move was asked; the run kept its first one.
+      expect(left?.joined).toBeLessThan(movedAt);
+      expect(again?.joined).toBeLessThan(movedAt);
+      expect(servedWords(app, MOVED_RUN_WOKEN)).toBe(1);
+    });
+  } finally {
+    await restore();
+    if (existsSync(there)) writeFileSync(join(there, LOAD_RUN_RELEASE), "done");
+  }
+});
+
+test("a heavy run that left the line for a move the captain cancels gets its place back here, and its crewmate is woken once", async () => {
+  test.setTimeout(300_000);
+  const { app, page, deviceId } = await homeAndComputer();
+  const mock = app.mockProvider;
+  if (!mock) throw new Error("The stand-in provider did not start.");
+  const restore = await failHomeReading(app);
+  const { key, id } = await heavyRunTask(
+    app,
+    `Build website: ${MOVED_RUN_MARKER} ${MOVED_RUN_HOLD}.`,
+  );
+  const here = join(app.userDataDir, "worktrees", id);
+  let movedAt = 0;
+  try {
+    await expect
+      .poll(async () => (await homeRuns(page, id))[0]?.state, { timeout: 60_000 })
+      .toBe("waiting");
+    // Its turn goes on, so the move waits for it and can still be cancelled.
+    await expect.poll(() => mock.heldRequests(), { timeout: 60_000 }).toBe(1);
+    await page.waitForTimeout(6_000);
+
+    await test.step("the move takes the run out of the line, and Cancel move keeps the task here", async () => {
+      movedAt = Date.now();
+      await moveByKeys(app, page, key, deviceId);
+      await expect.poll(() => homeRuns(page, id), { timeout: 30_000 }).toEqual([]);
+      const cancel = page.locator("[data-record-move-cancel]");
+      await pressKey(cancel, "Enter");
+      await expect.poll(async () => (await view(page, id))?.computerMove).toBeUndefined();
+      mock.releaseHeldCrew();
+    });
+
+    await test.step("its crewmate is woken once, and its same command rejoins here at its place", async () => {
+      await expect.poll(() => servedWords(app, MOVED_RUN_WOKEN), { timeout: 60_000 }).toBe(1);
+      expect(
+        servedWords(
+          app,
+          NOTICE_WORDS["computer-move-ended"](
+            {
+              kind: "computer-move-ended",
+              computer: HERE.this,
+              stayed: { to: MINI },
+              runs: [movedRun],
+            },
+            { ways: [], text: "" },
+          ),
+        ),
+      ).toBe(1);
+      await expect
+        .poll(async () => (await homeRuns(page, id))[0]?.state, { timeout: 60_000 })
+        .toBe("waiting");
+      const [run] = await homeRuns(page, id);
+      // Its wait counts from its first join, before the move was asked, not from when it ran again.
+      expect(Date.now() - (run?.ageMs ?? 0)).toBeLessThan(movedAt);
+      expect((await view(page, id))?.executionDeviceId ?? null).toBeNull();
+    });
+
+    // A run still waiting when the test ends leaves its wrapper polling past the app's close.
+    await test.step("once there is room here, its run starts and ends", async () => {
+      await restore();
+      await expect
+        .poll(() => existsSync(join(here, LOAD_RUN_READY)), { timeout: 60_000 })
+        .toBe(true);
+      writeFileSync(join(here, LOAD_RUN_RELEASE), "done");
+      await expect.poll(() => homeRuns(page, id), { timeout: 60_000 }).toEqual([]);
+    });
+  } finally {
+    await restore();
+    if (existsSync(here)) writeFileSync(join(here, LOAD_RUN_RELEASE), "done");
+  }
 });

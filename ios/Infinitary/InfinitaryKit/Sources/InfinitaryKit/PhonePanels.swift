@@ -10,6 +10,8 @@ public struct PhonePanel: Decodable, Sendable, Equatable, Identifiable {
     public struct Server: Decodable, Sendable, Equatable { public let actions: [String] }
     public struct Stopped: Decodable, Sendable, Equatable { public let reason: String }
     public struct Paused: Decodable, Sendable, Equatable { public let asked: Bool }
+    /// The project whose repository's own folder brings a panel (docs/project-files.md, "Panels").
+    public struct Project: Decodable, Sendable, Equatable { public let id: String; public let name: String }
     /// An integration call that waits on the captain's approval card ("asking") or that they turned down ("declined").
     public struct IntegrationAsk: Decodable, Sendable, Equatable {
         public let integration: String
@@ -37,7 +39,7 @@ public struct PhonePanel: Decodable, Sendable, Equatable, Identifiable {
     /// "personal" for the captain's own, "installed" for an added plugin's, "app" for one of the app's own
     /// (`PhoneAppPanelList`).
     public let source: String
-    /// An added plugin's name, the header's owner word; nil for the captain's own.
+    /// An added plugin's name, or a project panel's project's, the header's owner word; nil for the captain's own.
     public let by: String?
     public let title: String
     public let placement: Placement
@@ -58,6 +60,10 @@ public struct PhonePanel: Decodable, Sendable, Equatable, Identifiable {
     public let paused: Paused?
     public let integrationAsks: [IntegrationAsk]?
     public let failing: [FailingRead]?
+    /// A panel from a project's own folder; an older computer sends none.
+    public let project: Project?
+    /// A newer version of a project's panel asks to read or do more: the mark offers Allow.
+    public let asksMore: Bool?
     /// Piece 3: its card views (`cards/<view>.tsx`), the cards its manifest names, and the buttons the app draws in its
     /// header. A computer that lists none leaves them empty.
     public let cardViews: [String]?
@@ -83,6 +89,7 @@ public struct PhonePanel: Decodable, Sendable, Equatable, Identifiable {
         if !asking.isEmpty { sections.append(.asking(asking)) }
         // Not while a task builds it, as the desktop's `framedCode` holds it back.
         if let paused, running != true { sections.append(.paused(asked: paused.asked)) }
+        if asksMore == true, let project { sections.append(.more(project: project.name)) }
         let declined = asks.filter { $0.state == "declined" }
         if !declined.isEmpty { sections.append(.declined(declined)) }
         return sections
@@ -107,13 +114,14 @@ public enum PhonePanelStatus: Sendable, Equatable {
     case failing([PhonePanel.FailingRead])
     case asking([PhonePanel.IntegrationAsk])
     case paused(asked: Bool)
+    case more(project: String)
     case declined([PhonePanel.IntegrationAsk])
 
     /// The mark's tone: the desktop's warn for work stopped or failing, the captain's for a call waiting on them, idle else.
     public var tone: String {
         switch self {
         case .stopped, .failing: "warn"
-        case .asking: "captain"
+        case .asking, .more: "captain"
         case .paused, .declined: "idle"
         }
     }
@@ -123,6 +131,7 @@ public enum PhonePanelStatus: Sendable, Equatable {
         case .failing: "failing"
         case .asking: "asking"
         case .paused: "paused"
+        case .more: "more"
         case .declined: "declined"
         }
     }
@@ -155,7 +164,8 @@ public struct PhonePanelHeaderButton: Decodable, Sendable, Equatable, Identifiab
     public var symbol: String { Self.symbols[icon] ?? "circle" }
 }
 
-/// The part of the computer's layout the phone reads: which panels its rails hide and where each one sits.
+/// The part of the computer's layout the phone reads: which panels its rails hide, where each one sits and the projects
+/// each one shows in.
 public struct PhonePanelLayout: Decodable, Sendable, Equatable {
     public struct Arrangement: Decodable, Sendable, Equatable {
         public struct Side: Decodable, Sendable, Equatable { public let top: [String]; public let bottom: [String] }
@@ -167,10 +177,14 @@ public struct PhonePanelLayout: Decodable, Sendable, Equatable {
     public let placements: [String: PhonePanel.Placement]
     public let panelOrder: [String]?
     public let arrangement: Arrangement?
+    /// Each panel's projects by panel id (`Layout.panelProjects`, docs/project-focus.md, "Panels and the focus"); a panel
+    /// with no entry is on All projects, and so is every panel of a computer that sends none.
+    public let panelProjects: [String: [String]]
 
     public init(hiddenPanels: [String: Bool] = [:], placements: [String: PhonePanel.Placement] = [:],
-                panelOrder: [String]? = nil, arrangement: Arrangement? = nil) {
+                panelOrder: [String]? = nil, arrangement: Arrangement? = nil, panelProjects: [String: [String]] = [:]) {
         self.hiddenPanels = hiddenPanels; self.placements = placements; self.panelOrder = panelOrder; self.arrangement = arrangement
+        self.panelProjects = panelProjects
     }
 
     public init(from decoder: Decoder) throws {
@@ -179,9 +193,10 @@ public struct PhonePanelLayout: Decodable, Sendable, Equatable {
         placements = try container.decodeIfPresent([String: PhonePanel.Placement].self, forKey: .placements) ?? [:]
         panelOrder = try container.decodeIfPresent([String].self, forKey: .panelOrder)
         arrangement = try container.decodeIfPresent(Arrangement.self, forKey: .arrangement)
+        panelProjects = try container.decodeIfPresent([String: [String]].self, forKey: .panelProjects) ?? [:]
     }
 
-    private enum CodingKeys: String, CodingKey { case hiddenPanels, placements, panelOrder, arrangement }
+    private enum CodingKeys: String, CodingKey { case hiddenPanels, placements, panelOrder, arrangement, panelProjects }
 
     public static func of(preferences: PhoneJSON) -> PhonePanelLayout {
         guard case .object(let fields) = preferences, let layout = fields["layout"],
@@ -193,7 +208,7 @@ public struct PhonePanelLayout: Decodable, Sendable, Equatable {
 
 /// The rails' order as one column: the desktop's `arrangePanels` (src/shared/panelArrangement.ts), read left top,
 /// left bottom, right top, right bottom. The phone holds no rails of its own, so it reads the order the computer's
-/// rails draw; PhonePanelOrderTests replays the desktop's own reading of the same layouts.
+/// rails draw; PhonePanelsTests replays the desktop's own reading of the same layouts.
 public enum PhonePanelOrder {
     public struct Panel: Sendable { public let id: String; public let preferred: PhonePanel.Placement; public let order: Int
         public init(id: String, preferred: PhonePanel.Placement, order: Int) { self.id = id; self.preferred = preferred; self.order = order }
@@ -238,6 +253,28 @@ public enum PhonePanelOrder {
         let byID = Dictionary(drawable.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let order = column(layout, panels.map { Panel(id: $0.id, preferred: $0.placement, order: $0.order) })
         return order.compactMap { byID[$0] }
+    }
+
+    /// The desktop's `panelShowsIn` (src/shared/panelProjects.ts): a panel not hidden shows with no focus, on All projects
+    /// (no list), or when its list holds the focus. The focus is the held one (`PhoneProjectFocus.held`), so an archived or
+    /// removed project's id in a list matches nothing.
+    public static func showsIn(hidden: Bool, projects: [String]?, focus: String?) -> Bool {
+        if hidden { return false }
+        guard let focus, let projects else { return true }
+        return projects.contains(focus)
+    }
+
+    /// The panels of `shown` the focus leaves in the column, in its order, as the computer's rails draw them under the
+    /// same focus.
+    public static func inFocus(_ shown: [PhonePanel], layout: PhonePanelLayout, focus: String?) -> [PhonePanel] {
+        shown.filter { !offForFocus($0.id, layout: layout, focus: focus) }
+    }
+
+    /// The desktop's `offForFocus`: the focus alone keeps the panel out of the column. One the computer hides is hidden,
+    /// not off for the focus.
+    public static func offForFocus(_ id: String, layout: PhonePanelLayout, focus: String?) -> Bool {
+        let hidden = layout.hiddenPanels[id] == true
+        return !hidden && !showsIn(hidden: hidden, projects: layout.panelProjects[id], focus: focus)
     }
 }
 

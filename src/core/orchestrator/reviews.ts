@@ -15,6 +15,7 @@ import {
   validationStateRevision,
 } from "@shared/liveValidation";
 import type { Slot } from "@shared/modelSlots";
+import { isHostAssessment } from "@shared/planCritique";
 import type { RoundLines } from "@shared/provenance";
 import { REVIEW_VERDICT_OF_CODE, renderFinding } from "@shared/rigor";
 import { RISK_DIMENSIONS, RISK_WORDS } from "@shared/risk";
@@ -1252,7 +1253,7 @@ export class Reviews {
   private openReviewOf(builderId: string): TaskRecord | undefined {
     return this.options.tasks.graph
       .openChildren(builderId)
-      .find((child) => child.shape?.kind === "review" && !isRepairAssessment(child.shape));
+      .find((child) => child.shape?.kind === "review" && !isHostAssessment(child.shape));
   }
 
   /**

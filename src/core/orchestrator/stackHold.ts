@@ -23,6 +23,11 @@ export type StackHold =
 
 type Writer = { kind: "firstmate" } | { kind: "crewmate"; taskId: string } | { kind: "author" };
 
+/** A card the captain put aside keeps its turn without being on screen (INF-1879). */
+export function keepsCaptainTurn(hold: StackHold | undefined): boolean {
+  return !hold || hold.why === "aside";
+}
+
 /** The hold on a card as the stage stages it, or undefined while the stack shows it. */
 export function stackHold(card: Card, hold: StageHold): StackHold | undefined {
   if (!onStage(card)) {

@@ -169,6 +169,35 @@ const verdictFacts = (): WakeFacts => ({
 /** The wakes a ledger rule lives on, as the host serves them (FI3-566 cut C, INF-490). */
 const WAKES = {
   findings: verdictFacts(),
+  "line wait": {
+    kind: "line-wait",
+    computerId: "mac-mini",
+    label: "Mac mini",
+    run: {
+      id: "6f1c2b7e-1f0a-4c55-9d3e-2b8a4f6c9e10",
+      taskId: BUILDER.id,
+      demand: { cpu: 4, memoryBytes: 8_589_934_592 },
+      state: "waiting",
+      ahead: 1,
+      reason: "line",
+      ageMs: 1_800_000,
+      key: "INF-2413",
+      taskState: "open",
+    },
+    running: [],
+    destinations: [
+      { computerId: null, label: "This computer", room: { cpu: 8, memoryBytes: 16_000_000_000 } },
+    ],
+    card: "line-move-mac-mini",
+    movable: [
+      {
+        taskId: BUILDER.id,
+        key: "INF-2413",
+        ageMs: 1_800_000,
+        to: [{ computerId: null, label: "This computer", moveTo: "this-mac" }],
+      },
+    ],
+  },
   // Session audit finding E: the fixer preamble now reaches the builder directly.
   "builder findings": {
     kind: "review-handoff",
@@ -207,6 +236,7 @@ const WAKES = {
     task: { ...BUILDER, key: "FI3-8" },
     move: "start",
     at: 0,
+    automaticReadsHours: true,
   },
   "captain queue": {
     kind: "captain-start",
@@ -215,7 +245,12 @@ const WAKES = {
     at: 0,
   },
   // INF-9500's plan, part queued-start-go: the ready sweep's first start asks for the go.
-  "ready start": { kind: "ready-start", task: { ...BUILDER, key: "FI3-8" }, at: 0 },
+  "ready start": {
+    kind: "ready-start",
+    task: { ...BUILDER, key: "FI3-8" },
+    at: 0,
+    automaticReadsHours: true,
+  },
   "ci cap": { kind: "ci-cap", task: BUILDER, rounds: 3, cap: 3, head: "0123456789ab" },
   // INF-6987's approved plan, piece P: the one ask to confirm the directions
   // saved before heard marks were kept.
@@ -347,7 +382,7 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
   {
     rule: "a task's title says what it does, not its place in a plan",
     home: { tool: "create_task", parameter: "title" },
-    says: 'Sentence-case title saying what it does (max 64 chars), e.g. "Ship the bridge to alpha", not its place in a plan',
+    says: 'Sentence-case title saying what it does (max 64 chars), such as "Ship the bridge to alpha", not its place in a plan.',
   },
   {
     rule: "INF-1366: a goal names only the asked-for change; preservation is a constraint, not a current-behavior claim",
@@ -417,7 +452,7 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
   },
   {
     rule: "a model named for a task, filed or started, keeps that task (INF-849)",
-    home: { tool: "update_task" },
+    home: { guide: "task-settings" },
     says: "When the user names a model, pass override_model_id (start_now starts it): it keeps its key and links; never drop it to spawn a replacement.",
   },
   {
@@ -638,7 +673,12 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
   {
     rule: "the captain's Start applies his directions, then starts",
     home: { wake: "captain start" },
-    says: "Apply every standing direction that bears on it with update_task (merging, delivery, care, model, runs_on), passing direction with each direction's id, then update_task start_now. Never decline their Start",
+    says: "Apply every standing direction that bears on it with update_task (delivery, care, model, runs_on; merging only when the merge decision use is off), passing direction with each direction's id, then update_task start_now.",
+  },
+  {
+    rule: "the captain's Start does not pin a computer for a direction Automatic follows",
+    home: { wake: "captain start" },
+    says: "A direction about which computer runs it, or at which hours, needs no runs_on from you while it is automatic, which follows it. Never decline their Start",
   },
   {
     rule: "a task the captain queued gets its directions and no start",
@@ -648,7 +688,13 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
   {
     rule: "a queued task's first start gets the directions, held only on a direction about when",
     home: { wake: "ready start" },
-    says: "Hold it only when a direction says when such work starts: update_task start_policy on-request with that reason, or link it to the task it waits on.",
+    says: "Otherwise hold it only when a direction says when such work starts: update_task start_policy on-request with that reason, or link it to the task it waits on.",
+  },
+  // INF-14679: Automatic reads the directions with the local time, so a pin would stop it following them.
+  {
+    rule: "a direction about where or when work runs keeps runs_on automatic",
+    home: { tool: "update_task", parameter: "runs_on" },
+    says: "Name a computer only when the captain names one for this task or crew reports a need; a direction about where or when work runs keeps automatic, which follows it unless the directions served say it reads no hours now.",
   },
   // INF-547's closing sentence: settle_task and the core no longer restate each other.
   {
@@ -849,6 +895,43 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
     home: "sequences",
     says: "Skip the plan only when you can name one place the change touches, no rule, state transition, or meaning changes, and the result is checkable by looking.",
   },
+  // The trim after the outside-action moments moved a task's named settings and what
+  // move_task waits for and keeps into the task-settings guide.
+  {
+    rule: "the captain's words moving started work to another model switch it in place, keeping its cards",
+    home: { guide: "task-settings" },
+    says: "When their words keep started work going on another model, named or described (stronger, cheaper, another provider), override_model_id switches it in place, keeping its cards",
+  },
+  {
+    rule: "Decision cards set to choose act at once on the crewmate's default and recommended answers",
+    home: { guide: "task-settings" },
+    says: "choose takes its crewmate's default action and recommended answers at once and shows a note",
+  },
+  {
+    rule: "a moved task keeps its key, branch, uncommitted work, files and record",
+    home: { guide: "task-settings" },
+    says: "A moved task keeps its key, branch, uncommitted work, files and record, and continues in a new conversation there on the same model.",
+  },
+  {
+    rule: "files git ignores go with the old copy unless keep names them",
+    home: { guide: "task-settings" },
+    says: "Files git ignores stay behind and go with the old copy unless keep names them.",
+  },
+  {
+    rule: "an open model override takes effect at start or between turns; clearing preserves the model if a switch is still waiting",
+    home: { guide: "task-settings" },
+    says: "Routes at start, moves started work between turns; empty clears, or ends a switch still waiting for its turn and keeps the model.",
+  },
+  {
+    rule: "automatic placement prefers the model, then the eligible answered basis's work computer, then room",
+    home: { guide: "task-settings" },
+    says: "automatic (model preference, then eligible answered basis's current work computer, then room)",
+  },
+  {
+    rule: "a same-project repository move keeps the key and only restarts work with no commits of its own",
+    home: { guide: "task-settings" },
+    says: "update_task repository without project moves it to that repository of its own project, key kept; started work moves only with no commits of its own, as its crewmate reports, and starts again there.",
+  },
 ];
 
 /**
@@ -858,6 +941,20 @@ const LEDGER: { rule: string; home: Home; says: string }[] = [
  * served words it names, waits for the captain's approval.
  */
 const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: string }[] = [
+  // INF-14952 part C: a move stays out of the captain's view, so no card offers one for work
+  // its crewmate said needs the computer it is on.
+  {
+    intent: "what reaches the captain",
+    rule: "no move is offered for a task whose crewmate said it needs its computer",
+    home: { guide: "task-settings" },
+    says: "Offer no move for a task whose crewmate said its next steps need the computer it is on.",
+  },
+  {
+    intent: "what reaches the captain",
+    rule: "a line's move card leaves off a task whose crewmate said it needs its computer",
+    home: { wake: "line wait" },
+    says: "Leave off the card, too, each task whose crewmate said its next steps need the computer it is on.",
+  },
   {
     intent: "consent",
     rule: "a direction saved before heard marks is no yes until the captain ticks it",
@@ -977,6 +1074,24 @@ const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: stri
     rule: "removing a project, panel or outside folder needs the captain's typed words",
     home: { tool: "app_change" },
     says: "project-remove, panel-remove, integration-remove, delete-outside,",
+  },
+  {
+    intent: "what reaches the captain",
+    rule: "a merge card declares only the captain's own part as a step",
+    home: { tool: "emit_card", parameter: "required_actions" },
+    says: "Declare only the captain's own part, such as a device in hand, a payment or a click only they can make, and ask for consent, not manual work, when consent is all you lack.",
+  },
+  {
+    intent: "what reaches the captain",
+    rule: "browser work's sign-in rides with that task's hand-over, never a declared step",
+    home: { tool: "emit_card", parameter: "required_actions" },
+    says: "that task's browser asks for the sign-in it needs, so the sign-in is never declared.",
+  },
+  {
+    intent: "what reaches the captain",
+    rule: "work another task does goes undeclared only when it is crew work; a shared captain step is still declared",
+    home: { tool: "emit_card", parameter: "required_actions" },
+    says: "For crew work an open task already does, name that task's key in your report instead of declaring it or listing it in afterMerge; a captain step another task also needs is still declared, with that step's sharedId.",
   },
 ];
 

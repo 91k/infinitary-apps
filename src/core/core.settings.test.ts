@@ -183,6 +183,7 @@ describe("the core, driven with no Electron in the process", () => {
       "window-wash": { strength: 30 },
       "window-size": { size: 110 },
       "crew-model-names": { visible: false },
+      "crew-labels": { label: "off" },
       "ambient-music": { on: true, paused: false, style: "quiet-cove", volume: 25 },
       notifications: { enabled: false },
       "cost-limit": { limit: { usd: 75 } },
@@ -1474,12 +1475,15 @@ describe("the core, driven with no Electron in the process", () => {
   // Intent: the approved plan's "a core request that re-reads the grant and
   // reuses the first mate's request builder, run as the captain with the
   // panel named on the feed". Fixture: the look panel (tests/fixtures/panel-settings/look),
-  // saved into the workspace as a crewmate saves one.
+  // saved into the workspace as a crewmate saves one and read as the end of its
+  // turn reads the workspace: the folder watch's backup reads only for a few
+  // seconds after activity, so a save later in a slow run waits on the watch alone.
   it("runs a panel's change of a setting it was granted as the captain, naming the panel, and re-reads the grant each time", async () => {
     const folder = join(core.paths.personalWorkspaceDir, "look");
     cpSync(join(process.cwd(), "tests", "fixtures", "panel-settings", "look"), folder, {
       recursive: true,
     });
+    await core.services.personal.refresh();
     const granted = async () =>
       (await core.dispatch("inf:plugins:personal:list", [])).extensions.find(
         (extension) => extension.id === "look",
@@ -1540,6 +1544,7 @@ describe("the core, driven with no Electron in the process", () => {
       const manifest = JSON.parse(readFileSync(at, "utf8"));
       const project = ["theme", "window-size", "project-settings"];
       writeFileSync(at, JSON.stringify({ ...manifest, actions: project }));
+      await core.services.personal.refresh();
       await expect.poll(granted, { timeout: 30_000 }).toEqual(project);
       const repo = (await core.dispatch("inf:repos:list", []))[0];
       const elsewhere = join(core.paths.personalWorkspaceDir, "elsewhere");
@@ -1557,6 +1562,7 @@ describe("the core, driven with no Electron in the process", () => {
 
       // The grant taken out of the manifest: the next change is refused.
       writeFileSync(at, JSON.stringify({ ...manifest, actions: ["window-size"] }));
+      await core.services.personal.refresh();
       await expect.poll(granted, { timeout: 30_000 }).toEqual(["window-size"]);
       expect(
         (await core.dispatch("inf:plugins:settings:change", ["look", "theme", before])).ok,
@@ -1566,6 +1572,46 @@ describe("the core, driven with no Electron in the process", () => {
       detach();
       rmSync(folder, { recursive: true, force: true });
       await core.dispatch("inf:settings:appearance:set", [before]);
+    }
+  });
+
+  // INF-13579: a Connect on a Windows welcome screen waited for hours behind
+  // a Settings change that never ended, with nothing shown.
+  it("starts a sign-in at once while an earlier Settings change still runs", async () => {
+    let finish: () => void = () => {};
+    const reading = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let signalStarted: () => void = () => {};
+    const started = new Promise<void>((resolve) => {
+      signalStarted = resolve;
+    });
+    const held = vi
+      .spyOn(core.services.deviceSignIns, "readAllowance")
+      .mockImplementation(async () => {
+        signalStarted();
+        await reading;
+      });
+    const refresh = core.dispatch("inf:quota:refresh", []);
+    await started;
+    const add = vi.fn(async () => {
+      throw new Error("the stand-in sign-in ran");
+    });
+    const port = vi
+      .spyOn(core.services.computerPort, "at")
+      .mockReturnValue({ signIns: { add } } as unknown as ReturnType<
+        typeof core.services.computerPort.at
+      >);
+    try {
+      await expect(
+        core.dispatch("inf:accounts:add", ["anthropic-claude", "oauth"]),
+      ).rejects.toThrow("the stand-in sign-in ran");
+      expect(add).toHaveBeenCalledTimes(1);
+    } finally {
+      port.mockRestore();
+      finish();
+      await refresh;
+      held.mockRestore();
     }
   });
 

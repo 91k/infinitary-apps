@@ -6,6 +6,8 @@ source:
     "34f3e368de2569f9"
   "#arrange-your-panels":
     "03bec221a1bf3117"
+  "#show-a-panel-only-in-some-projects":
+    "64037fac2732e70e"
   "#remove-a-panel":
     "2ff4bf3ec6a9225b"
   "#use-the-keyboard":
@@ -14,8 +16,10 @@ source:
     "ff78e25c6348225f"
   "#files-a-panel-shows":
     "6168c3b263e83377"
+  "#panels-from-your-projects":
+    "ea85538008423599"
   "#turn-your-panels-off":
-    "eb9704164cae1067"
+    "8fe81eec21e4708d"
 title: Panels
 description: Panels sitzen links und rechts im Fenster und zeigen deine Aufgaben, die Aktivität deiner Crew und alles, was du deinen ersten Offizier bauen lässt.
 ---
@@ -66,6 +70,24 @@ Ein Panel, das du ausblendest, bleibt in der Liste unter **Einstellungen**, soda
 Wenn einer Leiste der Platz ausgeht, klappen zuerst die Panels in ihrer Mitte zusammen.
 Passen auch deren Kopfzeilen nicht mehr, listet eine Zeile wie **2 weitere** den Rest auf.
 Wähl dort eines aus, um es zurück auf die Leiste zu holen.
+
+## Ein Panel nur in manchen Projekten zeigen {#show-a-panel-only-in-some-projects}
+
+Der Projektfilter oben im Fenster richtet es auf ein Projekt aus.
+Du kannst wählen, zu welchen Projekten jedes Panel gehört, damit der Filter die anderen Panels aus dem Weg räumt.
+
+1. Öffne **Einstellungen** und dann **Panels**.
+2. Klicke in der Zeile eines Panels auf **Projekte**, oder drücke P in der Zeile.
+3. Wähle **Ausgewählte Projekte** und hake die Projekte des Panels an.
+   Suche nach dem Namen oder Schlüssel eines Projekts, oder nimm **Alle angezeigten auswählen**.
+4. Klicke auf **Speichern**.
+
+Die Zeile sagt dann, in wie vielen Projekten das Panel erscheint; verweile darauf, um zu sehen, in welchen.
+Solange das Fenster auf ein anderes Projekt ausgerichtet ist, verlässt das Panel seine Leiste, und seine Zeile zeigt **Aus in** diesem Projekt.
+Wähle eines seiner Projekte oder **Alle Projekte**, und das Panel ist wieder an derselben Stelle.
+Jedes Panel beginnt mit **Alle Projekte**, also unter jedem Filter.
+Du kannst auch deinen ersten Offizier bitten, etwa „zeig Aufgaben nur in meinem Website-Projekt“.
+Ein neues Panel, das du für einige deiner Projekte anforderst, beginnt nur in diesen, und seine Notiz sagt, wie du das änderst.
 
 ## Ein Panel entfernen {#remove-a-panel}
 
@@ -122,9 +144,21 @@ Das Panel behält von jeder Datei eine eigene Kopie, bis zu 2 GB, und gibt die �
 Seine Kopien verschwinden, wenn du das Panel entfernst.
 Auf deinem iPhone oder iPad öffnet sich die Datei stattdessen in der Vorschau deines Telefons, wie [die Dateien einer Karte](/de/iphone-and-ipad/#open-a-cards-files).
 
+## Panels aus deinen Projekten {#panels-from-your-projects}
+
+Ein Repository kann eigene Panels mitbringen, in seinem Ordner `.infinitary/panels` (siehe [Projektdateien](/de/project-files/#panels)).
+Ein solches Panel kommt ausgeschaltet an.
+Öffne **Einstellungen** und dann **Panels**, und finde es unter **Aus deinen Projekten** bei seinem Projekt.
+Schalte seinen Schalter ein und wähle **Hinzufügen** auf der Karte, die nennt, was es liest und tut.
+Danach wird es nur in seinem eigenen Projekt angezeigt, mit dem Namen des Projekts in seiner Kopfzeile.
+
+Wenn eine neuere Version mehr lesen oder tun will, wird weiter die Version angezeigt, die du hinzugefügt hast, und ein kleiner Punkt erscheint neben ihrem Namen.
+Drück den Punkt und dann **Erlauben**, um die neue Karte zu sehen; **Hinzufügen** zeigt die neuere Version.
+Wenn du das Repository aus Infinitary entfernst, verschwinden seine Panels mit ihren gespeicherten Daten.
+
 ## Deine Panels ausschalten {#turn-your-panels-off}
 
-Mit **Einstellungen**, **Allgemein**, **Deine Panels** schaltest du alle Panels auf einmal aus, die dein erster Offizier für dich gebaut hat.
+Mit **Einstellungen**, **Allgemein**, **Deine Panels** schaltest du alle Panels auf einmal aus, die dein erster Offizier für dich gebaut hat, auch die Panels aus deinen Projekten.
 Die eigenen Panels der App bleiben.
 Schalt den Schalter wieder ein, um deine Panels zurückzuholen.
 
@@ -135,9 +169,9 @@ Schalt sie wieder ein, wenn du so weit bist.
 Wenn eines deiner Panels nicht mehr funktioniert, sagt das Panel es, und der Rest des Fensters läuft weiter.
 
 Wenn eines deiner Panels einen Blick braucht, erscheint ein kleiner Punkt neben seinem Namen.
-Der Punkt erscheint, wenn die Hintergrundarbeit des Panels gestoppt oder pausiert ist, wenn es auf dein OK wartet, um einen Dienst zu erreichen, oder wenn sein Lesen im Hintergrund immer wieder fehlschlägt.
+Der Punkt erscheint, wenn die Hintergrundarbeit des Panels gestoppt oder pausiert ist, wenn es auf dein OK wartet, um einen Dienst zu erreichen, wenn sein Lesen im Hintergrund immer wieder fehlschlägt, oder wenn eine neuere Version aus deinem Projekt mehr verlangt.
 Bleib mit dem Zeiger auf dem Punkt, oder erreiche ihn mit Tab, um eine Zeile dazu zu sehen.
-Drück den Punkt, oder drück Enter, um seine Details zu öffnen, und nutze dann die Schaltfläche dort: **Erneut versuchen**, **Panel aktualisieren**, **Erneut fragen** oder **Ersten Offizier fragen**.
+Drück den Punkt, oder drück Enter, um seine Details zu öffnen, und nutze dann die Schaltfläche dort: **Erneut versuchen**, **Panel aktualisieren**, **Erlauben**, **Erneut fragen** oder **Ersten Offizier fragen**.
 Drück Esc, um die Details zu schließen.
 Die Infinitary-App auf deinem iPhone oder iPad zeigt denselben Punkt; tipp darauf, um die Details zu lesen.
 

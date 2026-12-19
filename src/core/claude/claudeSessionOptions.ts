@@ -248,7 +248,7 @@ export const CLAUDE_TOOL_SERVER_RULE = `mcp__${CLAUDE_SEAT_TOOL_SERVER}`;
  * The review rules as the client's `autoMode` setting: each list the policy
  * set, and none it left empty, so the client's own defaults stay for those.
  */
-function autoModeSettings(rules: AutoReviewRules): { autoMode: Partial<AutoReviewRules> } {
+export function autoModeSettings(rules: AutoReviewRules): { autoMode: Partial<AutoReviewRules> } {
   return {
     autoMode: Object.fromEntries(Object.entries(rules).filter(([, list]) => list.length > 0)),
   };
@@ -291,9 +291,10 @@ function toolServer(
  * serving the app's tools, the full name back for a call
  * of one by its own name (`claudeToolNameHint`), and, while hooks are on
  * beside a staged skill, the gate that refuses a skill declaring hooks
- * (`claudeSkillHooksGate`). The client asks the app's own hooks even with
- * `disableAllHooks`: that switch turns off the hooks settings, plugins and
- * skills declare.
+ * (`claudeSkillHooksGate`), and the session's own summary instructions
+ * before each fold (`claudeSummaryInstructions`). The client asks the app's
+ * own hooks even with `disableAllHooks`: that switch turns off the hooks
+ * settings, plugins and skills declare.
  */
 /**
  * How long the client waits for the gate's callbacks, in seconds: a timer's
@@ -312,6 +313,7 @@ function sessionHooks(
   searchGate?: HookCallback,
   actionGate?: HookCallback,
   afterGate?: HookCallback,
+  summaryInstructions?: string,
 ): Pick<Options, "hooks"> {
   const gates = [
     ...(fence ? [fence] : []),
@@ -329,8 +331,23 @@ function sessionHooks(
     ...(afterGate
       ? { PostToolUse: [{ hooks: [afterGate], timeout: GATE_HOOK_TIMEOUT_SECONDS }] }
       : {}),
+    ...(summaryInstructions
+      ? { PreCompact: [{ hooks: [claudeSummaryInstructions(summaryInstructions)] }] }
+      : {}),
   };
   return Object.keys(hooks).length > 0 ? { hooks } : {};
+}
+
+/**
+ * A fold's own instructions. The client adds a PreCompact hook's
+ * `systemMessage` to the end of its summary prompt, under "Additional
+ * Instructions", on the automatic fold as on `/compact`. Instructions that
+ * only the system prompt carries reach the fold too, but a model folding a
+ * conversation near 300,000 tokens long follows the prompt's own nine
+ * sections instead (docs/claude-client.md, "The first mate's summary").
+ */
+export function claudeSummaryInstructions(instructions: string): HookCallback {
+  return async () => ({ systemMessage: instructions });
 }
 
 /**
@@ -388,6 +405,9 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
         ...CLAUDE_ROLLING_ENV,
         ...(coding ? CLAUDE_CODING_ENV : CLAUDE_SEAT_ENV),
         ...outputCap,
+        // The client keeps its scratch in `<CLAUDE_CODE_TMPDIR>/claude-<uid>`,
+        // else in /tmp, and never removes it; it ignores TMPDIR.
+        ...(spec.scratch !== undefined ? { CLAUDE_CODE_TMPDIR: spec.scratch } : {}),
       },
       // The person's own Claude configuration is not the app's: a session
       // imports no settings source on any machine. Of the person's own
@@ -514,6 +534,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
           : undefined,
         attachment.actionGate?.hook,
         attachment.actionGate?.after,
+        spec.summaryInstructions,
       ),
       ...("resume" in attachment.session
         ? { resume: attachment.session.resume }

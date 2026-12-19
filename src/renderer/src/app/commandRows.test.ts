@@ -51,6 +51,16 @@ describe("command search's list", () => {
     ]);
   });
 
+  // The captain, on the desktop call: "let's gate this to alpha builds for now".
+  it("lists the call's commands only where this build offers calls", () => {
+    const ids = (calls: boolean) =>
+      commandRows("call", () => null, DEFAULT_BINDINGS, { calls })
+        .map((row) => row.id)
+        .filter((id) => id.startsWith("call."));
+    expect(ids(true)).toEqual(["call.toggle", "call.mute"]);
+    expect(ids(false)).toEqual([]);
+  });
+
   // INF-1690's accepted answer: no Secrets tab, and so no Open Secrets, until storage is enabled.
   it("lists Open Secrets only where this build keeps protected storage", () => {
     const ids = (secrets: boolean) =>
@@ -175,6 +185,8 @@ describe("command search's list", () => {
         refusal: null,
       },
       { id: "cards.maximize", label: "Maximize or restore card", keys: undefined, refusal: null },
+      // INF-14427's plan: the card menu's Share is a command too; INF-15064 gives it ⇧⌘S.
+      { id: "cards.share", label: "Share card as a link", keys: "⇧⌘S", refusal: null },
       { id: "cards.find", label: "Find in this card", keys: "⌘F", refusal: null },
       // INF-8998's plan: Vim's / is a command of its own, with no key in Legacy.
       {
@@ -249,6 +261,7 @@ describe("command search's list", () => {
       ["cards.done", undefined],
       ["cards.decline", undefined],
       ["cards.maximize", undefined],
+      ["cards.share", "⇧⌘S"],
       ["cards.find", "⌘F"],
       ["cards.find-or-task", undefined],
       ["cards.cursor", undefined],

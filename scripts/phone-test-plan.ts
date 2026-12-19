@@ -175,13 +175,16 @@ export const PHONE_PARTS = [
   { name: "panels", test: "testPanelsTab", photos: false, devices: ["ipad"], why: "turned, Panels is the wide layout sidebar's third choice beside the stage" },
   // INF-4241 piece 8: the layout in the Duo's flat poses, the hinge moved inside the part, and a device
   // that never folds showing no Split at the fold.
-  { name: "fold", test: "testLayoutFollowsTheFold", photos: false, devices: ["duo"], hinge: "closed", why: "the open Duo gives the card room in both poses, shows panels by key and remembers the choice, keeps both split frames stable through turns, and preserves the closed and unsplit layouts" },
+  { name: "fold", test: "testLayoutFollowsTheFold", photos: false, devices: ["duo"], hinge: "closed", why: "the open Duo gives the card room in both poses, shows panels by key and remembers the choice, keeps both split frames stable through turns, preserves the closed and unsplit layouts, and opens a record in the Tasks panel's place, whose way back points right in Arabic" },
   // INF-4207 piece 9: Take over from the phone, against a computer that keeps a copy beside the test home
   // (tests/helpers/phoneTakeOver.ts); it confirms with Face ID and then follows the home at number 2.
   { name: "take-over", test: "testTakeOverFromThePhone", photos: false },
   // Outside request #386: the phone answers a move's reach check through the test home's real core, and while out of
   // reach takes another address, kept only where the computer's own key answered (tests/helpers/phoneMoveReach.ts).
   { name: "move-reach", test: "testMoveReachFromThePhone", photos: false, keys: true, devices: ["ipad"], why: "Your computer opens as the iPad's own sheet, where Reach it at another address opens its field in the computer's row and is driven by keys" },
+  // A call with the first mate: the test home's stand-in voice (tests/helpers/phoneCall.ts) hears the phone's test tone
+  // and the card in front, and each end of the call says why on the phone.
+  { name: "call", test: "testCallTheFirstMate", photos: false, devices: ["ipad"], why: "the call's row sits in the box beside the wide layout's sidebar, its chip stands over the whole workspace, and a keyboard's keys start, mute and end it" },
   // INF-4794: card pushes, from the one-sentence ask through a sealed card push the test home's real sender posts
   // to its stand-in relay, which the simulator delivers with the relay's words (a simulated push runs no
   // notification part), to the tap that brings Infinitary back.
@@ -201,13 +204,13 @@ export const PHONE_PARTS = [
   // INF-7521's plan, parts 2 and 3: what the captain sent, small in each place the phone draws it and large in its
   // viewer, as reads of each picture are held back, fail or find its saved copy gone.
   { name: "sent-rows", test: "testSentPicturesAndFiles", photos: false },
-  // INF-9620 part 2: Tailscale in this app under Settings -> Devices with a stand-in Tailscale backend.
+  // INF-9620 part 2: Tailscale in this app on Settings' computer page with a stand-in Tailscale backend.
   { name: "tailscale", test: "testTailscaleInApp", photos: false, keys: true },
   // The Crewmate tab's steer box takes a library photo (the plan to hand a whole set of pictures to a running task,
   // part 4), so the part that steers a task runs with the parts that choose one.
-  { name: "talk-tasks", test: "testTasksAndSteer", photos: true, devices: ["ipad"], why: "turned, Home's stage and Tasks sit beside the wide layout's sidebar, and the strip comes back from nowhere upright" },
-  { name: "cards-carried", test: "testCardChoiceCarries", photos: true },
-  { name: "talk-compose", test: "testComposeAndSend", photos: true, devices: ["ipad"], why: "the composer turned beside the wide layout's sidebar, and the iPad's own photo picker" },
+  { name: "talk-tasks", test: "testTasksAndSteer", photos: true, keys: true, devices: ["ipad"], why: "turned, Home's stage and Tasks sit beside the wide layout's sidebar, and the strip comes back from nowhere upright" },
+  { name: "cards-carried", test: "testCardChoiceCarries", photos: true, keys: true },
+  { name: "talk-compose", test: "testComposeAndSend", photos: true, keys: true, devices: ["ipad"], why: "the composer turned beside the wide layout's sidebar, and the iPad's own photo picker" },
   // The last part runs every test no other part names: the app-hosted tests and any new one that
   // needs no fresh app, since its simulator already holds the character journey's join.
   { name: "rest", test: "testCharacterAndPastChoices", photos: true, devices: ["ipad"], why: "the iPad's own photo picker, an approval enrolled as iPad, and Settings' Your computer page and its alert drawn over the scene" },
@@ -611,17 +614,23 @@ export type PhonePassEnd = { outcome: "passed" | "stopped" | "failed"; ms: numbe
  * ones it never started.
  * INF-7175: every gate, full or not, also keeps the minutes of each ordinary pass that ran to its end, failed ones
  * included as a full gate counts them, as `PHONE_PASS_TIMES` in part-times.json's shape, so the jobs a check of every
- * part was dealt into together give the record none of them holds alone (`joinPhonePassTimes`). */
+ * part was dealt into together give the record none of them holds alone (`joinPhonePassTimes`). INF-7181: and the
+ * same passes' work as `PHONE_PASS_WORK`, null for a pass that read none, which part-work.json leaves out
+ * (`joinPhonePassWork`). */
 export function endPhoneGate(jobs: readonly PhoneJob[], ends: readonly (PhonePassEnd | undefined)[], evidence: string): void {
   const ended = (outcome: PhonePassEnd["outcome"]) => jobs.filter((_, index) => ends[index]?.outcome === outcome).map(phonePassName);
   const [failed, stopped] = [ended("failed"), ended("stopped")];
   const unstarted = jobs.filter((_, index) => !ends[index]).map(phonePassName);
   const passTimes: PhonePassTimes = {};
+  const passWork: PhonePassWork = {};
   for (const [index, job] of jobs.entries()) {
     const end = ends[index];
-    if (job.round === 1 && end && end.outcome !== "stopped") (passTimes[job.part] ??= {})[job.device] = end.ms;
+    if (job.round !== 1 || !end || end.outcome === "stopped") continue;
+    (passTimes[job.part] ??= {})[job.device] = end.ms;
+    (passWork[job.part] ??= {})[job.device] = end.work ?? null;
   }
   writeFileSync(join(evidence, PHONE_PASS_TIMES), `${JSON.stringify(passTimes, null, 2)}\n`);
+  writeFileSync(join(evidence, PHONE_PASS_WORK), `${JSON.stringify(passWork, null, 2)}\n`);
   const devices = [...new Set(jobs.map((job) => job.device))];
   const everyPart = devices.length > 0 && devices.every((device) => devicePartNames(device).every((name) =>
     jobs.some((job) => job.device === device && job.part === name && job.round === 1)));
@@ -630,7 +639,7 @@ export function endPhoneGate(jobs: readonly PhoneJob[], ends: readonly (PhonePas
     for (const [index, job] of jobs.entries()) if (job.round === 1) (times[job.part] ??= {})[job.device] = ends[index]!.ms;
     writeFileSync(join(evidence, "part-times.json"), `${JSON.stringify(times, null, 2)}\n`);
     // INF-4326: and the work each part made, in scripts/phone-work.json's shape, from which a new record is taken.
-    const work: Record<string, Partial<Record<PhoneDevice, PhoneWork>>> = {};
+    const work: PhonePartWork = {};
     for (const [index, job] of jobs.entries()) {
       const made = ends[index]!.work;
       if (job.round === 1 && made) (work[job.part] ??= {})[job.device] = made;
@@ -645,20 +654,47 @@ export function endPhoneGate(jobs: readonly PhoneJob[], ends: readonly (PhonePas
 /** The file each gate keeps its ordinary passes' minutes in, beside a full gate's part-times.json (`endPhoneGate`). */
 export const PHONE_PASS_TIMES = "pass-times.json";
 
-/** INF-7175: the part-times.json one full gate of `devices` writes (`endPhoneGate`), joined from the pass times its
- * dealt jobs kept: every part each device's row of PHONE_PARTS names, in the order that gate lists them, with its
- * ordinary pass's milliseconds. The devices come from the dealing, not from what was kept, so a job whose times never
- * arrived still counts. `missing` names each of those passes no job kept a time for; the record is whole when it
- * names none. */
-export function joinPhonePassTimes(devices: readonly PhoneDevice[], kept: readonly PhonePassTimes[]): { times: PhonePassTimes; missing: string[] } {
-  const times: PhonePassTimes = {};
+/** The file each gate keeps the same passes' work in (`endPhoneGate`, INF-7181). */
+export const PHONE_PASS_WORK = "pass-work.json";
+
+/** A full gate's part-work.json as it reads, scripts/phone-work.json's shape: each part's work on each device it ran
+ * on, a pass that read no work left out. */
+export type PhonePartWork = Record<string, Partial<Record<PhoneDevice, PhoneWork>>>;
+
+/** A gate's pass-work.json: each ordinary pass that ran to its end, with its work, or null when it read none, so a
+ * pass that ran stays apart from one that did not. */
+export type PhonePassWork = Record<string, Partial<Record<PhoneDevice, PhoneWork | null>>>;
+
+/** INF-7175: one record a full gate of `devices` writes (`endPhoneGate`), joined from what its dealt jobs' gates kept
+ * of their ordinary passes: every part each device's row of PHONE_PARTS names, in the order that gate lists them, each
+ * kept value that `joins` lets into the record. The devices come from the dealing, not from what was kept, so a job
+ * whose record never arrived still counts. `missing` names each of those passes no job kept; the record is whole when
+ * it names none. The record takes its values in pass order, as that gate adds them, never part by part: a part whose
+ * first pass stays out of it comes where its first joined pass does. */
+function joinPhonePassRecords<Value, Joined extends Value>(devices: readonly PhoneDevice[],
+  kept: readonly Record<string, Partial<Record<PhoneDevice, Value>>>[], joins: (value: Value) => value is Joined,
+): { joined: Record<string, Partial<Record<PhoneDevice, Joined>>>; missing: string[] } {
+  const joined: Record<string, Partial<Record<PhoneDevice, Joined>>> = {};
   const missing: string[] = [];
   for (const pass of phonePasses([...devices], { parts: PHONE_PARTS.map(({ name }) => name) })) {
-    const ms = kept.map((each) => each[pass.part]?.[pass.device]).find((each) => typeof each === "number");
-    if (ms === undefined) missing.push(phonePassName(pass));
-    else (times[pass.part] ??= {})[pass.device] = ms;
+    const value = kept.map((each) => each[pass.part]?.[pass.device]).find((each) => each !== undefined);
+    if (value === undefined) missing.push(phonePassName(pass));
+    else if (joins(value)) (joined[pass.part] ??= {})[pass.device] = value;
   }
-  return { times, missing };
+  return { joined, missing };
+}
+
+/** The part-times.json one full gate of `devices` writes, joined from the pass times its dealt jobs kept. */
+export function joinPhonePassTimes(devices: readonly PhoneDevice[], kept: readonly PhonePassTimes[]): { times: PhonePassTimes; missing: string[] } {
+  const { joined, missing } = joinPhonePassRecords(devices, kept, (ms): ms is number => typeof ms === "number");
+  return { times: joined, missing };
+}
+
+/** INF-7181: the part-work.json one full gate of `devices` writes, joined from the pass work its dealt jobs kept; a
+ * pass that ran and read no work counts as kept and stays out of it, as that gate leaves it out. */
+export function joinPhonePassWork(devices: readonly PhoneDevice[], kept: readonly PhonePassWork[]): { work: PhonePartWork; missing: string[] } {
+  const { joined, missing } = joinPhonePassRecords(devices, kept, (made): made is PhoneWork => made !== null);
+  return { work: joined, missing };
 }
 
 /** INF-4496's fix 2: a rerun of a failed phone job runs only the passes that did not pass in an earlier attempt of

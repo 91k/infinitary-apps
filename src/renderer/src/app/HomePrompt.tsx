@@ -1,26 +1,16 @@
-import { type DictationSettings, dictationKeyLabel } from "@shared/dictation";
-import {
-  FIRST_RUN_PLACEHOLDER,
-  FIRST_RUN_PLACEHOLDER_NO_VOICE,
-  FIRST_RUN_PLACEHOLDER_SHORT,
-  type FirstRunView,
-  GATED_CHECK_PLACEHOLDER,
-  GATED_PLACEHOLDER,
-  isFirstRunHint,
-  STANDARD_PLACEHOLDER,
-  STANDARD_PLACEHOLDER_SHORT,
-  STANDARD_PLACEHOLDER_SHORTEST,
-  withDictationKey,
-} from "@shared/firstRun";
+import { type DictationSettings, dictationKeyCap } from "@shared/dictation";
+import { type FirstRunView, isFirstRunHint } from "@shared/firstRun";
 import * as m from "@shared/i18n/messages.generated";
 import { hasNotTypingKeys } from "@shared/keyboard";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { mainDestination } from "../attachments/destinations";
 import { useFileIntake } from "../attachments/useFileIntake";
+import { callOn, useCallStore } from "../call/callController";
 import { CARD_SIZES } from "../cards/cardGeometry";
 import { VoiceInput } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import { useInstalledKeymap } from "../design/core/installedKeys";
+import { CallNotice } from "./CallNotice";
 import { ComposerNotice } from "./ComposerNotice";
 import { ControlOffNotice } from "./ControlOffNotice";
 import { scrollShownCard } from "./cardStage";
@@ -36,6 +26,7 @@ import { shownEntry } from "./stack";
 import { useShellStore } from "./store";
 import { shownStrip, stripRoundHeight } from "./strip";
 import { useTypingMark } from "./typingMarkState";
+import { useMessageBoxCall } from "./useCallFace";
 import { VoiceNotice } from "./VoiceNotice";
 import { WorkSetupNotice } from "./WorkSetupNotice";
 
@@ -54,8 +45,19 @@ function typedKeys(keys: string): string {
 
 /**
  * The input's hint - transcription status, the gated line, the return key,
- * the first-run hint, or the standard one - fullest form first, then the
- * shorter form a narrow input shows.
+ * the first-run hint, or the standard one - in the language the window
+ * speaks, fullest form first, then the shorter forms a narrow input shows
+ * (docs/composer.md, "Growth and reflow"). Each shorter form keeps what the
+ * empty box does not already say. The voice hint's shortest form is for a
+ * key whose name is longer than a Mac's glyph, as Linux's Ctrl is. The
+ * first-run hint ends on its frame ("give" is not "chat"), then on the
+ * typed-only line, which fits the narrowest input in a language whose frame
+ * does not, as German's. The return hint's shortest form fits the narrowest
+ * input with Emacs's Ctrl+X m, the longest key a preset gives; a key a person
+ * set that is longer still ends on the typed-only line, never on a sentence
+ * cut off. The gated lines fit the disabled input whole, which
+ * has no Add files button. A message names the dictation key by its cap
+ * alone, so each language says "right" in its own word order.
  */
 export function inputPlaceholder(input: {
   firstRun: FirstRunView | null;
@@ -63,36 +65,43 @@ export function inputPlaceholder(input: {
   dictation?: DictationSettings | null;
   transcribing: boolean;
   returnToMessageKey?: string;
+  onCall?: boolean;
 }): readonly string[] {
   if (input.transcribing) return [m.shellPromptTranscribing(), m.shellPromptTranscribingShort()];
   if (input.firstRun?.gateOpen)
-    return [input.firstRun.freshCheck ? GATED_CHECK_PLACEHOLDER : GATED_PLACEHOLDER];
-  if (input.returnToMessageKey)
-    return [m.shellPromptReturnToMessage({ key: typedKeys(input.returnToMessageKey) })];
+    return [
+      input.firstRun.freshCheck ? m.shellPromptCheckConnection() : m.shellPromptConnectFirst(),
+    ];
+  if (input.onCall) return [m.shellPromptOnCall()];
+  const typeOnly = [m.shellPromptMessageFirstMate()];
+  if (input.returnToMessageKey) {
+    const key = typedKeys(input.returnToMessageKey);
+    return [
+      m.shellPromptReturnToMessage({ key }),
+      m.shellPromptReturnToMessageShort({ key }),
+      m.shellPromptReturnToMessageShortest({ key }),
+      ...typeOnly,
+    ];
+  }
   const noVoice =
     input.voiceSupported === false ||
     input.dictation === null ||
     input.dictation?.enabled === false;
-  const typeOnly = [m.shellPromptMessageFirstMate()];
   if (input.dictation?.enabled === false) return typeOnly;
   const desktop = thisDesktop();
-  const key = dictationKeyLabel(input.dictation?.key ?? desktop.dictationKey, desktop.keys);
-  const withKey = (hint: string) => withDictationKey(hint, key);
+  const key = dictationKeyCap(input.dictation?.key ?? desktop.dictationKey, desktop.keys);
   if (input.firstRun && isFirstRunHint(input.firstRun)) {
+    const frame = [m.shellPromptFirstTask(), ...typeOnly];
     return noVoice
-      ? [FIRST_RUN_PLACEHOLDER_NO_VOICE]
-      : [
-          withKey(FIRST_RUN_PLACEHOLDER),
-          withKey(FIRST_RUN_PLACEHOLDER_SHORT),
-          FIRST_RUN_PLACEHOLDER_NO_VOICE,
-        ];
+      ? frame
+      : [m.shellPromptFirstTaskVoice({ key }), m.shellPromptFirstTaskVoiceShort({ key }), ...frame];
   }
   return noVoice
     ? typeOnly
     : [
-        withKey(STANDARD_PLACEHOLDER),
-        withKey(STANDARD_PLACEHOLDER_SHORT),
-        withKey(STANDARD_PLACEHOLDER_SHORTEST),
+        m.shellPromptVoice({ key }),
+        m.shellPromptVoiceShort({ key }),
+        m.shellPromptVoiceShortest({ key }),
       ];
 }
 
@@ -167,8 +176,11 @@ export const HomePrompt = memo(function HomePrompt() {
   // rounds, or only the newest while a card is up (./LastTurn).
   const cardUp = useCardUp();
   // The rounds' heights as one value, so the lane reads again only when they change.
+  const caption = useCallStore((s) => s.caption);
+  const onCall = useCallStore(callOn);
+  const call = useMessageBoxCall();
   const lastTurnHeights = useShellStore((s) =>
-    shownStrip(s, cardUp).map(stripRoundHeight).join(","),
+    shownStrip(s, cardUp, caption).map(stripRoundHeight).join(","),
   );
   const heights = lastTurnHeights ? lastTurnHeights.split(",").map(Number) : [];
   const laneRise = lastTurnRise(heights);
@@ -338,7 +350,9 @@ export const HomePrompt = memo(function HomePrompt() {
             dictation,
             transcribing,
             returnToMessageKey,
+            onCall,
           })}
+          call={call}
           attachments={attachments}
           onAttach={attachImages}
           onPictureTooBig={() => showComposerNotice("picture-too-big")}
@@ -380,6 +394,7 @@ export const HomePrompt = memo(function HomePrompt() {
         }}
       >
         <ComposerNotice width={PROMPT_WIDTH} />
+        <CallNotice width={PROMPT_WIDTH} />
         <VoiceNotice width={PROMPT_WIDTH} />
         <DiagnosticsNotice width={PROMPT_WIDTH} />
         <WorkSetupNotice width={PROMPT_WIDTH} />

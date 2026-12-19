@@ -3,9 +3,10 @@ import { writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
-import { setCurrentLanguage } from "@shared/i18n/current";
+import { inLanguage, setCurrentLanguage } from "@shared/i18n/current";
 import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
-import { expect, it } from "vitest";
+import { wordedLine } from "@shared/i18n/said";
+import { expect, it, vi } from "vitest";
 import { WebSocketServer } from "ws";
 import {
   beginAnthropicStream,
@@ -32,17 +33,17 @@ import {
 import { catalogRefreshesSettled, createModelRuntime } from "../pi/modelRuntime";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { languageCompletionHeadings } from "../prompts/captainLanguage";
-import { localTimeZoneName, timeZoneFact } from "../prompts/timeZone";
 import {
   CREWMATE_SECRETS_CATALOG_LINE,
   CREWMATE_SECRETS_LINE,
   CREWMATE_SECRETS_THERE_LINE,
 } from "../secrets/commandWords";
 import { answersDir, savedAnswerText } from "../session/answerFiles";
-import { LOCAL_MACHINE_ID, type SessionEvent } from "../session/session";
+import { LOCAL_MACHINE_ID, type RenewalParts, type SessionEvent } from "../session/session";
 import {
   CREWMATE_PICTURES_LINE,
   crewmateContractStamp,
+  crewmateRenewedNote,
   crewmateRestartText,
   crewmateResume,
   crewmateResumeToken,
@@ -150,8 +151,10 @@ it.each(["pi", "claude"] as const)(
   },
 );
 
+// FI3-1006's time rule reads the captain's zone from the crewmate's turns
+// (`timeZoneNoteFor`), never from the prompt a conversation is stamped with.
 it.each(["pi", "claude"] as const)(
-  "a %s session names the captain's local time zone for its time rule (FI3-1006)",
+  "a %s session leaves the captain's local time zone to its turns",
   (backend) => {
     const root = scratchDir("crew-time-zone-");
     const session = crewmateSessionSpec(
@@ -159,11 +162,7 @@ it.each(["pi", "claude"] as const)(
       { machineId: LOCAL_MACHINE_ID, taskId: "task-1", cwd: root },
       backend === "pi" ? fakeBinding("test-account") : { backend, accountId: "test-account" },
     );
-    const named = /The captain's local time zone is (\S+) \((UTC[+-]\d{2}:\d{2})\)\./.exec(
-      session.instructions.base,
-    );
-    expect(named?.[1]).toBe(localTimeZoneName());
-    expect(`${named?.[1]} (${named?.[2]})`).toBe(timeZoneFact(Date.now()));
+    expect(session.instructions.base).not.toContain("The captain's local time zone is");
   },
 );
 
@@ -267,9 +266,44 @@ it("stamps a crewmate's conversation with the prompt and tools it serves, the sa
   expect(changed.tools?.report).toBe(stamp?.tools?.report);
 });
 
+// A Claude conversation whose stamp moved starts over (`changedSinceStart`),
+// so a daylight saving shift must leave the stamp as it was: INF-14671's
+// review found the offset in force inside the stamped prompt.
+it("stamps a crewmate's conversation the same on both sides of a daylight saving shift", () => {
+  const zone = process.env.TZ;
+  process.env.TZ = "America/Los_Angeles";
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    const root = scratchDir("crew-clock-change-");
+    const paths = appPathsFor(root);
+    const openAt = (at: string) => {
+      vi.setSystemTime(Date.parse(at));
+      const spec = crewmateSessionSpec(
+        paths,
+        { ...crewmateToolDelegate(), machineId: LOCAL_MACHINE_ID, taskId: "task-1", cwd: root },
+        { backend: "claude", accountId: "acct_claude" },
+      );
+      return spec.shape.turns === "rolling" ? spec.shape.record.stamp : undefined;
+    };
+    // Los Angeles left daylight saving time at 2 AM on Nov 1, 2026: 09:00 UTC.
+    const daylight = openAt("2026-11-01T08:30:00Z");
+    const standard = openAt("2026-11-01T09:30:00Z");
+    expect(daylight?.promptSha).toBeDefined();
+    expect(standard?.promptSha).toBe(daylight?.promptSha);
+  } finally {
+    vi.useRealTimers();
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+});
+
 it("tells a crewmate in a new conversation why, where its record is, and its brief", () => {
   const renewed = crewmateRestartText({
-    restart: { from: "old-conversation", changed: ["prompt"] },
+    restart: {
+      from: "old-conversation",
+      changed: ["prompt"],
+      parts: { update: true, words: true },
+    },
     taskKey: "FI3-7",
     brief: "Goal: count the rivets.",
     earlier: "/records/old-conversation.jsonl",
@@ -294,6 +328,61 @@ it("tells a crewmate in a new conversation why, where its record is, and its bri
     taskKey: "FI3-7",
   });
   expect(unopenable).toContain("could not be reopened");
+});
+
+// INF-13309's finding 6: on Dec 13, 61 crew conversations restarted told "the
+// app was updated" when it was not; a tool that came and went and a changed
+// list of computers had moved their prompts. Its first words name what moved.
+it("names an update only when the builds differ, and otherwise what moved", () => {
+  const why = (parts?: RenewalParts) =>
+    crewmateRestartText({
+      restart: { from: "old", changed: ["prompt"], ...(parts ? { parts } : {}) },
+      taskKey: "FI3-7",
+    }).split(" A reopened conversation")[0];
+  expect(why({ update: true, tools: true })).toBe(
+    "Your conversation has restarted: the app was updated, and the instructions and tools you started this task under changed.",
+  );
+  expect(why({ update: false, tools: true })).toBe(
+    "Your conversation has restarted: the tools you started this task under changed without an app update: a tool came, went or is described differently.",
+  );
+  expect(why({ update: false, words: true })).toBe(
+    "Your conversation has restarted: the instructions you started this task under changed without an app update, with a setting or a fact of the task such as its delivery or rigor.",
+  );
+  // Builds not known: what moved, with no cause claimed.
+  expect(why({ tools: true })).toBe(
+    "Your conversation has restarted: the tools you started this task under changed: a tool came, went or is described differently.",
+  );
+  expect(why()).toBe(
+    "Your conversation has restarted: the instructions and tools you started this task under changed.",
+  );
+  // The task's Activity says the same to a person, as a fact each window words in its language.
+  const noted = (parts: RenewalParts) =>
+    crewmateRenewedNote({ from: "old", changed: ["prompt"], parts });
+  expect(noted({ update: true, tools: true })).toEqual({
+    text: "It moved to a new conversation, because the app was updated. The earlier one is kept.",
+    said: { m: "taskRecordRenewedUpdate" },
+  });
+  expect(noted({ update: false, tools: true })).toEqual({
+    text: "It moved to a new conversation, because the tools its earlier one started with changed. The earlier one is kept.",
+    said: { m: "taskRecordRenewedTools" },
+  });
+  const unclaimed: (RenewalParts | undefined)[] = [
+    { update: false, words: true },
+    { tools: true },
+    undefined,
+  ];
+  for (const parts of unclaimed) expect(why(parts)).not.toContain("updated");
+});
+
+it("words the Activity line for changed global instructions and skills like the other restarts", () => {
+  const line = crewmateRenewedNote({ from: "old", changed: ["instructions"] });
+  expect(line).toEqual({
+    text: "It moved to a new conversation, because the global instructions and skills its earlier one started with changed. The earlier one is kept.",
+    said: { m: "taskRecordRenewedPersonal" },
+  });
+  expect(inLanguage("de", () => wordedLine(line))).toBe(
+    "Sie läuft in einem neuen Gespräch weiter, weil sich die globalen Anweisungen und Skills geändert haben, mit denen das frühere begann. Das frühere bleibt erhalten.",
+  );
 });
 
 // A user's report: GPT-6.x Sol crew sessions summarized near 483,600 tokens,

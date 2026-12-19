@@ -1,7 +1,12 @@
 import { type Card, isReadyDecision } from "./cards";
+import { currentLanguage } from "./i18n/current";
 import { wordSaid } from "./i18n/said";
 import { cardMerges, taskMovesOf } from "./taskMoves";
 import type { ProjectView, TaskBoard, TaskView } from "./tasks";
+
+// Frame transfers recognize unchanged rows by identity. Keep only the translation,
+// not the card-dependent projection, for the lifetime of its immutable source row.
+const wordedPlaces = new WeakMap<TaskView, { language: string; row: TaskView }>();
 
 /**
  * Where a task runs in the language of whoever reads it (docs/i18n.md, "Saved
@@ -12,12 +17,17 @@ import type { ProjectView, TaskBoard, TaskView } from "./tasks";
  */
 export function wordedTaskPlace<T extends TaskView>(task: T): T {
   if (!task.place?.said) return task;
+  const language = currentLanguage();
+  const held = wordedPlaces.get(task);
+  if (held?.language === language) return held.row as T;
   const { said, ...place } = task.place;
   const name = typeof said.name === "string" ? said.name : wordSaid(said.name);
-  return {
+  const row = {
     ...task,
     place: { ...place, name: name ?? place.name, where: wordSaid(said.where) ?? place.where },
   };
+  wordedPlaces.set(task, { language, row });
+  return row;
 }
 
 /** Reconcile a wire waiting shortcut with the stack the shell can focus now.

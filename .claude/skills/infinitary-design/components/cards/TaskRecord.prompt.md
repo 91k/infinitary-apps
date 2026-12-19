@@ -3,6 +3,10 @@ Its top row is the status pill, the reason beside it, and the task key, then the
 The pill uses the shared eight-state task mark and word (`components/now/NowPanel`, Shared task status).
 The whole pill tints for Waiting on you (`accent`) or Interrupted/failed Dropped (`danger`); its mark never changes because of tint.
 The key gives way (ellipsis).
+While the record is first read the pill reads Loading alone.
+When that read fails, the pill reads Not loaded, untinted, since the failure is the read's and not the task's; beside it "This record could not be read." and `Try again` (secondary, small, a Tab stop), which is pending while it reads, and nothing is drawn below.
+The record also comes by itself once the link to the first mate's computer is back.
+A record already shown keeps its facts when a later read of it fails.
 The model is not in the top row: it is a cell of the Info tab's row of facts, read the way the crew summary reads it (FI3-565 piece 2).
 
 **Spend.**
@@ -48,7 +52,7 @@ A Dropped work record has only Start again in its next slot unless a replacement
 | Starting | empty | `Starting`, unavailable | Still starting. You can keep working. after 15 seconds, or Checking whether it started if contact is lost. |
 | Backlog, could not start | Drop task | `Try again` | - (the bar says Could not start and the concrete reason between its buttons) |
 | Backlog or Queued, blocked | Drop task | `Start`, disabled | Waiting on FI3-6 (a dropped dependency: A task it waits on was dropped, Ask your first mate about its dependencies before starting.) |
-| Backlog, with parts and no program (its pill reads its open parts' most pressing word, Working or Waiting on you among them) | Drop task | empty | What its open parts wait on: Its last part waits for your Start, FI3-9 is in your backlog. This task closes by itself once its parts close. Several open: Waiting for 2 of its 5 parts, 1 working and 1 in your backlog. |
+| Backlog, with parts and no program (its pill reads the most pressing word of its open parts and of the open work under its finished parts, Working or Waiting on you among them) | Drop task | empty | What its open parts wait on: Its last part waits for your Start, FI3-9 is in your backlog. This task closes by itself once its parts close. Several open: Waiting for 2 of its 5 parts, 1 working and 1 in your backlog. Open work under a finished part follows as Under its finished parts: 1 working; with no part of its own open, the title is Waiting for the work under its finished parts. |
 | Queued with parts, or a program | Drop task | empty | Its queue line: Waiting for its parts · since Nov 17, 4:44 PM |
 | Queued, held or not | Drop task | empty - no Start now | - (held: what it waits for and what ends the wait, Waiting for a premium model, You asked for premium, and no premium model has allowance now. It starts by itself once one does. Ask your first mate to start it sooner on another model.) |
 | Dropped, with no replacement or parts | empty | `Start again` | - |
@@ -134,6 +138,7 @@ The drawing's whole sentence (`modelReasonLine` and `modelChoiceLine`) is its ac
 The body ends with one closed `More` row, painted like the panel `Disclosure` (micro label, caret), a short dim preview of what it holds beside its name, remembered per task (the captain's pick: "One closed More row at the end of Info, remembered per task"): a labeled list (Crewmate `crewmate 21 on GPT-6 Sol`, Branch, Delivery, Merging, Care, Runs on with their sources), Knowledge used (what the task's work declared it relied on, by the revision it used; see below) and the retained validation evidence.
 **The Cards and Activity tabs.**
 Cards (FI3-579 piece 1: every card the task showed, open and past, newest first; see below) and Activity (every event of the timeline in plain words, newest last, short relative ages in mono, the minor ones and what the crewmate did folded under the row they led to, a plain `Show earlier · N` link above when it is longer; see below) are tabs of their own, each the whole body while shown.
+Activity's ages sit in a column as wide as the widest short age the language writes (`now`, `59m`, `23h`, `999d` and their translations) and never under `32px`, the same on every line, so an age reads on one line in every language and the words, and the whole text a line opens to, start at one edge.
 For work with a merge policy, More shows Delivery (`Pull request` or `Local merge`), Merging (`Asks first` or `Merges on its own`), and Care (`Quick`, `Default`, or `Careful`) in separate rows.
 Each value is followed by its muted source, `This task` or `Project setting`, and the rows end with `Ask your first mate to change these for this task.` while the task is open.
 Once a device that runs work is on the list, More adds Runs on after Care, for any task that could run elsewhere, answers included (`../devices/RunsOn.prompt.md`): where it started, or where it would start now (`Mac mini`, `Running as Builder`, `This computer`), followed by its muted source, `This task`, `Parent task` or `Project setting`.
@@ -161,6 +166,7 @@ Inside a row, only Activity's `Show earlier · N` link, the Activity lines that 
 **The Cards tab** (FI3-579 direction A, the captain's 3 "a Cards row on the task's record"; a tab since INF-2261).
 Its label is `Cards`, with the count in mono, and it sits between Info and Files; it is absent when the task never showed a card.
 Open, it lists every card the task showed - the open ones and every past one, including ordinary notes read, older closed decisions, cards withdrawn and cards taken down when the task ended - newest first, one line each, in the Activity line's grid: the kind in mono (`Decision` or `Note`), the title as a link in `--accent` (ellipsis, full title on hover), and how it ended in `--text-xs` `--fg-3` with its short age (`You chose Approve and build · 4h`, `Closed without choosing · 2h`, `Withdrawn by its author`, `Taken down when the task ended`).
+The kind sits in a column as wide as the wider of the two kinds the language writes and never under `64px`, the same on every line, so a kind reads on one line clear of its title in every language (German `Entscheidung`, Vietnamese `Quyết định`) and every title starts at one edge.
 A card still open - a folded seen note included - reads `On the stage` and no age, and its link focuses that live card, never a past copy.
 Every closed card's link brings it forward through the shared show-card door, the one the first mate uses, as the read-only past card (`ResponseCard`, Past card); the row writes nothing and shows no button of its own.
 The Cards tab is the same on closed and open records.

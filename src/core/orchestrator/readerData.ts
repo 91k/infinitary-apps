@@ -9,7 +9,7 @@ import {
   cardAnswersSchema,
 } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
-import { fenced, fencedAnswer, fencedListReminder } from "@shared/outsideData";
+import { fenced, fencedAnswer, fencedListReminder, withoutFences } from "@shared/outsideData";
 import { cutText } from "@shared/textCut";
 import type { TimelineEntry } from "@shared/timeline";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -118,13 +118,19 @@ export function servedCardLine(
  */
 export function servedTaskTitle(
   task: { id: string; title: string },
-  graph: { titleOrigins(id: string): readonly Origin[] },
+  graph: TitleGraph,
   form: "answer" | "line",
 ): string {
-  const origins = graph.titleOrigins(task.id);
-  if (!origins.some((origin) => origin.shape?.unsafe_data_reader === true)) return task.title;
+  if (!readerWroteTitle(task.id, graph)) return task.title;
   const key = `task:${task.id}`;
   return form === "answer" ? readerSavedAnswer(key, task.title) : readerSavedLine(key, task.title);
+}
+
+export type TitleGraph = { titleOrigins(id: string): readonly Origin[] };
+
+/** Whether an unsafe data reader wrote a task's title (`TaskGraph.titleOrigins`). */
+export function readerWroteTitle(taskId: string, graph: TitleGraph): boolean {
+  return graph.titleOrigins(taskId).some((origin) => origin.shape?.unsafe_data_reader === true);
 }
 
 /**
@@ -169,6 +175,46 @@ export function withReaderDataReminder(text: string): string {
 /** Whether text holds a reader-data span. */
 export function holdsReaderData(text: string): boolean {
   return text.includes(`[[${READER_DATA_LABEL} fence=`);
+}
+
+/**
+ * A reader's saved words as a person reads them: the record keeps them
+ * marked for every agent that reads it, and the person's screens show the
+ * words alone (docs/agents-reach.md, "An unsafe data reader").
+ */
+export function withoutReaderMarks(text: string): string {
+  return withoutFences(text, READER_DATA_LABEL);
+}
+
+/**
+ * A read served to the person's screens, every string in it without
+ * reader-data marks. A part holding none comes back as the same value, so
+ * a read with no reader's words in it is never copied.
+ */
+export function withoutReaderMarksIn<T>(value: T): T {
+  return shownValue(value) as T;
+}
+
+function shownValue(value: unknown): unknown {
+  if (typeof value === "string") return withoutReaderMarks(value);
+  if (Array.isArray(value)) {
+    const shown = value.map(shownValue);
+    return shown.some((item, index) => item !== value[index]) ? shown : value;
+  }
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    Object.getPrototypeOf(value) !== Object.prototype
+  )
+    return value;
+  let shown: Record<string, unknown> | undefined;
+  for (const [key, item] of Object.entries(value)) {
+    const next = shownValue(item);
+    if (next === item) continue;
+    shown ??= { ...(value as Record<string, unknown>) };
+    shown[key] = next;
+  }
+  return shown ?? value;
 }
 
 /**

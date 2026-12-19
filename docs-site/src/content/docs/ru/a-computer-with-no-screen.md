@@ -19,7 +19,7 @@ source:
   "#if-your-other-computer-already-has-a-first-mate":
     "41015fc5fef7876c"
   "#update-it":
-    "46c844f4a66cc1c1"
+    "be02f4a860e023fb"
   "#stop-it":
     "410b23e22dddaa67"
   "#when-something-goes-wrong":
@@ -159,6 +159,15 @@ infinitary link
 
 Установите новый пакет так же, как в шаге 1.
 Infinitary там заметит новую версию, остановится и сам запустится уже на ней.
+
+Чтобы обновлять пакет для Ubuntu или Fedora с другого вашего компьютера без пароля, один раз выполните там:
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` показывает ту же строку.
+После этого **Обновить** для этого компьютера устанавливает новую версию, ничего там не спрашивая, а добавленный вами компьютер обновляется сам.
 
 ## Остановка {#stop-it}
 

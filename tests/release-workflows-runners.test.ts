@@ -617,6 +617,10 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "release.yml:zip",
     // INF-2498's plan, piece 2: the uploads, on a machine GitHub hosts.
     "release.yml:upload",
+    // INF-14511's goal: the shared card page's archive, built beside the release's other Linux jobs.
+    "release.yml:share-page",
+    // Its browsers' system libraries install with sudo, which only GitHub's hosted machines give.
+    "share-page.yml:browsers",
     "ios-release.yml:resolve",
     // The Apple readiness job must not bring its credentials onto the fleet.
     "ios-release.yml:preflight",
@@ -631,6 +635,9 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     "android-release.yml:internal",
     "android-release.yml:tag",
     "android-release.yml:move",
+    "android-play-pictures.yml:build",
+    "android-play-pictures.yml:capture",
+    "android-play-pictures.yml:listing",
     // The App Store step, its watch and its preflight hold the Apple key and the release settings, as the readiness job does.
     "app-store.yml:prepare",
     "app-store.yml:apple",
@@ -642,6 +649,10 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // It writes the computer's own Chrome policy as root, so it runs only on a
     // throwaway machine GitHub hosts (docs/testing.md, "The installed browser policy check on request").
     "installed-browser-policy.yml:policy",
+    // It writes Claude Code's own managed policy as root (docs/testing.md, "The Claude managed tier check on request").
+    "claude-managed-tier.yml:tier",
+    // The AppImage restart check needs FUSE, which a container has none of.
+    "appimage-relaunch.yml:restart",
     // Its callers (INF-2441): main.yml, the swept batch and a Linux-only request.
     "linux-startup.yml:runtime-facts",
     // INF-2465: main's wait for the alpha cut, which main.yml alone calls;
@@ -686,13 +697,15 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // The Android check, on GitHub's free hosted Ubuntu by the approved Android
     // plan (INF-10335): its emulator needs the hosted image's KVM, and the
     // batch's reading of its Android files is plain Node, as the Windows one is.
+    "android.yml:replace-older-request",
     "android.yml:checks",
     "android.yml:request",
     "android.yml:journeys",
     "batch-checks.yml:android-paths",
-    // The deletion of the Gradle cache a failed Android cache fill saved, which holds an Actions write token
-    // (docs/testing.md, "The Android check on request").
+    // The deletion of the Gradle cache a failed Android cache fill, or its second try, saved, which holds an Actions
+    // write token (docs/testing.md, "The Android check on request").
     "android-cache.yml:discard",
+    "android-cache.yml:discard-refill",
     // The batch's release notes check and phone contract flag: plain Node
     // reading the batch's commits, as release.yml's notes job does.
     "batch-checks.yml:notes",
@@ -761,7 +774,9 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     ],
     light_gate: [
       "journeys.yml:replace-older-request",
+      "phone.yml:replace-older-request",
       "journeys.yml:mark-the-change-proved",
+      "ci.yml:cancel-journeys",
       "ci.yml:hold-for-journeys",
     ],
     // The batch's watch polls its run for about 40 minutes, so the project's
@@ -791,6 +806,7 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
       "ci.yml:reached-tests-wide-parts",
       "ci.yml:browser-tests",
       "ci.yml:build",
+      "ci.yml:journeys-list",
       // The batch's regeneration of the phone's generated files, which installs as the code checks do.
       "batch-checks.yml:regenerate",
     ],

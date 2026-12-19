@@ -8,6 +8,7 @@ import { answerAppToolOp } from "./appToolCalls";
 import {
   appToolAxi,
   type BridgeToolSpec,
+  childRule,
   type JsonSchema,
   parseAppToolParams,
   ruleFlag,
@@ -86,20 +87,10 @@ const FIELD_REFERENCE =
 /** The rule of the field at `path` of `tool`: its own description, or its line in its group's. */
 function fieldRule(tool: DescribedTool | undefined, path: string): string | undefined {
   type Described = { description?: string; properties?: Record<string, Described> };
-  let group: Described | undefined;
-  let field = tool?.parameters as Described | undefined;
-  for (const key of path.split(".")) {
-    group = field;
-    field = field?.properties?.[key];
-  }
-  const label = `${path.split(".").at(-1)}: `;
-  return (
-    field?.description ??
-    group?.description
-      ?.split("\n")
-      .find((line) => line.startsWith(label))
-      ?.slice(label.length)
-  );
+  const names = path.split(".");
+  let group = tool?.parameters as Described | undefined;
+  for (const key of names.slice(0, -1)) group = group?.properties?.[key];
+  return childRule(group, names.at(-1) ?? "");
 }
 
 /**
@@ -169,6 +160,33 @@ export function seatToolSpec(tool: DescribedTool, held: ReadonlyMap<string, Desc
   } satisfies BridgeToolSpec;
 }
 
+/**
+ * The refusal of a line whose quote opened at `opened` never closes. Most such lines put an
+ * apostrophe inside single-quoted text, which ends that text early and leaves a later quote opening
+ * text of its own, so the refusal names that apostrophe, at `apostrophe`, when the line had one.
+ */
+function unclosedQuote(line: string, opened: number, apostrophe: number | undefined): string {
+  const around = (at: number) => {
+    const from = Math.max(0, at - 30);
+    const text = `${from > 0 ? "…" : ""}${line.slice(from, at + 30)}${at + 30 < line.length ? "…" : ""}`;
+    return text.replaceAll("\n", " ");
+  };
+  const word =
+    apostrophe === undefined
+      ? undefined
+      : `${/[A-Za-z]+$/.exec(line.slice(0, apostrophe))?.[0] ?? ""}'${/^[A-Za-z]+/.exec(line.slice(apostrophe + 1))?.[0] ?? ""}`;
+  // i18n-exempt: served to the first mate in English
+  return [
+    `This line has an unterminated quote, so nothing ran: the ${line.charAt(opened)} at character ${opened + 1} opens text that never closes, in ${around(opened)}`,
+    ...(word && apostrophe !== undefined
+      ? [
+          `Single-quoted text ends at the next ', so the apostrophe in ${word} ended it early, in ${around(apostrophe)}`,
+        ]
+      : []),
+    `Put text that holds ' in double quotes, "like ${word ?? "this one's"}", escaping any " $ \` or \\ in it with \\, or as "$(cat <<'EOF'\n...\nEOF\n)" with EOF alone on its line.`,
+  ].join("\n");
+}
+
 /** The line's commands, each checked whole; throws when any could not run, before any does. */
 function planLine(tools: ReadonlyMap<string, BoundTool>, line: string) {
   let commands: PlainCommand[];
@@ -176,6 +194,8 @@ function planLine(tools: ReadonlyMap<string, BoundTool>, line: string) {
     commands = shellCommands(line);
   } catch (error) {
     if (!(error instanceof NotPlainCommand)) throw error;
+    if (error.opened !== undefined)
+      throw new SeatCommandRefusal(unclosedQuote(line, error.opened, error.apostrophe));
     // i18n-exempt: served to the first mate in English
     throw new SeatCommandRefusal(
       `This line has ${error.message}, so nothing ran. It takes only your app commands, joined by ; or &&, with long text in single quotes or as "$(cat <<'EOF' ... EOF)".`,
@@ -244,7 +264,6 @@ function planned(tools: ReadonlyMap<string, BoundTool>, { words }: PlainCommand)
     parseAxiArguments(argv, spec.flags, spec.flagHelp, spec.parse),
     "",
     SEAT_COMMAND_TABLE.files,
-    true,
   );
   const checked = validateToolArgs(tool, params);
   if (!checked.ok)

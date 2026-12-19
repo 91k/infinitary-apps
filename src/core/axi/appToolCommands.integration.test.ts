@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { decode } from "@toon-format/toon";
 import { describe, expect, it, vi } from "vitest";
+import { firstmateTools } from "../../../tests/helpers/firstmateTools";
 import {
   bashQuote,
   generateForSchema,
@@ -33,6 +34,8 @@ import {
   isBridgedAppTool,
 } from "./appToolRegistry";
 import { parseAxiArguments, runTaskAxiCli } from "./cli";
+import { seatToolSpec } from "./seatCommands";
+import { seatCommandWords } from "./seatRegistry";
 
 // Measured Mac run: 220 seeded cases in three forms, two quoted through bash + PowerShell, complete in ~11 s.
 vi.setConfig({ testTimeout: 30_000 });
@@ -486,6 +489,54 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
     expect(broken.stdout).toContain("inline, @file or a file path");
   });
 
+  // Intent: INF-14004's goal, built in INF-15552: "a crew command line whose --input object names a
+  // field the verb does not have runs nothing and says which field it did not know, or takes the
+  // field's flag spelling as that field". Before, the argument check dropped the field and the call
+  // ran without it.
+  it("refuses an --input key the verb lacks, naming it and any field it belongs in, its own flag's spelling included, and takes a flag spelling", async () => {
+    const dir = scratchDir("infinitary-bridge-input-keys-");
+    const reportSpec = BRIDGED_SPECS.find((s) => s.name === "report");
+    if (!reportSpec) throw new Error("Missing report spec");
+    const received: Array<Record<string, unknown>> = [];
+    const connect = async (): Promise<AppToolConnection> => ({
+      call: async (_cmd, _op, input) => {
+        if ("tool" in input) received.push(input.params);
+        return { kind: "answer", answer: { text: JSON.stringify({ ok: true }) } };
+      },
+    });
+    const run = (call: Record<string, unknown>) =>
+      runCli(
+        "infinitary-task-axi",
+        [reportSpec],
+        ["report", "--input", JSON.stringify(call)],
+        connect,
+        dir,
+      );
+
+    const unknown = await run({ text: "Done", summary: "Done", repo_id: "infinitary" });
+    expect(unknown.exitCode).toBe(2);
+    expect(unknown.stdout).toContain('--input names \\"repo_id\\", which is no field of report');
+
+    const misplaced = await run({ text: "Done", summary: "Done", minutes: 20 });
+    expect(misplaced.exitCode).toBe(2);
+    expect(misplaced.stdout).toContain(
+      '--input names \\"minutes\\" at its top, but report takes it inside check_back, as check_back.minutes',
+    );
+    expect(misplaced.stdout).toContain("It also takes its own flag, --check-back-minutes");
+    for (const key of ["check-back-minutes", "check_back_minutes"]) {
+      const asFlag = await run({ text: "Done", summary: "Done", [key]: 20 });
+      expect(asFlag.exitCode).toBe(2);
+      expect(asFlag.stdout).toContain(
+        `--input names \\"${key}\\" at its top, but report takes it inside check_back, as check_back.minutes`,
+      );
+    }
+    expect(received).toEqual([]);
+
+    const spelled = await run({ text: "Done", summary: "Done", "needs-firstmate": "Run the gate" });
+    expect(spelled.exitCode).toBe(0);
+    expect(received).toEqual([{ text: "Done", summary: "Done", needs_firstmate: "Run the gate" }]);
+  });
+
   it("attributes bridged command+verb bash calls to their tool in repetition tracking and transcript view", async () => {
     expect(bridgedToolFromShellCommand("infinitary-forge-axi read --path /repos/o/r")).toEqual({
       command: "infinitary-forge-axi",
@@ -560,5 +611,86 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
       name: "github_read",
       target: "infinitary-forge-axi read",
     });
+  });
+});
+
+// Bounded check of one rule: on either seat's commands, an --input key reaches the tool as the
+// verb's field it names, by its name or its flag's spelling, and any other key runs nothing and is
+// named in the refusal. Bound: every verb of the crew's and the first mate's commands, each with one
+// --input key taken from every field's name and flag spelling, every name inside an object field two
+// levels down, and keys first mate lines have written on verbs that lack them. The expected answer is
+// read from the verb's schema, never from the parser.
+describe("an --input key on any verb of either seat", () => {
+  const WRITTEN_UNKNOWN = [
+    "repo_id",
+    "project",
+    "repository",
+    "pattern",
+    "direction",
+    "path",
+    "repo",
+  ];
+
+  function inner(schema: JsonSchema, depth: number): string[] {
+    const members = [schema, ...((schema.anyOf ?? schema.oneOf ?? []) as JsonSchema[])];
+    return members.flatMap((member) =>
+      Object.entries((member.properties ?? {}) as Record<string, JsonSchema>).flatMap(
+        ([name, child]) => [name, ...(depth > 1 ? inner(child, depth - 1) : [])],
+      ),
+    );
+  }
+
+  async function seats(): Promise<{ seat: string; spec: BridgeToolSpec; files: boolean }[]> {
+    const held = await firstmateTools();
+    const byName = new Map(held.map((tool) => [tool.name, tool]));
+    return [
+      ...BRIDGED_SPECS.map((spec) => ({ seat: "crew", spec, files: true })),
+      ...held
+        .filter((tool) => seatCommandWords(tool.name) !== undefined)
+        .map((tool) => ({ seat: "first mate", spec: seatToolSpec(tool, byName), files: false })),
+    ];
+  }
+
+  it("reaches the tool as the field it names, or runs nothing and names the key", async () => {
+    let cases = 0;
+    let reached = 0;
+    let refused = 0;
+    for (const { seat, spec, files } of await seats()) {
+      const fields = Object.keys((spec.parameters.properties ?? {}) as Record<string, unknown>);
+      const spelled = new Map<string, string>();
+      for (const name of fields) {
+        spelled.set(name, name);
+        spelled.set(fieldToKebab(name), name);
+      }
+      const keys = new Set([
+        ...spelled.keys(),
+        ...Object.values((spec.parameters.properties ?? {}) as Record<string, JsonSchema>).flatMap(
+          (child) => inner(child, 2),
+        ),
+        ...WRITTEN_UNKNOWN,
+      ]);
+      const required = (spec.parameters.required ?? []) as string[];
+      for (const key of keys) {
+        cases += 1;
+        const at = `${seat} ${spec.name} ${key}`;
+        const field = spelled.get(key);
+        // --input's values reach the tool's own check unread, so a placeholder fills each other
+        // required field and the call reads to its end.
+        const others = required.filter((name) => name !== field).map((name) => [name, "other"]);
+        const input = { ...Object.fromEntries(others), [key]: "x" };
+        const args = parseAxiArguments(["--input", JSON.stringify(input)], { "--input": "value" });
+        const read = () => parseAppToolParams("command", "verb", spec, args, "", files);
+        if (field) {
+          expect(read()[field], at).toBe("x");
+          reached += 1;
+        } else {
+          expect(read, at).toThrow(`names ${JSON.stringify(key)}`);
+          refused += 1;
+        }
+      }
+    }
+    expect(cases).toBeGreaterThan(1000);
+    expect(reached).toBeGreaterThan(cases / 4);
+    expect(refused).toBeGreaterThan(cases / 4);
   });
 });

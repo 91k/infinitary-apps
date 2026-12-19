@@ -51,6 +51,33 @@ export function cardConsents(
 }
 
 /**
+ * What a card's task holds on it for the captain's own click, beside its
+ * buttons' own fields: the buttons a marked yes rides on, a live validation
+ * question waiting on the whole card (every button on it answers that
+ * question), and whether the card is a step only the captain can do, whose
+ * Decline drops the step (docs/required-actions.md). A call's voice presses
+ * none of these (docs/live-voice.md, "Answering the card in front").
+ */
+export type CardClickHolds = {
+  allowanceActions: string[];
+  validationDecision: boolean;
+  stepCard: boolean;
+};
+
+export function cardClickHolds(
+  delivery: TaskRecord["delivery"] | undefined,
+  card: { id: string; taskId?: string },
+): CardClickHolds {
+  return {
+    allowanceActions: (delivery?.allowanceOffers ?? [])
+      .filter((offer) => offer.card === card.id)
+      .map((offer) => offer.action),
+    validationDecision: cardConsents(delivery, card.id).validationDecision,
+    stepCard: Boolean(card.taskId && delivery?.captainAction),
+  };
+}
+
+/**
  * What the app takes on the captain's behalf: the card's default action and
  * its proposals, and the setting it chose under.
  */

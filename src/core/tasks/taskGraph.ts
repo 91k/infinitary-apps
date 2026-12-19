@@ -26,6 +26,7 @@ export const START_AGAIN_KEY = "startAgain";
 
 /** A `blocks` edge into a task, with the blocker it runs from. */
 export type BlockingEdge = { link: TaskLink; task: TaskRecord };
+type AnswerMove = { waiter: TaskRecord; from: TaskRecord; to: TaskRecord[] };
 
 /** The statuses a blocker predicate holds for, so a read can ask SQLite for only those rows. */
 /**
@@ -33,6 +34,7 @@ export type BlockingEdge = { link: TaskLink; task: TaskRecord };
  * the merge that is closing the task.
  */
 const APPROVED_TO_MERGE: ReadonlySet<string> = new Set(["standing", "consumed"]);
+const APPROVED_CANDIDATES = Symbol("approved candidates");
 
 function statusesWhere(holds: (blocker: Pick<TaskRecord, "status">) => boolean): TaskStatus[] {
   return taskStatusSchema.options.filter((status) => holds({ status }));
@@ -677,9 +679,9 @@ export class TaskGraph {
 
   /** Work whose waits left are an approved prerequisite and what its base carries (`approvedBase`). */
   private approvedCandidates(): TaskRecord[] {
-    return this.writer.store
-      .listAwaitingApproval()
-      .filter((record) => this.approvedBase(record) !== undefined);
+    return this.tasks.projectedFact(this, APPROVED_CANDIDATES, () =>
+      this.writer.store.listAwaitingApproval().filter((r) => this.approvedBase(r) !== undefined),
+    );
   }
 
   /**
@@ -724,8 +726,7 @@ export class TaskGraph {
     among?: TaskRecord,
   ): ApprovedBase | undefined {
     const full = this.writer.store.get(record.id);
-    if (!full || this.tasks.policiesOf(full)?.delivery.value !== "queue-pr") return undefined;
-    if (full.shape?.side_effect || full.shape?.merge_from?.length) return undefined;
+    if (!full || full.shape?.side_effect || full.shape?.merge_from?.length) return undefined;
     const needs = this.needsMerge(record);
     const waits = this.blocksIn(
       record.id,
@@ -758,7 +759,8 @@ export class TaskGraph {
       if (!best || carried.size > best.carried.size) best = { task, carried };
     }
     const authorization = best?.task.delivery?.mergeAuthorization;
-    if (!best || !authorization) return undefined;
+    if (!best || !authorization || this.tasks.policiesOf(full)?.delivery.value !== "queue-pr")
+      return undefined;
     return {
       task: best.task,
       head: TaskGraph.newestApproved(authorization),
@@ -962,43 +964,40 @@ export class TaskGraph {
    * built on it that closed without a merge, a dropped one, the host's own
    * delivery machinery and other side-effect work take no wait, so a wait
    * never moves back and forth. A move that would close a cycle is skipped.
-   * Answers each move made.
+   * Answers each move made; a write opens only for a due move, as it clears the sweep's reads.
    */
-  carryAnswers(
-    actor: TaskEventActor,
-  ): { waiter: TaskRecord; from: TaskRecord; to: TaskRecord[] }[] {
-    const candidates = [
-      ...this.writer.store.listReady(),
-      ...this.writer.store.listAwaitingApproval(),
-    ].filter((record) => record.shape?.side_effect);
-    if (candidates.length === 0) return [];
+  carryAnswers(actor: TaskEventActor): AnswerMove[] {
+    const waiters = this.writer.store.listReady().concat(this.writer.store.listAwaitingApproval());
+    const moves = () => waiters.flatMap((w) => (w.shape?.side_effect ? this.answerMoves(w) : []));
+    if (moves().length === 0) return [];
     const at = this.writer.now();
     const run = this.writer.write(() =>
-      candidates.flatMap((waiter) =>
-        this.blocksIn(waiter.id, ["done"]).flatMap(({ task: from }) => {
-          if (this.workShipped(from)) return [];
-          const carriers = this.builtOn(from.id).filter(
-            (other) =>
-              other.id !== waiter.id &&
-              !other.shape?.side_effect &&
-              (TaskService.blockerHoldsClose(other) || this.workShipped(other)),
-          );
-          const [first, ...rest] = carriers;
-          if (!first || !this.carryWait(from.id, waiter.id, first.id, actor, at)) return [];
-          const to = [first];
-          for (const carrier of rest) {
-            try {
-              this.insertLink(carrier.id, waiter.id, "blocks", actor, at);
-              to.push(carrier);
-            } catch (caught) {
-              if (!(caught instanceof TaskGraphRefusal)) throw caught;
-            }
+      moves().flatMap(({ waiter, from, to: [first, ...rest] }) => {
+        if (!first || !this.carryWait(from.id, waiter.id, first.id, actor, at)) return [];
+        const to = [first];
+        for (const carrier of rest) {
+          try {
+            this.insertLink(carrier.id, waiter.id, "blocks", actor, at);
+            to.push(carrier);
+          } catch (caught) {
+            if (!(caught instanceof TaskGraphRefusal)) throw caught;
           }
-          return [{ waiter, from, to }];
-        }),
-      ),
+        }
+        return [{ waiter, from, to }];
+      }),
     );
     return run();
+  }
+
+  /** A side-effect waiter's done waits that shipped nothing, with the work each carries on in. */
+  private answerMoves(waiter: TaskRecord): AnswerMove[] {
+    return this.blocksIn(waiter.id, ["done"]).flatMap(({ task: from }) => {
+      if (this.workShipped(from)) return [];
+      const to = this.builtOn(from.id)
+        .filter((other) => other.id !== waiter.id && !other.shape?.side_effect)
+        .filter((other) => TaskService.blockerHoldsClose(other) || this.workShipped(other));
+      return to.length > 0 ? [{ waiter, from, to }] : [];
+    });
   }
 
   /**

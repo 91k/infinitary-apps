@@ -21,6 +21,9 @@ describe("local direct unit reach", () => {
     ];
     expect(directUnitReach(["src/shared/ipc.ts"], readers, root)).toEqual([
       "tests/generate-self-source.test.ts",
+    ]);
+    // The phone order test reads the contract's version from its own file, so an edit there selects it.
+    expect(directUnitReach(["src/shared/protocolVersion.ts"], readers, root)).toEqual([
       "tests/phone-order.test.ts",
     ]);
     // INF-9437: unit-repeats.test imports unit-repeats (under TWO_HOP_IMPORTER_CAP test importers), which imports unit-reach.
@@ -179,6 +182,15 @@ describe("local direct unit reach", () => {
     expect(
       directUnitReach(["src/shared/channels/settings.ts", ...inventories], readers, root),
     ).toEqual([]);
+  });
+
+  // The page's panel places table copies each channel's reach out of the contract, so a reach
+  // change in a channel file must run the test that holds the table to it.
+  it("selects the panel places test for a channel definition", () => {
+    const places = "src/shared/panelChangePlace.test.ts";
+    expect(directUnitReach(["src/shared/channels/settings.ts"], [places], root)).toEqual([places]);
+    expect(directUnitReach(["src/shared/panelChanges.ts"], [places], root)).toEqual([places]);
+    expect(directUnitReach(["src/shared/composer.ts"], [places], root)).toEqual([]);
   });
 
   // The accepted daily velocity audit asks inventory tests to name their

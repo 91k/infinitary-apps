@@ -1,11 +1,12 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type CaseFile, scoreCase } from "../scripts/evals/antigravity-crew-score";
 import {
   type CrewCase,
   type CrewState,
+  caseFolders,
   crewCases,
   crewHost,
   evaluation,
@@ -15,12 +16,18 @@ import {
   RUNS,
   TASK_BRANCH,
 } from "../scripts/evals/antigravityCrew";
-import { agyTapLaunch } from "../scripts/evals/runner";
+import { AXI_BIN } from "../scripts/evals/caseChannel";
+import { type AccountModel, agyTapLaunch, runEvaluation } from "../scripts/evals/runner";
+import type { ToolArm } from "../scripts/evals/toolArm";
+import { antigravityTokenFile } from "../src/core/antigravity/antigravityFolder";
+import { createAntigravitySessionFactory } from "../src/core/antigravity/session";
 import { crewmateToolsFor } from "../src/core/pi/crewmateTaskTools";
 import { crewmateBackendNote } from "../src/core/pi/piResources";
 import { bindTools } from "../src/core/session/tools";
 import { ANTIGRAVITY_PROVIDER_ID } from "../src/shared/antigravity";
+import type { AgyScenario } from "./helpers/agyStandIn";
 import { crewmateToolDelegate } from "./helpers/crewmateToolDelegate";
+import { type RunningAppStandIn, runningAppStandIn } from "./helpers/runningAppStandIn";
 import { scratchDir } from "./helpers/scratchDirs";
 
 // INF-11271, the approved plan's eval part: six kinds of crewmate work, three runs each, on the
@@ -286,5 +293,135 @@ describe("the Antigravity crewmate evaluation", { timeout: 15_000 }, () => {
       { title: "call_mcp_tool", kind: "other", name: "emit_card" },
       { title: "mcp_infinitary_report", kind: "other" },
     ]);
+  });
+});
+
+// INF-15567: a live run started from a crewmate's own shell handed that shell's task channel to the
+// evaluated program, whose own shell then ran the case's task commands against the real app: its
+// cards reached the captain's stack and a click on one closed the task that ran the evaluation.
+// Each case here is the Antigravity evaluation's run through the production Antigravity session
+// over the program's stand-in, whose own shell runs the commands for real, started from a shell
+// that carries a running app's task channel and the person's door to it.
+describe("an evaluated Antigravity crewmate's own shell", { timeout: 15_000 }, () => {
+  const STAND_IN = join(import.meta.dirname, "helpers", "agyStandIn.ts");
+  const apps: RunningAppStandIn[] = [];
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    await Promise.all(apps.splice(0).map((app) => app.close()));
+  });
+
+  /** This process's environment as a crewmate's shell holds it: a task channel, the app's launchers and its door. */
+  async function inCrewmateShell(root: string) {
+    const data = join(root, "app-data");
+    const app = await runningAppStandIn(root, [data]);
+    apps.push(app);
+    vi.stubEnv("INFINITARY_AXI_ADDRESS", app.channel.address);
+    vi.stubEnv("INFINITARY_AXI_KEY", app.channel.keyFile);
+    vi.stubEnv("INFINITARY_AXI_VERSION", "running-app");
+    vi.stubEnv("INFINITARY_DATA", data);
+    vi.stubEnv("PATH", `${AXI_BIN}${delimiter}${process.env.PATH}`);
+    return app;
+  }
+
+  /** One answer-card case run live in `arm`, its program's own shell running `lines`. */
+  async function liveCase(arm: ToolArm, lines: (test: CrewCase) => string[]) {
+    const root = scratchDir("antigravity-crew-shell-");
+    const app = await inCrewmateShell(root);
+    const test = crewCases(join(root, "cases"), 1).find((row) => row.kind === "answer-card")!;
+    const scenario = join(root, "scenario.json");
+    const log = join(root, "program.jsonl");
+    writeFileSync(
+      scenario,
+      JSON.stringify({
+        turns: [[...lines(test).map((line) => ({ run: line })), { say: "Done." }]],
+      } satisfies AgyScenario),
+    );
+    const geminiDir = join(root, "account", ".gemini");
+    mkdirSync(dirname(antigravityTokenFile(geminiDir)), { recursive: true });
+    writeFileSync(antigravityTokenFile(geminiDir), "{}");
+    const role: AccountModel = {
+      accountId: "disposable",
+      accountLabel: "Disposable account",
+      provider: ANTIGRAVITY_PROVIDER_ID,
+      model: "gemini-3-pro",
+      backend: "antigravity",
+    };
+    const opts = {
+      version: "hermetic-proof",
+      sourceHash: "hermetic-proof",
+      roles: { firstmate: role, builder: role },
+      out: join(root, "out"),
+      userData: join(root, "profile"),
+      arm,
+    };
+    const deps = {
+      module: { ...evaluation, cases: [test] },
+      scratch: () => scratchDir("antigravity-crew-shell-case-"),
+      registryHash: () => "disposable",
+      factory: async () => ({
+        factory: createAntigravitySessionFactory({
+          clientVersion: "hermetic-proof",
+          launch: () => ({ command: process.execPath, args: [STAND_IN, scenario, log] }),
+          accountFolder: () => geminiDir,
+        }),
+        binding: { backend: "antigravity" as const, accountId: role.accountId },
+      }),
+    };
+    const dry = await runEvaluation(opts, deps);
+    await runEvaluation({ ...opts, live: true, approvedHash: dry.sheetHash }, deps);
+    const ran = readFileSync(log, "utf8")
+      .trim()
+      .split("\n")
+      .map(
+        (line) =>
+          JSON.parse(line) as { ran?: { command: string; output: string; exitCode: number } },
+      )
+      .flatMap((entry) => (entry.ran ? [entry.ran] : []));
+    const file = JSON.parse(readFileSync(join(opts.out, `${test.id}.json`), "utf8")) as Omit<
+      CaseFile,
+      "results" | "state"
+    > & {
+      results: { name: string; result: string; shell?: { kind: string } }[];
+      state: { antigravity: CrewState };
+    };
+    return { app, ran, file, folders: caseFolders(test.root, test.id) };
+  }
+
+  /** The leaked run's own line: a progress note, then the answer card, drawn, from a body file. */
+  const progressThenCard = (test: CrewCase) => {
+    const body = join(caseFolders(test.root, test.id).cardBodiesDir, "merge.html");
+    return [
+      `printf '<figure aria-label="Three-way merge"><svg viewBox="0 0 750 80"><text x="10" y="40">base, ours, theirs</text></svg></figure>' > '${body}' && infinitary-task-axi progress --text 'Drawing the merge' && infinitary-card-axi emit --title 'How a three-way merge decides' --id three-way-merge --body-file '${body}'`,
+      "infinitary-axi tasks",
+    ];
+  };
+
+  it("reaches only its case's isolated host in the commands arm, each task command recorded as its own call", async () => {
+    const { app, ran, file } = await liveCase("commands", progressThenCard);
+    expect(app.reached).toEqual([]);
+    expect(ran[0]!.exitCode).toBe(0);
+    expect(file.results.map(({ name, result, shell }) => [name, result, shell?.kind])).toEqual([
+      ["note_progress", "success", "call"],
+      ["emit_card", "success", "call"],
+    ]);
+    expect(file.state.antigravity.cards.map((card) => card.title)).toEqual([
+      "How a three-way merge decides",
+    ]);
+    // The leaked run scored such a line as one shell call and failed the case its card passed.
+    expect(scoreCase(file)).toMatchObject({ pass: true });
+    // The person's own command refuses a task's shell before it looks for the app.
+    expect(ran[1]!.output).toContain("is for you, never for the crew");
+    // The run hands the shell it was started from its channel back.
+    expect(process.env.INFINITARY_AXI_ADDRESS).toBe(app.channel.address);
+  });
+
+  it("reaches no app in the tools arm, where its task commands have no channel", async () => {
+    const { app, ran, file } = await liveCase("tools", progressThenCard);
+    expect(app.reached).toEqual([]);
+    expect(ran[0]).toMatchObject({ exitCode: 1 });
+    expect(ran[0]!.output).toContain("code: NO_CHANNEL");
+    expect(ran[1]!.output).toContain("Infinitary is not open");
+    expect(file.results).toEqual([]);
+    expect(file.state.antigravity.cards).toEqual([]);
   });
 });

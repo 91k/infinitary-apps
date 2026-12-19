@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "1d8c301d31e89a53"
+    "fc6a3bc1e81427a7"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -246,6 +246,8 @@ Desligue-o, e o trabalho que passa nas verificações pode ser mesclado sem perg
 **Mesclagens precisam de revisão** liga sozinho quando as regras do projeto, ou a primeira solicitação de pull dele, mostram que uma mesclagem espera a revisão de uma pessoa, e você também pode ligar ou desligar.
 Enquanto está ligado, cada solicitação de pull abre como rascunho, e **Enviar para revisão** no cartão dela a marca como pronta para revisão.
 Se o serviço do projeto recusa rascunhos, a solicitação de pull não abre até você desligar esta opção.
+
+Mesmo com esta opção desativada, você pode enviar um rascunho existente da tarefa para revisão sem aprovar a mesclagem.
 
 **Cartões de decisão** decide quem responde aos cartões de decisão de um tripulante neste repositório.
 **Me perguntar**, o padrão, espera por você em cada cartão.

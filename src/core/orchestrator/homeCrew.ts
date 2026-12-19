@@ -491,6 +491,7 @@ export function startHomeCrew({
       });
     },
     ...changeDelivery.settleHooks,
+    sendDraftOnly: changeDelivery.sendDraftOnly,
     // An integration's ask runs through its binding, a reader's web page
     // through its page reader; every other is a forge write.
     sendWriteAsk: (taskId, askId, choice) => {
@@ -529,7 +530,7 @@ export function startHomeCrew({
     githubWrite: (taskId, input) => githubGateway.write(taskId, input),
     webRead: (taskId, input, signal) => readerWeb.read(taskId, input, signal),
     readerOpenIssue: (taskId, issue) => githubGateway.readerOpenIssue(taskId, issue),
-    readCheckWatch: (taskId) => changeDelivery.checks.readWatched(taskId),
+    readCheckWatch: (taskId, afterTurn) => changeDelivery.checks.readWatched(taskId, afterTurn),
     readComments: (taskId) => changeDelivery.comments.readTask(taskId),
     readMainChecks: (repoId) => changeDelivery.checks.readDefaultBranchChecks(repoId),
     readRunWatch: (taskId, runId) => workflowEvidence.readWatched(taskId, runId),

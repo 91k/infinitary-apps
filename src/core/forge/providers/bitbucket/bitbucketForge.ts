@@ -19,11 +19,13 @@ import {
   type ForgeLocation,
   ForgeMergeUnconfirmed,
   type ForgePull,
+  type ForgePullOptions,
   type ForgeReadiness,
   ForgeWriteError,
   isFullCommitId,
   isSignInForgeFailure,
   type MergeAnswer,
+  SEND_DRAFT_OPERATION,
   type WhichChange,
   whichOf,
 } from "../../forge";
@@ -694,10 +696,11 @@ export class BitbucketForge implements Forge {
         "The prerequisite pull request changed; review its current version first.",
       );
     if (!current.draft) return current;
-    const updated = await this.client.request(
+    const updated = await this.client.write(
       "PUT",
       this.pullRequestPath(request.id),
       { draft: false },
+      SEND_DRAFT_OPERATION,
       beforeSend,
     );
     const ready = await this.changeOf(updated.body as PullRequestJson, request.id);
@@ -709,7 +712,7 @@ export class BitbucketForge implements Forge {
     return ready;
   }
 
-  async pull(number: number): Promise<ForgePull> {
+  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const request = await this.pullRequest(number);
     // Only a state Bitbucket names is a reading: an answer with none, or one
     // this app does not know, is unreadable, never closed, so it settles no
@@ -752,6 +755,7 @@ export class BitbucketForge implements Forge {
       base: request.destination?.branch?.name ?? "",
       ...(request.source?.branch?.name ? { branch: request.source.branch.name } : {}),
       ...(request.title ? { title: request.title } : {}),
+      ...(options?.recipients ? { requestedReviewers: cloudReviewers(request.participants) } : {}),
       ...(headRepo ? { headRepo } : {}),
       readiness,
       ...(review ? { review } : {}),

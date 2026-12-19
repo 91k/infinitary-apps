@@ -33,7 +33,7 @@ source:
   "#links-in-a-card":
     "385e226415cbfc72"
   "#merge-cards":
-    "1bde5a824a58f8bd"
+    "59de266b96e346e0"
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
@@ -292,6 +292,10 @@ Um arquivo da mudança vem da versão oferecida, e a linha diz quando um arquivo
 Quando o servidor do projeto ainda precisa da revisão de uma pessoa, o botão diz **Mesclar quando for aprovada**: seu clique fica guardado, a tarefa espera pelos revisores indicados, e a mudança é mesclada assim que eles aprovam. Se o GitHub deixa sua conta conectada mesclar sem a revisão, o botão continua **Mesclar a solicitação de pull**, a linha **Aprovação** diz que sua conta pode mesclar sem ela, e seu clique mescla na hora.
 Quando as mesclagens de um projeto precisam de revisão, a solicitação de pull abre como um rascunho, e o botão diz **Enviar para revisão**: seu clique a marca como pronta para quem o cartão nomeia, ou o cartão diz quem pode aprovar quando o serviço não chama ninguém, e a mudança é mesclada quando aprovada.
 Veja [Sua primeira tarefa](/pt-br/your-first-task/) para saber o que cada botão faz enquanto as verificações rodam ou depois que elas falham.
+
+Se a solicitação de pull da tarefa já existe como rascunho, **Enviar apenas para revisão** a marca como pronta sem aprovar a mesclagem, mesmo quando as verificações ignoram rascunhos.
+Mesmo após outro push, essa solicitação de pull espera que você clique para mesclar a versão atual.
+Indicar alguém em uma resposta solicita a revisão dessa pessoa, mas não marca o rascunho como pronto.
 
 ## Pedir uma crítica de um plano {#critique-a-plan}
 

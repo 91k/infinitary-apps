@@ -193,6 +193,8 @@ export type ForgePullComment = import("@shared/pullComments").PullCommentFact & 
 /** One of the app's own comments on a pull request, with its words: an id to rewrite or delete it by. */
 export type ForgeComment = { id: number; body: string };
 
+export type ForgePullOptions = { description?: true; recipients?: true };
+
 /** One pull request (a merge request on GitLab) read by its number, whatever its state (FI3-304). */
 export type ForgePull = {
   url?: string;
@@ -228,6 +230,8 @@ export type ForgePull = {
    * failed read is `unknown`, never `none`.
    */
   review?: import("@shared/pullReview").PullReview;
+  /** Reviewers actually listed on readback, not the people eligible under branch rules. */
+  requestedReviewers?: import("@shared/pullReview").PullReviewer[];
   mergeable?: boolean | null;
   mergeableState?: string;
   /**
@@ -317,6 +321,9 @@ export type ForgeFailure =
   | "not-found"
   | "refused"
   | "unsupported";
+
+// i18n-exempt: the operation inside the clients’ English write-error diagnostics, not the translated Activity note.
+export const SEND_DRAFT_OPERATION = "sending the draft for review";
 
 export class ForgeError extends Error {
   constructor(
@@ -666,7 +673,7 @@ export interface Forge {
    * now: the pinned read a kept merge approval runs on. Absent on a kind
    * with no pull requests.
    */
-  pull?(number: number, options?: { description: true }): Promise<ForgePull>;
+  pull?(number: number, options?: ForgePullOptions): Promise<ForgePull>;
   /**
    * The pull request's comments, line comments and reviews changed at or
    * after `since` (the host's own time), or every one without it (docs/forge.md,

@@ -33,7 +33,7 @@ source:
   "#links-in-a-card":
     "385e226415cbfc72"
   "#merge-cards":
-    "1bde5a824a58f8bd"
+    "59de266b96e346e0"
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
@@ -292,6 +292,10 @@ Un fichier de la modification vient de la version proposée, et la ligne indique
 Quand l’hébergeur du projet attend encore la revue d’une personne, le bouton indique **Fusionner une fois approuvée** : votre clic est conservé, la tâche attend les relecteurs qu’il nomme, et la modification est fusionnée dès qu’ils l’approuvent. Si GitHub laisse votre connexion fusionner sans la revue, le bouton reste **Fusionner la demande de tirage**, la ligne **Approbation** indique que votre connexion peut fusionner sans elle, et votre clic fusionne aussitôt.
 Quand les fusions d’un projet demandent une revue, sa demande de tirage s’ouvre en brouillon, et le bouton indique **Envoyer en revue** : votre clic la marque comme prête pour les personnes que la carte nomme, ou la carte indique qui peut l’approuver quand l’hébergeur ne sollicite personne, et la modification est fusionnée une fois approuvée.
 Voir [Votre première tâche](/fr/your-first-task/) pour ce que fait chaque bouton pendant que les vérifications tournent ou après leur échec.
+
+Si la demande de tirage de la tâche existe déjà à l’état de brouillon, **Envoyer en revue uniquement** la marque comme prête sans approuver sa fusion, même si les vérifications ignorent les brouillons.
+Même après un nouveau push, cette demande attend que vous cliquiez pour fusionner sa version actuelle.
+Nommer une personne dans une réponse lui demande une revue, sans marquer le brouillon comme prêt.
 
 ## Faire critiquer un plan {#critique-a-plan}
 

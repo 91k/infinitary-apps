@@ -8,7 +8,9 @@ import { seatTool, seatWords } from "../axi/appToolWords";
 import { signInRefusal } from "../forge";
 import type { MergeAuthorization, TaskRecord } from "../storage/taskRecords";
 import type { SettleRefusal, SettleWay } from "../tasks/taskGraph";
+import { draftMergeHoldWords, mergeHandoff } from "./draftHandoff";
 import {
+  approvableOffer,
   candidateHead,
   KEPT_APPROVAL_WORDS,
   mergeHold,
@@ -181,6 +183,9 @@ export type MergeActor = "captain" | "firstmate" | "app";
  *   A decision to ask or the crewmate's asksFirst keeps the merge for a click;
  *   a stale grant cannot fall through to the project policy.
  *
+ * Sending an untracked draft for review never passes the first mate or the app.
+ * The captain must make a separate merge decision after the handoff.
+ *
  * A withdrawn or outgrown merge approval holds the task for the captain
  * whatever autonomy says (FI3-304): only his new click merges it. The one
  * way out the refusal names is the button it is already sitting on: the
@@ -199,6 +204,35 @@ export function mergeGate(
   scope?: { review?: string; head?: string; decision?: number | null },
 ): SettleRefusal | undefined {
   if (actor === "captain") return undefined;
+  const handoff = !scope?.review && mergeHandoff(record.delivery);
+  if (handoff) {
+    const open = !handoff.draft && host.cards.openMergeAction(record.id, { review: undefined });
+    const card = open && !open.held && host.cards.get(open.cardId);
+    // The card can outlive the offer the merge approval writer would accept.
+    const offer =
+      card &&
+      approvableOffer(
+        record,
+        record.repoId ? host.repos.get(record.repoId) : undefined,
+        host.taskDelivery(record.id),
+        { cardId: card.id, offerId: card.offerId },
+      )?.baseline;
+    const current =
+      offer &&
+      offer.afterDraft === handoff.round &&
+      offer.headSha === record.delivery?.headSha &&
+      offer.prNumber === handoff.number;
+    return {
+      refused: "autonomy-off",
+      task: { id: record.id, key: record.key || record.id, title: record.title },
+      tasks: [],
+      ways:
+        current && open
+          ? [{ label: open.label, card: { id: open.cardId, action: open.actionId } }]
+          : [],
+      text: draftMergeHoldWords(),
+    };
+  }
   // His own words to the first mate are his consent too: an override on
   // asking first lets the first mate's merge through.
   if (

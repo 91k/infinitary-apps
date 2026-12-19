@@ -13,10 +13,12 @@ import {
   ForgeError,
   type ForgeLocation,
   type ForgePull,
+  type ForgePullOptions,
   type ForgeReadiness,
   ForgeWriteError,
   isFullCommitId,
   isSignInForgeFailure,
+  SEND_DRAFT_OPERATION,
   type TeamQueueLeftovers,
   type WhichChange,
   whichOf,
@@ -580,11 +582,11 @@ export class GitLabForge implements Forge {
         "refused",
         "The draft title changed; read the merge request before making it ready.",
       );
-    const updated = (await this.client.request(
+    const updated = (await this.client.write(
       "PUT",
       this.mergeRequestPath(request.iid),
       { title: request.title.slice("Draft: ".length) },
-      GITLAB_READ_MAX_BYTES,
+      SEND_DRAFT_OPERATION,
       beforeSend,
     )) as MergeRequestJson;
     const ready = this.changeOf(updated);
@@ -596,7 +598,7 @@ export class GitLabForge implements Forge {
     return ready;
   }
 
-  async pull(number: number, options?: { description: true }): Promise<ForgePull> {
+  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const request = await this.mergeRequest(number);
     const merged = request.state === "merged";
     const mergedSha = request.merge_commit_sha ?? request.squash_commit_sha;
@@ -622,6 +624,13 @@ export class GitLabForge implements Forge {
     const review = read && asks ? { ...read, asks, asksEligible: true as const } : read;
     return {
       number: request.iid,
+      ...(options?.recipients
+        ? {
+            requestedReviewers: request.reviewers?.flatMap((user) =>
+              user.username ? [{ name: user.username }] : [],
+            ),
+          }
+        : {}),
       url: request.web_url,
       // Locked is a merge GitLab is still making: open until it reads merged.
       state: request.state === "opened" || request.state === "locked" ? "open" : "closed",

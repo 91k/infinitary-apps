@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "1d8c301d31e89a53"
+    "fc6a3bc1e81427a7"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -246,6 +246,8 @@ Désactivez-le, et le travail qui réussit les vérifications peut fusionner san
 **Les fusions demandent une revue** s’active d’elle-même quand les règles du projet, ou sa première demande de tirage, montrent qu’une fusion attend la revue d’une personne, et vous pouvez aussi l’activer ou la désactiver vous-même.
 Tant qu’elle est activée, chaque demande de tirage s’ouvre en brouillon, et **Envoyer en revue** sur sa carte la marque comme prête pour la revue.
 Si l’hébergeur du projet refuse les brouillons, la demande de tirage ne s’ouvre pas tant que vous ne désactivez pas cette option.
+
+Même si ce réglage est désactivé, vous pouvez envoyer un brouillon existant de la tâche en revue sans approuver sa fusion.
 
 **Cartes de décision** décide qui répond aux cartes de décision d’un équipier dans ce dépôt.
 **Me demander**, le réglage par défaut, vous attend sur chaque carte.

@@ -75,6 +75,7 @@ import { allowsStop, standingAction, standingRefusal, standingStrip, yesStrip } 
 import { type CardChecksDeps, pendingCiGate } from "./crewmateCardChecks";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOptions";
+import { currentHandoff, mergeHandoff } from "./draftHandoff";
 import {
   type CoveredFailure,
   coveredNextStep,
@@ -1185,6 +1186,7 @@ export class CrewmateCards {
         !declaredMerge ||
         !owner?.enabled() ||
         declaredMerge.asksFirst ||
+        (!declaredMerge.review && mergeHandoff(current.delivery)) ||
         mergeHold(current.delivery) ||
         (declaredMerge.review && this.mergeReviewOf(task.id, declaredMerge.review)?.skips) ||
         this.options.tasks.policiesOf(current)?.autonomy.source !== "project"
@@ -1202,9 +1204,9 @@ export class CrewmateCards {
         });
     };
     const gated = (risk?: RiskAssessment) =>
-      (gate as Promise<"checked" | "running">).then(async (reading) => {
+      (gate as Promise<"checked" | "running" | "draft">).then(async (reading) => {
         const shown = await decideThenPublish(true, risk);
-        return reading === "checked" ? shown : `${shown} ${COMPLETION_REVISED_WHILE_RUNNING}`;
+        return reading === "running" ? `${shown} ${COMPLETION_REVISED_WHILE_RUNNING}` : shown;
       });
     const show = (risk?: RiskAssessment) => (gate ? gated(risk) : decideThenPublish(false, risk));
     const result = paused
@@ -1394,7 +1396,20 @@ export class CrewmateCards {
         });
       return;
     }
+    const handoff = mergeHandoff(record.delivery);
+    const draft = currentHandoff(record.delivery);
     this.host.keepOffer(taskId, offers, {
+      ...(handoff &&
+      !contribution &&
+      baseline &&
+      record.delivery?.headSha === head &&
+      handoff.number === prNumber
+        ? draft?.draft
+          ? { sendRound: draft.round }
+          : !handoff.draft
+            ? { afterDraft: handoff.round }
+            : {}
+        : {}),
       cardId,
       offerId,
       headSha: head,
@@ -1449,7 +1464,11 @@ export class CrewmateCards {
     const kept = coveringApproval(record, head, review);
     // A pull request merged outside the app leaves nothing for the approval
     // to merge: its card closes the task out instead.
-    if (!kept || (!review && record?.delivery?.ci === "merged")) return undefined;
+    if (
+      !kept ||
+      (!review && (record?.delivery?.ci === "merged" || currentHandoff(record?.delivery)?.draft))
+    )
+      return undefined;
     const reading = review ? undefined : record?.delivery;
     const failure: CoveredFailure =
       !reading || !head || reading.headSha !== head || currentCheckStatus(reading) !== "red"

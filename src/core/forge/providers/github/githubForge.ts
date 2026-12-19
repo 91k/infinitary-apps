@@ -28,6 +28,7 @@ import {
   type ForgeProject,
   type ForgePull,
   type ForgePullComment,
+  type ForgePullOptions,
   type ForgeReadiness,
   type ForgeRuleset,
   type ForgeSkipMerge,
@@ -35,6 +36,7 @@ import {
   isFullCommitId,
   isSignInForgeFailure,
   type MergeAnswer,
+  SEND_DRAFT_OPERATION,
   type TeamQueueLeftovers,
   type WhichChange,
   whichOf,
@@ -937,6 +939,7 @@ export class GitHubForge implements Forge {
     if (!pull.draft) return changeOf(pull, change.branch);
     if (!pull.node_id)
       throw new ForgeError("refused", "GitHub did not identify the draft pull request.");
+    let status: number | undefined;
     const answer = (await this.request(
       "POST",
       "",
@@ -948,10 +951,30 @@ export class GitHubForge implements Forge {
       API_VERSION,
       beforeSend,
       githubGraphqlUrl(this.base),
-    )) as {
-      errors?: unknown[];
+      (read) => {
+        status = read;
+      },
+    ).catch((caught: unknown) => {
+      if (status !== undefined && caught instanceof ForgeError) {
+        const failure = changeWriteError(status, SEND_DRAFT_OPERATION, "");
+        if (failure.outcome === "failed")
+          throw new ForgeWriteError("failed", caught.failure, caught.message);
+      }
+      throw caught;
+    })) as {
+      errors?: { type?: string }[];
       data?: { markPullRequestReadyForReview?: { pullRequest?: { isDraft?: boolean } } };
     };
+    if (
+      !answer.data?.markPullRequestReadyForReview &&
+      answer.errors?.length &&
+      answer.errors.every((e) => e.type === "FORBIDDEN" || e.type === "UNAUTHORIZED")
+    )
+      throw new ForgeWriteError(
+        "failed",
+        "permission",
+        "GitHub refused permission to send the draft for review.",
+      );
     if (
       answer.errors?.length ||
       answer.data?.markPullRequestReadyForReview?.pullRequest?.isDraft !== false
@@ -963,7 +986,7 @@ export class GitHubForge implements Forge {
     return { ...changeOf(pull, change.branch), draft: false };
   }
 
-  async pull(number: number, options?: { description: true }): Promise<ForgePull> {
+  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const pull = (await this.request("GET", `${this.repoPath()}/pulls/${number}`)) as PullStateJson;
     const merged = pull.merged === true;
     const headRepo = pull.head.repo?.full_name;
@@ -975,7 +998,11 @@ export class GitHubForge implements Forge {
     // A draft's review is read too, with who marking it ready would ask
     // (docs/forge.md, "A project whose merges need a review").
     const read =
-      open && (readiness === "blocked" || readiness === "behind" || readiness === "draft")
+      open &&
+      (options?.recipients ||
+        readiness === "blocked" ||
+        readiness === "behind" ||
+        readiness === "draft")
         ? await this.review(number)
         : undefined;
     const asks =
@@ -985,6 +1012,7 @@ export class GitHubForge implements Forge {
     const review = read && asks ? { ...read, asks } : read;
     return {
       number: pull.number,
+      ...(options?.recipients ? { requestedReviewers: read?.waitsOn } : {}),
       url: pull.html_url,
       state: pull.state === "open" ? "open" : "closed",
       merged,

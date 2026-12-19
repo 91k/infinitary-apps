@@ -17,6 +17,8 @@ kotlinx-coroutines = "1.11.0"
 activity-compose = "1.13.0"
 lifecycle = "2.11.1"
 webkit = "1.18.0"
+# Runs the computer's Settings script in a process of its own (docs/android.md, "Settings pages in the computer's words").
+javascriptengine = "1.1.1"
 camera = "1.7.0"
 zxing = "3.5.4"
 browser = "1.9.0"
@@ -35,6 +37,10 @@ sshd = "2.20.1"
 firebase-bom = "35.3.0"
 # The system's own fingerprint, face or screen lock question before each Secrets approval is signed.
 biometric = "1.4.0"
+# The home screen widget (docs/android.md, "The home screen widget"), drawn as RemoteViews by Jetpack Glance.
+glance = "1.2.0"
+# Folds and hinges for the tablet and foldable layouts (docs/android.md, "Tablets and foldables").
+window = "1.5.1"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
@@ -58,6 +64,7 @@ activity-compose = { module = "androidx.activity:activity-compose", version.ref 
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
+javascriptengine = { module = "androidx.javascriptengine:javascriptengine", version.ref = "javascriptengine" }
 camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
 camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
@@ -73,9 +80,16 @@ uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = 
 jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 sshd-core = { module = "org.apache.sshd:sshd-core", version.ref = "sshd" }
+# The release build's own R8, which AGP's builder carries, and AGP's default rules, read by the kit's release build check
+# (docs/android-build.md, "The release build check").
+android-builder = { module = "com.android.tools.build:builder", version.ref = "agp" }
+android-gradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
+glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
+glance-appwidget-testing = { module = "androidx.glance:glance-appwidget-testing", version.ref = "glance" }
+window = { module = "androidx.window:window", version.ref = "window" }
 
 [plugins]
 android-test = { id = "com.android.test", version.ref = "agp" }

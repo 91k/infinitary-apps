@@ -44,6 +44,7 @@
   "batchesPanelHoldMergeWay": "{time}부터 보류 중: 프로젝트의 병합 설정이 이 병합 방식을 거부해요",
   "batchesPanelHoldRefused": "{time}부터 보류 중: 병합이 거부됐어요({detail})",
   "batchesPanelHoldRules": "{time}부터 보류 중: 프로젝트의 분기 규칙이 병합을 거부해요",
+  "batchesPanelHoldUnconfirmed": "{time}부터 보류 중: 프로젝트가 있는 곳에서 병합이 확인되지 않았고 끌어오기 요청이 아직 열려 있어요",
   "batchesPanelHours": "{hours}시간 {minutes}분",
   "batchesPanelInQueue": "병합 대기열에 있음",
   "batchesPanelLastDay": "최근 하루",
@@ -58,6 +59,7 @@
   "batchesPanelMembersLabel": "이 일괄 끌어오기 요청의 변경",
   "batchesPanelMerged": "병합됨",
   "batchesPanelMergedNumber": "#{number} 병합됨",
+  "batchesPanelMerging": "병합 중 {duration}",
   "batchesPanelMinutes": {
     "plural": "count",
     "other": "{count}분"
@@ -142,6 +144,11 @@
   "batchesPanelStartNow": "지금 시작",
   "batchesPanelStateChecking": "{time}부터 검사 중",
   "batchesPanelStateCombining": "최신 기본 분기에서 변경을 다시 묶고 있어요",
+  "batchesPanelStateMergeFailing": {
+    "plural": "count",
+    "other": "검사 통과, {time}부터 병합 중. 프로젝트가 있는 곳에서 병합이 {count}번 실패해서 앱이 계속 다시 시도해요({detail})"
+  },
+  "batchesPanelStateMerging": "검사 통과, {time}부터 병합 중",
   "batchesPanelStateOpening": "일괄 끌어오기 요청을 여는 중이에요",
   "batchesPanelStateQueue": "검사를 통과해 프로젝트의 병합 대기열에서 기다리고 있어요",
   "batchesPanelStateWaitsForWords": "검사 통과, {time}부터 {key}의 선원이 선장님의 새 말에 답하기를 기다려요",
@@ -205,5 +212,6 @@
   "batchesPanelWhoRule": "필수 검토 같은 프로젝트가 있는 곳의 규칙이 막고 있어요.",
   "batchesPanelWhoSentBack": "{key}이(가) 실패한 변경을 빼고 나머지를 고치고 있습니다.",
   "batchesPanelWhoStalled": "이 배치를 진행하는 것이 없습니다. {key}이(가) 멈췄고 실행 중인 검사도 없습니다.",
+  "batchesPanelWhoUnconfirmed": "프로젝트가 있는 곳에서 병합이 확인되지 않았어요. 아무것도 다시 보내지 않았어요. 다시 시도하면 새 병합을 보내요.",
   "batchesReadWords": "승인된 변경을 묶은 일괄 끌어오기 요청"
 }

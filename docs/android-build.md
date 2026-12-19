@@ -16,6 +16,8 @@ The build needs JDK 17 or later, an Android SDK named by `ANDROID_HOME`, and Go 
 
 From `android/`, `./gradlew :kit:build :app:assembleDebug` builds both modules and `./gradlew :app:testDebugUnitTest` runs the app's tests in Robolectric on the JVM, with no device or emulator.
 The same run draws each screen's pictures into `android/app/build/outputs/roborazzi/`, since `android/gradle.properties` turns Roborazzi's recording on; no picture is compared with a kept one.
+`PhoneScreensTest` covers joining and the workspace, `PhoneHomeCardScreensTest` covers the Home card stage, and `PhoneSettingsScreensTest` covers Settings and its computer and appearance pages.
+All three use `PhoneScreenFixture` for their Compose rule and stand-in session.
 `./gradlew :app:connectedDebugAndroidTest` runs the emulator journeys on a running emulator or a connected phone.
 `./gradlew :app:fetchJourneyInputs` builds and downloads every file those journeys read with no device, which the Android check's fill on `main` runs after a passing build so its Gradle cache holds them (`docs/testing.md`, "The Android check on request").
 
@@ -42,6 +44,7 @@ Each generator's `--check`, which `pnpm check` runs, refuses an Android file out
   It also writes the app's `PhoneCardWords.generated.kt`.
 - `scripts/generate-messages.ts` writes each catalog language's `strings.xml`, `res/xml/locales_config.xml`, the kit's `PhoneMessages.generated.kt` and its fills table ("Words").
 - `scripts/generate-phone-theme.ts` writes the app's `PhoneTheme.generated.kt` and `PhoneGlanceColors.generated.kt`, the kit's `PhoneColorThemes.generated.kt`, and `launch_background` in `res/values/colors.xml` and `res/values-night/colors.xml`, which Android draws before any Kotlin runs.
+  The app's theme, `Theme.Infinitary` in `res/values/themes.xml`, gives it to the launch window and, from Android 12, to the splash screen behind the icon, in the phone's own appearance, with bar icons that read on it (`launch_light_bars`); `LaunchWindowTest` reads the theme from the installed package in each appearance.
 - `scripts/generate-phone-cards.ts` writes the card and panel hosts into `android/app/src/main/assets/cards/` with the card fonts.
 - `scripts/generate-phone-settings.ts` writes the Settings words bundle, `assets/SettingsWords.generated.js`.
 - `scripts/generate-phone-scene.ts` and `scripts/generate-phone-conversation.ts` write the scene's data into the app's assets and the shared fixtures into the kit's and the app's test resources.
@@ -58,9 +61,22 @@ Every message reaches Android as a string resource, compiled and checked by Andr
 - The count is a blank too: the app writes its digits with ICU, as the desktop's `Intl` does, where Java's `%d` would write Arabic in Arabic-Indic digits the desktop never shows.
 - Each message is a function on `PhoneMessages`, such as `` PhoneMessages.`fileCancel`(`name` = name) ``, backquoted because some blanks are Kotlin keywords.
   A word is a getter, never a stored value, because Android changes the app's language without a new process.
+- The debug build turns on Android's pseudo-locales (`isPseudoLocalesEnabled`), `en-XA` and `ar-XB`, which the resource compiler writes from the English `strings.xml` at build time: under `en-XA` every catalog word reads bracketed and accented, so the `languages` journey finds a word that skipped the catalog by its missing brackets, as the iPhone's does under Apple's pseudo-languages.
+  The release bundle ships neither, and `locales_config.xml` lists only the catalog's languages, so Android's per-app language page never offers them; a journey sets one with `LocaleManager`, which needs no entry there.
+- Each language's `strings.xml` also names its own catalog language in `catalog_language`, so the app reads which catalog language Android picked its words from, as the iPhone reads its string files' language: a phone language the catalog lacks reads `en`.
+  The name is kept out of translation, so the pseudo-locales never rewrite it.
 
 The kit cannot see the app's resources, so it reads words through `PhoneWords.source`, which the app sets to `ResourceWords`; `PhoneMessageFills.generated.tsv` gives each message's fills and count in the order the format numbers them, kept out of Kotlin because a table of every message passes the JVM's limit on one method's size.
-`android/app/src/test/kotlin/com/getinfinitary/app/PhoneMessagesTest.kt` words every message in every language from the compiled resources and holds it to the catalog, and words every saved fact of the desktop's fixture as the desktop does.
+`android/app/src/test/kotlin/com/getinfinitary/app/PhoneMessagesTest.kt` words every message in every language from the compiled resources and holds it to the catalog, reads every message bracketed under `en-XA`, and words every saved fact of the desktop's fixture as the desktop does.
+The kit reads the table by its whole resource name, since the release build's R8 moves `PhoneWords` to another package and leaves the table where it is.
+
+## The release build check
+
+The release build shrinks and renames the app with R8 in full mode, and every other check, the emulator journeys included, runs code with its names kept.
+So `:kit:releaseBuildCheck`, part of `:kit:check` and so of the Android check's `:kit:build`, runs on the JVM with no Android SDK: it puts the kit, its test words and `src/releaseCheck` through the R8 that AGP's builder carries at the pinned AGP version, with the release build's rules, AGP's `proguard-android-optimize.txt` from AGP's own jar and `android/app/proguard-rules.pro`.
+The shrunk `ReleaseBuildCheck` then words every saved fact of `PhoneWords.generated.json` as the desktop does and reads `src/releaseCheck/fixtures/board-with-saved-wait.json`, a board a computer answered with a start wait saved with its fact, as the session reads it.
+A Play build that could not find its fills table refused every such board and showed no line saved with a fact (#1955); this check fails on that build.
+It is not AGP's own R8 run of the app, which also adds the rules libraries ship and those AGP writes for the app's activities and services; only a release build on a device runs that.
 
 ## Frame timing
 

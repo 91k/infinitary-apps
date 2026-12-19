@@ -1,4 +1,15 @@
+import * as m from "@shared/i18n/messages.generated";
+import { defaultBranchName, resolveCommit } from "./changeReading";
 import { git } from "./git";
+
+/**
+ * What a local land wrote: the commit the branch it went into stands at
+ * now, and the one it stood at before. The land brought in every commit
+ * `git rev-list from..sha` names, which for a fast-forward is more than
+ * `sha` alone and for a merge commit equals what its first parent leaves
+ * out (docs/project-files.md, "Which text runs").
+ */
+export type LocalLanding = { sha: string; from: string };
 
 /**
  * Lands `head` on the branch `into` of `repoDir` while the folder has
@@ -17,7 +28,7 @@ export async function landBesideFolder(input: {
   head: string;
   message: string;
   check: () => void;
-}): Promise<"fast-forward" | "merge"> {
+}): Promise<{ mode: "fast-forward" | "merge"; landed: LocalLanding }> {
   const { repoDir, branch, into, target, head } = input;
   // Moving a branch a working copy has checked out would leave that copy's
   // files behind its branch.
@@ -32,7 +43,7 @@ export async function landBesideFolder(input: {
   input.check();
   if (await isAncestor(repoDir, target, head)) {
     await git(repoDir, ["update-ref", "-m", reason, ref, head, target]);
-    return "fast-forward";
+    return { mode: "fast-forward", landed: { sha: head, from: target } };
   }
   input.check();
   let tree: string;
@@ -69,7 +80,90 @@ export async function landBesideFolder(input: {
     input.message,
   ]);
   await git(repoDir, ["update-ref", "-m", reason, ref, commit, target]);
-  return "merge";
+  return { mode: "merge", landed: { sha: commit, from: target } };
+}
+
+/**
+ * The branch a local merge lands in (`landTaskWork`): the working branch when
+ * one is set, else the host default when it is a local branch here, else the
+ * checked-out branch; empty on a detached HEAD with neither.
+ */
+export async function landingBranch(
+  repoDir: string,
+  workingBranch?: string | null,
+): Promise<string> {
+  const configured = workingBranch?.trim();
+  if (configured) {
+    if (!(await resolveCommit(repoDir, `refs/heads/${configured}`)))
+      throw new Error(m.projectsWorkingBranchMissing({ branch: configured }));
+    return configured;
+  }
+  const named = await defaultBranchName(repoDir);
+  if (await resolveCommit(repoDir, `refs/heads/${named}`)) return named;
+  return git(repoDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).catch(() => "");
+}
+
+/**
+ * The head of `branch` once it is in `into`, merged there by hand or by a
+ * local merge; undefined while it is not, or when either cannot be read.
+ */
+export async function headLandedIn(
+  repoDir: string,
+  branch: string,
+  into: string,
+): Promise<string | undefined> {
+  if (!into) return undefined;
+  const ref = `refs/heads/${branch}^{commit}`;
+  const head = await git(repoDir, ["rev-parse", "--verify", "--quiet", ref]).catch(() => "");
+  return head && (await isAncestor(repoDir, head, `refs/heads/${into}`)) ? head : undefined;
+}
+
+/**
+ * Refuses a merge into the folder's own checked-out branch while the folder
+ * holds work the merge could lose: an edit to a tracked file, or an
+ * untracked file where the branch adds a file - the same path, or a folder
+ * and a file under one name (#1135). Every other untracked file stays where
+ * it is, as git's own merge leaves it; an ignored one git may replace, so it
+ * never refuses. The words keep the tracked-edit refusal's opening, which
+ * the feed's plain line reads, and name the clashing files.
+ */
+export async function requireFolderTakesMerge(
+  repoDir: string,
+  base: string,
+  head: string,
+): Promise<void> {
+  if (await git(repoDir, ["status", "--porcelain", "--untracked-files=no"]))
+    throw new Error("The repository has uncommitted changes; commit or stash them first.");
+  const untracked = await paths(repoDir, ["ls-files", "--others", "--exclude-standard", "-z"]);
+  if (untracked.length === 0) return;
+  const added = await paths(repoDir, [
+    "diff",
+    "--name-only",
+    "--no-renames",
+    "--diff-filter=A",
+    "-z",
+    base,
+    head,
+  ]);
+  // A folder that ignores case, as macOS's does by default, cannot hold two
+  // names that differ only in case, so git refuses the merge over either.
+  const folded =
+    (await git(repoDir, ["config", "--bool", "core.ignorecase"]).catch(() => "")) === "true";
+  const key = (path: string) => (folded ? path.toLowerCase() : path);
+  const adds = added.map(key);
+  const clash = (path: string) =>
+    adds.some((add) => add === path || add.startsWith(`${path}/`) || path.startsWith(`${add}/`));
+  const inTheWay = untracked.filter((path) => clash(key(path)));
+  if (inTheWay.length === 0) return;
+  const named = inTheWay.slice(0, 5).join(", ");
+  const more = Math.max(0, inTheWay.length - 5);
+  throw new Error(
+    `The repository has uncommitted changes: the merge would overwrite untracked ${named}${more ? ` and ${more} more` : ""}; move or commit them first.`,
+  );
+}
+
+async function paths(repoDir: string, args: string[]): Promise<string[]> {
+  return (await git(repoDir, args, { trim: false })).split("\0").filter(Boolean);
 }
 
 /**

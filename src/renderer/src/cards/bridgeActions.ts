@@ -11,11 +11,11 @@ import type { CardAction } from "@shared/cards";
  * `data-inf-action` click the bridge turns into one) would let a card merge
  * its own PR before the captain had read it (the one live vector the old
  * sanitizer never touched; captain decision, 2026-09-15). Undeclared ids are
- * already refused per mount by `FrameController`, so withholding the id IS
- * the gate - there is no second place to forget the check.
+ * already refused per mount by `FrameController`; the host also checks the source.
  *
- * An action with no effect is a reply to the card's own author, which a body
- * may still raise: the worst it can do is send its own emitter a message.
+ * Plain replies to the card author remain available to the body.
+ * A review-only send carries no merge effect but still changes the pull request.
+ * Like a merge, it belongs to the footer alone.
  * A put-off choice (`until`, INF-3846 piece 3) is withheld too: on its click
  * the host keeps the card off the stack, which only the captain may ask.
  * So is Critique on a plan card: it starts a critique, which only the
@@ -24,7 +24,7 @@ import type { CardAction } from "@shared/cards";
 export function bridgeActionIds(actions: readonly CardAction[]): string[] {
   const effectIds = new Set(
     actions
-      .filter((action) => action.effect || action.until || action.critique)
+      .filter((action) => action.effect || action.until || action.critique || action.sendDraft)
       .map((action) => action.id),
   );
   const declared = new Set<string>();

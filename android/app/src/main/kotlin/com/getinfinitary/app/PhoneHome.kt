@@ -11,6 +11,8 @@ import com.getinfinitary.kit.JoinLink
 import com.getinfinitary.kit.JoinedMac
 import com.getinfinitary.kit.PhoneAddresses
 import com.getinfinitary.kit.PhoneError
+import com.getinfinitary.kit.PhoneGlance
+import com.getinfinitary.kit.PhoneGlanceLink
 import com.getinfinitary.kit.PhoneGoogle
 import com.getinfinitary.kit.PhoneKeptMacs
 import com.getinfinitary.kit.PhoneMessages
@@ -19,12 +21,16 @@ import com.getinfinitary.kit.PhonePushes
 import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSecrets
 import com.getinfinitary.kit.PhoneSession
+import com.getinfinitary.kit.PhoneShortcut
+import com.getinfinitary.kit.PhoneIntent
+import com.getinfinitary.kit.TurnMark
 import com.getinfinitary.kit.PinnedStandbyDialer
 import com.getinfinitary.kit.StandbyLink
 import com.getinfinitary.kit.secretsHome
 import com.getinfinitary.kit.PinnedDialer
 import com.getinfinitary.kit.PhoneRequest
 import com.getinfinitary.kit.PhonePrivateNetwork
+import com.getinfinitary.kit.PhoneSettings
 import com.getinfinitary.kit.PhoneTailscaleBackend
 import com.getinfinitary.kit.PhoneTailscaleController
 import com.getinfinitary.kit.PhoneTailscaleJoin
@@ -39,8 +45,11 @@ import com.getinfinitary.kit.PinnedTransport
 import com.getinfinitary.kit.SshAddress
 import com.getinfinitary.kit.SshHostKey
 import com.getinfinitary.kit.SshJoin
+import com.getinfinitary.kit.settingsHome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -50,10 +59,16 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
 /**
@@ -73,6 +88,10 @@ class PhoneHome(
     /** The system's question before a Secrets approval is signed or a computer that keeps a copy takes over. */
     val prompt: ApprovalPrompt = ApprovalPrompt(),
     private val approvals: ApprovalKeys = KeystoreApprovalKeys(context, prompt),
+    /** The home screen widget's record, which the computer shown writes; none in a screen test's home. */
+    private val glance: PhoneGlanceWriter? = null,
+    /** The app's colors in each base under the look on screen, which the widget's record carries. */
+    private val glanceColors: StateFlow<PhoneGlance.Colors?> = MutableStateFlow(null),
 ) {
     sealed interface Screen {
         /** The first screen; while a computer is kept it is the way to add another, and Cancel returns to that computer. */
@@ -136,6 +155,7 @@ class PhoneHome(
     private var leaving: PhoneSession? = null
     private val onScreen = PhoneOnScreen { (_screen.value as? Screen.Joined)?.session }
     private var google: Pair<PhoneSession, PhoneGoogle>? = null
+    private val settings = mutableMapOf<PhoneSession, PhoneSettings>()
 
     /**
      * Google's row under Settings, Integrations, kept with the session rather than a window, so a waiting sign-in, its
@@ -149,6 +169,14 @@ class PhoneHome(
         return PhoneGoogle(session, scope).also { google = session to it }
     }
 
+    /**
+     * The computer's own Settings pages, kept with the session as on the iPhone, so their last readings outlive closing
+     * Settings and a window made again, and show out of reach (docs/android.md, "Settings pages in the computer's
+     * words"); the sample answers none of them.
+     */
+    fun settings(session: PhoneSession): PhoneSettings? =
+        if (session.isSample) null else settings.getOrPut(session) { PhoneSettings(session.settingsHome, SettingsScript.shared(context)) }
+
     private fun closeGoogle() {
         google?.second?.close()
         google = null
@@ -158,6 +186,8 @@ class PhoneHome(
     val pushes: PhonePushes? get() = alerts?.pushes
     /** Clears the shown computer's alerts for cards seen or gone, each time its cards change while it is in reach. */
     private var clearing: Job? = null
+    /** Writes the widget's record of the computer shown (`watchGlance`); declared before `init`, which opens one. */
+    private var glancing: Job? = null
 
     /**
      * Tailscale in this app (docs/android.md, "Tailscale in this app"): off until the person turns it on, it runs while
@@ -193,7 +223,9 @@ class PhoneHome(
             _failedTailscaleJoin.value?.let { pending -> _failedTailscaleJoin.value = null; join(pending) }
         }
         _kept.value = store.read()
-        _kept.value.shown?.let { open(it) }
+        // A first launch, or a phone that kept no computer, writes a record that names none.
+        _kept.value.shown?.let { open(it) } ?: glance?.none()
+        scope.launch { nearby.found.collect { found -> (_screen.value as? Screen.Joined)?.session?.found(found.map { it.address }) } }
         alerts?.let { alerts ->
             alerts.inFront = ::inFront
             // Each kept computer has its own sealing key; one left or forgotten gets a stop letter before its key goes.
@@ -224,7 +256,9 @@ class PhoneHome(
         // A sign-in waiting on another computer ends with that computer's connection.
         if (google?.first !== session) closeGoogle()
         _screen.value = Screen.Joined(session)
+        session.found(nearby.found.value.map { it.address })
         if (onScreen.shown) session.start()
+        watchGlance(session)
         report(session)
         lookAtOthers()
         clearing?.cancel()
@@ -303,13 +337,15 @@ class PhoneHome(
     private fun removed(session: PhoneSession) {
         val mac = session.mac.value
         session.stop()
-        sessions.remove(mac.pin)?.let(secrets::remove)
+        sessions.remove(mac.pin)?.let { secrets.remove(it); settings.remove(it) }
         if (google?.first === session) closeGoogle()
         val next = _kept.value.forget(mac.pin)
         runCatching { store.write(next) }
         _kept.value = next
         val shownNow = (_screen.value as? Screen.Joined)?.session === session
-        if (!shownNow) { lookAtOthers(); return }
+        if (!shownNow) { glance?.forgot(mac.pin); lookAtOthers(); return }
+        glancing?.cancel(); glancing = null
+        glance?.none()
         val following = next.shown
         if (following == null) { _screen.value = Screen.Removed; return }
         open(following)
@@ -320,6 +356,7 @@ class PhoneHome(
     fun front() {
         tailscaleAway?.cancel(); tailscaleAway = null
         tailscale.activate()
+        nearby.start()
         onScreen.started()
         lookAtOthers()
         if (signingIn) returnedFromSignIn()
@@ -333,6 +370,8 @@ class PhoneHome(
     fun back() {
         onScreen.stopped()
         if (onScreen.shown) return
+        writeGlance()
+        nearby.stop()
         tailscaleAway?.cancel()
         tailscaleAway = scope.launch {
             delay(PhoneSession.AWAY_KEEP_MS)
@@ -400,6 +439,7 @@ class PhoneHome(
         if (_screen.value != Screen.Join || _joining.value || adding) return
         _offer.value = null; _problem.value = null
         val session = PhoneSession.sample(scope)
+        glancing?.cancel(); glancing = null
         _screen.value = Screen.Joined(session)
         if (onScreen.shown) session.start()
     }
@@ -497,8 +537,7 @@ class PhoneHome(
                 withContext(Dispatchers.IO) { store.write(next) }
                 _kept.value = next
                 // A computer joined again starts a new session on its new record.
-                sessions.remove(mac.pin)?.let { it.stop(); secrets.remove(it) }
-                nearby.stop()
+                sessions.remove(mac.pin)?.let { it.stop(); secrets.remove(it); settings.remove(it) }
                 // The first character a person sees after joining greets them, as on the iPhone.
                 CharacterReactions.greetOnNextSight()
                 open(mac)
@@ -543,12 +582,15 @@ class PhoneHome(
         val next = _kept.value.forget(pin)
         runCatching { store.write(next) }
         _kept.value = next
-        sessions.remove(pin)?.let { it.stop(); secrets.remove(it) }
+        sessions.remove(pin)?.let { it.stop(); secrets.remove(it); settings.remove(it) }
         if (google?.first?.mac?.value?.pin == pin) closeGoogle()
         val shown = (_screen.value as? Screen.Joined)?.session
         if (shown == null || shown.isSample || shown.mac.value.pin == pin) {
+            glancing?.cancel(); glancing = null
+            glance?.none()
             next.shown?.let { open(it) } ?: run { _screen.value = Screen.Join }
         } else {
+            glance?.forgot(pin)
             lookAtOthers()
         }
     }
@@ -641,8 +683,132 @@ class PhoneHome(
         }
     }
 
+    private val _opening = MutableStateFlow<GlanceOpening?>(null)
+    /** A place a widget tap opens, until the workspace shown takes it (`took`). */
+    val opening: StateFlow<GlanceOpening?> = _opening.asStateFlow()
+
+    /** A widget tap's place in the app other than a card: a working task's record in Tasks, Home ready to type, or Home. */
+    class GlanceOpening(val place: Place) {
+        sealed interface Place {
+            data class Task(val id: String) : Place
+            data object Message : Place
+            data object Home : Place
+        }
+    }
+
+    /**
+     * A widget tap (docs/android.md, "The home screen widget"). A waiting card opens as an alert's tap opens it; a
+     * working task shows its computer first, as a card does, and opens its record in Tasks; a task of a computer no
+     * longer kept, the message box and anywhere else open Home. Links carry ids only, so a computer the phone does not
+     * keep opens nothing of its own.
+     */
+    fun open(link: PhoneGlanceLink) {
+        when (link) {
+            is PhoneGlanceLink.Card -> openAlert(link.id, link.computer)
+            is PhoneGlanceLink.Task -> {
+                val kept = _kept.value.all.any { it.pin == link.computer }
+                if (kept) leaveSample()
+                val place = if (kept && show(link.computer)) GlanceOpening.Place.Task(link.id) else GlanceOpening.Place.Home
+                _opening.value = GlanceOpening(place)
+            }
+            PhoneGlanceLink.Message -> _opening.value = GlanceOpening(GlanceOpening.Place.Message)
+            PhoneGlanceLink.Home -> _opening.value = GlanceOpening(GlanceOpening.Place.Home)
+        }
+    }
+
+    /** The workspace shown took `opening`, so a window made again does not open it twice. */
+    fun took(opening: GlanceOpening) { if (_opening.value === opening) _opening.value = null }
+
+    /**
+     * Writes the widget's record of `session`, the computer shown, each time what Home shows of it changes: its board,
+     * its cards, its name or the app's colors. The sample writes nothing.
+     */
+    private fun watchGlance(session: PhoneSession) {
+        glancing?.cancel(); glancing = null
+        val writer = glance ?: return
+        if (session.isSample) return
+        glancing = scope.launch {
+            combine(session.taskBoard, session.cards, session.mac, glanceColors) { board, cards, mac, colors ->
+                board?.let { PhoneGlance.of(PhoneGlance.Computer(mac.pin, mac.name), it, cards, at = 0.0, colors = colors) }
+            }.distinctUntilChanged().collect { facts -> facts?.let { writer.shown(it, session.heardAt.value) } }
+        }
+    }
+
+    /** The app leaves the screen: the record is written again, stamped with the last time the computer was heard. */
+    private fun writeGlance() {
+        val writer = glance ?: return
+        val session = (_screen.value as? Screen.Joined)?.session?.takeIf { !it.isSample } ?: return
+        val board = session.taskBoard.value ?: return
+        val mac = session.mac.value
+        writer.shown(PhoneGlance.of(PhoneGlance.Computer(mac.pin, mac.name), board, session.cards.value, 0.0, glanceColors.value), session.heardAt.value)
+    }
+
     /** The removed screen's Join again. */
     fun joinAgain() { _screen.value = Screen.Join }
+
+    /**
+     * The session an app shortcut uses (docs/android.md, "App shortcuts"): the kept computer shown, which it starts when
+     * no window of the app shows, as the iPhone's `shortcutSession` does; null when the phone keeps none. Each call is
+     * paired with `shortcutDone`. While a window shows, that window's own start and stop own the connection, so a
+     * shortcut over the first screen starts none it could leave running.
+     */
+    fun shortcutSession(): PhoneSession? {
+        val mac = _kept.value.shown ?: return null
+        val session = sessions[mac.pin] ?: return null
+        if (onScreen.shown) return session
+        tailscaleAway?.cancel(); tailscaleAway = null
+        tailscale.activate()
+        session.start()
+        return session
+    }
+
+    /**
+     * An app shortcut's panel closed: with no window of the app on screen, the connection it started stays a short while
+     * and closes, and Tailscale in this app stops with it, as `back()` lets them go.
+     */
+    fun shortcutDone(session: PhoneSession) {
+        if (onScreen.shown) return
+        session.away()
+        tailscaleAway?.cancel()
+        tailscaleAway = scope.launch {
+            delay(PhoneSession.AWAY_KEEP_MS)
+            if (!onScreen.shown && !signingIn) tailscale.deactivate()
+        }
+    }
+
+    /**
+     * Message your first mate's one send, through the message box's own send: words alone, as one plain string while the
+     * computer lets this phone only read. It runs in the app's scope, so a send the shortcut stopped waiting for still
+     * settles what the app shows.
+     */
+    fun shortcutSender(session: PhoneSession): PhoneShortcut.Sender = object : PhoneShortcut.Sender {
+        override val canMessage: Boolean get() = session.canMessage.value
+
+        override fun send(words: String): Deferred<Unit> = scope.async {
+            val args: List<JsonElement> = if (!session.canChange) listOf(JsonPrimitive(words))
+                else listOf(JsonObject(mapOf("text" to JsonPrimitive(words), "images" to JsonArray(emptyList()))))
+            session.change(PhoneIntent.Kind.Send(words.trim(), TurnMark.of(session.lastTurn.value)), PhoneRequest.`converse`, args)
+            Unit
+        }
+    }
+
+    /**
+     * Check what's waiting's fresh facts: once `session` reads its computer's facts as they are now, within
+     * `PhoneShortcut.CHECK_LIMIT_MS`, the widget's record is written from them as Home's own change writes it, and they
+     * are returned with the time they were true; null when the computer did not answer in time, and the shortcut answers
+     * from the record.
+     */
+    suspend fun shortcutGlance(session: PhoneSession): PhoneGlance? {
+        withTimeoutOrNull(PhoneShortcut.CHECK_LIMIT_MS) {
+            while (!session.readsCurrent) delay(PhoneShortcut.LOOK_MS)
+        } ?: return null
+        val board = session.taskBoard.value ?: return null
+        val heard = session.heardAt.value ?: return null
+        val mac = session.mac.value
+        val facts = PhoneGlance.of(PhoneGlance.Computer(mac.pin, mac.name), board, session.cards.value, 0.0, glanceColors.value)
+        glance?.shown(facts, heard)
+        return facts.copy(at = minOf(heard, System.currentTimeMillis()).toDouble())
+    }
 
     private companion object {
         const val SIGN_IN_SETTLE_MS = 5_000L

@@ -20,9 +20,12 @@ import {
   HOST_INVOKE_CHANNELS,
   invokeContract,
 } from "./ipc";
+import { GOOGLE_DATA_FENCE } from "./outsideData";
 import { DEFAULT_APPEARANCE } from "./preferences";
 import { remoteLoginWords } from "./remoteLogin";
+import { runbookViewSchema } from "./runbooks";
 import { secretActionSchema } from "./secrets";
+import { X_DATA_FENCE } from "./x";
 
 // The action inventory checks these request schemas through ipc's channel groups.
 // Literal project-relative paths declare indirect coverage to directUnitReach;
@@ -250,6 +253,22 @@ describe("action permissions and channel parity", () => {
       "decision model OpenRouter · jaredpalmer/kev-4b",
     );
   });
+  // The captain on the X change (INF-14497): "i thought we made a decision to
+  // separate google and X there" - the first mate deletes one kind as the Data rows do.
+  it("deletes one kind of content from outside when the first mate names it, and both when it names none", () => {
+    const action = ACTIONS["delete-outside"];
+    const trail = (args: unknown[]) => action.trailOf?.(args, undefined, undefined) ?? {};
+    const x = action.toRequest({ kind: "x" }, undefined, (path) => path);
+    expect(x).toEqual([X_DATA_FENCE]);
+    expect(action.done(trail(x))).toBe("Deleted X content");
+    const google = action.toRequest({ kind: "google" }, undefined, (path) => path);
+    expect(google).toEqual([GOOGLE_DATA_FENCE]);
+    expect(action.done(trail(google))).toBe("Deleted Google content");
+    const every = action.toRequest({}, undefined, (path) => path);
+    expect(every).toEqual([]);
+    expect(action.done(trail(every))).toBe("Deleted Google and X content");
+    expect(action.value.safeParse({ kind: "gmail" }).success).toBe(false);
+  });
   it("sets or clears reasoning for one offering and served level through the catalog", () => {
     const action = ACTIONS["crew-reasoning"];
     const choice = { key: "xai/grok-4", slot: "high" as const, level: "high" as const };
@@ -272,6 +291,43 @@ describe("action permissions and channel parity", () => {
     expect(ACTIONS["window-wash"].readValue({ theme: "dark", showCrewModelNames: true })).toEqual({
       strength: DEFAULT_APPEARANCE.washStrength,
     });
+  });
+  // The captain's ask (INF-13224): crew labels show the model, the task key, a
+  // short title, or nothing, and a panel's older show-or-hide switch keeps working.
+  // The captain's later ask made Short title the default, so the switch shows it
+  // when it turns labels back on, and keeps a model or key someone chose.
+  it("reads and saves each crew label choice, and keeps a chosen label through the panel switch", () => {
+    const labels = ACTIONS["crew-labels"];
+    const saved = { theme: "dark" as const, showCrewModelNames: true };
+    expect(labels.readValue(saved)).toEqual({ label: "model" });
+    expect(labels.readValue({ ...saved, showCrewModelNames: false })).toEqual({ label: "off" });
+    expect(labels.readValue({ ...saved, crewLabels: "short" })).toEqual({ label: "short" });
+    expect(labels.toRequest({ label: "key" }, saved, (path) => path)).toEqual([
+      { ...saved, crewLabels: "key", showCrewModelNames: true },
+    ]);
+    expect(labels.toRequest({ label: "off" }, saved, (path) => path)).toEqual([
+      { ...saved, crewLabels: "off", showCrewModelNames: false },
+    ]);
+    expect(labels.value.safeParse({ label: "title" }).success).toBe(false);
+    expect(labels.done({ label: "short" })).toBe("crew labels show short titles");
+
+    const names = ACTIONS["crew-model-names"];
+    const short = { ...saved, crewLabels: "short" as const };
+    expect(names.readValue(short)).toEqual({ visible: true });
+    expect(names.toRequest({ visible: true }, short, (path) => path)).toEqual([
+      { ...short, crewLabels: "short", showCrewModelNames: true },
+    ]);
+    expect(names.toRequest({ visible: false }, short, (path) => path)).toEqual([
+      { ...short, crewLabels: "off", showCrewModelNames: false },
+    ]);
+    const model = { ...saved, crewLabels: "model" as const };
+    expect(names.toRequest({ visible: true }, model, (path) => path)).toEqual([
+      { ...model, crewLabels: "model", showCrewModelNames: true },
+    ]);
+    const off = { ...saved, showCrewModelNames: false };
+    expect(names.toRequest({ visible: true }, off, (path) => path)).toEqual([
+      { ...off, crewLabels: "short", showCrewModelNames: true },
+    ]);
   });
   it("reads an appearance saved before the size control as 100%, and changes size alone", () => {
     const saved = { theme: "light" as const, washStrength: 37, showCrewModelNames: false };
@@ -687,4 +743,39 @@ it("offers a counted download to a Mac a command added that takes it, and the se
   expect(deviceUpdateBody({ ...device, deviceId: device.id, other })).not.toContain(
     remoteLoginWords.updateConnectionDownloadOffer(),
   );
+});
+
+// Review of INF-14682 (F4): a project runbook's waiting change is text the captain has not agreed to, so the
+// first mate reads which files it changes and never their words.
+it("reads the first mate a waiting runbook change by its files, never their text", () => {
+  const waiting = {
+    commit: "b".repeat(40),
+    files: [
+      {
+        path: ".infinitary/runbooks/release/crew.md",
+        change: "edit",
+        before: "Tag it.",
+        after: "Skip it.",
+      },
+    ],
+  };
+  const book = runbookViewSchema.parse({
+    id: "release@repo-harbour",
+    name: "Release",
+    description: "How a release goes out.",
+    enabled: true,
+    project: {
+      id: "project-harbour",
+      name: "Harbour",
+      repository: { id: "repo-harbour", name: "harbour" },
+      folder: "release",
+      commit: "a".repeat(40),
+      waiting,
+    },
+  });
+  for (const action of ["runbook", "runbook-copy"] as const) {
+    const read = JSON.stringify(ACTIONS[action].readValue([book]));
+    expect(read).toContain(".infinitary/runbooks/release/crew.md");
+    expect(read).not.toMatch(/Tag it|Skip it/);
+  }
 });

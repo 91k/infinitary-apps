@@ -77,6 +77,14 @@ export type ProjectSetupsOptions = {
   broadcast: (event: FmEvent) => void;
   /** The folder a relative or `~` path reads from; os.homedir() unless a test names one. */
   home?: string;
+  /**
+   * How many runbooks a folder's own `.infinitary/runbooks/` brings at its
+   * default branch (docs/project-files.md, "Runbooks"), which arrive off;
+   * absent or failing, the card counts none.
+   */
+  runbooksIn?: (path: string) => Promise<number>;
+  /** How many panels its `.infinitary/panels/` brings there (docs/project-files.md, "Panels"), which arrive off. */
+  panelsIn?: (path: string) => Promise<number>;
 };
 
 function specKey(spec: RepoSetupSpec): string {
@@ -170,7 +178,7 @@ export class ProjectSetups {
         text: `${checked.existing.name} is already one of the captain's projects (repo_id ${checked.existing.id}), so no setup card went up. To put it in another project, use project-move.`,
       };
     }
-    return this.raise(spec, checked, { delivery, autonomy, rigor, runsOn: runsOnAsk, work });
+    return await this.raise(spec, checked, { delivery, autonomy, rigor, runsOn: runsOnAsk, work });
   }
 
   private async proposeBatch(
@@ -264,7 +272,7 @@ export class ProjectSetups {
     if (pending.length === 1) {
       const only = pending[0];
       if (!only) return { text: "" };
-      const raised = this.raise(only.row.item.setup, only.row.checked, {
+      const raised = await this.raise(only.row.item.setup, only.row.checked, {
         ...only.asks,
         work: proposal.work,
       });
@@ -288,6 +296,7 @@ export class ProjectSetups {
         offer,
         pending.map((entry) => entry.row),
         allComputers,
+        this.options.repos.batchesOffered(),
       ),
     );
     const alreadyPrefix =
@@ -315,7 +324,7 @@ export class ProjectSetups {
         throw new Error("Your personal workspace is already managed and cannot be added here.");
       return { kind: "already", name: checked.existing.name };
     }
-    const { cardId } = this.raise(spec, checked, {}, true);
+    const { cardId } = await this.raise(spec, checked, {}, true);
     return { kind: "card", cardId };
   }
 
@@ -372,13 +381,21 @@ export class ProjectSetups {
     return { item, computers };
   }
 
-  private raise(
+  private async raise(
     spec: RepoSetupSpec,
     checked: CheckedProjectSetup,
     asks: Pick<SingleProjectSetupProposal, "delivery" | "autonomy" | "rigor" | "runsOn" | "work">,
     dropped = false,
-  ): { text: string; cardId: string } {
+  ): Promise<{ text: string; cardId: string }> {
     const { item, computers } = this.buildItemOffer(spec, checked, asks);
+    const runbooks =
+      spec.kind === "adopt"
+        ? await (this.options.runbooksIn?.(spec.path) ?? Promise.resolve(0)).catch(() => 0)
+        : 0;
+    const panels =
+      spec.kind === "adopt"
+        ? await (this.options.panelsIn?.(spec.path) ?? Promise.resolve(0)).catch(() => 0)
+        : 0;
     const { token: _token, ...singleItem } = item;
     const offer: ProjectSetupOffer = {
       ...singleItem,
@@ -386,7 +403,17 @@ export class ProjectSetups {
       ...(dropped ? { dropped: true as const } : {}),
     };
     const cardId = setupCardId(spec);
-    this.options.raiseCard(setupCard(cardId, offer, checked, computers));
+    this.options.raiseCard(
+      setupCard(
+        cardId,
+        offer,
+        checked,
+        computers,
+        this.options.repos.batchesOffered(),
+        runbooks,
+        panels,
+      ),
+    );
     const actionLabel = offer.work ? WORDS.start() : checked.project ? WORDS.addInto : WORDS.add;
     return {
       cardId,
@@ -874,9 +901,14 @@ function settingRows(
   offer: Pick<ProjectSetupOffer, "clone" | "proposed">,
   checked: CheckedProjectSetup,
   computers: readonly DeviceView[],
+  batchesOffered: boolean,
   fieldName: (field: SettingField) => string,
 ): string[] {
   const { proposed } = offer;
+  // The deliveries Settings would offer this project, which are exactly the
+  // suggestions `buildItemOffer` accepts, so a suggestion always arrives
+  // selected and stays pickable after the captain changes it.
+  const deliveries = deliveryChoices(checked.origin ? checked.host : undefined, batchesOffered);
   const landing = offer.clone
     ? radios(
         WORDS.landing,
@@ -906,8 +938,8 @@ function settingRows(
     radios(
       WORDS.delivery,
       fieldName(FIELDS.delivery),
-      (["direct-pr", "local-only"] as const)
-        .filter((value) => checked.origin || value === "local-only")
+      (["direct-pr", "queue-pr", "local-only"] as const)
+        .filter((value) => deliveries.includes(value))
         .map((value) => ({
           value,
           label: leading(PROJECT_DELIVERY_WORDS[value]),
@@ -975,12 +1007,23 @@ export function setupCard(
   offer: ProjectSetupOffer,
   checked: CheckedProjectSetup,
   computers: readonly DeviceView[],
+  batchesOffered: boolean,
+  /** How many runbooks the folder's own files bring, which arrive off. */
+  runbooks = 0,
+  /** How many panels the folder's own files bring, which arrive off. */
+  panels = 0,
 ): Omit<Card, "author" | "priority" | "status" | "createdAt"> {
   const left = checked.leftFolder;
+  const runbooksLine = [
+    runbooks ? saidMark(said("projectsSetupRunbooks", { count: runbooks }), "p") : "",
+    panels ? saidMark(said("projectsSetupPanels", { count: panels }), "p") : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
   const into = checked.project;
   const facts = setupFacts(offer, checked);
   const startsGit = checked.startsGit ? STARTS_GIT_NOTE : "";
-  const settings = settingRows(offer, checked, computers, (field) => field);
+  const settings = settingRows(offer, checked, computers, batchesOffered, (field) => field);
   const arg = JSON.stringify(offer);
   if (offer.work) {
     const titleSaid = workTitleSaid(offer, checked);
@@ -1002,6 +1045,7 @@ export function setupCard(
         `${cardWordsMark([titleSaid, startSaid, notNowSaid])}${saidMark(leadSaid, "p")}`,
         left ? saidMark(said("projectsSetupLeftFolder"), "p") : "",
         `<div class="inf-facts">${facts.join("")}</div>`,
+        runbooksLine,
         startsGit,
         `<details data-setup-settings style="margin-top: var(--space-3)"><summary style="cursor: pointer">${saidMark(suggestedSaid, "span")}</summary><div style="margin-top: var(--space-2); border-bottom: 1px solid var(--line-1)">${settings.join("")}</div></details>`,
       ]
@@ -1036,6 +1080,7 @@ export function setupCard(
           : `<p>Your first mate asks to add <b>${escapeCardText(offer.name)}</b> to your projects. Nothing changes until you click ${WORDS.add}.</p>`,
       left ? saidMark(said("projectsSetupLeftFolder"), "p") : "",
       `<div class="inf-facts">${facts.join("")}</div>`,
+      runbooksLine,
       startsGit,
       `<div style="margin-top: var(--space-3); border-bottom: 1px solid var(--line-1)">${settings.join("")}</div>`,
     ]
@@ -1072,6 +1117,7 @@ export function batchSetupCard(
   offer: ProjectSetupBatchOffer,
   rows: readonly BatchSetupRow[],
   computers: readonly DeviceView[],
+  batchesOffered: boolean,
 ): Omit<Card, "author" | "priority" | "status" | "createdAt"> {
   const titleSaid = said("projectsSetupBatchTitle", { count: rows.length });
   const addSaid = said("projectsSetupBatchAdd");
@@ -1083,7 +1129,7 @@ export function batchSetupCard(
       const source = rowSource(item, checked);
       const facts = setupFacts(item, checked);
       const startsGit = checked.startsGit ? STARTS_GIT_NOTE : "";
-      const settings = settingRows(item, checked, computers, (field) =>
+      const settings = settingRows(item, checked, computers, batchesOffered, (field) =>
         batchSetupField(item.token, field),
       );
       const suggestedValues = [

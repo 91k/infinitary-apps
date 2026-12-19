@@ -16,6 +16,7 @@ import { goesIntoOwnBranch } from "@shared/workingBranch";
 import { attachmentPath, loadImages } from "../attachments";
 import {
   type AppToolWordsMode,
+  appTool,
   renderKeptAppToolMentions,
   withAppToolWords,
 } from "../axi/appToolWords";
@@ -63,7 +64,7 @@ import {
   renderResultShapeSection,
   renderReviewedPlanSection,
   renderRigorSection,
-  UNSAFE_DATA_READER_WORDS,
+  unsafeDataReaderWords,
   withApprovalWords,
   withoutOriginReadLine,
 } from "./intentBrief";
@@ -467,7 +468,11 @@ export class CrewBrief {
     // builder's list in its own brief.
     const allowed =
       record && record.shape?.kind !== "review"
-        ? alreadyAllowedWords(alreadyAllowed(this.options.tasks, record), "crewmate")
+        ? alreadyAllowedWords(
+            alreadyAllowed(this.options.tasks, record),
+            "crewmate",
+            appTool("github_write"),
+          )
         : "";
     if (allowed) sections.push([allowed]);
     // An override on a task this one is part of shows as a labeled fact,
@@ -486,7 +491,7 @@ export class CrewBrief {
       sections.push([ANSWER_AUDIENCE]);
     }
     if (record?.shape?.unsafe_data_reader) {
-      sections.push([UNSAFE_DATA_READER_WORDS]);
+      sections.push([unsafeDataReaderWords()]);
     }
     if (deliverable === "operation") sections.push([OPERATION_AUDIENCE]);
     // The waits' closes are read now, at the start they cleared for.
@@ -965,12 +970,15 @@ export class CrewBrief {
 
   /**
    * How runbooks serve this task, as its crewmate's open read them from the
-   * task's policy (`disablePersonalResources` and `runbooks`,
-   * docs/managed-policy.md), so a policy notice adds nothing its dispatch
+   * task's policy (`disablePersonalResources`, `runbooks` and its
+   * computer's `allowedInstallSources`, docs/managed-policy.md), so a policy notice adds nothing its dispatch
    * kept out.
    */
   private runbookServing(taskId: string): CrewServing {
-    return crewServing(this.options.policyOf?.(taskId) ?? NO_POLICY);
+    return crewServing(
+      this.options.policyOf?.(taskId) ?? NO_POLICY,
+      this.options.computerPolicyOf?.(taskId),
+    );
   }
 
   /**

@@ -63,7 +63,13 @@ type ContextObject = Record<string, unknown> & {
   quota: string;
   self_source: string;
   crew: Array<Record<string, unknown> & { task_id: string; title: string }>;
-  open_cards?: Array<{ card_id: string; task?: string; task_id?: string; line: string }>;
+  open_cards?: Array<{
+    card_id: string;
+    task?: string;
+    task_id?: string;
+    line: string;
+    place?: string;
+  }>;
   backlog?: { note: string; projects: Array<Record<string, unknown>> };
   surfaces: {
     panels: Array<{ id: string }>;
@@ -330,13 +336,18 @@ export function setup(
     selfSourceFacts?: ConstructorParameters<typeof FirstmateAgent>[0]["selfSourceFacts"];
     selfSourceFactsAsync?: ConstructorParameters<typeof FirstmateAgent>[0]["selfSourceFactsAsync"];
     checkCi?: ConstructorParameters<typeof CrewSupervisor>[0]["checkCi"];
+    mergeDecision?: ConstructorParameters<typeof CrewSupervisor>[0]["mergeDecision"];
     completionPresentation?: ConstructorParameters<
       typeof CrewSupervisor
     >[0]["completionPresentation"];
     crewSource?: ConstructorParameters<typeof CrewSupervisor>[0]["source"];
     captainPlaces?: ConstructorParameters<typeof CrewSupervisor>[0]["captainPlaces"];
+    /** A task's run waiting in its computer's heavy-run line, as a fresh reading gives it. */
+    lineRun?: ConstructorParameters<typeof CrewSupervisor>[0]["lineRun"];
     failCreate?: string;
     onCaptainTurnAccepted?: () => void;
+    /** A live call's hook for the first mate's words said before its turn ends (`Calls.say`). */
+    sayOnCall?: ConstructorParameters<typeof FirstmateAgent>[0]["sayOnCall"];
     onTurnSettled?: ConstructorParameters<typeof FirstmateAgent>[0]["onTurnSettled"];
     availableModels?: () => { provider: string; id: string }[];
     quotaModels?: () => ModelsCatalogView | undefined;
@@ -344,6 +355,7 @@ export function setup(
     listedModels?: () => { provider: string; id: string }[];
     offeredModels?: ConstructorParameters<typeof FirstmateAgent>[0]["offeredModels"];
     routingRung?: ConstructorParameters<typeof FirstmateAgent>[0]["routingRung"];
+    automaticReadsHours?: ConstructorParameters<typeof FirstmateAgent>[0]["automaticReadsHours"];
     readsPictures?: ConstructorParameters<typeof FirstmateAgent>[0]["readsPictures"];
     modelName?: ConstructorParameters<typeof FirstmateAgent>[0]["modelName"];
     /** Task records that exist before the agent boots (a crew already at work). */
@@ -365,6 +377,8 @@ export function setup(
     /** A Claude seat factory's open beside the Pi one (the seat seam); absent = none. */
     claudeSeat?: (spec: SessionSpec) => Promise<ModelSession>;
     piSeat?: (spec: SessionSpec) => Promise<ModelSession>;
+    /** Which backends serve commands in place of tools; absent, none does. */
+    appToolCommands?: ConstructorParameters<typeof FirstmateAgent>[0]["appToolCommands"];
     /** The home's captain-turn level, as its settings file names it; absent = medium. */
     captainThinking?: ConstructorParameters<typeof FirstmateAgent>[0]["captainThinking"];
     /** Where the seat records a typed cut-off on its account. */
@@ -422,9 +436,11 @@ export function setup(
   const supervisor = new CrewSupervisor({
     sessions: { pi: crew },
     checkCi: options.checkCi,
+    mergeDecision: options.mergeDecision,
     completionPresentation: options.completionPresentation,
     ...(options.crewSource ? { source: options.crewSource } : {}),
     ...(options.captainPlaces ? { captainPlaces: options.captainPlaces } : {}),
+    ...(options.lineRun ? { lineRun: options.lineRun } : {}),
     bind: async (accountId) => fakeBinding(accountId),
     workspace: {
       createTaskWorktree: vi.fn(async (taskId: string, repoDir?: string) => ({
@@ -479,6 +495,7 @@ export function setup(
       ...(options.computerVersions ? { computerVersions: options.computerVersions } : {}),
       inbox: new InboxStore(db),
       settings,
+      ...(options.appToolCommands ? { appToolCommands: options.appToolCommands } : {}),
       ...(options.captainThinking ? { captainThinking: options.captainThinking } : {}),
       onTurnSettled: (outcome) => {
         turns.push(outcome);
@@ -504,6 +521,7 @@ export function setup(
       ...(options.listedModels ? { listedModels: options.listedModels } : {}),
       ...(options.offeredModels ? { offeredModels: options.offeredModels } : {}),
       ...(options.routingRung ? { routingRung: options.routingRung } : {}),
+      ...(options.automaticReadsHours ? { automaticReadsHours: options.automaticReadsHours } : {}),
       ...(options.readsPictures ? { readsPictures: options.readsPictures } : {}),
       ...(options.modelName ? { modelName: options.modelName } : {}),
       quotaLine: () => "codex 62% weekly on_pace",
@@ -524,6 +542,7 @@ export function setup(
         : {}),
       recordUsage: (input) => usages.push(input),
       ...(options.noteCutOff ? { noteCutOff: options.noteCutOff } : {}),
+      ...(options.sayOnCall ? { sayOnCall: options.sayOnCall } : {}),
       coalesceMs: options.coalesceMs ?? 0,
       ...(options.now ? { now: options.now } : {}),
       ...(options.flagship ? { flagship: options.flagship(settings) } : {}),

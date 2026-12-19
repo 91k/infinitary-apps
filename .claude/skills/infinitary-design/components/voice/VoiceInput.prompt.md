@@ -20,6 +20,8 @@ The empty field is one line, so an input too narrow for a hint shows its shorter
 Each shorter form keeps what the empty box does not already say: "press/hold right ⌥ to talk", "give your first mate a task" and "transcribing"; "message your first mate" (dictation off) fits whole.
 A key whose name is longer than a Mac's glyph, such as Linux's right Ctrl, can overflow even the shorter form, so the voice hint has a shortest one: "hold right Ctrl to talk".
 The first-run hint keeps its key the same way, before its frame: "give your first mate a task, or hold right Ctrl to talk".
+In a language whose frame is wider than the narrowest input, as German's is, the typed-only line "message your first mate" follows the frame.
+Every hint reads in the person's language, and each language's shortest form fits the narrowest input whole.
 The gated line fits the disabled input whole.
 
 Shape: one line is exactly the pill - `--prompt-height` tall, `--prompt-radius` (half of it), the send control inline on the right.
@@ -97,8 +99,11 @@ Tab is never captured.
 There is no setting for the Enter key.
 
 Chips live in the chip row inside the shell, never above it.
-Every paste over 20 lines or 2,000 characters becomes a file chip: mono thumbnail, first non-blank line, “file · N lines · N KB”, and remove only (“Remove file, N lines”).
-The chip shows no path; clicking it does not restore text inline.
+Every paste over 20 lines or 2,000 characters becomes a file chip: mono thumbnail, first non-blank line, “file · N lines · N KB”, and Remove (“Remove file, N lines”).
+The chip's icon and words are one button named "Open" and the paste's first line, or a text file's name: a press, Enter or Space opens the whole text read-only over the window ([PictureViewer](../cards/PictureViewer.prompt.md), "Text not sent yet"), with Remove from message in its header; Esc returns the focus to the button.
+The focus ring goes around the button, inside the chip, with `--space-1` between the words and the ring.
+The chip shows no path, and nothing puts its text back inline.
+A file that is neither a picture nor text has no button: its chip only removes.
 Shorter pastes stay inline with normalized line endings.
 Files keep exact clipboard text in memory until send, when the app writes the whole text to its overflow folder and appends its first 2,000 characters and a full-text pointer to the typed words.
 Four files per message, 5 MB UTF-8 each; the same chips and caps apply in card replies.
@@ -110,6 +115,12 @@ A non-picture file over 25 MB up to 1 GB, or one that does not fit what is left 
 On a computer that controls the first mate on another computer (`../devices/RemoteControl.prompt.md`), any file up to 25 MB together becomes a chip once the first mate's computer supports it, and on a view-only computer or an older home a file over 25 MB or past the 25 MB budget gets one notice instead of typing a path; against an older first mate, pictures and text files still become chips and any other file is not added and gets one notice instead.
 Screen readers hear each file's name and state and "Added N file paths as text" when paths are typed, through a polite live region.
 Everything uses the existing tokens, focus ring and reduced-motion rule.
+
+Waiting pictures: every picture in the chip row, here, in a card's reply and in the Crewmate tab box, is the same chip (`WaitingPictures`): a thumbnail `--space-7` (48px) tall at the picture's own shape, 32px to 88px wide, `--radius-xs` with a `--line-1` hairline, then its name (`--fg-1`) over its size (`--fg-3`) at `--text-xs`, then Remove.
+The thumbnail is a button named "Open" and the picture's name, with the zoom-in cursor: a press, Enter or Space opens the [picture viewer](../cards/PictureViewer.prompt.md) titled "Pictures not sent yet" at that picture, paging the box's waiting pictures, with Remove from message in its header; Esc returns the focus to the thumbnail.
+The peek: a mouse resting on the thumbnail for `--delay-label`, or Tab reaching it, shows the picture fitted within 320 × 240px at its own shape on `--bg-2` with a `--line-2` hairline, `--radius-m` and `--shadow-2`, `--space-2` padding, above the message box and `--space-2` clear of it, lined up with the thumbnail and kept inside the window; under the picture its name (`--fg-1`) and "Click or Enter to open" (`--fg-3`) at `--text-xs`.
+It moves to another thumbnail at once while it shows or just after it went, as the icon label does; leaving, a press, any key, a drag or the window losing focus takes it away, or cancels one still waiting, and Esc takes it away and nothing else; a scroll that moves the thumbnail places it again.
+It is decoration: hidden from assistive technology, taking no pointer, and never shown for touch.
 
 Count and limit: only typed words count (20,000 in the task prompt; 4,000 in replies).
 File previews do not count.
@@ -152,13 +163,44 @@ A fifth picture, or one over 5 MB, is refused at paste while the others stay.
 A send the app did not take puts the words, pasted text and pictures back in an empty input; if the captain has started a new draft, that draft is never overwritten and the unsent message waits for Up.
 An Enter that confirms an input-method candidate never sends.
 
-Attachments: while idle, paste (cmd/ctrl+v) of png/jpeg/gif/webp images attaches them as chips in the chip row (small thumb + filename + x), at most four.
+Attachments: while idle, paste (cmd/ctrl+v) of png/jpeg/gif/webp images attaches them as waiting-picture chips in the chip row (above), at most four.
 Text+images and images-only are valid sends.
 Enter or the send control sends the composed turn (text + pasted text + attachments).
 Draft attachments and files live only in renderer compose state.
 Sent file previews and pointers are plain text in records and threads; full file text stays in the overflow folder.
 
 When the installed keys include a key used only when not typing, the unfocused empty main message shows "press [Go to the main message key] to write a message" through its existing placeholder.
+A narrow input shows its shorter forms, "press ⌃X m to write" and then "⌃X m to write", and a key too long for even those gives way to "message your first mate".
 While speech is being transcribed, "transcribing what you said" (or the narrow form "transcribing") takes precedence over that return-key hint, even while the message is unfocused.
 The focused message, the first-launch gate and a map without such keys keep their existing hints.
 When a letter can run a shortcut and the field holds a draft, the [Continue writing hint](../core/TypingMark.prompt.md) sits at the far end of the field; an empty field shows only its placeholder.
+
+## On a call
+
+The captain picked this look (INF-13681's plan, look 1, "in the message box") and the Mute control: the call sits where they talk and type.
+It is the desktop app's; the first mate has no pose of its own for a call and keeps its listening one, and its working one while it works.
+The accent is the call, ember only the first mate at work, red only End, and a pressed Mute is neutral.
+
+**Call button**: Lucide's `phone` in an `IconButton` at the end of the one-line pill, where Submit comes once there is something to send.
+Its label is "Call your first mate" with its key.
+It is not drawn while there is a draft, while any field records, behind the first-launch gate or during a call.
+
+**The row**: during a call the pill keeps its text line, wears the recording shell (`--line-2`, `--glow-accent`) and grows by one 32 px row under it: End call (Lucide's `phone-off`, danger), the voice level, the time, and Mute (`mic`, or `mic-off` while muted), its two buttons 26 px.
+The field stays open, its hint "talk, or type".
+The time is `--text-xs` in mono, as a phone writes it (0:07, 1:02:09).
+The voice level is 24 px tall and shows one speaker: the captain's bars, which taper at both ends as dictation's do; the first mate's one smooth line; or, while the first mate works and nobody speaks, a flat `--hot` line with one dot crossing it.
+"Connecting…" or "Muted · right ⌥ opens the microphone" stands in its place in `--text-xs --fg-3`; the second names the dictation key and leaves it out where there is none.
+Mute keeps its name, and `aria-pressed` with `--bg-3` and a `--line-2` ring says it is on.
+
+**The words**: what was heard and what the first mate says stand in the last turn's newest round as they come, in its bubble and reply line.
+The voice mark, Lucide's `audio-lines` at 11 px in `--fg-3`, stands before words the captain spoke, there and in the conversation, and reads "Said on a call".
+
+**The chip**: while Settings or a maximized card covers the pill, the top bar holds the call in a 26 px pill (`--line-2`, `--glow-accent`): a 7 px dot, the time, four bars that follow whoever speaks, Mute and End at 22 px.
+"Connecting…", "Working…" or "Muted" stands in the bars' place; the dot is `--accent`, `--hot` at work, and hollow in `--idle` while connecting.
+It is never drawn beside the row.
+
+**A call that ended by itself**: one notice under the pill with one secondary button, such as "The call dropped." and Call again, which is off while a recording runs.
+
+**Keys**: every control is a Tab stop with the focus ring and is in command search; Esc never ends a call.
+When a control goes away while it holds focus, focus goes to the field, or in the top bar to the control beside the chip.
+**Reduced motion**: the bars rest and the working dot stands at the line's middle; only the time changes.

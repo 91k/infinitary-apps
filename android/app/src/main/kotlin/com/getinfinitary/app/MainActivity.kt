@@ -1,5 +1,7 @@
 package com.getinfinitary.app
 
+import android.view.Menu
+import android.view.KeyboardShortcutGroup
 import android.Manifest
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -28,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.getinfinitary.kit.PhoneGlanceLink
 import kotlinx.coroutines.CompletableDeferred
 
 /** The one window: joining, Home or the removed screen, as PhoneHome says. */
@@ -56,6 +59,9 @@ class MainActivity : ComponentActivity() {
         (application as PhoneApp).approvalPrompt.attach(approvals)
         setContent {
             val appearance = (application as PhoneApp).appearance
+            val foldPrefs = (application as PhoneApp).foldPrefs
+            val folds = rememberFolds(this, foldPrefs)
+            CompositionLocalProvider(LocalFolds provides folds, LocalFoldPrefs provides foldPrefs) {
             PhoneLook(appearance = appearance) {
                 // The system bars' icons follow the look on screen, not only the system's own setting.
                 val dark = LocalDark.current
@@ -104,6 +110,7 @@ class MainActivity : ComponentActivity() {
                     (screen as? PhoneHome.Screen.Joined)?.session?.takeIf { !it.isSample }?.let { CardAlertAsk(alerts.pushes, it) }
                 }
             }
+            }
         }
     }
 
@@ -120,8 +127,8 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * An infinitary://join link opened from outside the app waits for the person's Join like a scanned one, and an
-     * alert's tap opens its card on its computer.
+     * An infinitary://join link opened from outside the app waits for the person's Join like a scanned one, an alert's
+     * tap opens its card on its computer, and a widget's tap opens the place its infinitary://open link names.
      */
     private fun read(intent: Intent) {
         if (intent.action == CardAlerts.OPEN) {
@@ -130,7 +137,17 @@ class MainActivity : ComponentActivity() {
             return
         }
         val link = intent.data ?: return
-        if (intent.action == Intent.ACTION_VIEW && link.scheme == "infinitary") home.offer(link.toString())
+        if (intent.action != Intent.ACTION_VIEW || link.scheme != "infinitary") return
+        PhoneGlanceLink.parse(link.toString())?.let(home::open) ?: home.offer(link.toString())
+    }
+
+    /**
+     * Android's own list of the app's keyboard shortcuts, which Meta+/ opens, read from the table the app's key handlers
+     * read (`PhoneKeyCommand`), in the app's language.
+     */
+    override fun onProvideKeyboardShortcuts(data: MutableList<KeyboardShortcutGroup>, menu: Menu?, deviceId: Int) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId)
+        data.add(PhoneKeyCommand.group(applicationInfo.loadLabel(packageManager).toString()))
     }
 
     override fun onStart() {

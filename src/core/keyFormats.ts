@@ -1,8 +1,8 @@
 /**
  * Key formats a service issues, each recognizable by its own prefix or
- * frame: the one owner both the diagnostics redaction
- * (`observe/redact.ts`) and a signed-in task browser
- * (docs/task-browser.md, "A signed-in page") read. An explicit list, never
+ * frame: the one owner the diagnostics redaction (`observe/redact.ts`), a
+ * signed-in task browser (docs/task-browser.md, "A signed-in page") and a
+ * shared card's private details (docs/card-links.md, "The Share panel") read. An explicit list, never
  * a completeness claim: a key in a format not here is not found, and adding
  * a format is a decision of its own each time (docs/secrets.md).
  *
@@ -23,6 +23,12 @@ export const KEY_FORMATS = {
   privateKey: /-----BEGIN [A-Z ]+PRIVATE KEY-----[\s\S]*?-----END [A-Z ]+PRIVATE KEY-----/g,
   awsKeyId: /\bAKIA[0-9A-Z]{16}\b/g,
   slack: /\bxox[abprs]-[A-Za-z0-9-]+/g,
+  // Google's OAuth client secret, which a person may bring to the Google
+  // integration (docs/secrets.md).
+  googleClientSecret: /\bGOCSPX-[A-Za-z0-9_-]+/g,
+  // A Google API key is always AIza and 35 more characters; the exact length
+  // keeps a word that only starts with AIza readable.
+  googleApiKey: /\bAIza[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])/g,
 } as const;
 
 /** What a key a signed-in task browser hides reads as, in place. */

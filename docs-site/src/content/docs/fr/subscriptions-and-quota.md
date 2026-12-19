@@ -7,19 +7,21 @@ source:
   "#name-your-accounts":
     "3efac4dd913976b8"
   "#more-than-one-claude-subscription":
-    "4d8701f23ec98b6f"
+    "038426480d37ea99"
   "#your-google-ai-plan-through-antigravity":
-    "0a5175a6617a3ed8"
+    "a07c13bd659ada50"
   "#read-your-plans-allowance":
     "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
-    "7018e53e6dc805ec"
+    "8464fa1f5f52c2cd"
   "#choose-which-account-does-what":
-    "6a1e6a723f6a7bfc"
+    "1a1ef5874691e74d"
   "#new-models":
-    "b1f2cf4c64080fe7"
+    "90a694ffbd954c35"
+  "#crew-speed":
+    "5ecb43eed8fed359"
   "#when-an-allowance-runs-out":
     "16dffff33b0481de"
   "#saved-codex-resets":
@@ -35,17 +37,17 @@ source:
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#a-spending-budget":
-    "36b179f2be217c30"
+    "1394d738e506ba7f"
   "#connections-from-a-file":
-    "db93c0184ee2b71b"
+    "a9227c279d801e6a"
   "#on-your-other-computers":
-    "4687a2d45ad0cb59"
+    "f3ad5a719e688fde"
   "#usage":
     "b5ee4ecde9b11381"
   "#web-search":
     "10c7499e6c2c21a0"
   "#image-generation":
-    "c71828a1d99f3fb1"
+    "64ceed9b489525de"
   "#long-conversations":
     "f756a03c1df3f4c5"
 title: Abonnements et allocation
@@ -91,7 +93,7 @@ Quand votre second propose sur une carte de déplacer le travail Claude en atten
 
 ## Plus d’un abonnement Claude {#more-than-one-claude-subscription}
 
-Sur cet ordinateur, ajoutez un compte Claude pour chaque abonnement Claude que vous avez : chacun se connecte dans un dossier qui lui est propre, comme ci-dessus, pour que votre équipage puisse les utiliser côte à côte.
+Sur l’ordinateur où vit votre second, ajoutez un compte Claude pour chaque abonnement Claude que vous avez : chacun se connecte dans un dossier qui lui est propre, comme ci-dessus, pour que votre équipage puisse les utiliser côte à côte.
 
 Un ordinateur qui exécute le travail pour vous garde ses comptes Claude de la même façon.
 Sous cet ordinateur dans **Réglages → Intelligence**, appuyez sur **Claude** sous **Ajouter un compte**, ouvrez le lien, connectez-vous à Claude dans votre navigateur et collez dans la case le code que Claude affiche : il part une seule fois vers cet ordinateur.
@@ -118,7 +120,7 @@ Infinitary exécute Antigravity CLI tel que Google le distribue et confie à cha
 Sa puce figure parmi les abonnements marqués **équipage seulement**, et votre second tourne sur un autre abonnement.
 Si votre second était sur un modèle Antigravity, Infinitary le passe à son prochain démarrage au choix automatique parmi vos autres abonnements, et une carte nomme le nouveau modèle ; sans autre abonnement connecté, le premier écran vous demande d’en connecter un.
 
-Si Antigravity CLI (`agy`) de Google est installé sur votre ordinateur, **Ajouter un compte** propose aussi **Antigravity**, pour que vos équipiers travaillent avec les modèles Gemini de votre forfait Google AI.
+Si Antigravity CLI (`agy`) de Google est installé sur votre ordinateur, **Ajouter un compte** propose aussi **Antigravity**, pour que vos équipiers travaillent avec les modèles de votre forfait Google AI, modèles Claude compris.
 Infinitary lance Antigravity CLI, que Google installe à part de son app et de son IDE Antigravity.
 Sans lui, la puce **Antigravity** est grisée avec **installez d’abord Antigravity CLI**, et le lien **Installer Antigravity CLI** à côté ouvre [la page d’installation de Google](https://antigravity.google/docs/getting-started/?tab=cli).
 Sur un Mac doté de l’app ou de l’IDE Antigravity sans Antigravity CLI, la puce le dit quand vous vous y arrêtez.
@@ -133,9 +135,13 @@ Chaque ordinateur connecte un seul compte Antigravity, qui doit être votre prop
 Pour utiliser un autre compte Google, connectez Antigravity CLI à ce compte sur l'ordinateur ; Infinitary le suit.
 Arrêtez d’abord tout travail Antigravity sur cet ordinateur, car un Antigravity CLI en cours peut réécrire le compte précédent.
 Si vous aviez connecté plus d'un compte Antigravity sur un ordinateur, Infinitary garde le compte actif, retire les autres, supprime les connexions Antigravity qu'il avait enregistrées, et une carte vous le dit.
-Infinitary demande à Antigravity quels modèles Gemini votre forfait propose au démarrage, toutes les quelques heures et quand vous ouvrez **Intelligence** dans les Réglages, sans envoyer de message, donc un modèle que Google ajoute à votre forfait apparaît tout seul.
-Les modèles Orchestrator d’Antigravity sont écartés car ils ne fonctionnent que dans Antigravity.
+Infinitary demande à Antigravity quels modèles votre forfait propose juste après votre connexion, au démarrage, toutes les quelques heures et quand vous ouvrez **Intelligence** dans les Réglages, sans envoyer de message, donc un modèle que Google ajoute à votre forfait apparaît tout seul.
+Les modèles Orchestrator d’Antigravity sont écartés, car les réglages propres à Antigravity choisissent leur planificateur, leur exécutant et leurs niveaux de raisonnement, et Infinitary ne peut ni les choisir ni les afficher.
+Les modèles Claude de votre forfait démarrent dans **Inutilisés** dans **Modèles**, donc votre équipage ne dépense l’allocation Claude de votre forfait qu’une fois que vous en placez vous-même un à un niveau.
+Sur le tableau **Modèles**, le menu de raisonnement de chaque modèle Antigravity liste les niveaux qu’Antigravity propose pour ce modèle, **Très élevé** et **Max.** compris, et un modèle qui n’en propose aucun affiche **Celui du modèle**.
 Son quota est lu toutes les cinq minutes pendant que votre équipage travaille dessus, et quand vous ouvrez **Intelligence** ou appuyez sur **Actualiser**.
+Google donne à chaque groupe de modèles sa propre allocation hebdomadaire, donc la ligne affiche une jauge pour les modèles Gemini et une pour les modèles Claude et GPT.
+Quand un groupe est épuisé, seuls les équipiers sur les modèles de ce groupe se mettent en pause jusqu’à sa réinitialisation, et l’autre groupe continue de travailler.
 
 ## Lire l’allocation de votre forfait {#read-your-plans-allowance}
 
@@ -187,7 +193,7 @@ Quand la commande échoue ou affiche autre chose, la ligne garde sa dernière le
 ## Amazon Bedrock via votre organisation {#amazon-bedrock-through-your-organization}
 
 Quand vous ajoutez Amazon Bedrock, Infinitary demande où ses requêtes doivent aller : **Directement à AWS** ou **L’adresse de mon organisation**.
-Saisissez l’adresse de votre organisation, et Infinitary affiche son hôte et le réseau où elle se trouve : cet ordinateur, le réseau de votre organisation ou l’internet public.
+Saisissez l’adresse de votre organisation, et Infinitary affiche son hôte et le réseau où elle se trouve : l’ordinateur où vit votre second, le réseau de votre organisation ou l’internet public.
 Appuyez sur **Envoyer les requêtes là-bas** pour l’approuver.
 Les requêtes vont alors uniquement à cette adresse, seulement tant que son nom pointe vers ce réseau, et seulement si votre ordinateur fait confiance à son certificat.
 Les requêtes Amazon Bedrock, y compris celles envoyées directement à AWS, ne passent plus par un proxy défini dans l'environnement de votre ordinateur.
@@ -208,7 +214,7 @@ Ses réglages viennent en premier, chacun avec un interrupteur qui montre s’il
   Cherchez par le nom ou la clé d’un projet, ou utilisez **Choisir tous ceux affichés**.
 - **Déconnecter** retire le compte d’Infinitary.
 
-Le travail d’un projet n’utilise que les comptes réglés sur **Tous les projets** ou qui le nomment, sur cet ordinateur et sur vos autres ordinateurs.
+Le travail d’un projet n’utilise que les comptes réglés sur **Tous les projets** ou qui le nomment, sur l’ordinateur où vit votre second et sur vos autres ordinateurs.
 Le travail lié à aucun projet, comme la conversation de votre second, n’utilise que les comptes réglés sur **Tous les projets**, et votre second reste sur le compte que vous choisissez pour lui.
 Quand aucun compte ne peut faire tourner un projet, son travail attend, et une ligne de votre fil indique quel projet et où autoriser un compte.
 
@@ -223,6 +229,21 @@ Une vérification n’envoie aucun prompt, elle ne consomme donc rien de votre a
 Les connexions Amazon Bedrock et d’API personnalisée ne sont pas vérifiées ainsi.
 Pour vérifier un compte tout de suite, ouvrez son menu **⋯** et choisissez **Rechercher de nouveaux modèles**.
 Cela n’utilise pas l’allocation, et la ligne indique ensuite **Vérifié à l’instant** ou pourquoi la vérification n’a pas pu se faire.
+Pour un compte Codex ou Grok, la ligne donne aussi la date de la liste des modèles qu’Infinitary peut utiliser.
+Pour un compte Codex, elle indique la version de Codex sous laquelle Infinitary a demandé, tout modèle proposé par votre compte qu’Infinitary ne peut pas encore utiliser, et tout modèle qui ne fonctionne jamais avec un compte ChatGPT, comme GPT-5.5.
+
+## Vitesse de l’équipage {#crew-speed}
+
+Les modèles Codex et Grok peuvent faire travailler votre équipage plus vite, pour un coût plus élevé.
+Dans **Modèles**, choisissez un modèle Codex ou Grok, puis sa **Vitesse de l’équipage** : **Standard**, par défaut, ou une vitesse plus rapide.
+Vous pouvez aussi demander à votre second de changer la vitesse pour une seule tâche.
+Le travail de l’équipage et les résumés de ses conversations suivent ce choix ; votre second et les Décisions restent en **Standard**.
+
+- **Codex** propose **Fast** et **Ultrafast**. Fast consomme 2,5× l’allocation de votre abonnement ou 2× les crédits achetés, et Ultrafast 8× ou 6×.
+- **Grok** propose **Fast**, qui demande à Grok un service prioritaire sur le même modèle. Grok le facture au double de son tarif par jeton, et avec un abonnement Grok il peut consommer environ 6× les crédits hebdomadaires de **Standard** sur Grok 4.5 à 4.7, et 2× sur les autres modèles.
+
+Chaque réponse de Grok indique la vitesse à laquelle elle a été servie, et le panneau du modèle indique la vitesse que Grok a servie en dernier au cours de la dernière journée.
+Quand la vitesse choisie n’est pas disponible, la tâche utilise **Standard** sur le même modèle et le même compte, et en explique la raison dans son Activité.
 
 ## Quand une allocation est épuisée {#when-an-allowance-runs-out}
 
@@ -316,7 +337,7 @@ Sans lecteur, l’allocation de la connexion reste inconnue.
 
 OpenRouter, Amazon Bedrock et une API personnalisée sans lecteur d’allocation peuvent avoir à la place un budget de dépenses : un montant en dollars américains par jour, par semaine ou par mois.
 Définissez-le depuis le menu du compte avec **Budget de dépenses**, depuis le bouton **Budget** ou **Modifier** d’une API personnalisée, ou avec **Définir un budget de dépenses** dans la recherche de commandes.
-Un jour commence à minuit, une semaine le lundi et un mois le 1er, à l’heure de cet ordinateur.
+Un jour commence à minuit, une semaine le lundi et un mois le 1er, à l’heure de l’ordinateur où vit votre second.
 Infinitary compte ce que le compte a dépensé sur cette période à partir du prix de chaque modèle, sur n’importe lequel de vos ordinateurs, et votre équipage pèse le compte comme il pèse l’allocation d’un abonnement.
 Tant que les dépenses sont en retard sur un rythme régulier jusqu’à la fin de la période, l’équipage utilise davantage le compte ; dès qu’elles sont en avance, l’équipage utilise d’abord d’autres comptes.
 Quand le budget est dépensé, le compte est mis en pause jusqu’au début du jour, de la semaine ou du mois suivant.
@@ -333,7 +354,7 @@ Sur la ligne **Fichier de connexions** sous **Abonnements d’IA**, appuyez sur 
 Infinitary ne fait que lire le fichier : il ne le modifie jamais, et il n’utilise jamais une clé qui y est écrite.
 
 Chaque connexion que définit le fichier apparaît avec les mentions **Depuis votre fichier** et **Pas encore approuvée**.
-Appuyez sur **Approuver**, saisissez la clé propre à cet ordinateur et toute taille de modèle que le fichier omet, puis appuyez sur **Enregistrer**, qui vérifie chaque modèle.
+Appuyez sur **Approuver**, saisissez la clé qu’utilise l’ordinateur où vit votre second et toute taille de modèle que le fichier omet, puis appuyez sur **Enregistrer**, qui vérifie chaque modèle.
 
 Infinitary suit ensuite le fichier.
 Un nouveau nom ou un nouveau prix s’applique aussitôt, et un changement de limite fait revérifier ce modèle.
@@ -344,8 +365,8 @@ Une connexion qui disparaît du fichier est mise en pause, jamais supprimée.
 ### Sur vos autres ordinateurs {#on-your-other-computers}
 
 Quand un autre ordinateur exécute du travail pour vous, la ligne d’une connexion personnalisée propose **Utiliser**, qui nomme cet ordinateur.
-Vous saisissez la clé propre à cet autre ordinateur, et il garde lui-même la clé ; cet ordinateur-ci n’en garde aucune copie.
-Avec cette clé, il vérifie le premier modèle que cet ordinateur-ci a déjà vérifié, puis reprend les vérifications de cet ordinateur-ci pour les autres modèles que nomme sa propre liste de modèles ; il vérifie lui-même tout autre modèle.
+Vous saisissez la clé propre à cet autre ordinateur, et il garde lui-même la clé ; l’ordinateur où vit votre second n’en garde aucune copie.
+Avec cette clé, il vérifie le premier modèle que l’ordinateur de votre second a déjà vérifié, puis reprend ses vérifications pour les autres modèles que nomme sa propre liste de modèles ; il vérifie lui-même tout autre modèle.
 Les changements apportés ensuite à la connexion la suivent là-bas.
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
@@ -403,8 +424,8 @@ Pour retirer un service, choisissez **Retirer** sur sa ligne, puis **Retirer le 
 
 Sous **Intelligence**, après **Recherche web**, **Génération d’images** liste ce avec quoi votre équipage peut créer des images, chacun avec un interrupteur.
 
-- **Codex** crée des images avec le modèle d’images d’OpenAI grâce à votre forfait Codex et compte sur son allocation ; la consigne de l’équipier et les images qu’il nomme vont à OpenAI. Il s’affiche tant qu’un abonnement Codex à un forfait payant est connecté, sur cet ordinateur ou sur un ordinateur qui exécute votre travail.
-- **Grok** crée des images avec Grok Imagine de xAI grâce à votre abonnement Grok et compte sur son allocation ; la consigne de l’équipier et les images qu’il nomme vont à xAI. Il s’affiche tant qu’un abonnement Grok est connecté, sur cet ordinateur ou sur un ordinateur qui exécute votre travail ; une clé d’API Grok ne crée jamais d’images.
+- **Codex** crée des images avec le modèle d’images d’OpenAI grâce à votre forfait Codex et compte sur son allocation ; la consigne de l’équipier et les images qu’il nomme vont à OpenAI. Il s’affiche tant qu’un abonnement Codex à un forfait payant est connecté, sur l’ordinateur où vit votre second ou sur un ordinateur qui exécute votre travail.
+- **Grok** crée des images avec Grok Imagine de xAI grâce à votre abonnement Grok et compte sur son allocation ; la consigne de l’équipier et les images qu’il nomme vont à xAI. Il s’affiche tant qu’un abonnement Grok est connecté, sur l’ordinateur où vit votre second ou sur un ordinateur qui exécute votre travail ; une clé d’API Grok ne crée jamais d’images.
 
 Chacun est activé au départ.
 Un équipier crée une image quand son travail en demande une, comme une icône, un sprite ou une illustration, et l’enregistre comme un nouveau PNG ou JPEG dans sa copie de travail ou le dossier de sa tâche, jamais par-dessus un fichier.

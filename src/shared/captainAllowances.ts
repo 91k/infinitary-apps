@@ -66,6 +66,15 @@ export type AllowedReader = "crewmate" | "reviewer";
 /** The heading every list opens with, so the rule that points at it can name it. */
 export const ALREADY_ALLOWED_HEADING = "Already allowed";
 
+/** What a crewmate's list says when nothing stands, so an earlier list it read is not taken as current. */
+// i18n-exempt: served to the model, never shown.
+export const NOTHING_ALREADY_ALLOWED = "Nothing is recorded as already allowed on this task now.";
+
+/** How a crewmate's list opens, the same bytes in every brief that carried one. */
+export function alreadyAllowedOpening(reader: AllowedReader): string {
+  return `${ALREADY_ALLOWED_HEADING}, as the app recorded it from the captain's own words and clicks${reader === "reviewer" ? " on this change" : " on this task"}:`;
+}
+
 /** One yes, with its card, which a check request names to take its approval from it (INF-4446). */
 function allowanceLine(entry: ServedAllowance): string {
   const where = entry.from ? ` on ${entry.from.key} "${entry.from.title}", whose work this is` : "";
@@ -83,13 +92,19 @@ function allowanceLine(entry: ServedAllowance): string {
  * covers is not asked again; the reader judges what falls inside it. A
  * write `github_write` would keep for the captain's click goes on the yes
  * it names as its allowance (`kept-write`); a browser handoff and anything
- * no entry names still ask. Empty when nothing is recorded.
+ * no entry names still ask. Empty when nothing is recorded. `write` is the
+ * reader's name for that write (`standingOverrideWords`); only a crewmate's
+ * list names it.
  */
-export function alreadyAllowedWords(allowed: AlreadyAllowed, reader: AllowedReader): string {
+export function alreadyAllowedWords(
+  allowed: AlreadyAllowed,
+  reader: AllowedReader,
+  write: string,
+): string {
   const lines = [
     ...(allowed.override
       ? [
-          `- ${reader === "reviewer" ? reviewerOverrideWords(allowed.override) : standingOverrideWords(allowed.override)}`,
+          `- ${reader === "reviewer" ? reviewerOverrideWords(allowed.override) : standingOverrideWords(allowed.override, write)}`,
         ]
       : []),
     ...allowed.allowances.map(allowanceLine),
@@ -98,12 +113,8 @@ export function alreadyAllowedWords(allowed: AlreadyAllowed, reader: AllowedRead
   const close =
     reader === "reviewer"
       ? "Access or a step an entry covers is not a finding; access or a step none covers still needs the captain's consent on a card."
-      : "Where an ask of yours falls inside an entry, it is that consent: do not ask again; for a write github_write would keep, name the entry's card as its allowance. A browser handoff and anything no entry names still ask. Only the captain's words take an entry back.";
-  return [
-    `${ALREADY_ALLOWED_HEADING}, as the app recorded it from the captain's own words and clicks${reader === "reviewer" ? " on this change" : " on this task"}:`,
-    ...lines,
-    close,
-  ].join("\n");
+      : `Where an ask of yours falls inside an entry, it is that consent: do not ask again; for a write ${write} would keep, name the entry's card as its allowance, except a yes the action gate kept, which lets only its own call run, once. A browser handoff and anything no entry names still ask. Only the captain's words take an entry back.`;
+  return [alreadyAllowedOpening(reader), ...lines, close].join("\n");
 }
 
 /** What a crewmate is served when the captain takes back a recorded yes. */
@@ -114,4 +125,15 @@ export function allowanceTakenBackWords(entry: Pick<CaptainAllowance, "words" | 
 /** A recorded yes as its timeline row says it. */
 export function allowanceRowWords(entry: Pick<CaptainAllowance, "words" | "covers">): string {
   return `You said yes: "${entry.words}". It covers: "${entry.covers}"`;
+}
+
+/**
+ * The captain's Allow on a Secrets use card as a recorded yes's words
+ * (docs/secrets.md, "One yes for a check and its key"); the card's title
+ * names the key and the program, and is left out when unknown. The scope
+ * rides in the words, since the host never judges what a reason names.
+ */
+export function secretsAllowWords(title: string): string {
+  // i18n-exempt: the record's words, served to the model like choiceWords' click; the card's title is already in the captain's language.
+  return `Allow on ${title.trim() ? `the Secrets card "${title.trim()}"` : "a Secrets card"}: a yes only for the check its reason names, never a deploy, send or other action`;
 }

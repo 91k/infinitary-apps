@@ -1,6 +1,12 @@
 import type { AutomationList } from "@shared/automation";
 import * as m from "@shared/i18n/messages.generated";
-import { PROJECT_SETTINGS_PATH, type ProjectFileFault, ruleKeyOf } from "@shared/projectFiles";
+import {
+  PROJECT_SETTINGS_PATH,
+  type ProjectFileFault,
+  panelFolderOf,
+  ruleKeyOf,
+  runbookFolderOf,
+} from "@shared/projectFiles";
 import { useEffect, useState } from "react";
 import { appReadExecutor } from "../plugins/reads/appExecutor";
 import { shortCommit } from "./AutomationFileRule";
@@ -107,13 +113,19 @@ function faultWords(fault: ProjectFileFault): string {
   }
 }
 
-/** What the faults hold back, once each: a rule by its key, or the settings. */
+/** What the faults hold back, once each: a rule by its key, the settings, a runbook or a panel. */
 function heldWords(faults: readonly ProjectFileFault[]): string[] {
   const words = new Set<string>();
   for (const fault of faults) {
     const key = ruleKeyOf(fault.path);
     if (key) words.add(m.projectFilesHeldRule({ rule: key }));
     else if (fault.path === PROJECT_SETTINGS_PATH) words.add(m.projectFilesHeldSettings());
+    else {
+      const folder = runbookFolderOf(fault.path);
+      const panel = panelFolderOf(fault.path);
+      if (folder) words.add(m.projectFilesHeldRunbook({ runbook: folder }));
+      else if (panel) words.add(m.projectFilesHeldPanel({ panel }));
+    }
   }
   return [...words];
 }

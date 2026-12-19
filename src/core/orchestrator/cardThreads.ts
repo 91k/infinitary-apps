@@ -1,8 +1,9 @@
 import type { AttachmentRef } from "@shared/attachments";
 import { cardAnswerLines } from "@shared/cardAnswerLines";
 import { ANYTHING_ELSE_MAX_CHARS, withAnythingElse } from "@shared/cardAnswers";
-import { ANSWER_DONE_LABEL } from "@shared/cardLeave";
+import { ANSWER_DONE_LABEL, SIGNED_OFF_ACTION_ID } from "@shared/cardLeave";
 import type { CardNote } from "@shared/cardNotes";
+import { cardPlaceWords, shownToCaptain } from "@shared/cardPlace";
 import {
   CARD_REPLY_MAX_CHARS,
   type Card,
@@ -34,13 +35,12 @@ import type { EmittedCardInput } from "../session/tools";
 import { TaskService } from "../tasks/taskService";
 import { cardConsents } from "./automaticChoice";
 import { buildEmittedCard, cardEmitter, FIRSTMATE_CARD_PREFIX } from "./cardEmit";
-import { cardMutationText, heldLineWords } from "./cardMutationText";
+import { cardMutationText, heldLineWords, lineWriterWords } from "./cardMutationText";
 import { resolveRevisionTargets, revisionLinks } from "./cardNavigation";
 import {
   crewmateSettleRefusal,
   firstmateSettleRefusal,
   firstmateSignOffRefusal,
-  SIGNED_OFF_ACTION_ID,
   signOffRefusal,
 } from "./cardSignOff";
 import type { CardAuthorRef, CardServiceHost, CardStack } from "./cardStackTypes";
@@ -58,7 +58,6 @@ import type { WakeCard } from "./reportWakes";
 import { requiredActionCard, requiredActionProvenance } from "./requiredActionCard";
 import { openReviewQuestions } from "./reviewCard";
 import { revisionLineWords } from "./revisionLine";
-import { type StackHold, stackHold, stackHoldWords } from "./stackHold";
 
 /**
  * A card's thread and every write on someone else's card
@@ -645,7 +644,9 @@ export class CardThreads {
    * (INF-6523 part 3), which the app already handed to the reviewer.
    */
   wakeCards(taskId: string): { cards: WakeCard[]; reviewCards?: WakeCard[] } {
-    const cards = [...this.stack.cards.values()].filter((card) => !this.stackHold(card.id));
+    const cards = [...this.stack.cards.values()].filter((card) =>
+      shownToCaptain(this.stack.place(card.id)),
+    );
     const reviewCards = openReviewQuestions(cards, taskId, this.host.tasks);
     return {
       cards: cards
@@ -751,7 +752,7 @@ export class CardThreads {
     const card = this.stack.cards.get(id) ?? this.host.cardStore.get(id);
     if (!card) return undefined;
     const open = this.stack.cards.has(id);
-    const held = open ? this.stackHold(id) : undefined;
+    const place = this.stack.place(id);
     const task = card.taskId ? this.host.tasks.get(card.taskId) : undefined;
     const captainAction = task?.delivery?.captainAction;
     const question =
@@ -767,8 +768,8 @@ export class CardThreads {
       author: card.author,
       ...(task ? { task: task.key || task.id } : {}),
       open,
-      ...(held
-        ? { offStack: stackHoldWords(held, (taskId) => this.host.tasks.get(taskId)?.key || taskId) }
+      ...(place
+        ? { place: cardPlaceWords(place, (taskId) => this.host.tasks.get(taskId)?.key || taskId) }
         : {}),
       ...(past
         ? {
@@ -836,16 +837,6 @@ export class CardThreads {
           }
         : {}),
     };
-  }
-
-  /**
-   * Why the captain's stack does not show an open card, from the stage's
-   * typed hold on it (`stackHold`); undefined while the stack shows it or
-   * for no open card.
-   */
-  stackHold(id: string): StackHold | undefined {
-    const card = this.stack.cards.get(id);
-    return card && stackHold(card, this.stack.stage.of(card));
   }
 
   /**
@@ -1107,7 +1098,7 @@ export class CardThreads {
         ...this.mutationBase(this.stack.cards.get(id) ?? card, contributor),
         effect: "reply-only",
         unchanged: REPLY_FIELDS_KEPT,
-        display: this.stackHold(id) ? "held" : "available",
+        display: this.replyDisplay(id),
         ...this.lineResult(line, answer),
       };
       this.recordContribution(input, id, caller, result);
@@ -1182,7 +1173,7 @@ export class CardThreads {
           row.id,
           action,
           shown.createdAt,
-          requiredActionProvenance(this.host.tasks),
+          requiredActionProvenance(this.host.tasks, this.host.cardStore),
         );
         const stamped = this.stack.evidence.stamp({
           ...shown,
@@ -1365,6 +1356,16 @@ export class CardThreads {
     return undefined;
   }
 
+  /**
+   * Whether the captain sees a reply's line now. A card with no place (the
+   * record closed it, as for a dated clarification) reads its line where
+   * the captain reads that card's record, so it is available.
+   */
+  private replyDisplay(id: string): CardMutation["display"] {
+    const place = this.stack.place(id);
+    return !place || shownToCaptain(place) ? "available" : "held";
+  }
+
   /** What a refusal or a result names of the card as it stands. */
   private mutationBase(card: Card, contributor: CardContributor): Omit<CardMutation, "effect"> {
     return {
@@ -1434,9 +1435,7 @@ export class CardThreads {
         ? {
             alreadyAnswered: {
               messageId: already.answersMessage ?? 0,
-              by:
-                already.contributor?.label ??
-                (already.who === "firstmate" ? "your first mate" : "the card's author"),
+              by: lineWriterWords(already),
               text: cutText(already.text.replace(/\s+/g, " "), 160),
             },
           }
@@ -1494,8 +1493,8 @@ export type CardRead = {
     choice?: { id: string; label: string };
     answers: string[];
   };
-  /** Why the captain's stack does not show the open card (`stackHoldWords`). */
-  offStack?: string;
+  /** Where the card stands for the captain, open or ended (`cardPlaceWords`). */
+  place?: string;
   lifecycle?: string;
   revision?: string;
   waitingOn?: { messageId: number; text: string };

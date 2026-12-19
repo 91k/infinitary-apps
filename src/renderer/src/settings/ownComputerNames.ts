@@ -1,6 +1,7 @@
+import type { AwakeLine } from "@shared/awake";
 import type { DeviceView, OwnComputerNames } from "@shared/devices";
 import * as m from "@shared/i18n/messages.generated";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 /**
  * This computer's own name and the one chosen for it (docs/devices.md, "A
@@ -45,7 +46,27 @@ export function thisFacts(fromAView: boolean, names: OwnComputerNames | null): s
   return [lives, ...shownAs, m.settingsDevicesOwnNamePart({ name: names.name })].join(" · ");
 }
 
-/** The local worker retains its ID for task placement, but Home represents it in Devices. */
-export function useOtherDevices(devices: DeviceView[]): DeviceView[] {
-  return useMemo(() => devices.filter((device) => !device.homeWork), [devices]);
+/** How long a quoted direction runs in a row before it is cut; the whole direction stays in the row's title. */
+const AWAKE_QUOTE_MAX = 80;
+
+/**
+ * A computer's stay-awake line (docs/devices.md, "Staying awake while it
+ * works"): what it does while it works on the power it last read, quoting the
+ * standing direction that decided when one did.
+ */
+export function awakeWords(line: AwakeLine): string {
+  if (!line.can) return m.settingsDevicesAwakeCannot();
+  if (line.direction) {
+    const direction =
+      line.direction.length > AWAKE_QUOTE_MAX
+        ? `${line.direction.slice(0, AWAKE_QUOTE_MAX - 1).trimEnd()}…`
+        : line.direction;
+    return line.keeps
+      ? m.settingsDevicesAwakeKeepsDirection({ direction })
+      : m.settingsDevicesAwakeSleepsDirection({ direction });
+  }
+  if (line.keeps) return m.settingsDevicesAwakeKeeps();
+  return line.power === "battery"
+    ? m.settingsDevicesAwakeBattery()
+    : m.settingsDevicesAwakeSleeps();
 }

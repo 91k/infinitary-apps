@@ -41,6 +41,11 @@ import {
 } from "@shared/keptFiles";
 import { readSavedKeymap, type SavedKeymap, type SavedKeymapRead } from "@shared/keymap";
 import {
+  DEFAULT_LIVE_VOICE,
+  type LiveVoiceSettings,
+  liveVoiceSettingsSchema,
+} from "@shared/liveVoice";
+import {
   DEFAULT_LOCAL_ORCHESTRATOR_SETTING,
   type LocalOrchestratorSetting,
   localOrchestratorSettingSchema,
@@ -62,8 +67,10 @@ import {
   ambientStyleSchema,
   ambientVolumeSchema,
   appearanceSchema,
+  crewLabelsOf,
   DEFAULT_AMBIENT_VOLUME,
   DEFAULT_APPEARANCE,
+  DEFAULT_CREW_LABELS,
   DEFAULT_LAYOUT,
   DEFAULT_PERSONAL_PANELS,
   foldAmbientPause,
@@ -104,6 +111,7 @@ import { z } from "zod";
 import { runbookStateSchema } from "../../shared/runbooks";
 import { type SeatDigestEntry, seatDigestEntrySchema } from "../orchestrator/seatDigest";
 import type { AppDatabase } from "./db";
+import { prepared } from "./statements";
 
 const personalSeenSchema = z.object({ version: z.string(), since: z.number() });
 
@@ -234,9 +242,27 @@ export type SavedSearchService = { service: SearchService; ref: string; refused?
  * A model a newer build added keeps its reference here as written.
  */
 const savedDecisionKeysSchema = z.looseObject({ keys: z.record(z.string(), z.unknown()) });
+/** The `live-voice-key` row: the Gemini key's Secrets reference, never the key. */
+const savedLiveVoiceKeySchema = z.looseObject({ ref: z.string().min(1) });
 
 /** The `own-color-themes` row: the person's own color themes (docs/themes.md, "Your own themes"). */
 const ownColorThemesRowSchema = z.strictObject({ themes: ownColorThemesSchema });
+
+/**
+ * The `crew-labels` row's choice, Task key or Short title: Model and Off are
+ * the look's `showCrewModelNames`, and anything else in the row reads as none.
+ */
+function crewLabelsRow(saved: unknown): { crewLabels?: "key" | "short" } {
+  return saved === "key" || saved === "short" ? { crewLabels: saved } : {};
+}
+
+/** The `crew-grouping` row's choice, by project or none; anything else reads as by computer. */
+function crewGroupingRow(saved: unknown): { crewGrouping?: "project" | "none" } {
+  return saved === "project" || saved === "none" ? { crewGrouping: saved } : {};
+}
+
+/** Says the look's crew labels had their one move to Short title (`SettingsStore.getAppearance`). */
+const CREW_LABELS_MOVED = "crew-labels-short-v1";
 
 export class SettingsStore {
   private projection: Map<string, unknown> | undefined;
@@ -295,11 +321,11 @@ export class SettingsStore {
   ) {}
 
   private has(key: string): boolean {
-    return this.db.prepare("SELECT 1 FROM settings WHERE key = ?").get(key) !== undefined;
+    return prepared(this.db, "SELECT 1 FROM settings WHERE key = ?").get(key) !== undefined;
   }
 
   private get(key: string): unknown {
-    const row = this.db.prepare("SELECT value FROM settings WHERE key = ?").get(key) as
+    const row = prepared(this.db, "SELECT value FROM settings WHERE key = ?").get(key) as
       | { value: string }
       | undefined;
     if (!row) return undefined;
@@ -520,6 +546,51 @@ export class SettingsStore {
     });
   }
 
+  /**
+   * The Live voice row (docs/live-voice.md): the picked live voice model and
+   * each source's approval, never a key. Absent, or a row this build cannot
+   * read, is no pick, so no call opens.
+   */
+  getLiveVoice(): LiveVoiceSettings {
+    const parsed = liveVoiceSettingsSchema.safeParse(this.get("live-voice"));
+    return parsed.success ? parsed.data : DEFAULT_LIVE_VOICE;
+  }
+
+  setLiveVoice(settings: LiveVoiceSettings): void {
+    this.set("live-voice", settings);
+  }
+
+  /** The Secrets reference of the Gemini key kept for Live voice, when one is named. */
+  getLiveVoiceKey(): string | undefined {
+    const parsed = savedLiveVoiceKeySchema.safeParse(this.get("live-voice-key"));
+    return parsed.success ? parsed.data.ref : undefined;
+  }
+
+  /**
+   * Every reference the key row names, or undefined when the row cannot be
+   * read, so Secrets forgets no key it may name.
+   */
+  readLiveVoiceKeys(): string[] | undefined {
+    if (!this.has("live-voice-key")) return [];
+    const parsed = savedLiveVoiceKeySchema.safeParse(this.get("live-voice-key"));
+    return parsed.success ? [parsed.data.ref] : undefined;
+  }
+
+  setLiveVoiceKey(ref: string | undefined): void {
+    if (ref) this.set("live-voice-key", { ref });
+    else this.remove("live-voice-key");
+  }
+
+  /** The live voice models whose test call came back without speech or work, as `source/model`. */
+  getLiveVoiceRefusals(): string[] {
+    const parsed = z.array(z.string()).safeParse(this.get("live-voice-refusals"));
+    return parsed.success ? parsed.data : [];
+  }
+
+  setLiveVoiceRefusals(refusals: string[]): void {
+    this.set("live-voice-refusals", refusals);
+  }
+
   /** The saved references as written, or undefined when the row cannot be read. */
   private savedDecisionKeys(): Record<string, unknown> | undefined {
     if (!this.has("decision-keys")) return {};
@@ -574,6 +645,18 @@ export class SettingsStore {
       }
       this.set("wash-default-forty-v1", true);
     }
+    // Short title is the crew labels' default: a look on Model moves to it
+    // once, whether Model was chosen or never chosen, since an older build
+    // saves both alike, and a Model chosen afterwards stays. The move saves
+    // Short title in the row an older build reads too, so its later saves keep it.
+    let labels = crewLabelsRow(this.get("crew-labels"));
+    if (!this.has(CREW_LABELS_MOVED)) {
+      if (crewLabelsOf({ ...appearance, ...labels }) === "model") {
+        labels = { crewLabels: DEFAULT_CREW_LABELS };
+        this.set("crew-labels", DEFAULT_CREW_LABELS);
+      }
+      this.set(CREW_LABELS_MOVED, true);
+    }
     const maximize = cardMaximizeRowSchema.safeParse(this.get("card-maximize"));
     const language = languageRowSchema.safeParse(this.get("language"));
     const fonts = fontsRowSchema.safeParse(this.get("fonts"));
@@ -598,7 +681,8 @@ export class SettingsStore {
         : {}),
       ...(ambient.data?.on && this.get("ambient-paused") === true ? { ambientPaused: true } : {}),
       ...(this.get("ambient-away-plays") === true ? { ambientPlaysWhenAway: true } : {}),
-      ...(this.get("crew-grouping") === "project" ? { crewGrouping: "project" as const } : {}),
+      ...crewGroupingRow(this.get("crew-grouping")),
+      ...labels,
       ...(this.get("card-view") === "list" ? { cardView: "list" as const } : {}),
       ...(this.get("side-by-side-views") === false ? { sideBySideViews: false } : {}),
       ...(ambient.success
@@ -631,7 +715,11 @@ export class SettingsStore {
    * (`ambient-music`), and a look without them keeps the saved ones; its
    * style goes to `ambient-style` the same way. Keep playing while away is
    * `ambient-away-plays`, kept only while on, and grouping the crew by
-   * project is `crew-grouping`, kept only while chosen, as the list view is
+   * project or not at all is `crew-grouping`, kept only while chosen; an
+   * older build reads anything but project there as by computer. Crew labels showing
+   * a task's key or short title are `crew-labels`, kept only while chosen,
+   * and the look keeps `showCrewModelNames` false for Off and true for every
+   * other choice, which an older build reads (`crewLabelsOf`), as the list view is
    * `card-view`, and side-by-side views are `side-by-side-views`, kept only
    * while off. A look saved paused, by this
    * build's read of the old `ambient-paused` row or by an older view, is
@@ -668,6 +756,7 @@ export class SettingsStore {
       colorTheme,
       ownColorThemes: _ownThemes,
       crewGrouping,
+      crewLabels: _crewLabels,
       cardView,
       sideBySideViews,
       usageWrapped,
@@ -679,7 +768,12 @@ export class SettingsStore {
       ...appearance,
     });
     const size = splitSize(chosenSize);
-    const look = { ...rest, ...(size.look === undefined ? {} : { size: size.look }) };
+    const labels = crewLabelsOf({ ...was, ...appearance });
+    const look = {
+      ...rest,
+      showCrewModelNames: labels !== "off",
+      ...(size.look === undefined ? {} : { size: size.look }),
+    };
     if (ambientMusic !== undefined || ambientVolume !== undefined)
       this.set("ambient-music", {
         on: ambientMusic ?? false,
@@ -692,8 +786,11 @@ export class SettingsStore {
     this.remove("ambient-paused");
     if (ambientPlaysWhenAway) this.set("ambient-away-plays", true);
     else this.remove("ambient-away-plays");
-    if (crewGrouping === "project") this.set("crew-grouping", "project");
+    if (crewGrouping === "project" || crewGrouping === "none")
+      this.set("crew-grouping", crewGrouping);
     else this.remove("crew-grouping");
+    if (labels === "key" || labels === "short") this.set("crew-labels", labels);
+    else this.remove("crew-labels");
     if (cardView === "list") this.set("card-view", "list");
     else this.remove("card-view");
     if (sideBySideViews === false) this.set("side-by-side-views", false);

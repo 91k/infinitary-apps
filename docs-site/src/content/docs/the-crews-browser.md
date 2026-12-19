@@ -20,6 +20,7 @@ If the work computer is disconnected when the home turns task browsing off, it k
 The browser runs on the computer where the task runs, and belongs to that one task.
 It starts empty and signed out of everything, kept apart from your own browser, so it never uses your own browser's sign-ins, history or saved passwords.
 When Google Chrome or Microsoft Edge is installed on that computer, the task's browser runs in it, kept apart the same way; otherwise it uses Infinitary's own.
+Google refuses sign-in in a browser built into an app, so a Google sign-in in a task's browser needs Google Chrome on that computer; without it, the line under the address field says so.
 On a computer your organization manages, its administrator can require Chrome or Edge: then each browser starts with a fresh profile under the organization's browser policy, and with neither usable the browser does not open, and the crewmate and the Browser tab say why.
 Its window stays minimized, and the crewmate's pictures of the page never bring it onto your screen.
 It can appear for an instant when a site opens a second page, and on Linux also when the browser opens.
@@ -147,8 +148,8 @@ The line under the page says which, such as "temporary · keeps what you signed 
 Each computer keeps its own sign-ins, and none is copied to another computer or to a file.
 They stay in that computer's browser profile, not in protected storage, so they are as safe as that computer's own login and disk.
 
-On the computer where your first mate lives, the list is in Settings → **Secrets**, under **Signed-in sites**, with each computer's sites under its name.
-On a computer that controls your first mate from elsewhere, it is in Settings → **General**, under **Website sign-ins**.
+On every computer, including one that controls your first mate from elsewhere, the list is in Settings → **Secrets**, under **Signed-in sites**, with each computer's sites under its name.
+On a computer that keeps no protected secrets, Secrets holds only this list.
 Each site shows when you signed in, its **Later tasks** rule and **Remove**, which signs it out on that computer at once.
 **Remove all** signs that computer out of every site, including sign-ins never added to the list.
 
@@ -197,7 +198,7 @@ A file it does not have is yours to give: it asks you on a card that hands you t
 ## On your other computers
 
 A task that runs on another of your computers has its browser there.
-You watch it and take control from any window, as you would a browser on this computer.
+You watch it and take control from any window, as you would a browser on the computer you are using.
 That computer keeps its own signed-in sites, and the [private sites](#private-sites) list applies there too.
 A page there that asks for a file while you have control waits for the crewmate, since Infinitary's file picker cannot reach that computer.
 See [Your other computers](/your-other-computers/).

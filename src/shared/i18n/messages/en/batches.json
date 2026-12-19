@@ -45,6 +45,7 @@
   "batchesPanelHoldMergeWay": "Held since {time}: your project's merge settings refuse this way to merge",
   "batchesPanelHoldRefused": "Held since {time}: the merge was refused ({detail})",
   "batchesPanelHoldRules": "Held since {time}: your project's branch rules refuse the merge",
+  "batchesPanelHoldUnconfirmed": "Held since {time}: the merge was not confirmed where your project lives, and the pull request is still open",
   "batchesPanelHours": "{hours}h {minutes}m",
   "batchesPanelInQueue": "in merge queue",
   "batchesPanelLastDay": "Last day",
@@ -60,6 +61,7 @@
   "batchesPanelMembersLabel": "Changes in this batch",
   "batchesPanelMerged": "merged",
   "batchesPanelMergedNumber": "#{number} merged",
+  "batchesPanelMerging": "merging {duration}",
   "batchesPanelMinutes": {
     "plural": "count",
     "one": "{count}m",
@@ -154,6 +156,12 @@
   "batchesPanelStartNow": "Start now",
   "batchesPanelStateChecking": "Checking since {time}",
   "batchesPanelStateCombining": "Combining the changes again on the newest main branch",
+  "batchesPanelStateMergeFailing": {
+    "plural": "count",
+    "one": "Checks passed; merging since {time}. The merge failed once where the project lives; the app keeps trying ({detail})",
+    "other": "Checks passed; merging since {time}. The merge failed {count} times where the project lives; the app keeps trying ({detail})"
+  },
+  "batchesPanelStateMerging": "Checks passed; merging since {time}",
   "batchesPanelStateOpening": "Opening the batch's pull request",
   "batchesPanelStateQueue": "Passed its checks and waiting in your project's merge queue",
   "batchesPanelStateWaitsForWords": "Checks passed; waiting since {time} for {key}’s crewmate to answer your newer words",
@@ -221,5 +229,6 @@
   "batchesPanelWhoRule": "A rule where your project lives holds it, such as a required review.",
   "batchesPanelWhoSentBack": "{key} took out the changes that failed and is fixing the rest.",
   "batchesPanelWhoStalled": "Nothing is moving this batch: {key} stopped and no checks are running.",
+  "batchesPanelWhoUnconfirmed": "Where your project lives, the merge was not confirmed. Nothing was sent again: Try again sends a new merge.",
   "batchesReadWords": "your batches of approved changes"
 }

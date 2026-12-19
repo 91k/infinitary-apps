@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
-import { describe, expect, it, onTestFinished } from "vitest";
+import { runAntigravityMultiAccount } from "@shared/providers";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { AgyCommandScenario } from "../../../tests/helpers/agyCommandStandIn";
 import type { AgyScenario } from "../../../tests/helpers/agyStandIn";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -111,7 +112,7 @@ async function setUp(
   );
   home.connect(
     vault,
-    { record: () => {} },
+    { replace: () => {} },
     { latest: () => undefined, refresh: async () => undefined },
     (accountId, cutOff) => vault.noteCutOff(accountId, cutOff),
     { served, accountsDir },
@@ -128,6 +129,7 @@ async function setUp(
     agy,
     home,
     vault,
+    served,
     listed,
     logged,
     settled,
@@ -167,11 +169,14 @@ describe("Antigravity's background offer check", () => {
     expect(app.listed()).toEqual([B.id]);
 
     // Each check opened one session with no tool servers, sent no prompt and closed it,
-    // in a folder inside the account's own, which it removed.
+    // in a folder inside the account's own, which it removed. The check offering
+    // A and B switched to B to read its thinking levels (INF-11388 part 2).
     const log = app.agy.log();
-    expect(methods(log)).toEqual(
-      Array(3).fill(["initialize", "session/new", "session/close"]).flat(),
-    );
+    expect(methods(log)).toEqual([
+      ...["initialize", "session/new", "session/close"],
+      ...["initialize", "session/new", "session/set_config_option", "session/close"],
+      ...["initialize", "session/new", "session/close"],
+    ]);
     for (const start of starts(log)) {
       expect(start.args).toEqual(["acp", "--gemini-dir", join(app.folder, "offer-check")]);
     }
@@ -180,6 +185,51 @@ describe("Antigravity's background offer check", () => {
     }
     expect(existsSync(join(app.folder, "offer-check"))).toBe(false);
     expect(app.settled.filter((id) => id === ACCOUNT_ID)).toHaveLength(3);
+  });
+
+  /**
+   * Intent: outside issue #997 and #982's thinking-level ask (INF-11388
+   * part 2): each Antigravity model's thinking menu lists the levels the
+   * program offers that model, read at the offer check by switching through
+   * the offered models with no prompt; Extra high and Max are separate rungs;
+   * a model offering none shows its own fixed entry; until read, Low, Medium
+   * and High stay.
+   */
+  it("gives each offered model the thinking menu the program names for it", async () => {
+    const C = { id: "gemini-4-neon", name: "Gemini 4 Neon" };
+    const app = await setUp({
+      models: [A, B, C],
+      thoughtLevelsByModel: {
+        [A.id]: ["low", "medium", "high", "xhigh", "max"],
+        [B.id]: ["low", "high"],
+      },
+      turns: [],
+    });
+    const menus = () =>
+      Object.fromEntries(
+        (
+          app.vault.availableModelsByAccount().find((row) => row.accountId === ACCOUNT_ID)
+            ?.models ?? []
+        ).map((model) => [model.id, model.reasoningCapabilities]),
+      );
+    expect(menus()).toEqual({ [A.id]: { levels: ["low", "medium", "high"] } });
+
+    await app.home.checkOffers();
+    expect(menus()).toEqual({
+      [A.id]: { levels: ["low", "medium", "high", "xhigh", "max"] },
+      [B.id]: { levels: ["low", "high"] },
+      [C.id]: { levels: [], fixed: "default" },
+    });
+    const log = app.agy.log();
+    expect(
+      log
+        .filter((entry) => entry.method === "session/set_config_option")
+        .map((entry) => entry.params),
+    ).toEqual([
+      expect.objectContaining({ configId: "model", value: B.id }),
+      expect.objectContaining({ configId: "model", value: C.id }),
+    ]);
+    expect(methods(log)).not.toContain("session/prompt");
   });
 
   it("shows the plan tier the program names on the account's row", async () => {
@@ -195,9 +245,9 @@ describe("Antigravity's background offer check", () => {
     ["exiting", { exitAt: "session/new", turns: [] }, "stopped"],
     ["malformed", { malformedAt: "session/new", turns: [] }, "other"],
     [
-      "offering no Gemini model",
-      { models: [{ id: "claude-sonnet", name: "Claude Sonnet" }], turns: [] },
-      "no-gemini",
+      "offering only Orchestrator models",
+      { models: [{ id: "gemini-pro-orchestrator-neon", name: "Orchestrator (Neon)" }], turns: [] },
+      "none-to-run",
     ],
   ] satisfies [string, AgyScenario, string][])(
     "keeps the offers and tier, records no sign-out and logs once when the program is %s",
@@ -346,6 +396,121 @@ describe("Antigravity's background offer check", () => {
 });
 
 /**
+ * Intent: issue #808, "Antigravity sign-in lists only one model": after a
+ * fresh sign-in Settings listed only Gemini 4 Hydrogen, the shipped list,
+ * for up to ten minutes, though the program offered three models. A sign-in
+ * that ends signed in reads what the program offers the new sign-in at
+ * once, on agy's own sign-in (the shipped one-account path) and in an
+ * account's own folder; and a check that failed before the sign-in no longer
+ * holds the next opening of Settings for ten minutes. The program offers
+ * what INF-12662's lab heard from it: Neon, Carbon and Hydrogen.
+ */
+describe("An Antigravity sign-in", () => {
+  const OFFERED = [
+    { id: "gemini-4-neon", name: "Gemini 4 Neon" },
+    { id: "gemini-4-carbon", name: "Gemini 4 Carbon" },
+    A,
+  ];
+  const LINK = "https://accounts.google.com/o/oauth2/auth?access_type=offline&client_id=agy";
+  const LOGIN: NonNullable<AgyCommandScenario["login"]> = {
+    stdout: `Open this link in a browser to log in with Google:\n\n  ${LINK}\n\nThen paste the authorization code, or the full URL of the page you land on, and press Enter:\n`,
+    readCode: true,
+    exit: 0,
+  };
+
+  afterEach(() => {
+    runAntigravityMultiAccount(true);
+    vi.unstubAllEnvs();
+  });
+
+  /**
+   * The app at start with the program signed out, so the startup sweep's
+   * check failed, on agy's own sign-in or in the account's folder. The
+   * home folder is a scratch one, so agy's own sign-in is never the real one.
+   */
+  async function signedOutAtStart(path: "agy's own sign-in" | "the account's folder") {
+    runAntigravityMultiAccount(path === "the account's folder");
+    const home = scratchDir("infinitary-agy-offers-home-");
+    vi.stubEnv("HOME", home);
+    vi.stubEnv("USERPROFILE", home);
+    const app = await setUp({ auth: "required", turns: [] });
+    await app.home.checkOffers();
+    expect(app.listed()).toEqual([A.id]);
+    return app;
+  }
+
+  /** Signs in as Settings does, the program's page answered with a code once `onPage` has run. */
+  async function signIn(app: Awaited<ReturnType<typeof setUp>>, onPage: () => void) {
+    const bridge: AuthInteractionBridge = {
+      prompt: async () => {
+        onPage();
+        return "4/0Abc-code";
+      },
+      notify: () => {},
+      openExternal: async () => {},
+      signal: new AbortController().signal,
+    };
+    await app.vault.signIn(ACCOUNT_ID, bridge);
+    // What Settings does once a sign-in ends (`signInHere`).
+    await app.served.refresh(ACCOUNT_ID);
+  }
+
+  it.each(["agy's own sign-in", "the account's folder"] as const)(
+    "lists every offered model and the plan tier at once on %s",
+    async (path) => {
+      const app = await signedOutAtStart(path);
+      app.agy.loginScenario(LOGIN, { auth: "required", turns: [] });
+
+      // Google's page signs the program in while the person reads it.
+      await signIn(app, () =>
+        app.agy.loginScenario(LOGIN, { models: OFFERED, tier: TIER, turns: [] }),
+      );
+
+      expect(app.listed()).toEqual(OFFERED.map((model) => model.id));
+      const row = (await app.vault.views()).find((view) => view.id === ACCOUNT_ID);
+      expect(row?.plan).toBe(TIER);
+      const log = app.agy.log();
+      expect(methods(log)).not.toContain("session/prompt");
+      // One sign-in, and the read after it, which opened a session.
+      expect(
+        starts(log).filter((entry) => (entry.args as string[]).includes("--login")),
+      ).toHaveLength(1);
+      // The read switched to Carbon and Hydrogen to read their thinking levels (INF-11388 part 2).
+      const signedIn = log.findIndex((entry) => entry.code === "4/0Abc-code");
+      expect(methods(log.slice(signedIn))).toEqual([
+        "initialize",
+        "session/new",
+        "session/set_config_option",
+        "session/set_config_option",
+        "session/close",
+      ]);
+    },
+  );
+
+  it.each(["agy's own sign-in", "the account's folder"] as const)(
+    "checks again when Settings opens after a sign-in whose read heard nothing, on %s",
+    async (path) => {
+      const app = await signedOutAtStart(path);
+      app.agy.loginScenario(LOGIN, { auth: "required", turns: [] });
+      // The program is still not ready when the sign-in reads its offers.
+      await signIn(app, () => {});
+      expect(app.listed()).toEqual([A.id]);
+
+      // A minute later, well inside ten minutes of the startup sweep's
+      // failed check, the program answers and Settings opens.
+      app.agy.play({ models: OFFERED, turns: [] });
+      app.tick(60_000);
+      await app.home.opened();
+      await app.home.checkOffers({ staleOnly: true });
+
+      expect(app.listed()).toEqual(OFFERED.map((model) => model.id));
+    },
+    // Up to six starts of the stand-in; the fastest of ten Mac runs took 1.02 s (docs/test-cohorts.md, "Budgets").
+    10_000,
+  );
+});
+
+/**
  * INF-8664's approved plan, part 3: Check for new models on an Antigravity
  * account's row runs the offer check now and says "Checked just now" or why
  * it failed.
@@ -358,9 +523,11 @@ describe("Check for new models on an Antigravity account", () => {
 
     expect(await app.home.checkAccount(ACCOUNT_ID)).toBe("checked");
     expect(app.listed()).toEqual([A.id, B.id]);
-    expect(methods(app.agy.log())).toEqual(
-      Array(2).fill(["initialize", "session/new", "session/close"]).flat(),
-    );
+    // The second check switched to B to read its thinking levels (INF-11388 part 2).
+    expect(methods(app.agy.log())).toEqual([
+      ...["initialize", "session/new", "session/close"],
+      ...["initialize", "session/new", "session/set_config_option", "session/close"],
+    ]);
   });
 
   it.each([
@@ -397,14 +564,16 @@ describe("Check for new models on an Antigravity account", () => {
     const read: string[] = [];
     const modelListRead = async (accountId: string) => {
       read.push(accountId);
-      return "checked" as const;
+      return { outcome: "checked" as const };
     };
 
-    expect(await app.home.checkModels(ACCOUNT_ID, modelListRead)).toBe("checked");
+    expect(await app.home.checkModels(ACCOUNT_ID, modelListRead)).toEqual({ outcome: "checked" });
     expect(app.listed()).toEqual([A.id, B.id]);
     expect(read).toEqual([]);
 
-    expect(await app.home.checkModels("a-claude-account", modelListRead)).toBe("checked");
+    expect(await app.home.checkModels("a-claude-account", modelListRead)).toEqual({
+      outcome: "checked",
+    });
     expect(read).toEqual(["a-claude-account"]);
     expect(starts(app.agy.log())).toHaveLength(2);
   });
@@ -458,7 +627,7 @@ describe("Check for new models on an Antigravity account", () => {
     );
     home.connect(
       vault,
-      { record: () => {} },
+      { replace: () => {} },
       { latest: () => undefined, refresh: async () => undefined },
       (accountId, cutOff) => vault.noteCutOff(accountId, cutOff),
       { served, accountsDir },

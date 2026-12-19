@@ -1,31 +1,37 @@
 ---
 source:
   start:
-    "2a45f040d3491b41"
+    "3d136546609fb933"
   "#where-integrations-live":
-    "9267803a718b9a80"
+    "911a6a012d9f42d2"
   "#github-gitlab-github-enterprise-and-bitbucket":
-    "aaf85f26d19f3420"
+    "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "c18e5e1e9d926033"
+    "aa0abbcc99135b0a"
   "#mcp-servers":
-    "c0484ebbf4f55513"
+    "85b4183bd4e027f3"
+  "#several-accounts-of-one-service":
+    "250c340851467e32"
+  "#use-on":
+    "36eb2dec03f1f83f"
   "#on-a-computer-your-organization-manages":
-    "f9ae5a5fa215678d"
+    "42b4d37d4e547cc9"
   "#a-server-that-asks-you-to-sign-in":
-    "1a7eba7bde140bc3"
+    "d9e9e48f6b18ccb1"
   "#slack":
     "ac4e0d07820e5b76"
+  "#x":
+    "54d206328fd43375"
   "#a-server-that-needs-an-app-of-your-own":
-    "6c3a81ca5eb21447"
+    "91b5c7e04d4e1cba"
   "#what-each-action-may-do-without-asking-you":
-    "505f8c1832278ac2"
+    "a2c47461469ea377"
   "#a-crewmate-that-reads-words-anyone-can-write":
     "0e9db82c221cf93e"
   "#what-an-integration-can-tell":
-    "f9bc5aa28ccae671"
+    "bd61cabcca4cb06f"
   "#the-infinitary-command":
-    "00ddff5c32438108"
+    "0f126f1f528ab85f"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -38,26 +44,32 @@ Una integración es una conexión con algo fuera de tus proyectos, como GitHub, 
 Cada una tiene la sesión iniciada como tú.
 Tu primer oficial, tu tripulación, tus automatizaciones y tus paneles la alcanzan de la misma forma, con el mismo inicio de sesión y las mismas reglas.
 
-<img class="picture-dark" src="/pictures/integrations-dark.webp" alt="Configuración, sección Integraciones: un servidor Notes conectado con cada una de sus lecturas y su cambio en Asks you junto a un interruptor activado, luego botones para agregar GitHub, Google, un servidor MCP, Notion, Linear, Bitbucket, GitLab o GitHub Enterprise, el comando Infinitary desactivado y una lista Private sites vacía." width="1180" height="709" />
-<img class="picture-light" src="/pictures/integrations-light.webp" alt="Configuración, sección Integraciones: un servidor Notes conectado con cada una de sus lecturas y su cambio en Asks you junto a un interruptor activado, luego botones para agregar GitHub, Google, un servidor MCP, Notion, Linear, Bitbucket, GitLab o GitHub Enterprise, el comando Infinitary desactivado y una lista Private sites vacía." width="1180" height="709" />
+<img class="picture-dark" src="/pictures/integrations-dark.webp" alt="Configuración, sección Integraciones: Donde se alojan tus proyectos, con el grupo de la computadora donde vive tu primer oficial, que tiene un inicio de sesión de GitHub, su fila Confirma como y botones para agregar GitHub Enterprise, GitLab o Bitbucket, luego el grupo de otra computadora con su propio inicio de sesión de GitHub, y luego Conexiones con un servidor Notes que se ejecuta en esa computadora y botones para agregar Google, un servidor MCP, Notion, Linear, Atlassian o Slack." width="1100" height="665" />
+<img class="picture-light" src="/pictures/integrations-light.webp" alt="Configuración, sección Integraciones: Donde se alojan tus proyectos, con el grupo de la computadora donde vive tu primer oficial, que tiene un inicio de sesión de GitHub, su fila Confirma como y botones para agregar GitHub Enterprise, GitLab o Bitbucket, luego el grupo de otra computadora con su propio inicio de sesión de GitHub, y luego Conexiones con un servidor Notes que se ejecuta en esa computadora y botones para agregar Google, un servidor MCP, Notion, Linear, Atlassian o Slack." width="1100" height="665" />
 
 ## Dónde viven las integraciones {#where-integrations-live}
 
 Abre **Configuración** y luego **Integraciones**.
 También puedes buscar **Abrir Integraciones** en la búsqueda de comandos.
 
+La pestaña tiene dos listas.
+**Donde se alojan tus proyectos** tiene un grupo por cada una de tus computadoras, primero la computadora de tu primer oficial.
+Cada grupo muestra los inicios de sesión de esa computadora en GitHub, GitLab, GitHub Enterprise o Bitbucket y, debajo de cada inicio de sesión, **Confirma como**: el nombre y el correo que llevan ahí las nuevas confirmaciones de las tareas.
+**Conexiones** tiene todo lo demás que alcanzan tu primer oficial y tu tripulación, desde cada computadora.
+
 Cada fila es una conexión.
-Muestra el nombre de la conexión, como quién tiene la sesión iniciada o qué ejecuta, y cuántas de sus acciones están activadas.
+Muestra el nombre de la conexión, como quién tiene la sesión iniciada o dónde se ejecuta, y cuántas de sus acciones están activadas.
 Abre una fila para ver sus acciones, y lo que puede avisar a tus automatizaciones.
 
 El menú al final de una fila tiene:
 
 - **En pausa**: mientras su interruptor está activado, nadie la alcanza.
+- **Usar en**: qué proyectos pueden alcanzarla con su trabajo (consulta [Usar en](#use-on)).
 - **Comprobar ahora**, que comprueba que la conexión sigue funcionando.
 - **Editar comando**, disponible para un servidor MCP local.
 - **Cerrar sesión y quitar**, o **Quitar** para un servidor MCP.
 
-Los botones debajo de la lista conectan algo nuevo, como **GitHub**, **Google** o **Servidor MCP**.
+Los botones debajo de cada grupo y debajo de **Conexiones** conectan algo nuevo, como **GitHub**, **Google** o **Servidor MCP**.
 También puedes pedirle a tu primer oficial que conecte algo.
 Un inicio de sesión siempre te corresponde a ti, así que tu primer oficial te trae una tarjeta que abre esta pestaña.
 
@@ -67,7 +79,7 @@ Tu inicio de sesión en el sitio donde se alojan tus proyectos se guarda aquí.
 Consulta [Proyectos](/es/projects/#your-github-gitlab-or-bitbucket-sign-in) para ver cómo lo usa Infinitary para clonar un proyecto y ofrecer sus cambios.
 
 - **GitHub**: escribes un código en la página de GitHub en tu navegador.
-  Si GitHub CLI está en esta computadora y tu organización bloquea apps como Infinitary, **Usar GitHub CLI** usa el inicio de sesión que ya tiene GitHub CLI.
+  Si GitHub CLI está en la computadora donde vive tu primer oficial y tu organización bloquea apps como Infinitary, **Usar GitHub CLI** usa el inicio de sesión que ya tiene GitHub CLI.
 - **GitLab**: inicias sesión en tu navegador o pegas una clave, en gitlab.com o en tu propio servidor de GitLab.
 - **GitHub Enterprise**: creas una clave en tu propio servidor y la pegas aquí.
 - **Bitbucket**: creas un token de API en tu cuenta de Atlassian y lo pegas aquí, para bitbucket.org.
@@ -78,7 +90,7 @@ Cada fila tiene dos acciones: una que lee y otra que cambia algo, como **Cambiar
 Son las que usan tu primer oficial y tu tripulación para consultar cosas o actuar ahí más allá del trabajo propio de una tarea.
 La rama de una tarea, su solicitud de incorporación de cambios, sus comprobaciones y su fusión siguen en cambio los ajustes de tu proyecto.
 
-Si otra computadora hace trabajo para ti, su propio inicio de sesión de GitHub, para clonar e insertar ahí, también tiene una fila aquí.
+Si otra computadora hace trabajo para ti, tiene aquí su propio grupo, con su propio inicio de sesión de GitHub para clonar e insertar ahí.
 Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 Cerrar sesión en GitHub detiene los clones privados y las solicitudes de incorporación de cambios hasta que vuelvas a iniciar sesión.
@@ -106,7 +118,7 @@ Google no lo revisa, no muestra ninguna advertencia y no cierra su sesión a los
 7. Termina de iniciar sesión en la página de Google en tu navegador, con la cuenta de Google que creó tu cliente, y permite todos los permisos que enumera.
    El permiso de Drive cubre todo tu Drive, carpetas incluidas.
 
-Infinitary guarda el secreto del cliente en [Secretos](/es/secrets/) en esta computadora, y tu primer oficial y tu tripulación nunca lo ven.
+Infinitary guarda el secreto del cliente en [Secretos](/es/secrets/) en la computadora donde vive tu primer oficial, y tu primer oficial y tu tripulación nunca lo ven.
 Tu cliente solo sirve para la cuenta de Google que lo creó.
 Lo configuras una sola vez: después, iniciar sesión en Google empieza en el aviso.
 Si dejas sin marcar un permiso de Gmail o de Calendar, Infinitary no guarda nada y puedes volver a iniciar sesión.
@@ -132,6 +144,12 @@ La fila de Google dice cuándo la conexión te necesita:
 En esos dos últimos casos sigues con la sesión iniciada, y no hace falta volver a configurar nada.
 
 En tu iPhone o iPad, la fila de Google se configura de la misma forma: eliges el archivo de cliente, o pegas su contenido.
+
+Para conectar otra cuenta de Google, presiona de nuevo **Google** debajo de **Conexiones**, o **Añadir otra cuenta de Google** en tu iPhone, iPad o teléfono Android.
+Pasa por la misma configuración, con un cliente creado en el propio proyecto de Google Cloud de esa cuenta, así que inicia sesión en la página de Google con esa cuenta cada vez.
+Cada cuenta es una fila propia, con su nombre, sus reglas y sus aprobaciones, y tu primer oficial y tu tripulación nombran la cuenta que usan.
+Si inicias sesión en una fila con otra cuenta de Google, la fila se queda como estaba, e Infinitary ofrece añadir esa cuenta como una fila propia.
+**Cerrar sesión y quitar** en una fila de Google elimina lo que Infinitary guardó de todas las cuentas de Google, así que, con otra fila de Google conectada, pregunta primero.
 
 Con Google conectado, tu primer oficial y tu tripulación pueden buscar y leer tu correo, guardar un adjunto en la carpeta de una tarea, etiquetar o archivar un mensaje, redactar un mensaje y enviar uno.
 A partir del 1 de febrero de 2027, Google no deja que ningún agente de IA obtenga un archivo adjunto a un mensaje, así que desde entonces lo guardas tú desde Gmail.
@@ -174,7 +192,7 @@ Un servidor MCP es un programa o una dirección web que ofrece acciones a las ap
 3. En **Ejecuta**, escribe un programa y sus argumentos, o la dirección https del servidor.
 4. Presiona **Conectar**.
 
-Un programa se inicia en esta computadora cuando alguien lo usa.
+Un programa se inicia en la computadora donde vive tu primer oficial cuando alguien lo usa.
 Infinitary se conecta enseguida y abre la nueva fila en la propia lista de acciones del servidor.
 Si no puede conectarse, el formulario dice por qué.
 
@@ -192,13 +210,37 @@ También puedes pedirle a tu primer oficial que lo cambie; dale el nuevo comando
 Si se interrumpe el guardado, Infinitary solo restaura las aprobaciones anteriores al reiniciarse si puede comprobar que el comando original sigue guardado.
 Si ves los ajustes desde una app enlazada antigua, actualízala antes de elegir **Permitir siempre** para un comando MCP local. Puedes quitar aprobaciones sin actualizarla.
 
+### Varias cuentas de un mismo servicio {#several-accounts-of-one-service}
+
+Cada cuenta que conectas es una fila propia, con su nombre, sus reglas y sus aprobaciones.
+Cuando dos filas llegan al mismo servicio, tu primer oficial y tu tripulación nombran la fila a la que se refieren y dicen qué cuenta usaron.
+Una solicitud que solo nombra el servicio, como Notion, se rechaza en lugar de adivinarse, y cuando tus palabras dejan la cuenta abierta, te preguntan antes de enviar o cambiar nada.
+La tarjeta de aprobación dice qué cuenta actuaría cuando el servicio dice quién inició sesión.
+Por ahora, GitHub y Google aceptan una cuenta cada uno.
+
+### Usar en {#use-on}
+
+Cada conexión de **Conexiones** puede servir a todos los proyectos o solo a los que elijas.
+Elige **Usar en** en el menú de su fila y luego **Todos los proyectos** o **Proyectos elegidos**; una fila limitada nombra sus proyectos.
+Cuando conectas una segunda cuenta de un servicio, Infinitary pregunta una vez a qué proyectos sirve la nueva.
+Un tripulante que trabaja en un proyecto que quedó fuera no ve esa conexión, y sus llamadas se rechazan, sin importar lo que hayas permitido antes.
+Las solicitudes propias de tu primer oficial y las automatizaciones sin proyecto solo alcanzan conexiones con **Todos los proyectos**, así que una automatización sobre una conexión limitada necesita uno de sus proyectos.
+La página de cada proyecto en Configuración → **Proyectos** lista las conexiones limitadas que su trabajo puede alcanzar.
+GitHub, GitLab, GitHub Enterprise y Bitbucket siempre sirven a todos los proyectos, y un panel conserva lo que permitiste en su propia tarjeta.
+
 ### En una computadora que administra tu organización {#on-a-computer-your-organization-manages}
 
-Tu organización puede limitar los servidores MCP de esta computadora a `localhost` o `127.0.0.1`, con un puerto de 1024 a 65535 escrito en la dirección, como `http://localhost:3000/mcp`.
+Tu organización puede limitar los servidores MCP de esa computadora a `localhost` o `127.0.0.1`, con un puerto de 1024 a 65535 escrito en la dirección, como `http://localhost:3000/mcp`.
 **Configuración**, **General** muestra entonces **Servidores MCP en esta computadora** en **Establecido por tu organización**.
-Otra dirección en esta computadora, como `http://[::1]:3000/mcp`, `http://127.0.0.2:3000/mcp` o `http://localhost/mcp`, se rechaza, y el formulario dice por qué.
+Otra dirección en esa computadora, como `http://[::1]:3000/mcp`, `http://127.0.0.2:3000/mcp` o `http://localhost/mcp`, se rechaza, y el formulario dice por qué.
 Un servidor que agregaste antes en una dirección así sigue en la lista, detenido, hasta que lo quites o tu organización levante el límite.
-El mismo límite se aplica a una página de inicio de sesión en esta computadora.
+El mismo límite se aplica a una página de inicio de sesión en esa computadora.
+
+Tu organización también puede permitir solo algunos servidores MCP y bloquear algunas de sus herramientas.
+Esto incluye Notion, Linear, Atlassian, Slack, X y Google, que se conectan mediante servidores MCP.
+Un servidor que no permite no se puede agregar, y uno que agregaste antes muestra **Bloqueado por tu organización** y no se inicia, conservando sus claves y su inicio de sesión, hasta que lo quites o tu organización lo permita.
+Una herramienta bloqueada sigue en la lista de acciones de su servidor, marcada **Bloqueado por tu organización**, y la tripulación no puede llamarla.
+**Configuración**, **General** muestra entonces **Servidores MCP permitidos** y **Herramientas MCP bloqueadas** en **Establecido por tu organización**.
 
 ### Un servidor que te pide iniciar sesión {#a-server-that-asks-you-to-sign-in}
 
@@ -211,6 +253,7 @@ Un inicio de sesión que no vuelve en 15 minutos termina por sí solo, y el form
 Abrir el formulario para otro servidor, por ejemplo desde una segunda tarjeta, termina un inicio de sesión que aún espera por el servidor anterior.
 
 **Notion**, **Linear** y **Atlassian**, junto a **Servidor MCP**, conectan esos tres servicios con solo presionarlos.
+Cada uno se queda después de conectar su servicio: para conectar otro espacio de trabajo u otra cuenta del mismo servicio, presiónalo de nuevo y dale a la nueva fila un nombre propio antes de **Conectar**.
 
 Infinitary guarda el inicio de sesión en [Secretos](/es/secrets/) y lo renueva por sí mismo.
 Cuando el servicio le pone fin, la fila dice **necesita volver a iniciar sesión**, con **Volver a iniciar sesión** en la fila y en su menú.
@@ -236,6 +279,33 @@ Cuando Slack pide a Infinitary que vaya más despacio, esa acción espera lo que
 Para conectar un segundo espacio de trabajo, pulsa **Slack** otra vez y dale otro nombre a su fila.
 Tu primer oficial también puede ofrecerte Slack en una tarjeta: su **Abrir Integraciones** abre esta configuración, y nada empieza hasta que pulses **Conectar**.
 
+#### X {#x}
+
+**X**, junto a **Slack**, conecta X a través de una app de X que creas en la consola de desarrolladores de X, porque X no deja entrar a una app como Infinitary de otra forma.
+X cobra cada llamada de los créditos de pago por uso de esa cuenta de desarrollador, a sus propios precios.
+
+1. Pulsa **X**, que abre **Conectar X con una app propia**.
+2. Pulsa **Abrir la consola de desarrolladores de X**, inicia sesión y crea una app que se use solo para Infinitary, en el paquete **Pay-per-use** y el entorno **Production**.
+3. En los ajustes de inicio de sesión de la app, elige **Native App**, dale acceso **Read and write**, y pon `http://localhost:47613/callback` como su dirección de vuelta; **Copiar** la copia.
+4. Compra créditos en la consola. X cobra, por ejemplo, 0,005 $ por leer una publicación, 0,015 $ por publicar y 0,20 $ por publicar con un enlace.
+5. Copia el **OAuth 2.0 Client ID** de la app en la configuración. Una Native App no tiene Client Secret; escribe uno solo para una app confidencial.
+6. Pulsa **Conectar**, inicia sesión en X en tu navegador con la cuenta que quieres conectar y pulsa **Authorize app**.
+
+La fila de X muestra el @usuario de la cuenta.
+Tu primer oficial y tu tripulación solo llegan a estas acciones de X: buscar publicaciones, leer una publicación, tus menciones, y una persona y sus publicaciones, que leen; y publicar y responder, que envían.
+Las demás herramientas de X quedan desactivadas, entre ellas los mensajes directos: X los cifra de extremo a extremo, así que tu primer oficial no podría leerlos ni enviarlos.
+**Permitir para esta tarea** y **Permitir siempre aquí** en una respuesta cubren las respuestas a esa publicación, y en una publicación nueva o una edición solo esa publicación exacta.
+X solo te deja responder a una publicación que te menciona o te cita.
+Una cuenta que publica sin tu clic necesita la etiqueta **Automated** de X.
+X prohíbe entrenar un modelo fundacional con sus publicaciones; con qué entrena tu proveedor de IA lo deciden las condiciones de ese proveedor.
+La configuración indica estas reglas y los precios de X antes de que pulses **Conectar**.
+Cuando se acaban tus créditos, la fila de X lo dice con **Abrir la consola de desarrolladores de X**, y las acciones de X no hacen nada hasta que compres más.
+Cuando X pide a Infinitary que vaya más despacio, esa acción espera lo que X diga antes de volver a ejecutarse.
+Lo que tu primer oficial y tu tripulación leen de X se queda en sus conversaciones guardadas durante 30 días; la fila **Eliminar contenido de X** en **Datos**, que aparece mientras haya una fila de X, lo elimina antes y no toca el contenido de Google, y quitar una fila de X también lo elimina.
+Para conectar otra cuenta de X, pulsa **X** otra vez, deja elegida **La app que usa X** y dale otro nombre a su fila.
+Quitar una fila de X olvida su inicio de sesión; X mantiene el acceso de tu app hasta que lo quites en las apps conectadas de X, que la pestaña te ofrece abrir.
+Tu primer oficial también puede ofrecerte X en una tarjeta: su **Abrir Integraciones** abre esta configuración, y nada empieza hasta que pulses **Conectar**.
+
 #### Un servidor que necesita una app propia {#a-server-that-needs-an-app-of-your-own}
 
 Algunos servicios, como Slack, Asana, HubSpot y GitHub, no dejan que Infinitary se registre por sí mismo para iniciar sesión.
@@ -249,8 +319,8 @@ Para estos, registra una app propia en el sitio para desarrolladores del servici
 
 Infinitary guarda el secreto de la app en [Secretos](/es/secrets/), y **Volver a iniciar sesión** usa la misma app.
 Quitar el servidor también olvida el secreto.
-Si otro programa usa el puerto 47613 en esta computadora, el formulario lo dice; ciérralo y vuelve a conectar.
-Infinitary usa una app propia solo si la página de inicio de sesión del servicio y la dirección que recibe el código y el secreto de la app están en el mismo sitio; si no, el formulario nombra ambas y no conecta.
+Si otro programa usa el puerto 47613 en la computadora donde vive tu primer oficial, el formulario lo dice; ciérralo y vuelve a conectar.
+Cuando la dirección que recibe el código y el secreto de tu app está en otro sitio que la página de inicio de sesión del servicio, como en X, Box y Google, el formulario nombra ese sitio mientras tu navegador está abierto, antes de que apruebes la app.
 
 Tu primer oficial no puede abrir tu navegador.
 Para un servidor que pide un inicio de sesión, te trae una tarjeta con **Abrir Integraciones**, que abre el formulario ya completo.
@@ -264,19 +334,30 @@ Cada acción empieza en **Te pregunta**, incluidas las lecturas, salvo las lectu
 Presiona su regla para alternar entre **Te pregunta** y **Siempre permitida**, que en la fila de Google se lee **Pregunta Google**.
 Solo tú puedes cambiar una regla.
 Bajo una acción, cada lugar para el que elegiste **Permitir siempre aquí** tiene un botón **Quitar**, y las tareas abiertas para las que elegiste **Permitir para esta tarea** aparecen por tarea.
+En GitHub, GitLab y Bitbucket, la fila también enumera cada proyecto en el que las directrices que diste a tu primer oficial pueden dejar pasar un cambio de un tripulante, y cuántas son, con **Mostrar** para leerlas en Conocimiento.
 El interruptor junto a una acción la desactiva, y entonces nadie puede ejecutarla.
+
+Una fila abierta agrupa sus acciones en **Lecturas**, **Cambios** y **Envíos**, cada grupo con cuántas acciones tiene y una regla para todo el grupo: **Te pregunta**, **Siempre permitida** o **Mixto** con cuántas están permitidas.
+Púlsala para fijar a la vez cada acción del grupo; después puedes seguir fijando cualquier acción en su propia línea.
+Una acción que su servidor MCP marca como **Destructiva** mantiene su propia regla, y el grupo **Envíos** solo fija sus acciones en **Te pregunta**, porque un envío llega a otras personas: permite un envío en su propia línea.
+Después de fijar **Lecturas** o **Cambios** en **Siempre permitida**, una acción que el servidor añada más tarde toma esa regla al instante, salvo que el servidor la marque como destructiva, y la línea del grupo dice **Añadidas después: Siempre permitida** mientras la regla siga en pie.
+Una acción que fijaste con la regla del grupo o en su propia línea te vuelve a preguntar cuando cambia su descripción; una que el servidor añadió después sigue la regla de su grupo.
+Un servidor con muchas acciones empieza con sus grupos plegados bajo **Buscar una acción**, que muestra solo las acciones cuyo nombre contiene tus palabras; la regla de un grupo sigue fijando todo el grupo.
 
 Cuando tu primer oficial o un tripulante usa una acción que te pregunta, Infinitary pone su propia tarjeta de aprobación.
 La tarjeta muestra exactamente lo que se ejecutaría, y el motivo que se dio.
+Un cambio de un tripulante en GitHub, GitLab o Bitbucket que te espera llega en la misma tarjeta, con las mismas opciones, sea cual sea la forma en que lo hizo el tripulante.
 
 - **Permitir siempre aquí**, en un añadido, cambio o envío en un lugar, la ejecuta, y desde entonces tu primer oficial, cualquier tripulante y tus paneles ejecutan la misma acción en ese lugar sin preguntar, hasta que la quites en Configuración.
   En GitHub, GitLab y Bitbucket el lugar es un proyecto: borrar algo y cambiar el propio proyecto siguen preguntando, y sus tarjetas no ofrecen **Permitir siempre**. Un cambio en otro proyecto también pregunta, y su tarjeta ofrece ese proyecto como su propio lugar. Fuera de un proyecto, el lugar es el mismo tipo de solicitud a esa dirección, como crear cualquier repositorio.
 - **Permitir siempre**, en una lectura o una acción sin lugar, la ejecuta, y esa acción se ejecuta desde entonces sin preguntar hasta que la cambies en Configuración, reemplaces la conexión o la acción cambie.
-- **Permitir para esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar hasta que se cierre su tarea.
+- **Permitir para esta tarea**, en la petición de un tripulante, la ejecuta y deja que ese tripulante ejecute la misma acción en el mismo lugar sin preguntar mientras su tarea siga abierta. Una tarea que se hace cargo de su trabajo, o lo vuelve a intentar, conserva el mismo sí.
   La tarjeta dice cuál es el lugar, como un repositorio en GitHub o los destinatarios de un mensaje.
   En GitHub, GitLab y Bitbucket el lugar es un proyecto: cubre cualquier adición o cambio en él, y eliminar cualquier cosa en él sigue preguntando.
 - **Solo esta vez** la ejecuta una vez.
 - **Ahora no** no ejecuta nada.
+
+Tu ajuste **Acciones de la tripulación** va primero. Con **Preguntar antes**, cada añadido, cambio o envío que pide un tripulante te espera, aunque antes hayas elegido **Permitir siempre**, y su tarjeta solo ofrece **Solo esta vez** y **Ahora no**; sus lecturas se ejecutan como antes. Con **Revisión automática**, el revisor comprueba primero cada añadido, cambio o envío, y el que detiene te espera en la tarjeta.
 
 Cuando un tripulante pregunta varias veces en una misma conexión, las peticiones comparten una tarjeta, con una fila para cada una y una casilla **Permitir** marcada.
 Desmarca una fila, y nunca se ejecuta.
@@ -284,7 +365,7 @@ Apartar la tarjeta deja sus peticiones en espera.
 
 Un tripulante que sabe lo que necesita su trabajo puede preguntar una sola vez, antes de empezar.
 Su tarjeta, **¿Permitir que esta tarea use GitHub?**, enumera cada lugar que necesita el trabajo en una línea marcada, como cualquier adición o cambio en un proyecto, con las eliminaciones señaladas.
-Desmarca cualquier línea que no quieras y elige **Permitir para esta tarea**: con el clic no se ejecuta nada, y las solicitudes posteriores del tripulante dentro de las líneas marcadas se ejecutan sin preguntar hasta que se cierre su tarea.
+Desmarca cualquier línea que no quieras y elige **Permitir para esta tarea**: con el clic no se ejecuta nada, y las solicitudes posteriores del tripulante dentro de las líneas marcadas se ejecutan sin preguntar mientras su tarea, o una tarea que se haga cargo de su trabajo, siga abierta.
 Todo lo demás sigue preguntando.
 
 Un interruptor en los ajustes de Decisiones, **Revisar solicitudes de aprobación**, cambia eso mientras está activado. Cuando una adición o un cambio de un tripulante en GitHub, GitLab o Bitbucket esperaría tu respuesta y su tarea ya tiene tu **Permitir para esta tarea** para un proyecto, un modelo de decisión comprueba si la solicitud pertenece claramente a ese trabajo, como un cambio en un fork que hizo el propio trabajo. Si es así, la solicitud se ejecuta una vez sin tarjeta y el registro de la tarea la nombra. Borrar cualquier cosa, los ajustes de un proyecto, fusionar, todo aquello para lo que elegiste **Ahora no** en esa tarea y todo lo que el modelo no tenga claro sigue preguntándote, y las tarjetas de aprobación nombran el interruptor donde dicen lo que sigue preguntando. Está desactivado hasta que lo actives.
@@ -325,15 +406,20 @@ Cualquier otra dirección espera como una fila en la tarjeta, «¿Abrir páginas
 Algunas conexiones avisan cuando pasa algo, y una automatización puede esperarlo.
 Una fila abierta los enumera marcados como **avisa**.
 
-- GitHub: **Falla una ejecución de un flujo de trabajo** y **Termina una ejecución de un flujo de trabajo**, en un repositorio que nombras, y **Se publica una versión** en él, desde una versión que nombras o cualquier nueva.
+- GitHub: **Falla una ejecución de un flujo de trabajo**, **Termina una ejecución de un flujo de trabajo** y **Una ejecución de un flujo de trabajo tiene éxito**, en un repositorio que nombras, y **Se publica una versión** en él, desde una versión que nombras o cualquier nueva.
 - Gmail: **Llega un mensaje**.
 - Calendar: **Cambia un evento del calendario**.
 - Un servidor MCP que lo ofrezca: **Cambió un recurso**.
+- X: **Alguien te menciona**, de cualquiera o de un usuario de X que nombres.
 - Slack: **Alguien responde en un hilo**, en un hilo que nombras por su enlace; **Se publica un mensaje en una conversación**, en una que nombras por su ID o enlace; y **Alguien te menciona**, en cualquier lugar o en una conversación, y un mensaje directo para ti cuenta como mención.
 
 Una automatización de Slack mira cada dos minutos en un hilo o una conversación y cada cinco en las menciones, y tus propios mensajes nunca la activan, tampoco los que publican tu primer oficial y tu tripulación.
 Para un hilo o una conversación también puedes nombrar a una persona, de modo que solo sus mensajes la activen.
 Se entera de dónde, quién, cuándo y el enlace del mensaje, nunca de sus palabras; leer el mensaje es un paso aparte, que te pregunta antes como cualquier otro.
+
+Una automatización de X mira cada cinco minutos, y tus propias publicaciones nunca la activan, tampoco las de tu primer oficial y tu tripulación.
+Se entera de quién publicó, el ID de la publicación, cuándo y su enlace, nunca las palabras, y cada publicación que lee gasta tus créditos de X.
+Cuando se acaban tus créditos o X le pide a Infinitary que vaya más despacio, espera y luego se pone al día desde donde se quedó.
 
 Una automatización de Gmail sabe qué conversación recibió correo nuevo en unos seis minutos desde que llega, y más tarde cuando varias automatizaciones de Gmail comparten el cupo diario de Google; leer el correo es un paso aparte, sobre el que Google puede preguntarte antes.
 Para que escuche solo parte del correo, dale palabras de búsqueda con el formato de Gmail, como `from:ada@example.com`: solo el correo nuevo que coincida la activa, y Google hace la comparación, así que nada lee tu correo para decidir.
@@ -343,9 +429,10 @@ Consulta [Automatización](/es/automation/#when-it-runs).
 
 ## El comando Infinitary {#the-infinitary-command}
 
-El recuadro **Comando Infinitary** es para los programas que ejecutas en esta computadora, y para tus propios agentes de IA.
+El recuadro **Comando Infinitary** es para los programas que ejecutas en la computadora donde vive tu primer oficial, y para tus propios agentes de IA.
 Con un comando, pueden leer tus tarjetas y tareas y actuar sobre ellas, y hablar con tu primer oficial como tú.
 Un tripulante nunca lo recibe.
+Cada tarjeta que lista dice dónde está: delante de ti, dentro de la tarjeta de una automatización, apartada, en espera, o terminada y aún visible hasta que la cierres, para que un programa sepa qué tarjetas ves.
 
 Está desactivado hasta que lo activas.
 Cuando está activado, el recuadro muestra la línea que hay que ejecutar, con **Copiar**, y **Enlazarlo** ofrece un nombre más corto donde puede.

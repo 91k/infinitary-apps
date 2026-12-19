@@ -162,6 +162,23 @@ export const upkeepChannels = {
     request: z.tuple([]),
     response: homeUpdateSchema,
   },
+  // A view leads with the first mate's computer's update (`home-update-check.md`):
+  // Check for updates reads that computer's release source now, and the
+  // Update channel row sets that computer's channel, which every computer follows.
+  "inf:home-update:check": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: homeUpdateSchema,
+  },
+  "inf:home-update:channel": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([updateChannelSchema]),
+    response: homeUpdateSchema,
+  },
   // The release notes the app showed, newest first, with the version running
   // now (docs/release-notes.md "Reading a note again"): what Settings lists
   // and what tells the window and the Help menu whether What's new can open one.
@@ -266,13 +283,14 @@ export const upkeepChannels = {
    * Delete the words from outside every saved conversation on this
    * computer holds, now: a note takes their place, and a conversation
    * still working follows once it pauses (docs/task-retention.md, "Words
-   * from outside").
+   * from outside"). With a kind's fence label, only that kind's words go
+   * (the `x-integration` change); without one, every kind's.
    */
   "inf:retention:delete-outside": {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([]),
+    request: z.tuple([keptOutsideDataSchema.shape.label.optional()]),
     response: outsideDataDeletedSchema,
   },
   /**

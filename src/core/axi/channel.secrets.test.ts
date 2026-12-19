@@ -1,10 +1,11 @@
 import { execFile } from "node:child_process";
-import { chmodSync, realpathSync, writeFileSync } from "node:fs";
+import { chmodSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
 import { secretBringRows } from "@shared/secretBring";
+import { SECRETS_WORDS } from "@shared/secrets";
 import { decode } from "@toon-format/toon";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { channelFixture, shell } from "../../../tests/helpers/axiChannelFixture";
 import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
 import { disposableCustody } from "../../../tests/helpers/disposableCustody";
@@ -16,10 +17,17 @@ import {
   SECRET_ASK_WORDS,
   SECRET_BRING_WORDS,
   SECRETS_CHECK_WORDS,
+  SECRETS_COPY_WORDS,
   SECRETS_ELSEWHERE_HELP,
 } from "../secrets/commandWords";
 import { ProtectedSecrets } from "../secrets/protected";
-import { type Injection, SECRETS_COMMAND, SecretRequests } from "../secrets/requests";
+import {
+  type EndedUseReceipt,
+  type Injection,
+  SECRETS_COMMAND,
+  SecretRequests,
+} from "../secrets/requests";
+import { SecretsSettings } from "../secrets/settings";
 
 const { openChannel } = channelFixture(bundleAxiProcess);
 
@@ -168,7 +176,7 @@ describe("the Secrets command's disposable operation proof", () => {
     });
     expect(decode((await check("/bin/sh")).stdout)).toEqual({
       check: { decision: "ask", program: "/bin/sh", files: [], folder: process.cwd() },
-      help: SECRETS_CHECK_WORDS.decision.ask,
+      help: `${SECRETS_CHECK_WORDS.decision.ask} ${SECRETS_COPY_WORDS.environment}`,
     });
     expect(checked).toEqual([
       { env: { SERVICE_TOKEN: "s1" }, argv: ["./missing.sh"], cwd: process.cwd() },
@@ -179,21 +187,129 @@ describe("the Secrets command's disposable operation proof", () => {
     expect((await run(["check", "--env", '{"NODE_OPTIONS":"s1"}', "--", "/bin/sh"])).exitCode).toBe(
       2,
     );
-    const refused = await run([
+    // #791: an inject that failed its checks names the failed one itself, by
+    // the same run's check, instead of sending the crew to run check.
+    const inject = (id: string, program: string) =>
+      run([
+        "inject",
+        "--env",
+        '{"SERVICE_TOKEN":"s1"}',
+        "--reason",
+        "Check staging",
+        "--id",
+        id,
+        "--",
+        program,
+      ]);
+    const refused = await inject("staging-1", "./missing.sh");
+    expect(refused.exitCode).toBe(0);
+    expect(decode(refused.stdout)).toEqual({
+      receipt: { request: expect.any(String), state: "unavailable" },
+      check: { problem: "program" },
+      help: `Nothing was asked: this request did not pass its checks. ${SECRETS_CHECK_WORDS.problem.program} Then inject again with a new --id.`,
+    });
+    // This owner's prepare refuses every request naming nothing, so a run that
+    // passes its check now still answered unavailable when it was asked.
+    expect(decode((await inject("staging-2", "/bin/sh")).stdout)).toEqual({
+      receipt: { request: expect.any(String), state: "unavailable" },
+      help: SECRETS_CHECK_WORDS.passesNow,
+    });
+    expect(checked.slice(2)).toEqual([
+      { env: { SERVICE_TOKEN: "s1" }, argv: ["./missing.sh"], cwd: process.cwd() },
+      { env: { SERVICE_TOKEN: "s1" }, argv: ["/bin/sh"], cwd: process.cwd() },
+    ]);
+  });
+
+  // Intent: outside report #791: a multi-word --reason that lost its quotes, in
+  // Git Bash or through Windows PowerShell 5.1's .cmd launcher, left a word as
+  // the program and inject answered a bare unavailable. Words before --, and a
+  // missing --, refuse naming the first stray word, and nothing reaches Secrets.
+  it("refuses a word before -- or a missing --, naming it, before Secrets hears anything", async () => {
+    const channel = await openChannel();
+    const reached: string[][] = [];
+    const owner = new SecretRequests({
+      list: async () => [{ ref: "s1", label: "Disposable staging", version: "1" }],
+      authenticate: async () => false,
+      check: async (input) => {
+        reached.push(input.argv);
+        return { decision: "ask", program: "/bin/sh", files: [], folder: input.cwd ?? "" };
+      },
+      prepare: async (input) => {
+        reached.push(input.argv);
+        return undefined;
+      },
+    });
+    const grant = channel.grant("stray-words", { secrets: owner });
+    const run = (args: string[]) => shell(grant, args, {}, SECRETS_COMMAND);
+    const env = '{"SERVICE_TOKEN":"s1"}';
+    const refusal = async (args: string[]) => {
+      const answer = await run(args);
+      expect(answer.exitCode).toBe(2);
+      return decode(answer.stdout) as { error: string; code: string; help: string[] };
+    };
+    const lostQuotes = await refusal([
       "inject",
       "--env",
-      '{"SERVICE_TOKEN":"s1"}',
+      env,
       "--reason",
-      "Check staging",
+      "Deploy",
+      "the",
+      "website",
       "--id",
-      "staging-1",
+      "deploy-2",
       "--",
-      "./missing.sh",
+      "/bin/sh",
+      "deploy.sh",
     ]);
-    expect(decode(refused.stdout)).toMatchObject({
-      receipt: { state: "unavailable" },
-      help: SECRETS_CHECK_WORDS.refused,
-    });
+    expect(lostQuotes.code).toBe("VALIDATION_ERROR");
+    expect(lostQuotes.error).toBe(
+      'Stray word before --: "the". Only flags and their values go before --.',
+    );
+    expect(lostQuotes.help[0]).toContain("'Deploy the website'");
+    // Windows PowerShell 5.1 hands 'Deploy "the website" now' to the .cmd
+    // launcher as two words (src/core/axi/windowsLauncher.integration.test.ts).
+    expect(
+      (
+        await refusal([
+          "inject",
+          "--env",
+          env,
+          "--reason",
+          "Deploy the",
+          "website now",
+          "--id",
+          "deploy-9",
+          "--",
+          "/bin/sh",
+          "deploy.sh",
+        ])
+      ).error,
+    ).toBe('Stray word before --: "website now". Only flags and their values go before --.');
+    expect(
+      (await refusal(["check", "--env", env, "the", "website", "--", "/bin/sh", "deploy.sh"]))
+        .error,
+    ).toBe('Stray word before --: "the". Only flags and their values go before --.');
+    const noDash = [
+      "--env",
+      env,
+      "--reason",
+      "Deploy the website",
+      "--id",
+      "deploy-4",
+      "/bin/sh",
+      "deploy.sh",
+    ];
+    expect((await refusal(["inject", ...noDash])).error).toBe(
+      'Missing -- before "/bin/sh": the program and its arguments go after --.',
+    );
+    expect((await refusal(["check", "--env", env, "/bin/sh", "deploy.sh"])).error).toBe(
+      'Missing -- before "/bin/sh": the program and its arguments go after --.',
+    );
+    expect((await refusal(["check", "--env", env, "--"])).error).toBe(
+      "No program: name the program and its arguments after --.",
+    );
+    expect(reached).toEqual([]);
+    expect(owner.receipts()).toEqual([]);
   });
 
   // Intent: INF-4239, direction A: a crewmate asks by name, place and reason,
@@ -369,6 +485,125 @@ describe("the Secrets command's disposable operation proof", () => {
     const said = outputs.join("\n");
     expect(said).not.toContain(marker);
     expect(said).not.toContain(Buffer.from(marker).toString("base64"));
+  });
+
+  // Intent: INF-13729's finding 3, which the captain chose to build: "The
+  // crew's check and its answer to inject say the script runs from a private
+  // copy, and files saved beside it are removed. Those answers say how to keep
+  // them: name an absolute output folder as an argument. The receipt says how
+  // many files the run left in its private folder, and that they were
+  // removed." The Secrets owner and controller are the real ones and the
+  // script is a real /bin/sh run; custody and the confirmation are stand-ins.
+  it("says where a run's files go before it runs, counts the removed ones after, across a restart, and stays silent for a run in place", {
+    timeout: 30_000,
+  }, async () => {
+    const project = realpathSync(scratchDir("infinitary-axi-files-"));
+    const script = join(project, "stills.sh");
+    writeFileSync(
+      script,
+      'out="${1:-$(dirname "$0")}"\nfor n in 1 2 3; do echo "$IMAGE_KEY" > "$out/still-$n.png"; done\n',
+    );
+    const output = realpathSync(scratchDir("infinitary-axi-files-kept-"));
+    const custody = disposableCustody();
+    const dir = scratchDir("infinitary-axi-files-store-");
+    const cards: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
+    const ended = new Map<string, EndedUseReceipt>();
+    const open = () =>
+      new SecretsSettings({
+        open: (initialize) =>
+          ProtectedSecrets.open({
+            dir,
+            custody,
+            initialize,
+            environment: () => ({ PATH: "/usr/bin:/bin" }),
+            authentication: { available: async () => true, confirm: async () => true },
+          }),
+        raise: (card) => {
+          cards.push(card);
+        },
+        withdraw: () => {},
+        settled: (_task, receipt) => {
+          ended.set(receipt.request, receipt);
+        },
+        changed: () => {},
+        taskTitle: () => "Make the stills",
+      });
+    const settings = open();
+    await settings.put({
+      ref: "image-key",
+      label: "Image key",
+      value: "invented-image-key",
+      expectedVersion: 0,
+      expectedRevision: null,
+      environment: "",
+    });
+    const channel = await openChannel();
+    const grant = channel.grant("stills", { secrets: settings.commandFor({ task: "stills" }) });
+    const run = async (args: string[], at = grant) =>
+      decode((await shell(at, args, {}, SECRETS_COMMAND)).stdout) as {
+        check?: { decision: string };
+        receipt?: { request: string; state: string; filesRemoved?: number };
+        help?: string;
+      };
+    const env = ["--env", '{"IMAGE_KEY":"image-key"}'];
+    const inject = (id: string, ...argv: string[]) =>
+      run(["inject", ...env, "--reason", "Make the stills", "--id", id, "--", ...argv]);
+    const press = async (label: string) => {
+      const effect = cards.at(-1)?.actions.find((action) => action.label === label)?.effect;
+      if (effect?.kind !== "host" || effect.op !== "secrets-decision" || !effect.arg)
+        throw new Error(`No trusted action labelled ${label}.`);
+      await settings.decide(effect.arg);
+    };
+    const settle = (request = "") =>
+      vi.waitFor(() => expect(ended.has(request)).toBe(true), { timeout: 10_000 });
+    const before =
+      "The script and file arguments run from private copies, and their folder is removed when the run ends, with every file saved beside them. To keep files, name an absolute output folder as an argument and have the script write its files there.";
+
+    const checked = await run(["check", ...env, "--", "/bin/sh", script]);
+    expect(checked.check?.decision).toBe("ask");
+    expect(checked.help).toContain(before);
+    const lost = await inject("lost", "/bin/sh", script);
+    expect(lost.receipt?.state).toBe("waiting");
+    expect(lost.help).toContain(before);
+    expect(lost.help).toContain("cancel it and inject it again");
+    await press(SECRETS_WORDS.once);
+    await settle(lost.receipt?.request);
+    const counted = {
+      receipt: { state: "completed", exitCode: 0, filesRemoved: 3 },
+      help: "3 files the run left in its private folder were removed when it ended. To keep files, name an absolute output folder as an argument and have the script write its files there.",
+    };
+    expect(await run(["status", lost.receipt?.request ?? ""])).toMatchObject(counted);
+    expect(ended.get(lost.receipt?.request ?? "")).toMatchObject({ filesRemoved: 3 });
+    // The app starts again: the durable receipt still says what went.
+    const restarted = channel.grant("stills-again", {
+      secrets: open().commandFor({ task: "stills" }),
+    });
+    expect(await run(["status", lost.receipt?.request ?? ""], restarted)).toMatchObject(counted);
+
+    // As the words say: an absolute output folder keeps the files, and nothing is counted.
+    const kept = await inject("kept", "/bin/sh", script, output);
+    await press(SECRETS_WORDS.task);
+    await settle(kept.receipt?.request);
+    expect(readdirSync(output).sort()).toEqual(["still-1.png", "still-2.png", "still-3.png"]);
+    const after = await run(["status", kept.receipt?.request ?? ""]);
+    expect(after).toEqual({
+      receipt: { request: kept.receipt?.request, state: "completed", exitCode: 0 },
+    });
+
+    // The task's allowance runs the script where it is, so its files stay and neither answer warns.
+    const covered = await run(["check", ...env, "--", "/bin/sh", script]);
+    expect(covered.check?.decision).toBe("allow");
+    expect(covered.help).not.toContain("private copies");
+    const inPlace = await inject("in-place", "/bin/sh", script);
+    expect(inPlace).not.toHaveProperty("help");
+    await settle(inPlace.receipt?.request);
+    expect(ended.get(inPlace.receipt?.request ?? "")).not.toHaveProperty("filesRemoved");
+    expect(readdirSync(project).sort()).toEqual([
+      "still-1.png",
+      "still-2.png",
+      "still-3.png",
+      "stills.sh",
+    ]);
   });
 
   it("gives a task on another computer the catalog alone: list and show answer, every use is unavailable", async () => {

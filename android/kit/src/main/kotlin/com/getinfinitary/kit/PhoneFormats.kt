@@ -53,7 +53,7 @@ object PhoneFormats {
     val locale: Locale get() = Locale.getDefault()
 
     /** A language named in itself, as the system settings list it: `English`, `日本語`, `العربية`. */
-    fun languageName(tag: String = locale.toLanguageTag()): String {
+    fun languageName(tag: String): String {
         val own = Locale.forLanguageTag(tag)
         val name = own.getDisplayName(own)
         return if (name.isEmpty()) tag else name.replaceFirstChar { it.titlecase(own) }
@@ -123,6 +123,10 @@ object PhoneFormats {
 
     private fun monthDayTime(): String = best("MMMdjmm", FormatStyle.MEDIUM, FormatStyle.SHORT)
 
+    /** The month in full and the day, as the Mac's `formatDate(at, { month: "long", day: "numeric" })`: `October 5`. */
+    fun monthLongDay(at: Double, zone: ZoneId = ZoneId.systemDefault()): String =
+        pattern(best("MMMMd", FormatStyle.LONG, null), at, zone)
+
     /** The month, the day and the time of day: `Oct 5, 3:12 PM`. */
     fun monthDayTime(at: Double, zone: ZoneId = ZoneId.systemDefault()): String = pattern(monthDayTime(), at, zone)
 
@@ -136,6 +140,6 @@ object PhoneFormats {
 
     private fun instant(at: Double): Instant = Instant.ofEpochMilli(at.roundToLong())
 
-    private fun sameDay(a: Double, b: Double, zone: ZoneId): Boolean =
+    fun sameDay(a: Double, b: Double, zone: ZoneId): Boolean =
         instant(a).atZone(zone).toLocalDate() == instant(b).atZone(zone).toLocalDate()
 }

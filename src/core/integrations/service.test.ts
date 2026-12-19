@@ -50,8 +50,15 @@ function github(signIns: Map<string, { state: ForgeSignInState; login: string | 
 function mcpNames(names: { id: string; name: string }[]): IntegrationBinding {
   return {
     kind: "mcp",
-    many: true,
-    connections: () => names.map((row) => ({ ...row, account: null, health: "ok", actions: [] })),
+    // Each row is a server of its own, as the MCP binding names one by what it runs.
+    connections: () =>
+      names.map((row) => ({
+        ...row,
+        account: null,
+        health: "ok",
+        actions: [],
+        service: { key: row.id },
+      })),
     add: vi.fn(async () => {
       throw new Error("a reserved name must never reach the server");
     }),
@@ -231,6 +238,7 @@ describe("IntegrationsService", () => {
           account: "octo",
           health: "ok",
           paused: false,
+          groupRules: [],
           actions: [
             {
               name: "read",
@@ -354,7 +362,6 @@ describe("One owner for integration names (INF-946)", () => {
     const waiting: (() => void)[] = [];
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => rows.map((row) => ({ ...row, account: null, health: "ok", actions: [] })),
       add: async (input, claim) => {
         const { name } = input as { name: string };
@@ -469,7 +476,6 @@ describe("One owner for integration names (INF-946)", () => {
     const reopened: string[] = [];
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => [],
       add: (input, _claim, handle) =>
         new Promise<string>((_resolve, reject) => {
@@ -1233,7 +1239,6 @@ describe("off actions past an older build's count (INF-1407)", () => {
     }));
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => [
         { id: "mcp-github", name: "GitHub MCP server", account: "octo", health: "ok", actions },
         { id: "mcp-notes", name: "Notes", account: null, health: "ok", actions: [] },
@@ -1523,7 +1528,6 @@ describe("the integrations list names each action's required inputs", () => {
     };
     const binding: IntegrationBinding = {
       kind: "mcp",
-      many: true,
       connections: () => [
         { id: "mcp-mail", name: "Mail", account: null, health: "ok", actions: GMAIL_ACTIONS },
         {

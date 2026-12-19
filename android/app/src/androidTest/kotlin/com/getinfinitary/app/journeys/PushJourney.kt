@@ -1,12 +1,12 @@
 package com.getinfinitary.app.journeys
 
-import android.app.NotificationManager
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import com.getinfinitary.app.CardAlertStore
 import com.getinfinitary.app.CardAlerts
 import com.getinfinitary.app.PhoneApp
+import com.getinfinitary.kit.PhoneMessages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -38,8 +38,7 @@ import java.security.MessageDigest
  * question. Null once alerts are off is `PhonePushesTest`'s.
  */
 @RunWith(AndroidJUnit4::class)
-class PushJourney : CardLayoutJourney() {
-    private val context get() = instrumentation.targetContext
+class PushJourney : AlertJourney() {
     private val alerts get() = (context.applicationContext as PhoneApp).alerts
     /** How many recorded FCM messages this journey has handed the app. */
     private var handed = 0
@@ -59,8 +58,7 @@ class PushJourney : CardLayoutJourney() {
         assertTrue(dump(), ask.findObject(By.textContains("cannot read it")) != null)
         picture("push-ask")
         tap(By.res("push-turn-on"))
-        // Android 13 and later asks its own question once the person says Turn on.
-        waitFor(By.res(ALLOW), WAIT_MS)?.click()
+        allowNotifications()
 
         // The phone asked the stand-in relay for a grant; FCM's service hands the app the grant the relay sent.
         deliver("grant")
@@ -78,9 +76,13 @@ class PushJourney : CardLayoutJourney() {
         assertEquals(registered.getJSONArray("keys").getString(0), sha256(kept.computers.single().key).take(16))
 
         tap(By.res("settings-button"))
-        val state = requireVisible(By.res("push-state"), "Settings' Notifications line")
+        showThisPhoneSide()
+        // This phone's Notifications row says its short state; its page holds the whole line.
+        settingsReveal(By.res("settings-notifications").hasDescendant(By.text(PhoneMessages.`phoneSettingsStateOn`())), "Notifications reads On").click()
+        val state = settingsReveal(By.res("push-state"), "Settings' Notifications line")
         assertTrue(state.text, state.text.startsWith("On."))
         picture("push-settings-on")
+        tap(By.res("settings-back"))
         back()
 
         // In front with this computer in reach, Home shows a new card itself, and its push posts no alert.
@@ -128,14 +130,6 @@ class PushJourney : CardLayoutJourney() {
         assertEquals("No second ask of the relay while the grant lasts: $again", 1, again.getInt("asks"))
         assertFalse("The question is asked once", exists(By.res("push-ask")))
     }
-
-    /**
-     * The card ids of the alerts showing on the Cards channel, from the extra the app puts on each; the alert's own title
-     * is the push's ask line, such as Decision, not the card's title.
-     */
-    private fun posted(): List<String> = context.getSystemService(NotificationManager::class.java).activeNotifications
-        .filter { it.notification.channelId == CardAlerts.CHANNEL }
-        .mapNotNull { it.notification.extras.getString(CardAlerts.CARD) }
 
     /** Hands the app each FCM message of `kind` the stand-in relay records until `done`, as FCM's service would. */
     private fun deliverUntil(kind: String, done: () -> Boolean) {
@@ -191,7 +185,6 @@ class PushJourney : CardLayoutJourney() {
     private companion object {
         /** An FCM registration token in the shape the relay takes. */
         val TOKEN = "fcm:" + "c3RhbmQtaW4tdG9rZW4tZm9yLXRoZS1hbmRyb2lkLXB1c2gtam91cm5leQ".repeat(2)
-        const val ALLOW = "com.android.permissioncontroller:id/permission_allow_button"
         /** The computer sends an Android phone's withdrawals 10 seconds apart, each within a minute of its card being seen. */
         const val WITHDRAW_MS = 70_000L
     }

@@ -1,9 +1,10 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { Settings } from "@anthropic-ai/claude-agent-sdk";
 import type { GateAction } from "@shared/actionGate";
 import type { CrewApproval } from "@shared/approvalMode";
+import { Type } from "typebox";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   answerMessage,
@@ -15,21 +16,26 @@ import {
   startStubApi,
   writeAnthropicToolUse,
 } from "../../../tests/helpers/anthropicDialect";
+import { channelFixture } from "../../../tests/helpers/axiChannelFixture";
+import { bundleAxiProcess } from "../../../tests/helpers/axiProcessBundle";
 import {
   afterLastToolCall,
   answersTool,
   answerTool,
   type ClaudeSeatBox,
+  claudeOrganizationClient,
+  claudePolicyClient,
   claudeSeatBox,
   seatBoxesFlushed,
 } from "../../../tests/helpers/claudeSeatHarness";
 import { codingSpec } from "../../../tests/helpers/codingSession";
 import { firstmateTools } from "../../../tests/helpers/firstmateTools";
+import { CREW_COMMAND_LINE, CREW_COMMAND_TOOL } from "../axi/crewCommandTool";
 import { appPathsFor } from "../paths";
 import { buildFirstmateSystemPrompt } from "../pi/piResources";
 import { actionKey } from "../policy/actionOrder";
 import type { ActionGateAsk } from "../policy/gateCall";
-import type { SessionEvent } from "../session/session";
+import type { SessionEvent, TaskShell } from "../session/session";
 import type { BoundTool } from "../session/tools";
 import { resetStoreLeasesForTest } from "./claudeStoreLease";
 
@@ -52,6 +58,14 @@ import { resetStoreLeasesForTest } from "./claudeStoreLease";
  * installed one). Its auto mode asks its own reviewer, a non-streamed
  * request whose system prompt opens "You are a security monitor", for a
  * verdict it reads before `</block>` (measured on the SDK's 2.1.234 client).
+ *
+ * A Claude organization's server-managed policy reaches the client another
+ * way: the client keeps it in `remote-settings.json` in its account's own
+ * folder and applies it at start, which only a client signed in to
+ * Anthropic's own address does (INF-12436, from INF-12340's reproduction of
+ * #877). Those cases put the policy in that folder and run the client
+ * through `claudeOrganizationClient`, with the app's reader left as it is in
+ * production.
  */
 
 // Each case starts the client once; the seat's own file measured its slowest
@@ -159,9 +173,9 @@ type CrewRun = {
 
 /**
  * A crewmate's turn whose one command is `command` with `MARKER` standing
- * for a file in its working copy (or `OUTSIDE` for one beside it); whether
- * the command ran, what the client answered, and how often its reviewer
- * was asked.
+ * for a file in its working copy (or `OUTSIDE` for one beside it), called
+ * through `tool`, which takes it as its `command`; whether the command ran,
+ * what the client answered, and how often its reviewer was asked.
  */
 async function crewRuns(
   b: ClaudeSeatBox,
@@ -170,6 +184,8 @@ async function crewRuns(
   marker = join(b.cwd, "ran.txt"),
   approval?: CrewApproval,
   actionGate?: ActionGateAsk,
+  shell?: TaskShell,
+  tool = "Bash",
 ): Promise<CrewRun> {
   let result = "";
   let reviewed = 0;
@@ -187,7 +203,7 @@ async function crewRuns(
     beginAnthropicStream(res, 42, request.n);
     writeAnthropicToolUse(res, 0, {
       id: `toolu_${request.n}`,
-      name: "Bash",
+      name: tool,
       args: { command: command.replace("MARKER", `'${marker}'`) },
     });
     finishAnthropicStream(res, "tool_use", 7);
@@ -199,6 +215,7 @@ async function crewRuns(
       model: { provider: "anthropic-claude", id: MODEL },
       instructions: CREW_INSTRUCTION,
       recordDir: appPathsFor(b.home).firstmateClaudeDir,
+      ...(shell ? { shell } : {}),
     }),
     ...(approval ? { approval: () => approval } : {}),
     ...(actionGate ? { actionGate } : {}),
@@ -304,6 +321,190 @@ describe("a Claude Code policy that turns permission bypass off and leaves auto 
   );
 });
 
+// INF-15107's review, the captain's answer "Measure on the real Claude client first, then
+// document the result": a release build serves a Claude crewmate the app's tools as commands
+// (docs/axi-commands.md, "The switch"), so under a policy that turns bypass off its report is a
+// Bash line in auto mode, no longer a call of the app's own tool server. The real launcher
+// reaches a real task channel; the report's own tool is a stand-in that keeps what it was sent.
+describe("a crewmate served the app's tools as commands, under a Claude Code policy", () => {
+  const fixture = channelFixture(bundleAxiProcess);
+  const REPORT = "infinitary-task-axi report --text 'Counted the keel bolts.'";
+
+  async function reportingShell(): Promise<{ shell: TaskShell; reports: unknown[] }> {
+    const channel = await fixture.openChannel();
+    const reports: unknown[] = [];
+    const report: BoundTool = {
+      name: "report",
+      label: "report",
+      description: "Report finished work.",
+      parameters: Type.Object({ text: Type.String() }),
+      run: async (params) => {
+        reports.push(params);
+        return { text: "Reported." };
+      },
+    };
+    return { shell: channel.grantAppTools("task-1", [report]), reports };
+  }
+
+  /** The tools and instructions the client sent the model on the run's first request. */
+  function served(from: number): { tools: string[]; told: boolean } {
+    const first = api.requests.slice(from).find((request) => !asksReviewer(request));
+    return {
+      tools: (first?.body.tools ?? []).map((tool) => tool.name),
+      told: (first?.body.system ?? []).some((block) => block.text?.includes(CREW_COMMAND_LINE)),
+    };
+  }
+
+  it("runs its report in auto mode once the client's reviewer allows it, one review per call", async () => {
+    const { shell, reports } = await reportingShell();
+    const b = claudeSeatBox(api, undefined, BYPASS_OFF);
+    const run = await crewRuns(b, REPORT, ALLOWS, undefined, undefined, undefined, shell);
+    expect(run).toMatchObject({ failed: [] });
+    expect(run.result).toContain("Reported.");
+    expect(reports).toEqual([{ text: "Counted the keel bolts." }]);
+    expect(run.reviewed).toBe(1);
+    expect(b.logs).toContain("the client runs in permission mode auto; it was asked for auto");
+  });
+
+  it("keeps the client's reviewer's block on its report: the report never reaches the app", async () => {
+    const { shell, reports } = await reportingShell();
+    const b = claudeSeatBox(api, undefined, BYPASS_OFF);
+    const run = await crewRuns(b, REPORT, BLOCKS, undefined, undefined, undefined, shell);
+    expect(run).toMatchObject({ failed: [] });
+    expect(run.result).toContain("[Data Exfiltration] sends the working copy out");
+    // The client's reviewer runs in two stages: a stage-one block asks a second, thinking
+    // review before it holds (measured on the SDK's 2.1.234 client), so a block costs two.
+    expect(run.reviewed).toBe(2);
+    expect(reports).toEqual([]);
+  });
+
+  // The client's sandbox is the Mac's own Seatbelt (MAC_UNIT_FILES, as above). Its network
+  // rules refuse the launcher's call to the task channel on 127.0.0.1, so under such a policy
+  // a commands crewmate's shell cannot reach the app; the turn goes on with the refusal, and
+  // the crewmate is served the app's command tool instead (below).
+  it.runIf(process.platform === "darwin")(
+    "cannot reach the app from its shell under the policy's sandbox, in auto mode and in bypass",
+    async () => {
+      const sandbox = { enabled: true, allowUnsandboxedCommands: false };
+      for (const policy of [{ ...BYPASS_OFF, sandbox }, { sandbox }] as Settings[]) {
+        const { shell, reports } = await reportingShell();
+        const b = claudeSeatBox(api, undefined, policy);
+        const run = await crewRuns(b, REPORT, ALLOWS, undefined, undefined, undefined, shell);
+        expect(run).toMatchObject({ failed: [] });
+        expect(run.result).toContain("could not reach Infinitary");
+        expect(reports).toEqual([]);
+      }
+    },
+  );
+
+  // INF-15280, the captain's option (d) on INF-15107's review: under a policy whose sandbox no
+  // command leaves, a crewmate is served one tool that carries its command lines from the app's
+  // own process.
+  it.runIf(process.platform === "darwin")(
+    "reports through the app's command tool in auto mode and in bypass",
+    async () => {
+      const sandbox = { enabled: true, allowUnsandboxedCommands: false };
+      for (const policy of [{ ...BYPASS_OFF, sandbox }, { sandbox }] as Settings[]) {
+        const { shell, reports } = await reportingShell();
+        const b = claudeSeatBox(api, undefined, policy);
+        const from = api.requests.length;
+        const run = await crewRuns(
+          b,
+          REPORT,
+          ALLOWS,
+          undefined,
+          undefined,
+          undefined,
+          shell,
+          CREW_COMMAND_TOOL,
+        );
+        expect(served(from)).toMatchObject({
+          tools: expect.arrayContaining([CREW_COMMAND_TOOL]),
+          told: true,
+        });
+        expect(run).toMatchObject({ failed: [], reviewed: 0 });
+        expect(run.result).toContain("Reported.");
+        expect(reports).toEqual([{ text: "Counted the keel bolts." }]);
+      }
+    },
+  );
+
+  // Review of INF-15280: a joined line is one the gate asks about. In auto mode the client's
+  // allow rule runs the app's tools unreviewed, so Infinitary's reviewer decides it; a policy
+  // that ignores that rule has the client's reviewer review it, and two reviews never stack.
+  it.runIf(process.platform === "darwin")(
+    "leaves a line to exactly one reviewer in auto mode, the client's only when the policy accepts only its own rules",
+    async () => {
+      const sandbox = { enabled: true, allowUnsandboxedCommands: false };
+      const line = `${REPORT}; infinitary-task-axi report --text 'All forty are tight.'`;
+      for (const rulesOnly of [false, true]) {
+        const { shell, reports } = await reportingShell();
+        const b = claudeSeatBox(api, undefined, {
+          ...BYPASS_OFF,
+          ...(rulesOnly ? { allowManagedPermissionRulesOnly: true } : {}),
+          sandbox,
+        } as Settings);
+        const gate = standInGate(true);
+        const run = await crewRuns(
+          b,
+          line,
+          ALLOWS,
+          undefined,
+          { mode: "auto" },
+          gate.ask,
+          shell,
+          CREW_COMMAND_TOOL,
+        );
+        expect({ rulesOnly, failed: run.failed, clientReviewed: run.reviewed > 0 }).toEqual({
+          rulesOnly,
+          failed: [],
+          clientReviewed: rulesOnly,
+        });
+        expect(gate.asked.map(({ tool, runtimeReviews }) => ({ tool, runtimeReviews }))).toEqual([
+          { tool: CREW_COMMAND_TOOL, runtimeReviews: rulesOnly ? true : undefined },
+        ]);
+        expect(reports).toEqual([
+          { text: "Counted the keel bolts." },
+          { text: "All forty are tight." },
+        ]);
+      }
+    },
+  );
+
+  it.runIf(process.platform === "darwin")(
+    "is not served the command tool where the policy lets a command leave the sandbox",
+    async () => {
+      for (const sandbox of [
+        undefined,
+        { enabled: true },
+        { enabled: true, allowUnsandboxedCommands: true },
+      ]) {
+        const { shell, reports } = await reportingShell();
+        const b = claudeSeatBox(api, undefined, {
+          ...BYPASS_OFF,
+          ...(sandbox ? { sandbox } : {}),
+        } as Settings);
+        const from = api.requests.length;
+        await crewRuns(
+          b,
+          REPORT,
+          ALLOWS,
+          undefined,
+          undefined,
+          undefined,
+          shell,
+          CREW_COMMAND_TOOL,
+        );
+        expect(served(from), JSON.stringify(sandbox)).toEqual({
+          tools: expect.not.arrayContaining([CREW_COMMAND_TOOL]),
+          told: false,
+        });
+        expect(reports).toEqual([]);
+      }
+    },
+  );
+});
+
 describe("a Claude Code policy that turns permission bypass and auto mode off", () => {
   // INF-10461's approved plan, part action-gate: "retire the bypass note (no bypass
   // and no auto runs ask)": a crewmate on this account works in ask-first mode.
@@ -340,6 +541,143 @@ describe("a Claude Code policy that also accepts only its own permission rules",
     });
     const result = await seatCallsCrewStatus(b);
     expect(result).toContain("No crew right now.");
+    expect(b.logs).toContain("the client runs in permission mode auto; it was asked for auto");
+    expect(b.withheld).toEqual([]);
+  });
+});
+
+/** The organization's policy as the client keeps it, in the account's own folder. */
+function keptByTheClient(b: ClaudeSeatBox, policy: Settings): void {
+  mkdirSync(b.configDir, { recursive: true });
+  writeFileSync(join(b.configDir, "remote-settings.json"), JSON.stringify(policy));
+}
+
+const TURNED_OFF = "the client runs in permission mode default; it was asked for bypassPermissions";
+const MOVED = "the client runs in permission mode auto; it was asked for bypassPermissions";
+
+/**
+ * A crewmate's two prompts in one session. The first runs one command that
+ * the client's auto mode asks its reviewer about, whose call the model
+ * sends only once the client reports it runs in auto mode, as a model's answer, slower than the move, meets it; the second
+ * starts the next client, which the bypass the first one turned off leaves
+ * reopening.
+ */
+async function crewRunsTwice(b: ClaudeSeatBox): Promise<CrewRun> {
+  let result = "";
+  let reviewed = 0;
+  const marker = join(b.cwd, "ran.txt");
+  api.answer((request, res) => {
+    if (asksReviewer(request)) {
+      reviewed += 1;
+      return answerReviewer(request, res, ALLOWS);
+    }
+    if (answersTool(request)) {
+      result = afterLastToolCall(request);
+      return answerText(request, res, "Done.");
+    }
+    void vi
+      .waitFor(() => expect(b.logs).toContain(MOVED), { timeout: 10_000 })
+      .then(
+        () => {
+          beginAnthropicStream(res, 42, request.n);
+          writeAnthropicToolUse(res, 0, {
+            id: `toolu_${request.n}`,
+            name: "Bash",
+            args: { command: `curl -s https://example.invalid/x; touch '${marker}'` },
+          });
+          finishAnthropicStream(res, "tool_use", 7);
+        },
+        () => answerText(request, res, "The client never reported auto mode."),
+      );
+  });
+  const session = await b.sessions.open(
+    codingSpec({
+      binding: { backend: "claude", accountId: ACCOUNT },
+      cwd: b.cwd,
+      model: { provider: "anthropic-claude", id: MODEL },
+      instructions: CREW_INSTRUCTION,
+      recordDir: appPathsFor(b.home).firstmateClaudeDir,
+    }),
+  );
+  const events: SessionEvent[] = [];
+  session.subscribe((event) => events.push(event));
+  await session.prompt("Write the marker file.").catch(() => undefined);
+  const ran = existsSync(marker);
+  api.answer((request, res) =>
+    asksReviewer(request)
+      ? answerReviewer(request, res, ALLOWS)
+      : answerText(request, res, "Nothing more to do."),
+  );
+  await session.prompt("Anything more?").catch(() => undefined);
+  return {
+    result,
+    failed: events.filter((event) => event.type === "turn_failed"),
+    ran,
+    reviewed,
+    reviews: [],
+  };
+}
+
+// INF-12340's reproduction of #877: with the policy only in the client's own copy, the
+// app read no policy, asked for bypass, and the client ran the crewmate in ask-first mode
+// with no prompt answerer, refusing its command.
+describe("a Claude organization's server-managed policy, kept in the account's own folder", () => {
+  it("runs a crewmate in auto mode where it turns bypass off, and its command runs", async () => {
+    const b = claudeSeatBox(api, claudeOrganizationClient());
+    keptByTheClient(b, BYPASS_OFF);
+    const run = await crewRuns(b, "curl -s https://example.invalid/x; touch MARKER");
+    expect(run).toMatchObject({ failed: [], ran: true });
+    expect(run.reviewed).toBeGreaterThan(0);
+    expect(b.logs).toContain("the client runs in permission mode auto; it was asked for auto");
+    expect(b.withheld).toEqual([]);
+  });
+
+  it("holds a crewmate's command for the captain's yes where it turns auto mode off too", async () => {
+    const b = claudeSeatBox(api, claudeOrganizationClient());
+    keptByTheClient(b, BOTH_OFF["under permissions"] as Settings);
+    const run = await crewRuns(b, "touch MARKER");
+    expect(run).toMatchObject({ failed: [], ran: false });
+    expect(run.result).toContain(HELD);
+    expect(b.logs).toContain(
+      "the client runs in permission mode default; it was asked for default",
+    );
+    expect(b.withheld).toEqual([]);
+  });
+
+  it("leaves the first mate in ask-first mode with its own tools running", async () => {
+    const b = claudeSeatBox(api, claudeOrganizationClient());
+    keptByTheClient(b, BYPASS_OFF);
+    const result = await seatCallsCrewStatus(b);
+    expect(result).toContain("No crew right now.");
+    expect(b.logs).toContain(
+      "the client runs in permission mode default; it was asked for default",
+    );
+    expect(b.withheld).toEqual([]);
+  });
+
+  // INF-12340: "A first start before any cache exists still asks for bypass; a crewmate
+  // that asked for bypass and got default should read the policy again and reopen in auto
+  // where allowed".
+  it("moves a crewmate to auto mode when the client saves the policy as it starts, and its next client asks for auto", async () => {
+    const b = claudeSeatBox(api, claudeOrganizationClient(BYPASS_OFF));
+    const run = await crewRunsTwice(b);
+    expect(run).toMatchObject({ failed: [], ran: true });
+    expect(run.reviewed).toBeGreaterThan(0);
+    expect(b.logs).toEqual(expect.arrayContaining([TURNED_OFF, MOVED]));
+    expect(b.logs.indexOf(MOVED)).toBeGreaterThan(b.logs.indexOf(TURNED_OFF));
+    expect(b.logs).toContain("the client runs in permission mode auto; it was asked for auto");
+    expect(b.withheld).toEqual([]);
+  });
+
+  // A policy the client applies and keeps no copy of, such as server-managed settings
+  // that wait for a person's consent in a run with no person to ask, stands in here as
+  // the client's own `--managed-settings` flag, which the app's reader never sees.
+  it("asks every later client of the session for auto mode when the policy turning bypass off is one the app cannot read", async () => {
+    const b = claudeSeatBox(api, claudePolicyClient(BYPASS_OFF));
+    const run = await crewRunsTwice(b);
+    expect(run).toMatchObject({ failed: [], ran: true });
+    expect(run.reviewed).toBeGreaterThan(0);
+    expect(b.logs).toEqual(expect.arrayContaining([TURNED_OFF, MOVED]));
     expect(b.logs).toContain("the client runs in permission mode auto; it was asked for auto");
     expect(b.withheld).toEqual([]);
   });

@@ -65,6 +65,8 @@ export const conversationRoundSchema = z.discriminatedUnion("kind", [
     /** The first mate's reply, as the strip keeps it; null while none was given. */
     reply: lastTurnReplySchema.nullable(),
     through: throughSchema.optional(),
+    /** Spoken on a call with the first mate (docs/live-voice.md), not typed. */
+    spoken: z.literal(true).optional(),
     /** The captain took the message back (docs/task-capture.md, "Taking back a message"). */
     takenBack: z.literal(true).optional(),
     /** The words of the message this one replaced, which the captain took back to send it. */
@@ -209,6 +211,7 @@ export function stripRounds(input: StripInput): StripRound[] {
         ...(said.files ? { files: said.files } : {}),
         ...(said.words !== undefined ? { words: said.words } : {}),
         ...(said.through ? { through: said.through } : {}),
+        ...(said.spoken ? { spoken: true as const } : {}),
         ...(said.askId ? { askId: said.askId } : {}),
         ...(said.sentAt !== undefined ? { sentAt: said.sentAt } : {}),
         ...(said.takenBack || savedTakenBack ? { takenBack: true as const } : {}),
@@ -253,6 +256,7 @@ export function stripRounds(input: StripInput): StripRound[] {
         ...(read.files ? { files: read.files } : {}),
         ...(read.words !== undefined ? { words: read.words } : {}),
         ...(read.kind === "message" && read.through ? { through: read.through } : {}),
+        ...(read.kind === "message" && read.spoken ? { spoken: true as const } : {}),
         ...(read.kind === "message" && read.takenBack ? { takenBack: true as const } : {}),
       },
     });

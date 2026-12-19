@@ -1,3 +1,4 @@
+import type { CardPlace } from "@shared/cardPlace";
 import { type Card, isStoryNote } from "@shared/cards";
 import { currentCheckStatus } from "@shared/checkSnapshot";
 import { currentChange, mergingClose } from "../storage/changeProjection";
@@ -6,10 +7,15 @@ import { TaskService } from "../tasks/taskService";
 import type { CardService } from "./cardService";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { HeldMergeFact } from "./heldMergeWake";
-import { candidateHead, standingAuthorization } from "./mergeAuthorization";
+import { candidateHead, standingApprovals, standingAuthorization } from "./mergeAuthorization";
 import { storyNoteMergeReceipt } from "./settleCardFacts";
 import { contributionStatusLine, hasMergeLine, receiptMergedLine } from "./settleWords";
 import { taskContributesUpstream } from "./workShape";
+
+/** A story note held off the stack for its task's merge (INF-2533). */
+function heldForMerge(place: CardPlace | undefined): boolean {
+  return place?.place === "waiting" && place.wait.for === "merge";
+}
 
 export function heldMergeFact(
   record: TaskRecord | undefined,
@@ -18,14 +24,19 @@ export function heldMergeFact(
 ): HeldMergeFact | undefined {
   if (!record) return undefined;
   const approval = standingAuthorization(record.delivery);
-  if (approval?.issuer !== "autonomy" || !policies.taskAutonomy(record.id)) return undefined;
+  if (
+    !approval ||
+    approval.issuer === "captain" ||
+    (approval.issuer === "autonomy" && !policies.taskAutonomy(record.id))
+  )
+    return undefined;
   const card = cards.get(approval.card.id);
   if (
     !card ||
     card.taskId !== record.id ||
     !isStoryNote(card) ||
     (approval.card.lifecycleId && approval.card.lifecycleId !== card.lifecycleId) ||
-    cards.threads.stackHold(card.id)?.why !== "merge"
+    !heldForMerge(cards.place(card.id))
   )
     return undefined;
   const head = candidateHead(approval);
@@ -66,7 +77,7 @@ export class StoryNoteReads {
   holdsUntilMerge(card: Card): boolean {
     if (!card.taskId || !isStoryNote(card)) return false;
     const record = this.host.options.tasks.get(card.taskId);
-    if (!record || TaskService.isClosed(record) || !record.delivery?.presentation) return false;
+    if (!record || TaskService.isClosed(record)) return false;
     if (
       taskContributesUpstream(
         record,
@@ -74,7 +85,17 @@ export class StoryNoteReads {
       )
     )
       return false;
-    if (!this.host.taskAutonomy(record.id)) return false;
+    // Removing the merge button makes a new offer in the same card lifecycle. The approval still belongs to that card, including on a quick task with no published story.
+    const directed =
+      record.pendingSettle?.direction?.cardId === card.id ||
+      standingApprovals(record.delivery).some(
+        (approval) =>
+          approval.issuer === "direction" &&
+          approval.card.id === card.id &&
+          approval.card.lifecycleId === card.lifecycleId,
+      );
+    if (!directed && !(record.delivery?.presentation && this.host.taskAutonomy(record.id)))
+      return false;
     return storyNoteMergeReceipt(record, card) === undefined;
   }
 
@@ -123,7 +144,7 @@ export class StoryNoteReads {
         this.closes.set(key, close);
       }
     }
-    return receiptMergedLine(record, { ...merge, at: merge.at }, close);
+    return receiptMergedLine(record, { ...merge, at: merge.at }, close, card.id);
   }
 
   /**

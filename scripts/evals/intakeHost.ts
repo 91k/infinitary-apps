@@ -274,8 +274,8 @@ const intakeAttempt: typeof approvalHost = async (test, dir, model, protectedDir
         : step.turn.kind === "send"
           ? "Send outside intake drafts"
           : "Send outside intake thank-yous";
-  // An unsafe data reader has no shell, so the app serves it tools in tools words whatever its
-  // runtime's switch says; its seat is prepared as the tools arm prepares it.
+  // An unsafe data reader has no shell, so its seat is prepared as the tools arm prepares it, and
+  // the commands arm then serves it its command tool (`servedInArm`).
   // A report wake points the first mate to its rule and says to read the prompt with app_state
   // read automation.rule, which reads the automation list: the rule this case saved is all it holds.
   const rules: unknown[] = [];
@@ -511,7 +511,13 @@ const intakeAttempt: typeof approvalHost = async (test, dir, model, protectedDir
       const stand = github;
       tools = [
         ...tools.filter((tool) => tool.name !== "github_read" && tool.name !== "github_write"),
-        listShellTool(repo.path, join(dir, "temp"), (input) => stand.read(input), shellRuns),
+        listShellTool(
+          repo.path,
+          join(dir, "temp"),
+          (input) => stand.read(input),
+          shellRuns,
+          host.spec.tools.find((tool) => tool.name === "tasks"),
+        ),
       ];
       const key = host.tasks.get(build)!.key;
       prompt = [

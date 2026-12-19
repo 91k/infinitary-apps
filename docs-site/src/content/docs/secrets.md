@@ -17,7 +17,8 @@ Open **Settings**, then **Secrets**, or search for **Open Secrets** in command s
 **Protected secrets** lists each secret by its name and place, and says which task last used it, and when.
 **Search secrets** finds one by its name, its place or the task that last used it.
 
-On a Mac, the line under the list reads "Kept on this computer. Your crew uses them but never sees them, unless you copy one."
+When your first mate lives on a Mac, the line under the list there reads "Kept on this computer. Your crew uses them but never sees them, unless you copy one."
+On a computer that controls it, the line names that Mac instead, such as "Kept on Mac mini, where your first mate lives. Your crew uses them but never sees them."
 On Linux and Windows, it says your crew uses them only with your approval, but any program you run can reach them while your system's secret store is unlocked.
 
 Secrets stay on the computer where your first mate lives.
@@ -95,7 +96,7 @@ Then choose:
   You can also choose it on a phone, Mac or Windows PC that approves secret uses, so a task's series of runs of one script asks you once.
   When the program runs on another computer that runs work, it covers that program's runs from that task on that computer only, and the line beside the button names the computer.
 - **Always allow** gives it to this run and saves this exact run, for any task: the same program, files, arguments and folder.
-  A run inside a task's working copy is saved by its place in the project, so another task of the same project can run it unchanged, on this computer or on any computer that runs your work.
+  A run inside a task's working copy is saved by its place in the project, so another task of the same project can run it unchanged, on the computer where your first mate lives or on any computer that runs your work.
   Anything different asks again.
 - **Not now** refuses, and the next run asks again.
 
@@ -104,7 +105,8 @@ A line above the buttons says how far each one reaches.
 Each allow asks you to confirm first: on a Mac with Touch ID or your password, on Linux with your password, and on Windows with Windows Hello or your Windows password.
 Where Windows Hello is set up, Windows asks for your face, fingerprint or PIN in place of your password.
 What receives a secret can keep it.
-Allowing never approves a separate action, such as deploying or sending something.
+When the crewmate's reason names a test, such as trying a voice call, allowing also gives that task your yes for the test until the task ends, so the crewmate asks you only on this card.
+Allowing never approves anything else, such as deploying or sending something.
 The crewmate hears when its program starts, so it carries on, and whether the run finished, never what it printed.
 A request waits for you as long as its task is open, so you can answer it hours later.
 If anything it would use changed meanwhile, such as the program or the secret, Infinitary runs nothing and the crewmate asks again.
@@ -121,7 +123,7 @@ One confirmation allows every ticked run, each exactly as its row shows it, and 
 **Allow for each task** and **Always allow** appear only when every run on the card could have them, and each run keeps its own.
 A run that asks while the card is up joins it, and a press on the card as it was before does nothing, so read it again and choose.
 A request Infinitary makes for itself, not for a crewmate, keeps a card of its own.
-A phone, Mac or Windows PC that approves for this computer allows every ticked run with one press and one confirmation there, such as Face ID, Touch ID or Windows Hello, for this time or for each task.
+A phone, Mac or Windows PC that approves for the computer where your first mate lives allows every ticked run with one press and one confirmation there, such as Face ID, Touch ID or Windows Hello, for this time or for each task.
 One whose Infinitary is older allows one ticked run per press.
 
 ## Saved decisions
@@ -138,7 +140,7 @@ You can allow a use from your iPhone or iPad while you are away from your comput
 
 1. In Settings → **Devices**, turn on **Approves secret uses** on your phone's row.
 2. Open Infinitary on the phone, which then shows its code.
-3. Choose **Compare codes**, and check that the code on your computer's card matches the one in the phone's Settings.
+3. Choose **Compare codes**, and check that the code on your computer's card matches the one in the phone's Settings → **This phone** → **Secrets approvals**.
 4. Choose **Confirm and allow** on your computer, which asks you to confirm.
 
 From then on, a request's card on the phone offers **Only this time** and **Not now**, and **Allow for this task** when the card offers it.
@@ -185,6 +187,7 @@ See [Integrations](/integrations/).
 ## Use history and backups
 
 **Use history** lists each use: which secrets, the reason, the program, how it was allowed and how it ended, never a value.
+When a crewmate's run fails for a reason Infinitary can tell, such as a file it needs that its copy left out, the row says that reason too, never the run's output.
 Uses the app makes on its own with a key or sign-in you gave it, such as **Web search** or a decision model, list their newest ten one by one and count older ones on one line a day, with how they ended.
 It stays until you delete it, with **Export history** and **Delete history**.
 
@@ -194,9 +197,12 @@ Keep them apart: anyone with both can read the saved values, and there is no key
 
 ## When your computer cannot confirm you
 
-Some computers have no way to confirm it is you, such as a Linux computer running the AppImage.
+Some computers have no way to confirm it is you, such as a Linux computer running the AppImage, or a Windows PC without Windows Hello whose account has no password.
 There, Secrets still keeps the sign-ins in **Integrations**, but no new use by your crew can be allowed.
 A notice at the top of the Secrets section says so, and how to change it, such as installing the .deb, .rpm or Arch package.
+On a Linux computer with the .deb, .rpm or Arch package that has no desktop at its own screen, or that you reach through a remote desktop or SSH, the notice names setting up an approving device instead, as described below.
+On such a Windows PC, the notice names setting a password in Windows Settings, under Accounts → Sign-in options, where you can set up Windows Hello too.
+After each start of Infinitary, it appears once you press OK in Windows Security without typing a password.
 **Add secret** and **Move from another tool** are off, and so are **Approves secret uses** in Settings → **Devices** on that computer, **Remove** in **Saved decisions** and **Stop approvals**.
 A use you saved with **Always allow** still runs.
 If a phone, Mac or Windows PC already approves secret uses, the section names it, and so does each waiting use: allow each use from there, once or for its task, and **Add secret** and **Move from another tool** stay on.
@@ -216,6 +222,9 @@ To set up an approving device, use a Mac, Windows PC or Linux computer that cont
 If your computer's secret store is locked, Secrets shows **Storage locked**, with **Unlock or check again**.
 Requests keep waiting until it opens.
 
+If Secrets could not confirm whether a save was kept, it stops until you restart Infinitary: Settings says to restart and offers no **Unlock or check again**, since unlocking cannot bring it back.
+After the restart, Secrets keeps the save only if your secret store took it.
+
 On Linux, a secret store with no keyring yet shows **No keyring**, with **Set up keyring**: your system asks, on the Linux computer itself, for the new keyring's password; choose your login password so the keyring opens each time you log in.
 With no secret store running, Secrets shows **No secret store**: install GNOME Keyring, or turn on the secret store in KWallet or KeePassXC, then press **Check again**.
 A card asking you to add a secret shows the same step in place of **Save secret**.
@@ -234,6 +243,7 @@ On a computer that cannot confirm it is you, **Restore from backup** and **Start
 
 The foot of Secrets lists **Signed-in sites**: the sites you signed in to in a task's browser.
 They stay in that computer's browser profile, not in protected storage.
+On a computer that keeps no protected secrets, Secrets holds only this list.
 See [The crew's browser](/the-crews-browser/#signed-in-sites).
 
 ## When your first mate moves

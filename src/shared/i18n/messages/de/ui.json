@@ -1,5 +1,14 @@
 {
   "uiButtonPending": "Wird ausgeführt ...",
+  "uiCallConnecting": "Verbindet …",
+  "uiCallControls": "Anruf mit deinem ersten Offizier",
+  "uiCallEnd": "Anruf beenden",
+  "uiCallMute": "Stummschalten",
+  "uiCallMuted": "Stumm",
+  "uiCallMutedKey": "Stumm · rechte {key} öffnet das Mikrofon",
+  "uiCallSpoken": "In einem Anruf gesagt",
+  "uiCallStart": "Deinen ersten Offizier anrufen",
+  "uiCallUnmute": "Stummschaltung aufheben",
   "uiCardFind": "In dieser Karte suchen",
   "uiCardFindClose": "Suche schließen",
   "uiCardFindCount": "{current} von {total}",
@@ -9,6 +18,7 @@
   "uiCardFindPrevious": "Vorheriger Treffer",
   "uiCardKindAttention": "Achtung",
   "uiCardKindDecision": "Entscheidung",
+  "uiCardKindEnded": "Beendet",
   "uiCardKindNote": "Notiz",
   "uiCardKindTask": "Aufgabe",
   "uiCardListAside": {
@@ -32,6 +42,7 @@
   "uiCardPutEveryCardAside": "Alle Karten beiseitelegen",
   "uiCardPutEveryCardAsideRest": "Alle Karten beiseitelegen · jede wartet in Aufgaben, kommt zurück, sobald sich etwas ändert",
   "uiCardRestore": "Karte wiederherstellen",
+  "uiCardStackMarkShownRead": "Diese Karte als gelesen markieren",
   "uiCardStackNew": {
     "plural": "count",
     "one": "{count} neu",
@@ -77,6 +88,7 @@
   "uiPictureViewerPicturesFrom": "Bilder aus {title}",
   "uiPictureViewerPlay": "Abspielen",
   "uiPictureViewerPrevious": "Vorheriges Bild",
+  "uiPictureViewerRemove": "Aus der Nachricht entfernen",
   "uiPictureViewerReplay": "Erneut abspielen",
   "uiPictureViewerSaveFailed": "Das Bild konnte nicht gesichert werden",
   "uiPictureViewerSaveToDownloads": "In „Downloads“ sichern",
@@ -151,6 +163,11 @@
   },
   "uiTaskResourceRunHigh": "hohe Priorität",
   "uiTaskResourceRunLow": "niedrige Priorität",
+  "uiTaskResourceRunProgramEnded": {
+    "plural": "processes",
+    "one": "Programm auf {computer} beendet · {processes} Prozess übrig",
+    "other": "Programm auf {computer} beendet · {processes} Prozesse übrig"
+  },
   "uiTaskResourceRunUnavailable": "Laufstatus auf {computer} nicht verfügbar",
   "uiTaskResourceRunUrgent": "dringend",
   "uiTaskResourceRunWaited": {

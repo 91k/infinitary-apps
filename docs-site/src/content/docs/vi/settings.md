@@ -3,15 +3,15 @@ source:
   start:
     "fbd0ab74252b686a"
   "#the-sections":
-    "acc8f324980df860"
+    "08a7ecd211af637e"
   "#general":
-    "29a5c99d0d2bd918"
+    "0ca1876c8d30af0c"
   "#appearance":
-    "edcfa9907ae23156"
+    "639faa02c09bcb75"
   "#fonts":
     "1aabbfb466bd221d"
   "#language":
-    "525df963d359e5a4"
+    "37425fed18206a47"
   "#sound":
     "ce8c318fad843683"
   "#runbooks":
@@ -53,7 +53,7 @@ Các từ như hộp thư, chế độ tối hay chi tiêu tìm được cài đ
 | **Tự động hóa** | Các yêu cầu chạy theo lịch hoặc khi có sự kiện xảy ra, và các công việc được giữ chạy | [Tự động hóa](/vi/automation/) |
 | **Tích hợp** | Đăng nhập GitHub, GitLab và Bitbucket của bạn, các dịch vụ bạn kết nối như Google, và những gì mỗi thứ được làm mà không cần hỏi bạn | [Tích hợp](/vi/integrations/) |
 | **Bí mật** | Các giá trị thủy thủ đoàn dùng nhưng không bao giờ nhìn thấy, và các trang bạn đã đăng nhập trong trình duyệt của một tác vụ | [Bí mật](/vi/secrets/) |
-| **Thiết bị** | Các máy tính và điện thoại khác của bạn, và cách chúng tìm thấy máy tính này | [Các máy tính khác của bạn](/vi/your-other-computers/), [iPhone và iPad](/vi/iphone-and-ipad/) |
+| **Thiết bị** | Các máy tính và điện thoại khác của bạn, và cách chúng tìm thấy máy tính nơi thuyền phó của bạn sống | [Các máy tính khác của bạn](/vi/your-other-computers/), [iPhone và iPad](/vi/iphone-and-ipad/) |
 
 Trên một máy tính điều khiển thuyền phó từ nơi khác, Giao diện, Bàn phím và Bảng thuộc về máy tính đó, còn các mục khác thuộc về máy tính nơi thuyền phó của bạn sống.
 Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
@@ -63,6 +63,7 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 - **Khởi chạy khi đăng nhập** mở Infinitary khi bạn đăng nhập vào máy tính.
 - **Hiện trên Dock**, trên máy Mac, ẩn biểu tượng trên Dock khi tắt, còn cửa sổ vẫn giữ nguyên.
 - **Thông báo khi thuyền phó cần tôi** gửi một thông báo nhẹ nhàng cho các quyết định và báo cáo khi cửa sổ đang ở chế độ nền.
+  Tùy chọn này chỉ áp dụng cho máy tính của bạn: điện thoại và máy tính bảng theo cài đặt thông báo của riêng chúng.
 - **Hook** chạy hook Claude Code của riêng bạn trước và sau mỗi lệnh gọi của thủy thủ, như nhau trên các mô hình Claude, Pi và Antigravity.
   Ban đầu mục này tắt; khi bật, nó liệt kê từng hook trong cài đặt người dùng Claude Code của bạn, trong cài đặt `.claude` của các dự án và những hook bạn thêm ở đó, kèm lệnh chính xác và các tệp mà hook chạy.
   Không hook nào chạy cho đến khi bạn nhấn **Bật** của nó, và một hook có thể dừng lệnh gọi hoặc đánh dấu kết quả của nó là thất bại.
@@ -86,22 +87,20 @@ Xem [Các máy tính khác của bạn](/vi/your-other-computers/).
 - **Xóa sạch dữ liệu tác vụ** xóa mọi tác vụ, cùng bản sao làm việc, ghi chú, thẻ và tệp làm việc đã giữ của nó, và kiến thức thủy thủ đoàn đã ghi nhận.
   Các dự án, thông tin đăng nhập và cài đặt của bạn vẫn được giữ nguyên.
   Nhấn **Xóa sạch**, rồi **Xác nhận xóa sạch**.
-- **Đặt lại Infinitary** đưa Infinitary trên máy tính này về trạng thái như vừa cài đặt.
-  Nó xóa mọi thứ Infinitary giữ ở đây, bao gồm tác vụ, thông tin đăng nhập, Bí mật, cài đặt và thiết bị đã ghép nối, còn các dự án trong thư mục của riêng bạn vẫn giữ mọi tệp và commit.
+- **Đặt lại Infinitary** đưa Infinitary trên máy tính bạn đang dùng về trạng thái như vừa cài đặt, và trên máy tính điều khiển thuyền phó của bạn, cả máy tính nơi thuyền phó của bạn sống.
+  Nó xóa mọi thứ Infinitary giữ ở đó, bao gồm tác vụ, thông tin đăng nhập, Bí mật, cài đặt và thiết bị đã ghép nối, còn các dự án trong thư mục của riêng bạn vẫn giữ mọi tệp và commit.
   Nhấn **Đặt lại**, rồi **Đặt lại Infinitary**, và xác nhận đó là bạn theo cách máy tính của bạn yêu cầu.
   Xem [Đặt lại Infinitary](/vi/update-and-remove/#reset-infinitary).
 - **Chia sẻ** chứa công tắc **Chẩn đoán**, một dòng về những gì lần kiểm tra cập nhật cho chúng tôi biết bất kể công tắc đó ở trạng thái nào, và **Những gì sẽ rời khỏi máy tính này**.
-  **Chính sách quyền riêng tư** mở chính sách quyền riêng tư của chúng tôi, bằng tiếng Anh, trong trình duyệt của bạn; Cài đặt → **Chung** trên điện thoại cũng có mục này.
+  **Chính sách quyền riêng tư** mở chính sách quyền riêng tư của chúng tôi, bằng tiếng Anh, trong trình duyệt của bạn; Cài đặt → **Điện thoại này** → **Giới thiệu** trên điện thoại cũng có mục này.
   Xem [Những gì rời khỏi máy tính của bạn](/vi/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
 - **Phiên bản** nêu phiên bản bạn đang chạy, và mở lại từng ghi chú phát hành bạn đã được xem.
   Bên dưới, Infinitary cho biết bạn đã cập nhật mới nhất hay chưa, kèm một nút như **Kiểm tra bản cập nhật**.
+  Trên một máy tính điều khiển thuyền phó của bạn, khu vực cập nhật sẽ mở ra với máy tính nơi thuyền phó của bạn ở, rồi đến từng máy tính theo phiên bản của máy đó.
   Xem [Cập nhật và gỡ bỏ Infinitary](/vi/update-and-remove/).
 
 Trên máy tính do tổ chức của bạn quản lý, Chung cũng hiển thị **Do tổ chức của bạn đặt**: những gì chính sách của tổ chức tắt, và mỗi cài đặt đến từ đâu.
 Không có gì ở đó có thể thay đổi trong ứng dụng; xem [Quản lý Infinitary trong tổ chức của bạn](/vi/manage-in-your-organization/).
-
-Trên một máy tính điều khiển thuyền phó từ nơi khác, Chung cũng liệt kê **Đăng nhập trang web**: các trang bạn đã đăng nhập trong [trình duyệt của một tác vụ](/vi/the-crews-browser/#signed-in-sites) ở đó.
-Trên máy tính nơi thuyền phó của bạn sống, chúng nằm dưới **Trang đã đăng nhập** trong **Bí mật**.
 
 ## Giao diện {#appearance}
 
@@ -110,10 +109,11 @@ Trên máy tính nơi thuyền phó của bạn sống, chúng nằm dưới **T
   Bạn vẫn có thể đổi kích thước từng thẻ.
 - **Giữ thẻ ở trạng thái phóng to** giữ mọi thẻ ở trạng thái phóng to sau khi bạn phóng to một thẻ, cho đến khi bạn thu nhỏ lại một thẻ.
 - **Hiển thị các chế độ xem cạnh nhau trên cửa sổ rộng** bật sẵn và hiển thị danh sách thẻ, thẻ và cuộc trò chuyện thành các cột trên cửa sổ rộng.
-- **Tên mô hình của thủy thủ đoàn** hiện tên mô hình khi các thủy thủ của bạn chỉ dùng một quỹ đạo.
-- **Nhóm hoạt ảnh thủy thủ đoàn theo dự án** xếp thủy thủ đoàn của mỗi dự án ngồi cùng nhau trong hoạt ảnh thủy thủ đoàn, dù máy tính nào đang chạy họ.
-  Mặc định công tắc này tắt, và chỉ hiện khi bạn có từ hai dự án trở lên.
-  Tìm kiếm lệnh và thuyền phó cũng có thể chuyển nó.
+- **Nhãn thủy thủ đoàn** chọn nội dung nhãn của mỗi thủy thủ trong hình động thủy thủ đoàn: **Mô hình**, **Mã tác vụ**, **Tiêu đề ngắn** (mặc định) gồm vài chữ gọi tên tác vụ, hoặc **Tắt**.
+  Nhãn hiện khi một quỹ đạo có từ 12 thủy thủ trở xuống, và trỏ vào một thủy thủ vẫn mở phần tóm tắt của thủy thủ đó.
+- **Nhóm hình động thủy thủ đoàn** xếp thủy thủ đoàn trong hoạt ảnh **Theo máy tính**, mặc định, **Theo dự án**, thủy thủ đoàn của mỗi dự án ngồi cùng nhau dù máy tính nào đang chạy họ, hoặc **Không nhóm**, mọi thành viên ngồi quanh thuyền phó.
+  Nó chỉ áp dụng trên máy tính này, nên các máy tính và điện thoại khác của bạn giữ lựa chọn riêng.
+  Nó hiện khi bạn có từ hai dự án trở lên hoặc một máy tính thứ hai chạy công việc, và tìm kiếm lệnh cùng thuyền phó cũng có thể đổi nó.
 - **Lớp phủ cửa sổ**, trên máy Mac, đặt mức màu chủ đề phủ lên nền mờ.
   Mặc định là 40%, giúp chữ vẫn dễ đọc trên một màn hình nền sáng.
 - **Chủ đề** là **Tối**, **Sáng**, hoặc một trong mười ba chủ đề mang tên người tạo, chẳng hạn **Dracula**, **Catppuccin Mocha** hoặc **Rosé Pine Dawn**.
@@ -137,7 +137,7 @@ Mỗi mục cho phép chọn phông chữ riêng của Infinitary, **Phông ch�
 
 **Ngôn ngữ** đặt chữ Infinitary hiển thị, và ngôn ngữ thuyền phó và thủy thủ đoàn dùng để viết cho bạn.
 Tiếng Anh là mặc định.
-Các ngôn ngữ khác là tiếng Trung giản thể, tiếng Trung phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Bồ Đào Nha theo cách viết ở Brazil, tiếng Việt, tiếng Ả Rập và tiếng Nga, mỗi ngôn ngữ được gọi bằng chính tên của nó.
+Các ngôn ngữ khác là tiếng Trung giản thể, tiếng Trung phồn thể, tiếng Nhật, tiếng Hàn, tiếng Tây Ban Nha, tiếng Pháp, tiếng Đức, tiếng Bồ Đào Nha theo cách viết ở Brazil, tiếng Việt, tiếng Ả Rập, tiếng Nga và tiếng Ba Lan, mỗi ngôn ngữ được gọi bằng chính tên của nó.
 Một số phần của Infinitary vẫn hiện tiếng Anh.
 
 ### Âm thanh {#sound}

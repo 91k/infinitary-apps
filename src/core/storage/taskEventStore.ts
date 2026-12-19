@@ -5,6 +5,7 @@ import { runTaskIds } from "./runTasks";
 import { prepared } from "./statements";
 import { COMPACTION_CANDIDATE } from "./taskEventCompaction";
 import { taskReadTable } from "./taskRecordFields";
+import { STOP_LINE } from "./taskStopLine";
 
 /**
  * The per-task timeline (task-system design section 4.4): every state
@@ -185,14 +186,6 @@ export const ORIGIN_EVENT = `(kind = 'ask' OR (kind = 'note'
   AND CASE WHEN json_valid(data_json) THEN json_type(data_json, '$.origin') END = 'object') OR (kind = 'note'
   AND CASE WHEN json_valid(data_json) THEN json_type(data_json, '$.startedFromCard') END = 'object'))`;
 
-// i18n-exempt: SQL, never shown to a person
-export const STOP_LINE = `kind IN ('note', 'status') AND CASE WHEN json_valid(data_json) THEN
-  json_type(data_json, '$.backlog') IS NOT NULL
-  OR json_type(data_json, '$.startPolicy') IS NOT NULL
-  OR json_type(data_json, '$.changes.startPolicy') IS NOT NULL
-  OR json_type(data_json, '$.captainStop') IS NOT NULL
-END`;
-
 export class TaskEventStore {
   private identities: boolean | undefined;
   constructor(private readonly db: AppDatabase) {}
@@ -283,13 +276,12 @@ export class TaskEventStore {
   }
 
   listConcerning(taskId: string): ConcernedTaskEvent[] {
-    const rows = this.db
-      .prepare(
-        `SELECT e.*, c.relation AS relation, c.via AS via FROM task_event_concerns c
+    const rows = prepared(
+      this.db,
+      `SELECT e.*, c.relation AS relation, c.via AS via FROM task_event_concerns c
          JOIN task_events e ON e.id = c.event_id
          WHERE c.task_id = ? ORDER BY e.at, e.id`,
-      )
-      .all(taskId) as (Row & { relation: TaskConcernRelation; via: string | null })[];
+    ).all(taskId) as (Row & { relation: TaskConcernRelation; via: string | null })[];
     return rows.map((row) => ({ ...fromRow(row), relation: row.relation, via: row.via }));
   }
 
@@ -778,6 +770,22 @@ export class TaskEventStore {
     return row ? fromRow(row) : undefined;
   }
 
+  /** `latestStopLine` of each of these tasks in one read; a task with none is left out. */
+  latestStopLines(taskIds: readonly string[]): Map<string, TaskEvent> {
+    if (taskIds.length === 0) return new Map();
+    // The inner statement is `latestStopLine`'s, unqualified as there, so the
+    // partial index's filter still matches it word for word.
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      `SELECT * FROM task_events WHERE id IN (
+         SELECT (SELECT id FROM task_events ${indexedBy(this.db, "task_events_stop_line")}
+                 WHERE task_id = asked.value AND ${STOP_LINE} ORDER BY at DESC, id DESC LIMIT 1)
+         FROM json_each(?) AS asked)`,
+    ).all(JSON.stringify(taskIds)) as Row[];
+    return new Map(rows.map((row) => [row.task_id, fromRow(row)]));
+  }
+
   latestAtForRef(taskId: string, kind: TaskEventKind, ref: string): number | undefined {
     const row = this.db
       .prepare("SELECT MAX(at) AS at FROM task_events WHERE task_id = ? AND kind = ? AND ref = ?")
@@ -969,9 +977,10 @@ export class TaskEventStore {
   }
 
   listFor(taskId: string): TaskEvent[] {
-    const rows = this.db
-      .prepare("SELECT * FROM task_events WHERE task_id = ? ORDER BY at, id")
-      .all(taskId) as Row[];
+    const rows = prepared(
+      this.db,
+      "SELECT * FROM task_events WHERE task_id = ? ORDER BY at, id",
+    ).all(taskId) as Row[];
     return rows.map(fromRow);
   }
 

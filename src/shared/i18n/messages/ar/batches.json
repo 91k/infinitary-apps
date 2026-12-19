@@ -49,6 +49,7 @@
   "batchesPanelHoldMergeWay": "معلّقة منذ {time}: إعدادات الدمج في مشروعك ترفض طريقة الدمج هذه",
   "batchesPanelHoldRefused": "معلّقة منذ {time}: رُفض الدمج ({detail})",
   "batchesPanelHoldRules": "معلّقة منذ {time}: قواعد الفروع في مشروعك ترفض الدمج",
+  "batchesPanelHoldUnconfirmed": "معلّقة منذ {time}: لم يُؤكَّد الدمج حيث يُستضاف مشروعك، وطلب السحب ما زال مفتوحًا",
   "batchesPanelHours": "{hours} س {minutes} د",
   "batchesPanelInQueue": "في قائمة انتظار الدمج",
   "batchesPanelLastDay": "آخر يوم",
@@ -68,6 +69,7 @@
   "batchesPanelMembersLabel": "التغييرات في هذه الدفعة",
   "batchesPanelMerged": "دُمجت",
   "batchesPanelMergedNumber": "#{number} دُمجت",
+  "batchesPanelMerging": "قيد الدمج منذ {duration}",
   "batchesPanelMinutes": {
     "plural": "count",
     "zero": "{count} د",
@@ -202,6 +204,16 @@
   "batchesPanelStartNow": "ابدأ الآن",
   "batchesPanelStateChecking": "قيد الفحص منذ {time}",
   "batchesPanelStateCombining": "يُعاد جمع التغييرات على أحدث نسخة من الفرع الرئيسي",
+  "batchesPanelStateMergeFailing": {
+    "plural": "count",
+    "zero": "نجحت الفحوصات؛ قيد الدمج منذ {time}. فشل الدمج {count} مرة حيث يوجد المشروع، ويواصل التطبيق المحاولة ({detail})",
+    "one": "نجحت الفحوصات؛ قيد الدمج منذ {time}. فشل الدمج مرة واحدة حيث يوجد المشروع، ويواصل التطبيق المحاولة ({detail})",
+    "two": "نجحت الفحوصات؛ قيد الدمج منذ {time}. فشل الدمج مرتين حيث يوجد المشروع، ويواصل التطبيق المحاولة ({detail})",
+    "few": "نجحت الفحوصات؛ قيد الدمج منذ {time}. فشل الدمج {count} مرات حيث يوجد المشروع، ويواصل التطبيق المحاولة ({detail})",
+    "many": "نجحت الفحوصات؛ قيد الدمج منذ {time}. فشل الدمج {count} مرة حيث يوجد المشروع، ويواصل التطبيق المحاولة ({detail})",
+    "other": "نجحت الفحوصات؛ قيد الدمج منذ {time}. فشل الدمج {count} مرة حيث يوجد المشروع، ويواصل التطبيق المحاولة ({detail})"
+  },
+  "batchesPanelStateMerging": "نجحت الفحوصات؛ قيد الدمج منذ {time}",
   "batchesPanelStateOpening": "يُفتح طلب السحب الخاص بالدفعة",
   "batchesPanelStateQueue": "نجحت فحوصاتها وتنتظر في قائمة انتظار الدمج في مشروعك",
   "batchesPanelStateWaitsForWords": "نجحت الفحوصات؛ تنتظر منذ {time} أن يُجيب فرد طاقم {key} عن كلماتك الأحدث",
@@ -285,5 +297,6 @@
   "batchesPanelWhoRule": "تُبقيها قاعدة حيث يُستضاف مشروعك معلّقة، مثل مراجعة مطلوبة.",
   "batchesPanelWhoSentBack": "أخرج {key} التغييرات التي فشلت ويصلح الباقي.",
   "batchesPanelWhoStalled": "لا شيء يحرّك هذه الدفعة: توقّف {key} ولا تعمل أي فحوصات.",
+  "batchesPanelWhoUnconfirmed": "لم يُؤكَّد الدمج حيث يُستضاف مشروعك. لم يُرسل شيء مرة أخرى: إعادة المحاولة ترسل دمجًا جديدًا.",
   "batchesReadWords": "دفعاتك من التغييرات المعتمدة"
 }

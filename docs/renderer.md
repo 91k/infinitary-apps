@@ -50,7 +50,7 @@ The window's first script holds what the home view draws, and the rest loads the
 Those chunks are the stage's task record, crewmate view, task browser and panel card (`EntrySurface.tsx`), each drawn under a `Suspense` that shows nothing for the moment its chunk takes to load.
 Settings stays in the first script: a press of Settings or of one of its sections draws that view in the same frame, and the window's own tests read it there.
 Nothing loads them ahead: a window left at rest holds none of them.
-The message catalog loads only the window's own language (`docs/i18n.md`, "One language loaded at a time"), and the built scripts are Latin-1 only (`docs/architecture.md`, "Loading the main code").
+The message catalog loads only the window's own language (`docs/i18n.md`, "One language loaded at a time"), and the built scripts are plain ASCII (`docs/architecture.md`, "Loading the main code").
 A module a surface on the home view imports statically stays in the first script whatever else imports it lazily, so a split holds only while nothing on the home view names the split module.
 
 ## Notes
@@ -65,6 +65,9 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Stack visibility is `reconcileStack` in `src/renderer/src/app/stack.ts`: arrivals keep local selection, project focus holds other projects back, and every snapshot applies the card owner's exact released-update seen marks, with this window's own reported sightings drawn over them as read until the owner's mark comes back (the intent table's `seen`, `src/shared/intents.ts`).
   Reading, elapsed time and paging never hide notes; only ordinary lifecycle actions remove them.
   The card layer (`CardLayer`) reports a sighting after its shown document draws in a foreground window, and reconnect waits for fresh state before reporting again.
+  A sighting the owner does not take goes again, after 2, 5 and 15 seconds and then every 30, for as long as the same update stays drawn in front with someone there (`sendUntilTaken`, `useSeenReport.ts`).
+  A failed read of the cards leaves the stack unloaded (`cardsSnapshotLoaded`), which holds every sighting back, so the window remembers it (`cardsReadFailed`) and reads the cards again on the next return to reach: a view back in reach, or a link that came back within its grace or with a replay (`linkBack`).
+  When the shown card is the only new one, "1 new" is a button that sends its sighting at once (design skill `CardStack`), so a person can always clear a mark the window did not report; a view that reads only (`readOnly`) neither sends sightings nor offers the press, as its home refuses them.
   The pager's new count includes the shown update until this window reports it drawn; arrow dots still locate only unread updates before and after it.
   "N new" (`newCardIndex`) shows each new entry besides the shown one once, in the pager's order, and goes away once it has shown them all, whether or not their seen marks reached the owner, rather than going round again; before it goes, it comes back once to each entry it passed before that entry's body drew while shown (the same drawn reading the sighting waits for); a newer update of a card is new to it again (`newKey`), as on the phone (`docs/ios.md`).
   An older home without `card-current-update-seen` keeps the legacy offer request and local unread fallback; `tests/e2e/stack-visibility.spec.ts` and `card-current-seen.spec.ts` cover retention, news and multiple views.
@@ -140,7 +143,8 @@ Task-pane motion is deliberately not added: FI3-309/310 supersedes that layout w
 ### Replacement presentation and the prepared successor
 
 FI3-596's approved rendering, with FI3-711's next-card rule and FI3-871's held preparation.
-The stage keeps its ordinary pair of documents mounted (`stageSlots.ts`, a pure reducer with its own tests), plus a populated Info document only during the same task’s tab visit:
+The stage keeps its ordinary pair of documents mounted (`stageSlots.ts`, a pure reducer with its own tests), plus a populated Info document only during the same task’s tab visit.
+`CardLayer` owns the selection and motion; `drawStageSlots` returns the keyed slot children directly, without adding a wrapper to the tree:
 
 - **Shown**: the selected entry, in flow; the shell measures only it.
 - **Prepared successor** (`warm`): the entry a close would bring up - `dismissalSuccessor`, the same action-specific `departureIndex` rule the stack uses, never the next arrow - drawn invisibly at its own final width once its thread history is read, with only its body (no chrome), inert and hidden from assistive technology.
@@ -150,7 +154,7 @@ The stage keeps its ordinary pair of documents mounted (`stageSlots.ts`, a pure 
   Task records and past cards are read when shown, since opening a record marks its filing opened, and a card still being written waits until it is ready.
   Nothing is prepared behind a hidden window, and preparing marks nothing read, folds no rail and moves nothing on screen.
 - **Leaving drawing** (`outgoing`): the entry that was on screen, kept inert and hidden from assistive technology in exactly the box it was shown in through its move; paging and replacements may hold it until the selected entry gets ready.
-  Its corner keeps the buttons it was shown with (find, maximize and hide), pressing nothing, so the held drawing never changes before the selected entry replaces it (issue #731; `heldCorner`, `stage/CardLayer.tsx`).
+  Its corner keeps the buttons it was shown with (find, maximize and hide), pressing nothing, so the held drawing never changes before the selected entry replaces it (issue #731; `heldCorner`, `stage/drawStageSlots.tsx`).
 
 When the shown entry changes, a prepared successor is promoted in place: the same frame and document, never moved in the DOM or rebuilt (slots keep their birth order, because moving an iframe reloads it).
 A task’s populated Info document can also stay parked while its Crewmate or Browser tab is selected (`docs/task-card-tabs.md`).
@@ -205,6 +209,8 @@ A live control keeps focus, including the read-only reply field through a lone-c
 Settings and the first-launch gate do not recover to an absent or disabled prompt; returning home or enabling the prompt makes the fallback available again.
 
 `useCardPresentation` owns the shell height.
+It measures again when one of the shown entry's own inputs changes size: a card's chrome and body contents, its thread's messages and reply, and any surface the held shell does not stretch, such as a task's Crewmate tab, whose streamed words grow it with no element added.
+So the shell follows the tab as it grows, and the tab never reaches past its place under the stack's pager (`tests/browser/crewmate-tab-clear-of-pager.test.tsx`).
 Initial thread history resolves before a body is born, so a card/pair is not born at a provisional width.
 Stage widths and folded rails resolve without easing; widths never tween.
 The shell stays at the previous height, bounded by current chrome and the stage envelope, until the shown entry is ready, then eases height only over the shared 360ms with the glide (`--ease-out`) and a fixed centre.
@@ -294,7 +300,7 @@ No wire, storage or bridge change.
 Past cards (FI3-579 piece 2) are the same kind of shell-held entry: `records` also holds `{ pastCardId }`, one per saved card, projected into `visibleStack` (`past:<id>`) beside task records and closed by the same Hide/Esc (`closeRecord`, `closePastCard`).
 `openPastCard` is the one opener.
 The shared show-card door reaches it: `inf:cards:show` (catalog action `show-card`) returns an open card to the stack, or for a closed card broadcasts `past_card_shown` (`window.infinitary.cards.showPast`, `inf:cards:show-past`, takes the closed-card half alone), and `applyEvent` calls `openPastCard`, so the first mate and the shell's own gestures (the record's Cards row, `RecordCard`'s `open-card` frame action, takes the same door; the filter's caller arrives with a later piece) open the same entry and live-card focus is untouched.
-`PastCard.tsx` reads the closed card once (`inf:cards:past`, a pure read of `CardStore.past`: the version the stage last showed, how it ended, the submitted answers, the thread, and its task's key for the PAST strip) and draws it through `HtmlCardBody` with `declaredActionIds` empty and the form `readOnly`, so the frame fills the saved answers and disables every control, present and added later, except a demo's Play button, which only opens the viewer; the footer shows the offered actions disabled with the chosen one marked and, under them, what the card's field sent with the choice (its words, each note drawn as a sent reply draws it, and the pictures and text files as `SentRows` draws them, from `PastCard.carried`; pictures by name when it kept no link to them), and the thread column has no reply row.
+`PastCard.tsx` reads the closed card once (`inf:cards:past`, a pure read of `CardStore.past`: the version the stage last showed, how it ended, the submitted answers, the thread, and its task's key for the PAST strip) and draws it through `HtmlCardBody` with `declaredActionIds` empty and the form `readOnly`, so the frame fills the saved answers and disables every control, present and added later, except a demo's Play button, which only opens the viewer, a draft starter (`data-inf-draft`), whose press `EntrySurface` puts at the head of the main message box as a live card's does (#482), and a marked block's Copy (`data-inf-copy`), which copies as on a live card; a disabled body button dims as the footer's do (the frame stylesheet's `button:disabled`); the footer shows the offered actions disabled with the chosen one marked and, under them, what the card's field sent with the choice (its words, each note drawn as a sent reply draws it, and the pictures and text files as `SentRows` draws them, from `PastCard.carried`; pictures by name when it kept no link to them), and the thread column has no reply row.
 Only the shown entry supplies the turn hint, as `pastCardId`; the core adds one `about` line saying the card is history.
 The key rides the card so a window joined to another computer reads nothing else to draw it: a task's whole detail runs to megabytes, and the connection answers in order, so the card's pictures would wait behind it.
 Each verified picture in a past card's body declares the size the host read from its file (`withPictureSizes`), so its box stands from the first drawing and the body does not grow when its bytes arrive.
@@ -323,19 +329,22 @@ Both loops run through `useAnimationLoop` (`character/motion.ts`), which stops a
 - **The page is hidden.**
   Chromium marks it so while the window is minimized, hidden, fully covered by another window or on another Space.
 - **Nobody is present.**
-  On a locked screen, a sleeping display or a screen saver Chromium marks no window hidden, so the loops follow the main process's presence reading (`src/main/presence.ts`, `ambient/presence.ts`), which reads a lock already in place when the app starts.
+  On a locked screen, a sleeping display or a screen saver Chromium marks no window hidden, so the loops follow the main process's presence reading (`src/main/presence.ts`, `ambient/presence.ts`), which reads a lock already in place when the app starts and ends a sleeping display or screen saver at the first touch or unlock even when its own end never arrives (`docs/ambient-music.md`, "When nobody is at the computer").
   An isolated run reads no presence unless `INFINITARY_PRESENCE=system` is set, so a journey's loops never stop for this.
 - **The character is behind the card stack.**
   `HomeMate` sets it once the fade over `--dur-slow` has ended (`character/behindCards.ts`); only the home character's loops follow it.
 
-A stopped loop draws nothing once its canvas holds a picture; a canvas that mounted or was resized while unseen, coming back from Settings with a card up, say, draws once, so it is never blank when shown or read.
+A stopped loop draws nothing; while the page is hidden or the figures are behind the stack, each figure also gives back its canvas's pixels (`figuresGiveBack` and `releaseCanvas`, `character/motion.ts`): the crew's near and far layers and the first mate's canvas keep their CSS size but hold a 0 x 0 backing, since the crew's two layers are each about the size of the window and the first mate's is 300 x 300, with four times as many pixels on a Retina screen, all held in the page and the GPU process while nobody sees them.
+The first frame seen sizes each canvas again and draws it whole; it is an animation frame, which runs before the page paints, and `HomeMate` clears the behind-the-stack fact in a layout effect, before the frame the fade back in starts on, so a figure is never blank when shown.
+While nobody is present alone the page is still drawn on screen, and the presence reading can reach it up to 2 s after someone is back (`src/main/presenceWatch.ts`), so the pictures stay; a canvas that holds none then, one that mounted, was resized or was given back meanwhile, draws once, so it is never blank when shown.
+A journey's first mate idle wait (`waitForFirstmateIdle`, `tests/e2e/crew.ts`) reads a 0-wide canvas as one that has stepped, so it still reads the label behind a card.
 The state name on the first mate's canvas and the crew's working and idle count stay current, because they are the signal, not the paint.
 Each changes only on an event, so the loop's `step` runs one frame that draws nothing when one comes: a prop of the first mate, a request on its channel (`character/emoteSignal.ts`, `character/flicker.ts`), or a change to the crew model.
 A state that ends on its own time, an emote or a submit's grace, steps again when it ends (`FirstmateMachine.nextChangeAt`).
 Shown again, a loop draws at once; the stage clock has run on meanwhile, and on that first frame the crew model first runs the last 2.5 s it missed in 50 ms steps (`crew/catchUp.ts`), so its springs stand where a loop that never stopped would have them and the first frame shown does not jump.
 A reduced-motion still draws once more when shown, so it shows the state reached meanwhile.
 `figuresSeen` and `onFiguresSeenChange` read and follow the same three facts for anything else that runs only while the crew can be seen: the crew's state-word clock (`docs/first-launch.md`, "The crewmate's state words") stops with the loop, after one read that cuts a word being shown.
-`tests/browser/figures-pause.test.tsx` holds the three facts and the label behind the stack, and `tests/browser/crew-state-word-unseen.test.ts` the state-word clock.
+`tests/browser/figures-pause.test.tsx` holds the three facts, the label behind the stack and the given-back pixels drawn again in the first frame seen, and `tests/browser/crew-state-word-unseen.test.ts` the state-word clock.
 
 ## The text cursor
 
@@ -380,7 +389,9 @@ How the keyboard moves among the columns is in `docs/keyboard.md`, "Side-by-side
 
 The stage shows the waiting cards as a stack or as a list (the captain's INF-8704 plan; the look is the design skill's `CardStack.prompt.md`, "The list view").
 Which one is `appearance.cardView`, saved in its own `card-view` row only while it is `list` (`docs/saved-data-compatibility.md`, "The card list view"), and changed by the view switch beside the pager or `cards.view`, both of which close the conversation; side by side they move the keyboard among the columns instead and leave the saved look as it is.
-The list (`stage/CardList.tsx`) draws a fixed 48 px head ("Waiting on you" and a top-right Put every card aside minus that runs `putEveryCardAside` with `cards.minimize-all`'s key hint and reminder), then `listLines`: the entries `stackOf` returns, in its order (scrolling under the head within `min(60vh, 528px) - 48px`), then the cards put aside (`cardsPutAside`) folded at its foot, newest first.
+The list (`stage/CardList.tsx`) draws a fixed 48 px head ("Waiting on you" and a top-right Put every card aside minus that runs `putEveryCardAside` with `cards.minimize-all`'s key hint and reminder), then `listLines`: the entries `stackOf` returns, in its order (scrolling under the head), then the cards put aside (`cardsPutAside`) folded at its foot, newest first, scrolling past four rows when open.
+The whole surface keeps within `min(60vh, 528px)` and the stage's card cap (`CARD_MAX_HEIGHT`), so on a short window it never reaches the pager under it.
+Every row takes the surface's columns as a subgrid, so the key column is as wide as the widest key drawn, at least 72 px: a first mate row's projects stay whole, every title starts in line, and a card put aside widens nothing while its fold is closed.
 Each row's left 6 px cell shows an orange working dot (`StatusDot` tone `busy`, labelled "Crewmate working" on rest and in the row's description) while `entryCrewmateWorking` (`stage/entryWorking.ts`) holds for that entry (a crewmate-answered card or a task's held view whose crewmate activity is starting or running, put-aside rows included), taking precedence over the blue unread dot while keeping an unread title bright and bold; `CardLayer` passes `workingIds` beside `unreadIds`.
 Its lit row is the stack's shown entry (`cardIndex`), so the window's card commands act on it: `cards.minimize` puts it aside, `cards.done` presses its note's check, and the pager's commands light the next or previous row; they and the list's own ↓ and ↑ go round past either end (`pagedIndex`).
 `listOpen` (window memory in the stack slice) says whether an entry is open in front of the list; the list rests on the stage while `listRests` holds, that is in the list view with nothing open.
@@ -406,6 +417,8 @@ Each drawn row is measured by a `ResizeObserver` as it lays out, before any tran
 The conversation keeps its heights with its visit (`conversationVisit.ts`), so coming back from a card restores the kept place onto the same round.
 While Find in this card is open, both lists draw every row they hold (`all`), so it finds in all of them; opening it finds a frame later, once they have drawn every row, and closing it reads the scroller before the next paint, so the rows drawn are the ones around the match it brought into sight.
 A list that opens at its end, as both do, reads its box as the list's end while the reader stands there (`follow`), so its first draw lays out only the newest screenful, and stays at the end as rows are measured and arrive, unless the scroller moved up since it was last read, whose scroll event comes a frame later; a list with no rows, such as the conversation's Cards view, follows nothing.
+Each scroll event it reads tells its owner (`onScroll`) whether the scroller moved up from where the list last read or moved it and stands short of its end, so an owner that reads its end with some slack still lets the reader's own move up, however short, leave it.
+The conversation reads its foot that way: a move up leaves the foot, only standing at the foot again rejoins it, and a scroll that did not move up keeps a reader who stood at the foot there within 80 px, since the list can grow between the follow's scroll and its scroll event; the Crewmate tab reads its end as within 24 px of it.
 A row taken from the list's place (the conversation's pressed round) is brought into the drawn rows by `reveal`, then centred once it draws; code that moves the scroller calls `sync` so the drawn rows follow before the frame paints.
 Chromium's scroll anchoring keeps a reader's place when rows above them are measured taller or shorter than their estimate.
 
@@ -526,6 +539,7 @@ At 100% it never folds, since the smallest window leaves exactly 328px; with bot
 With no card up there is nothing to give up for the room, so no Show panels edge tab shows.
 Whenever it folds, any card would have folded the rails too, since no card is narrower than 480px, so a card coming up or going changes nothing.
 A folded rail's panels are out of sight, so they are out of reach too: the rail turns `visibility: hidden` once its slide ends, so F6 and Tab skip them (`docs/keyboard.md`, "Parts of the window"), and shows them again at once as it opens.
+A panel command that asks a panel first has the shown card give up what folds the rails, where it can (`docs/keyboard.md`, "A panel's commands"), so the focus it gives the panel is not taken back to the main message when the rail hides.
 `window-size.spec.ts` ("keeps the main message usable between two expanded side panels") checks at every Size from 100% up (a smaller Size only gives the page more room), in the smallest, a 1080 × 720 and a 1200 × 800 window, with both panels expanded and no card up, that the input lies in the window, Add files is whole inside it, the hint its empty field shows fits that field's one line, and no drawn side panel shares area with it.
 
 ### Expanded panels beside the input

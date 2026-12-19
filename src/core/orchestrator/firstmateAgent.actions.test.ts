@@ -70,6 +70,8 @@ describe("FirstmateAgent", () => {
       // already gave (src/core/session/answerPages.ts), never a file.
       "read_more",
       "record_knowledge",
+      // INF-14711: it says an answer on a live call and reads nothing.
+      "say_on_call",
       "settle_task",
       "spawn_crewmate",
       "steer_crewmate",
@@ -590,6 +592,23 @@ describe("FirstmateAgent", () => {
     expect(card).toContain(`… [actions: close-task, ${DECLINE_ACTION_ID}]`);
     expect(card).not.toContain("draw()");
     expect(card.length).toBeLessThan(400);
+  });
+
+  // INF-15559: the first mate called a card on the captain's stack that the
+  // captain had put aside, since its open cards said nothing of where each was.
+  it("names the place of each open card the stack does not draw, and none for one it draws", async () => {
+    const shown = crewCard("card-t58-shown", "t58", "PR 58 is merged", "<p>Merged.</p>");
+    const aside = crewCard("card-t58-aside", "t58", "PR 58's notes", "<p>The notes.</p>");
+    const { agent, supervisor } = setup({
+      seedTasks: [{ id: "t58", title: "Check if PR 58 merged", status: "idle" }],
+      seedCards: [shown, aside],
+    });
+    supervisor.cards.setMinimized(aside.id, true);
+    const cards = decodeContext(agent.buildContextBlock()).open_cards ?? [];
+    expect(cards.find((entry) => entry.card_id === shown.id)).not.toHaveProperty("place");
+    expect(cards.find((entry) => entry.card_id === aside.id)?.place).toBe(
+      "aside: put aside by the captain, so it is off their stack until they bring it back or its author answers on it",
+    );
   });
 
   it("thinks at medium for a captain turn and low for an operational drain (WI-13)", async () => {

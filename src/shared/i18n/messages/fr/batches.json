@@ -46,6 +46,7 @@
   "batchesPanelHoldMergeWay": "Retenu depuis {time} : les réglages de fusion de votre projet refusent ce mode de fusion",
   "batchesPanelHoldRefused": "Retenu depuis {time} : la fusion a été refusée ({detail})",
   "batchesPanelHoldRules": "Retenu depuis {time} : les règles de branche de votre projet refusent la fusion",
+  "batchesPanelHoldUnconfirmed": "Retenu depuis {time} : la fusion n’a pas été confirmée là où votre projet est hébergé, et la demande de tirage est toujours ouverte",
   "batchesPanelHours": "{hours} h {minutes} min",
   "batchesPanelInQueue": "dans la file de fusion",
   "batchesPanelLastDay": "Dernier jour",
@@ -62,6 +63,7 @@
   "batchesPanelMembersLabel": "Modifications de ce lot",
   "batchesPanelMerged": "fusionné",
   "batchesPanelMergedNumber": "#{number} fusionné",
+  "batchesPanelMerging": "fusion depuis {duration}",
   "batchesPanelMinutes": {
     "plural": "count",
     "one": "{count} min",
@@ -166,6 +168,13 @@
   "batchesPanelStartNow": "Démarrer maintenant",
   "batchesPanelStateChecking": "En vérification depuis {time}",
   "batchesPanelStateCombining": "Nouveau regroupement des modifications sur la branche principale la plus récente",
+  "batchesPanelStateMergeFailing": {
+    "plural": "count",
+    "one": "Vérifications réussies ; en fusion depuis {time}. La fusion a échoué une fois là où se trouve le projet ; l’app continue d’essayer ({detail})",
+    "many": "Vérifications réussies ; en fusion depuis {time}. La fusion a échoué {count} fois là où se trouve le projet ; l’app continue d’essayer ({detail})",
+    "other": "Vérifications réussies ; en fusion depuis {time}. La fusion a échoué {count} fois là où se trouve le projet ; l’app continue d’essayer ({detail})"
+  },
+  "batchesPanelStateMerging": "Vérifications réussies ; en fusion depuis {time}",
   "batchesPanelStateOpening": "Ouverture de la demande de tirage du lot",
   "batchesPanelStateQueue": "Vérifications réussies, en attente dans la file de fusion de votre projet",
   "batchesPanelStateWaitsForWords": "Vérifications réussies ; attend depuis {time} que l’équipier de {key} réponde à tes nouveaux mots",
@@ -237,5 +246,6 @@
   "batchesPanelWhoRule": "Une règle le retient là où votre projet est hébergé, par exemple une revue requise.",
   "batchesPanelWhoSentBack": "{key} a retiré les changements en échec et corrige le reste.",
   "batchesPanelWhoStalled": "Rien ne fait avancer ce lot : {key} s’est arrêté et aucune vérification ne tourne.",
+  "batchesPanelWhoUnconfirmed": "La fusion n’a pas été confirmée là où votre projet est hébergé. Rien n’a été renvoyé : Réessayer envoie une nouvelle fusion.",
   "batchesReadWords": "vos lots de modifications approuvées"
 }

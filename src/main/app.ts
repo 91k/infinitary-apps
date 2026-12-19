@@ -9,10 +9,16 @@ import { ownComputerName } from "@core/devices/computerName";
 import { homeFinder } from "@core/devices/findHome";
 import { JoinedHome } from "@core/devices/joinedHome";
 import { dueMove, type FolderMove } from "@core/folderMove/due";
-import { startInBackground } from "@core/helper/background";
+import {
+  pauseInBackground,
+  readInstalled,
+  resumeInBackground,
+  startInBackground,
+} from "@core/helper/background";
 import { grantFollowed } from "@core/helper/fromWindow";
+import { JoinHeldError } from "@core/homeMove/joinHeld";
 import { hostEnv, hostPath } from "@core/hostEnv";
-import { type Core, startCore } from "@core/index";
+import type { Core } from "@core/index";
 import { isAllowedOpenExternalUrl } from "@core/openExternal";
 import { appPathsFor } from "@core/paths";
 import { createManagedPolicy } from "@core/policy/managedPolicy";
@@ -24,7 +30,6 @@ import {
   SAVED_DATA_REFUSAL_TITLE,
   UnsupportedSavedDataError,
 } from "@core/storage/savedDataCompatibility";
-import { keepRecordBeforeSourceRun } from "@core/storage/sourceRunCopy";
 import { viewTailscale } from "@core/tailscale/privateNetwork";
 import { computerTrustSettled, trustComputerRootsInBackground } from "@core/trustedRoots";
 import { channelPolicyOf } from "@core/update/channelLock";
@@ -50,12 +55,12 @@ import {
   languageOverride,
   startLanguage,
 } from "@shared/i18n/start";
-import { platformArgument } from "@shared/platform";
+import { macVersionArgument, majorVersion, platformArgument } from "@shared/platform";
 import { FRAME_FOCUS_BLINK_FEATURE } from "@shared/plugins/containment";
 import type { ReleaseNotesView } from "@shared/releaseTracking";
 import { remoteAllowed } from "@shared/remoteAccess";
 import { app, BrowserWindow, dialog, Menu, nativeTheme, powerMonitor, session } from "electron";
-import { hostDesktop, hostPlatform } from "../core/platform";
+import { hostDesktop, hostPlatform, hostSystemVersion } from "../core/platform";
 import { relaunchInstalledCopy } from "./appImageRestart";
 import { nameAppMenu } from "./appMenu";
 import {
@@ -66,17 +71,19 @@ import {
   START_HERE_ARG,
   startedHere,
 } from "./besideRun";
+import { callsHere } from "./callsHere";
 import { type CardOverlayHost, cardOverlayAbsence, startCardOverlay } from "./cardOverlayWindow";
 import { disableChromiumFeatures } from "./chromiumFeatures";
-import { commandStarter, moveLoginToCommand } from "./commandStarter";
+import { chooseChromiumPasswordStore } from "./chromiumPasswordStore";
+import { commandStarter, letViewAgentGo, moveLoginToCommand } from "./commandStarter";
 import { windowFileViews } from "./frames/fileViews";
 import { frameFontFiles } from "./frames/fontFiles";
 import { frameLibPins } from "./frames/frameLibFiles";
 import { FrameMountRegistry } from "./frames/frameMounts";
 import { handleFrameProtocol } from "./frames/frameProtocol";
+import { armFreezeRecorder } from "./freezeArming";
 import { handOverProfileDir, runHandOver } from "./handOver";
 import { handOverNames, handOverReach } from "./handOverReach";
-import { openHomeConnection } from "./homeConnection";
 import {
   createElectronHost,
   type ElectronHostOptions,
@@ -99,6 +106,7 @@ import { deferCoreDisposal } from "./lifecycle";
 import { answerStartupAsks, STARTUP_ASK_BUTTONS, startupAsks } from "./linuxStartup";
 import { WorkLocalYes } from "./localYesWork";
 import { openMainWindow } from "./mainWindow";
+import { removeOldCompileCache } from "./oldCompileCache";
 import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
 import { choosePresenceReading, presenceWatch } from "./presence";
 import { followSecondLaunches, watchRefusedLaunch } from "./refusedLaunch";
@@ -113,6 +121,7 @@ import {
   ownedRunOf,
   processAlive,
   programIdentity,
+  RUN_REFUSED_EXIT,
   RUN_WORDS,
   runOptions,
   stopRunningCommand,
@@ -142,7 +151,7 @@ import { handleVoiceModelProtocol } from "./voice/voiceProtocol";
 import { appWindows, confirmationWindow, mainWindowOpen, startWindowsOver } from "./windows";
 import { ensureWindowsGit, GIT_SETUP_WORDS, windowsGitDeps } from "./windowsGitSetup";
 import { windowsAppUserModelId } from "./windowsStartup";
-import { workContext } from "./workContext";
+import { workContext, workEntryStart, workKeepsOwnCopy } from "./workContext";
 
 /**
  * The Electron host (daemon study D1): the window, the security lockdown,
@@ -213,14 +222,18 @@ let computerLanguages: readonly string[] = [];
 /** The key reminder's switch and the keys pressed, made once userData is decided (./keyReminders.ts). */
 let keyReminders: KeyReminderStore | null = null;
 
+/** The Mac's macOS major version, read once; null on another desktop or when Electron reads none. */
+const macVersion = hostPlatform() === "darwin" ? majorVersion(hostSystemVersion()) : null;
+
 /**
  * What every app page learns from its preload's argv before its first paint:
- * its desktop (src/shared/platform.ts), its language (docs/i18n.md) and the
- * computer's languages (docs/fonts.md).
+ * its desktop and a Mac's macOS version (src/shared/platform.ts), its
+ * language (docs/i18n.md) and the computer's languages (docs/fonts.md).
  */
 function pageArguments(): string[] {
   return [
     platformArgument(hostPlatform()),
+    ...(macVersion !== null ? [macVersionArgument(macVersion)] : []),
     languageArgument(defaultLanguage(systemLanguage)),
     ...(computerLocale ? [localeArgument(computerLocale)] : []),
     computerLanguagesArgument(computerLanguages),
@@ -283,6 +296,11 @@ export async function startApp(
   // Chromium features the app never uses, off before Chromium reads its
   // feature list, so a quit never waits on one of them (./chromiumFeatures.ts).
   disableChromiumFeatures(app.commandLine);
+
+  // On Linux, a locked keyring's prompt can hold the task browser's kept
+  // profile forever; Chromium reads the store it uses before it is ready
+  // (./chromiumPasswordStore.ts).
+  chooseChromiumPasswordStore(app.commandLine);
 
   // userData is decided before anything reads it - above all before the
   // single-instance lock, which lives inside it (./userDataDir.ts). The
@@ -388,6 +406,17 @@ export async function startApp(
       dataDir: app.getPath("userData"),
     });
     ownDisplay = own.kind === "started";
+    // Chromium's GPU process keeps the display this process started with,
+    // so a run started inside a desktop session would draw its pages' windows
+    // on its own display but composite them on the desktop's, where no window
+    // has their numbers: ANGLE's GLX surface then reads a missing window's
+    // visual and the GPU process crashes (#610). Graphics as a thread of
+    // this process, off the hardware, use the display it now names, as the
+    // work mode's do: a display in memory has no graphics card to lose.
+    if (ownDisplay) {
+      app.disableHardwareAcceleration();
+      app.commandLine.appendSwitch("in-process-gpu");
+    }
     if (
       !ownDisplay &&
       hostPlatform() === "linux" &&
@@ -616,6 +645,9 @@ export async function startApp(
     // the same reason a quit from here on waits for the read to settle.
     void trustComputerRootsInBackground();
     deferCoreDisposal(app, () => computerTrustSettled().then(() => {}));
+    // The folder's own start, never a window beside a run, which holds it, or a folder move's
+    // throwaway profile.
+    if (!besideRun && !move) void removeOldCompileCache(dataDir);
     // What a launch on an accepted folder recovers once it is known to open its own first mate there
     // (`recover`, below).
     const recoveries: (() => void)[] = [];
@@ -666,6 +698,9 @@ export async function startApp(
       }))
     )
       return;
+    // On Linux, a run its own unit started brings that unit up to this version, so a setting a
+    // newer version adds reaches the running service without a restart (`refreshRunAgentUnit`).
+    if (windowless && life.startedByAgent) void commandStarter(starterOptions)?.refresh?.();
     // A Start it here launch refused the lock asks whether a window holds it (`lockHolderKind`).
     const asked = new Set<string>();
     // The answers this window wrote, with the launch that asked: as it quits, it takes away those
@@ -676,6 +711,7 @@ export async function startApp(
     followSecondLaunches({
       windowless,
       isDev,
+      hideWindow,
       asked,
       answers,
       keepsWorkingClosed,
@@ -687,6 +723,11 @@ export async function startApp(
     app.on("web-contents-created", (_event, contents) => {
       contents.on("will-attach-webview", (event) => event.preventDefault());
       contents.setWindowOpenHandler(() => ({ action: "deny" }));
+      // No frame policy covers WebRTC, so a card's or panel's script could
+      // send UDP to a STUN or TURN server it names. This stops WebRTC's UDP in
+      // every frame of every window; a call never uses WebRTC, and TURN over
+      // TCP still connects (docs/live-prototype-security.md, "WebRTC").
+      contents.setWebRTCIPHandlingPolicy("disable_non_proxied_udp");
     });
 
     const starting = app.whenReady().then(async () => {
@@ -986,6 +1027,32 @@ export async function startApp(
         isDev ? settingFrom(process.env, "DNS_SD")?.trim() || undefined : undefined,
       );
       const { serviceManager } = work;
+      // This user's own work service, as an update pauses and resumes it
+      // (`pauseInBackground`), for a first mate that joins its work at its
+      // start (docs/devices.md, "Work a move left beside the first mate"). None
+      // where its folder is not the first mate's own `work` folder, which is
+      // where a move put it beside the first mate.
+      const ownWorkService = () => {
+        if (!serviceManager || work.place.dataDir !== join(dataDir, "work")) return null;
+        const background = {
+          flavor: work.place.flavor,
+          dataDir: work.place.dataDir,
+          spelling: work.place.folderSpelling,
+          homeDir: homedir(),
+          uid: process.getuid?.() ?? userInfo().uid,
+          ...serviceManager,
+        };
+        return {
+          pause: async () => {
+            const { service } = readInstalled(background.dataDir);
+            if (service) await pauseInBackground(background, service);
+          },
+          resume: async () => {
+            const { service } = readInstalled(background.dataDir);
+            if (service) await resumeInBackground(background, service);
+          },
+        };
+      };
       // Whether the program this window runs was replaced since it started,
       // read where a run follows it (`followInstalledProgram`).
       const programPath =
@@ -997,6 +1064,8 @@ export async function startApp(
         const now = programIdentity(programPath);
         return programAtStart !== null && now !== null && now !== programAtStart;
       };
+      // Loaded by the core's start alone, so a window that starts no core never evaluates it.
+      let coreCode: typeof import("./coreCode") | undefined;
       const shell: Shell = new Shell({
         keyReminders: () => keyReminders,
         keySystem: desktop.keys,
@@ -1103,7 +1172,11 @@ export async function startApp(
           await devHold("RUN_START_HOLD");
           // The core's first request trusts this computer's certificates (above).
           await computerTrustSettled();
-          const core = await startCore(voiceHost, {
+          // A run armed its watchdog at its entry (./index.ts); a window arms one only here, as it
+          // starts its own core.
+          if (!windowless) armFreezeRecorder();
+          coreCode = await import("./coreCode");
+          const core = await coreCode.startCore(voiceHost, {
             policy,
             startedByCommand: windowless,
             // A run reads the stops asked of it once its saved data is accepted, before its first
@@ -1122,6 +1195,12 @@ export async function startApp(
               : {}),
             computerLanguage: systemLanguage,
             ...(hooks?.onHomeMoved ? { onHomeMoved: hooks.onHomeMoved } : {}),
+            joinWork: {
+              version: app.getVersion(),
+              service: ownWorkService(),
+              // i18n-exempt: a line of the app's own log, never shown
+              log: (line) => console.warn(`[devices] ${line}`),
+            },
           });
           // A development run may hold its started core back from the startup that disposes it
           // while a file it names is there, so a journey stops it after its saved data was
@@ -1136,15 +1215,18 @@ export async function startApp(
         // for them only while a device is paired or a link to pair one is
         // open (docs/devices.md), and on its local door for as long as it
         // runs, windowed or started by a command.
-        startConnection: (core) =>
-          openHomeConnection(core, () => nameNow, {
+        startConnection: (core) => {
+          // The shell opens the connection only on a core startCore returned, so the code is loaded.
+          if (!coreCode) throw new Error("The connection opened before its core started.");
+          return coreCode.openHomeConnection(core, () => nameNow, {
             ...(life.ownRun ? { localDoorRun: life.ownRun } : {}),
             ...(standInContract ? { protocolVersion: standInContract } : {}),
             ...(Number.isInteger(standInViewFloor) ? { viewFloor: standInViewFloor } : {}),
             ...(changes ? { changes } : {}),
             ...(standInSpelling ? { speaks: standInSpelling } : {}),
             appVersion: app.getVersion(),
-          }),
+          });
+        },
         // The window here reaches its first mate through that door, as a
         // view of it (docs/view.md); a command's run has no window to.
         ...(windowless ? {} : { localDoor: (core: Core) => core.paths.localDoorDir }),
@@ -1186,9 +1268,10 @@ export async function startApp(
         // it confirms setting up an approver on a home that cannot confirm the
         // person, and on a Windows PC also Take over (docs/devices.md, "Taking over").
         ownAuthentication: () => secrets?.authentication,
-        ...(findHome
-          ? { findHome: () => findHome(policy.remoteAccessSignal(["computer-windows"])) }
-          : {}),
+        // The view's dial hands the look its own signal, which ends with the
+        // policy's remote access and with the view's connection, so a look
+        // never outlives the window that started it.
+        ...(findHome ? { findHome } : {}),
         // A view runs no core, and still tells this Mac when its own app has an update.
         // Its update channel is kept in the data folder, beside a run too.
         updates: createInstalledUpdateChecker({
@@ -1196,6 +1279,19 @@ export async function startApp(
           ...(host.macUpdates ? { macDriver: host.macUpdates } : {}),
           openExternal: (url) => host.openExternal(url),
           ...(host.relaunch ? { relaunch: host.relaunch } : {}),
+          // A Windows window follows its home's version by its installer once
+          // the work here keeps its own copy, which the installer never ends
+          // (docs/view.md, "Following the home's version").
+          ...(hostPlatform() === "win32" && host.endForInstaller
+            ? {
+                followWindows: {
+                  end: host.endForInstaller,
+                  keepsOwnCopy: () => workKeepsOwnCopy(work),
+                  workDataDir: work.place.dataDir,
+                  startWork: () => workEntryStart(work),
+                },
+              }
+            : {}),
           // Beside a command's first mate, an update this window installs waits for
           // that first mate to save its crew's work, and holds it saved meanwhile.
           ...(besideRun && host.macUpdates
@@ -1210,13 +1306,18 @@ export async function startApp(
       });
       if (besideRun && starter)
         void moveLoginToCommand(starter, host.presence, commandStart ?? Promise.resolve(true));
-      configurePermissions(session.defaultSession, rendererSource, () => shell.dictationEnabled());
+      configurePermissions(
+        session.defaultSession,
+        rendererSource,
+        // A call hears the microphone too, wherever the first mate lives (docs/live-voice.md).
+        () => shell.dictationEnabled() || callsHere.live,
+      );
       // A folder that moved to Infinitary, or one a move holds, is never opened
       // here: nothing is started on it (./savedDataRefusal.ts).
       const startOver = resets.withoutFirstMate(secrets?.authentication);
       const refusal = dataFolderRefusal(dataDir, privacy);
       if (refusal) {
-        if (windowless) endRun(1, RUN_WORDS.refusal(refusal));
+        if (windowless) endRun(refusal.forGood ? RUN_REFUSED_EXIT : 1, RUN_WORDS.refusal(refusal));
         else await showDataRefusal(hideWindow, refusal, startOver);
         return;
       }
@@ -1234,6 +1335,8 @@ export async function startApp(
       // the command's first mate holds the record and this window opens none.
       if (sourceOnOwnData && !besideRun) {
         try {
+          // Loaded here alone: it opens the record, which a window beside a run never does.
+          const { keepRecordBeforeSourceRun } = await import("@core/storage/sourceRunCopy");
           const kept = keepRecordBeforeSourceRun(dataDir);
           if (kept)
             console.warn(
@@ -1252,9 +1355,17 @@ export async function startApp(
         resets.started();
       } catch (error) {
         if (windowless && life.stopping) return;
+        if (error instanceof JoinHeldError) {
+          if (windowless) endRun(1, RUN_WORDS.refusal(error.refusal));
+          else await showDataRefusal(hideWindow, error.refusal);
+          return;
+        }
         if (!(error instanceof UnsupportedSavedDataError)) throw error;
         if (windowless) {
-          endRun(1, RUN_WORDS.refusal({ title: SAVED_DATA_REFUSAL_TITLE, message: error.message }));
+          endRun(
+            RUN_REFUSED_EXIT,
+            RUN_WORDS.refusal({ title: SAVED_DATA_REFUSAL_TITLE, message: error.message }),
+          );
           return;
         }
         await showSavedDataRefusal(hideWindow, startOver);
@@ -1264,12 +1375,16 @@ export async function startApp(
       // A run is this computer's own first mate: an app that controls one
       // elsewhere has nothing to run with no window.
       if (windowless && !shell.core()) {
-        endRun(1, RUN_WORDS.controls);
+        life.endControls();
         return;
       }
+      // A window that opened as another computer's view beside no command lets the run agent go
+      // that a grant left while it was closed kept in place, so no login starts a run here again.
+      if (!windowless && !besideRun && !shell.core())
+        void letViewAgentGo(starter ?? commandStarter(starterOptions));
       // Only now, this computer's own first mate started on the accepted folder, does Start it here
       // let the job go: a refused launch ends above, and a window that opened as a view of another
-      // computer started nothing here, with the folder's job as it was.
+      // computer started nothing here and let the job go only through `letViewAgentGo` above.
       if (shell.core()) for (const recover of recoveries.splice(0)) recover();
       // The language the captain chose in Settings → Appearance, or the
       // computer's own: the menus, the tray, the dialogs and the crew follow

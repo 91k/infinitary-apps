@@ -3,6 +3,7 @@
   "refuseACardCoversTheProjects": "Một thẻ đang che danh sách dự án",
   "refuseARecordingIsRunning": "Đang ghi âm",
   "refuseBrowserTabCannotBeFound": "Thẻ mục Trình duyệt hiển thị ảnh của một trang, nên không thể tìm từ trong đó",
+  "refuseCallsAreNotInThisBuild": "Cuộc gọi không có trong bản dựng này",
   "refuseCardIsComingUp": "Thẻ đang được mở lên",
   "refuseCloseTheOpenDialogFirst": "Hãy đóng hộp thoại đang mở trước",
   "refuseCommandSearchIsOpen": "Tìm kiếm lệnh đang mở",
@@ -12,6 +13,7 @@
   "refuseFirstMateCannotControl": "Máy tính này không thể điều khiển nó",
   "refuseFirstMateShownNow": "Thuyền phó này đang được hiện",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "Infinitary không thể xác nhận bản sao này đã được cài đặt theo cách nào",
+  "refuseNoCallIsOn": "Không có cuộc gọi nào",
   "refuseNoCardIsShown": "Không có thẻ nào đang hiển thị",
   "refuseNoCardIsShownOrPutAside": "Không có thẻ nào đang hiển thị hoặc được gác lại",
   "refuseNoCardThreadIsReadAboveIts": "Không có chuỗi trao đổi nào của thẻ đang được xem phía trên tin nhắn mới nhất",
@@ -49,6 +51,7 @@
   "refuseTheseAreTheLastProjects": "Đây là các dự án cuối cùng",
   "refuseThisCardAsksNoQuestions": "Thẻ này không hỏi câu nào",
   "refuseThisCardCannotBeFound": "Chỉ có thể tìm từ trong một thẻ, thẻ trước đây hoặc hồ sơ tác vụ",
+  "refuseThisCardCannotBeShared": "Không thể chia sẻ thẻ này",
   "refuseThisCardHasNoBodyToSelect": "Thẻ này không có nội dung để chọn từ",
   "refuseThisCardHasNoButtons": "Thẻ này không có nút nào",
   "refuseThisCardHasNoChangeLinks": "Thẻ này không có liên kết thay đổi nào",
@@ -62,5 +65,6 @@
   "refuseThisCardIsPlayingNoSound": "Thẻ này không phát âm thanh nào",
   "refuseThisCardIsWorking": "Thẻ này đang xử lý",
   "refuseThisCardTakesNoReply": "Thẻ này không nhận phản hồi",
+  "refuseThisCardWasNeverShared": "Thẻ này chưa từng được chia sẻ dưới dạng liên kết",
   "refuseThisIsTheOnlyCard": "Đây là thẻ duy nhất"
 }

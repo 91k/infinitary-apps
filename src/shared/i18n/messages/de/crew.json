@@ -1,7 +1,8 @@
 {
   "crewAPart": "Ein Teil",
   "crewFirstmateLabel": "Erster Offizier – {state}",
-  "crewModelNames": "Modellnamen der Crew",
+  "crewLabelReview": "Review: {name}",
+  "crewLabels": "Crew-Beschriftungen",
   "crewNextComputers": "Nächste Computer",
   "crewNextProjects": "Nächste Projekte",
   "crewOrbitLabel": "Crew – {working} arbeiten, {idle} frei",

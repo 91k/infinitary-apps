@@ -88,6 +88,18 @@ export type GithubWriteInput = {
    * one is never sent.
    */
   replaces?: string;
+  /**
+   * Why the write is needed, in the crewmate's words: a write the task keeps
+   * asks on the app's approval card, which shows it, and is refused without
+   * it (docs/forge.md, "A write that asks").
+   */
+  reason?: string;
+  /**
+   * Words the crewmate offers to keep as the project's direction: the
+   * approval card of a write a yes in words could pass then offers Yes, and
+   * make it standing (docs/forge.md, "A yes that still stands").
+   */
+  standing?: string;
 };
 
 /** A release file the gateway streams. The caller owns the stream until `upload` reads it. */
@@ -123,8 +135,11 @@ export interface ForgeApi {
   readonly pageParam?: string;
   /** Parse and check a request; throws `ForgeError("refused")` naming the rule it broke. */
   route(method: string, raw: string, bodyBytes?: number): ApiRoute;
-  /** The next page's relative path from a `Link` header, only where `route` would take it. */
-  nextPath(link: string | null): string | null;
+  /**
+   * The next page's relative path from a `Link` header, only where `route`
+   * would take it. `from` is the path whose answer carried the header.
+   */
+  nextPath(link: string | null, from?: string): string | null;
   call(
     method: ApiReadMethod | ApiWriteMethod,
     path: string,
@@ -421,12 +436,13 @@ export type ApiShape = {
  * GitLab's paths: a segment may carry `%2F`, as its project and group ids
  * and file paths do, each piece it decodes to is held to the same rules as
  * a segment, and no segment may be empty, a trailing one included.
+ * `example` is a path the host's API takes, which the refusal of a URL names.
  */
 export function apiShapeOf(
   method: string,
-  raw: string,
+  given: string,
   bodyBytes: number,
-  rules: { encodedSlash: boolean; scope: string; pageParam?: string },
+  rules: { encodedSlash: boolean; scope: string; example: string; pageParam?: string },
 ): ApiShape {
   const pageParam = rules.pageParam ?? "per_page";
   const verb = method.toUpperCase();
@@ -434,9 +450,16 @@ export function apiShapeOf(
   if (!write && !READS.has(verb)) refuse(`${method} is not a method the gateway sends.`);
   if (bodyBytes > API_REQUEST_MAX_BYTES) refuse("The request body exceeds 256 KiB.");
   if (!write && bodyBytes > 0) refuse("A read carries no body.");
-  if (typeof raw !== "string" || !raw.startsWith("/")) {
-    refuse(`Give a relative path, never a URL or host. ${rules.scope}`);
+  if (typeof given !== "string" || given === "" || /^[a-z][a-z\d+.-]*:/i.test(given)) {
+    refuse(
+      `Give the path after the API's address, such as ${rules.example}, never a URL or host. ${rules.scope}`,
+    );
   }
+  // A path is read from the API's address, so it names the same place with or
+  // without its leading slash. Each host's policy rebuilds the path it sends
+  // from the segments after that slash, and a client sends its API base
+  // followed by that path, so the request stays on the API's host.
+  const raw = given.startsWith("/") ? given : `/${given}`;
   // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this refuses
   if (/[\u0000- \u007f\\#]/.test(raw))
     refuse("The path holds a space, control character, backslash or fragment.");
@@ -520,6 +543,7 @@ export function parseApiRequest(
   } = apiShapeOf(method, raw, bodyBytes, {
     encodedSlash: false,
     scope: SCOPE,
+    example: "/repos/owner/repo/pulls/12",
   });
   const lead = segments[0]?.toLowerCase();
   if (lead === "graphql") refuse("GraphQL is not available: the gateway sends REST calls only.");
@@ -551,10 +575,29 @@ export function parseApiRequest(
   };
 }
 
+/**
+ * GitHub's next page, spelled on the project's own path when it continues a
+ * read of the project's own listing. GitHub names that page by the
+ * repository's number (`/repositories/{id}/...`), which `parseApiRequest`
+ * never routes as the project's own, so an unsafe data reader, which reads
+ * only its own project, would be refused the page it was handed. The link
+ * answers a read of the project's own path, so its number is the project's;
+ * it maps only when it names the same listing (`rest`), and every other
+ * link is handed back as GitHub gave it.
+ */
 export function nextPagePath(
   link: string | null,
   apiBase: string,
   project: ApiProject | null,
+  from?: string,
 ): string | null {
-  return nextPageOf(link, apiBase, (method, raw) => parseApiRequest(method, raw, project));
+  const next = nextPageOf(link, apiBase, (method, raw) => parseApiRequest(method, raw, project));
+  if (next === null || project === null || from === undefined) return next;
+  const byNumber = /^\/repositories\/\d+\/([^?]+)(\?.*)?$/.exec(next);
+  if (!byNumber) return next;
+  const [, rest = "", query = ""] = byNumber;
+  const asked = parseApiRequest("GET", from, project);
+  if (!asked.own || asked.rest !== rest) return next;
+  const own = `/repos/${encodeURIComponent(project.owner)}/${encodeURIComponent(project.name)}`;
+  return parseApiRequest("GET", `${own}/${rest}${query}`, project).path;
 }

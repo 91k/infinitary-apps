@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import type { ServedMessage, ServedState } from "../orchestrator/seat";
 import type { SessionClock } from "../session/bounds";
 import type { PersonalResourceDigests } from "../session/personalResources";
-import type { ContractStamp } from "../session/session";
+import type { ContractStamp, SessionRenewal } from "../session/session";
 import type {
+  SessionMirrorOutcome,
   SessionRecordEntry,
   SessionRecordStore,
   SessionSidecarRecord,
@@ -67,27 +68,44 @@ export class ClaudeSessionRecord {
     void this.bringUp(sessionId);
   }
 
-  bringUp(sessionId: string): Promise<void> | undefined {
+  /** Resolves, never rejecting, once a copy pass that started after the call is done. */
+  bringUp(sessionId: string): Promise<void> {
     const source = this.clientTranscript(sessionId);
     if (!source) return this.refreshMirror(sessionId);
-    this.copyTranscript(sessionId, source);
-    return undefined;
+    return this.tracked(this.copyTranscript(sessionId, source));
+  }
+
+  /**
+   * The same pass with the main thread waiting for it, for a read that
+   * must see the copy whole at once (the seat's turn close, `servedState`).
+   * A client whose file is not found yet is looked up and copied later, as
+   * before; a pass that outlasts its wait leaves the copy as it stands.
+   */
+  mirrorNow(sessionId: string): void {
+    const source = this.clientTranscript(sessionId);
+    if (!source) {
+      void this.refreshMirror(sessionId);
+      return;
+    }
+    try {
+      this.noteOutcome(this.store.mirrorNow(sessionId, source));
+    } catch (caught) {
+      this.copyFailed(caught);
+    }
   }
 
   refreshMirror(sessionId: string): Promise<void> {
-    const refresh = this.transcripts
-      .find(sessionId)
-      .then((source) => {
-        this.copyTranscript(sessionId, source);
-      })
-      .catch((caught: unknown) => {
-        this.note(`the transcript lookup failed: ${String(caught)}`);
-      })
-      .finally(() => this.mirrors.delete(refresh));
-    this.mirrors.add(refresh);
-    return refresh;
+    return this.tracked(
+      this.transcripts.find(sessionId).then(
+        (source) => this.copyTranscript(sessionId, source),
+        (caught: unknown) => {
+          this.note(`the transcript lookup failed: ${String(caught)}`);
+        },
+      ),
+    );
   }
 
+  /** Resolves once every copy pass asked before the call is done (a retirement's final copy waits for them). */
   async settled(): Promise<void> {
     await Promise.all(this.mirrors);
   }
@@ -146,16 +164,27 @@ export class ClaudeSessionRecord {
     stamp: ContractStamp | undefined,
     instructionsSha: string | undefined,
     tookPrompt: boolean,
-  ): ("prompt" | "instructions")[] | undefined {
+  ): Omit<SessionRenewal, "from"> | undefined {
     if (!stamp || (!tookPrompt && this.clientTranscript(sessionId) === null)) return undefined;
     const started = this.startedUnder(sessionId);
-    if (!started) return ["prompt"];
+    if (!started) return { changed: ["prompt"] };
     const changed: ("prompt" | "instructions")[] = [];
-    if (started.prompt_sha !== stamp.promptSha || toolsChanged(started, stamp)) {
-      changed.push("prompt");
-    }
+    const words = started.prompt_sha !== stamp.promptSha;
+    const tools = toolsChanged(started, stamp);
+    if (words || tools) changed.push("prompt");
     if (started.instructions_sha !== instructionsSha) changed.push("instructions");
-    return changed.length > 0 ? changed : undefined;
+    if (changed.length === 0) return undefined;
+    if (!words && !tools) return { changed };
+    // Whether it was an update is known only when both builds are.
+    const known = started.build !== undefined && stamp.build !== undefined;
+    return {
+      changed,
+      parts: {
+        ...(known ? { update: started.build !== stamp.build } : {}),
+        ...(tools ? { tools: true as const } : {}),
+        ...(words ? { words: true as const } : {}),
+      },
+    };
   }
 
   personalAtStart(sessionId: string): PersonalResourceDigests | undefined {
@@ -178,7 +207,8 @@ export class ClaudeSessionRecord {
       recorded.prompt_sha === stamp.promptSha &&
       recorded.tools_sha === stamp.toolsSha &&
       recorded.instructions_sha === instructionsSha &&
-      JSON.stringify(recorded.tool_shas) === JSON.stringify(stamp.tools)
+      JSON.stringify(recorded.tool_shas) === JSON.stringify(stamp.tools) &&
+      recorded.build === stamp.build
     ) {
       return;
     }
@@ -190,6 +220,7 @@ export class ClaudeSessionRecord {
       ...(instructionsSha ? { instructions_sha: instructionsSha } : {}),
       tools_sha: stamp.toolsSha,
       ...(stamp.tools ? { tool_shas: { ...stamp.tools } } : {}),
+      ...(stamp.build ? { build: stamp.build } : {}),
     });
   }
 
@@ -311,16 +342,29 @@ export class ClaudeSessionRecord {
     return firstServed === -1 ? contracts[0] : contracts.at(-1);
   }
 
-  private copyTranscript(sessionId: string, source: string | null): void {
+  private tracked(pending: Promise<void>): Promise<void> {
+    const done = pending.finally(() => this.mirrors.delete(done));
+    this.mirrors.add(done);
+    return done;
+  }
+
+  private async copyTranscript(sessionId: string, source: string | null): Promise<void> {
     try {
-      const outcome = this.store.mirror(sessionId, source);
-      // Said once: every tick while the client stays attached finds it again.
-      if (outcome.kind === "diverged" && !this.divergedNoted) {
-        this.divergedNoted = true;
-        this.note("the client's transcript no longer extends the app's copy; the copy is kept");
-      }
+      this.noteOutcome(await this.store.mirror(sessionId, source));
     } catch (caught) {
-      this.note(`the transcript copy failed: ${String(caught)}`);
+      this.copyFailed(caught);
+    }
+  }
+
+  private copyFailed(caught: unknown): void {
+    this.note(`the transcript copy failed: ${String(caught)}`);
+  }
+
+  private noteOutcome(outcome: SessionMirrorOutcome): void {
+    // Said once: every tick while the client stays attached finds it again.
+    if (outcome.kind === "diverged" && !this.divergedNoted) {
+      this.divergedNoted = true;
+      this.note("the client's transcript no longer extends the app's copy; the copy is kept");
     }
   }
 }

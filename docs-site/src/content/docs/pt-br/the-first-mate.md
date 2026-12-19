@@ -11,15 +11,17 @@ source:
   "#take-back-a-message":
     "582900af3a0f234f"
   "#add-pictures-and-files":
-    "db34374a8b8bda8c"
+    "87bff9dba19626ee"
   "#talk-instead-of-typing":
     "3adc744187b46873"
+  "#call-your-first-mate":
+    "31c77a2810282e93"
   "#answer-it-on-a-card":
-    "82d07dfd17f22414"
+    "677d2fa50dbf1d37"
   "#the-whole-conversation":
     "4b139bdd46dd4da0"
   "#choosing-its-model":
-    "72df05391e84e110"
+    "1c170c380fa1cb10"
   "#keep-its-computer-on":
     "08c683de7b7b2fe4"
 title: O imediato
@@ -84,6 +86,13 @@ Imagens vão com a sua mensagem até 25 MB no total, 5 MB cada, e arquivos de te
 O imediato vê as primeiras quatro imagens; um tripulante que ele inicia ou orienta a partir da sua mensagem recebe todas.
 Para outros tipos de arquivo, como um PDF ou um arquivo de texto acima de 5 MB, a caixa adiciona um chip de arquivo (até 25 MB no total) e guarda uma cópia com a sua mensagem; um tripulante iniciado ou orientado a partir da mensagem recebe essa cópia no computador em que estiver rodando. No computador do seu imediato ou em outro computador que executa trabalho, um arquivo acima de 25 MB até 1 GB (ou que não caiba no limite de 25 MB) vira um chip que fica no computador de origem sem copiar nada no envio, e o tripulante o copia sob demanda de onde ele está; em um computador que apenas controla o seu imediato, ele é recusado com um aviso de 25 MB.
 
+Antes de enviar, cada imagem espera na caixa com uma prévia, o nome e o tamanho.
+Deixe o ponteiro parado sobre a prévia, ou chegue até ela com Tab, para ver a imagem maior logo acima da caixa.
+Clique nela ou pressione Enter para abri-la grande: as setas passam pelas outras imagens que esperam, **Remover da mensagem** tira da sua mensagem a que está sendo mostrada, e Esc fecha.
+
+Um texto longo colado ou um arquivo de texto que espera na caixa também abre: clique no nome, ou chegue até ele com Tab e pressione Enter, para ler tudo antes de enviar.
+As linhas e o tamanho aparecem no topo, com **Remover da mensagem**, e Esc fecha; outros arquivos, como um PDF, não abrem a partir da caixa.
+
 ### Falar em vez de digitar {#talk-instead-of-typing}
 
 Pressione ou segure a tecla de ditado para falar.
@@ -93,7 +102,35 @@ O que você diz vira texto no seu próprio computador, e você pode editá-lo an
 Você pode falar o quanto precisar: a cada dois minutos, mais ou menos, as palavras até ali entram na mensagem enquanto o Infinitary continua ouvindo. Depois de 20 minutos ele para de ouvir, mantém cada palavra e avisa abaixo da caixa de mensagem; o toque que você quis dar para parar não começa nada novo.
 Para trocar a tecla ou desativar o ditado, use **Ditado** em [Ajustes → Geral](/pt-br/settings/#general).
 
+### Ligar para o seu imediato {#call-your-first-mate}
+
+Em uma ligação, você fala com o seu imediato em voz alta, e ele responde em voz alta.
+Ele sabe qual cartão está à sua frente e faz o que você pede, como faria com uma mensagem digitada.
+Numa chamada do seu computador, ele também percorre seus cartões assim que você pede: o próximo cartão, o anterior ou o próximo novo, um cartão pelo título, rolar o cartão à sua frente, maximizá-lo, sua conversa e as abas de um cartão de tarefa, e deixar o cartão à sua frente de lado ou trazer todos os cartões de volta.
+Isso funciona com todo modelo de voz ao vivo, menos o GPT-Live, que só conversa.
+
+Primeiro escolha um modelo de voz ao vivo em Ajustes → **Inteligência** → **Modelos** → **Voz ao vivo**.
+A lista mostra as vozes que os seus logins alcançam: o Grok Voice com uma assinatura do Grok, os modelos ao vivo do Gemini com uma chave do Gemini que você adiciona ali, o GPT-Live e o GPT-Realtime com uma [API personalizada](/pt-br/subscriptions-and-quota/#custom-api) que usa a sua chave da OpenAI em `https://api.openai.com/v1`, o Nova Sonic com uma conta do Amazon Bedrock e o Grok Voice pelo OpenRouter.
+A sua primeira escolha de cada provedor mostra o que vai para ele e quem cobra a ligação.
+Cada escolha faz então uma breve ligação de teste, e o modelo só fica se essa ligação funcionar.
+**Desativar as ligações**, no mesmo lugar, esquece a escolha.
+
+Para ligar, pressione o ícone de telefone no fim da caixa de mensagem vazia, ou pressione ⌥⌘C (Ctrl+Alt+C no Linux e no Windows).
+Durante a ligação:
+
+- A caixa de mensagem ganha uma linha com **Encerrar ligação**, o nível da voz, o tempo da ligação e **Silenciar**, e você continua podendo digitar.
+- Toque na tecla de ditado para silenciar ou ativar o microfone; enquanto estiver silenciado, segure-a para falar.
+- Quando os Ajustes ou um [cartão maximizado](/pt-br/cards-and-decisions/#maximizing-a-card) cobrem a caixa de mensagem, a barra superior mantém o tempo da ligação, **Silenciar** e **Encerrar ligação**.
+- O que você disse e o que o seu imediato responde aparecem acima da caixa de mensagem e ficam na conversa como texto; o som nunca é guardado.
+
+Pressione **Encerrar ligação**, ou ⌥⌘C de novo, para desligar; Esc nunca encerra uma ligação.
+Se uma ligação cair ou não conseguir começar, uma linha abaixo da caixa de mensagem diz o porquê, com um botão para o que fazer em seguida.
+Os apps de iPhone, iPad e Android ligam para o seu imediato do mesmo jeito, pelo seu computador ([iPhone e iPad](/pt-br/iphone-and-ipad/#talk-to-your-first-mate)).
+O que uma ligação envia, e para quem, está em [O que sai do seu computador](/pt-br/what-leaves-your-computer/#calls-with-your-first-mate).
+
 ### Responder em um cartão {#answer-it-on-a-card}
+
+O cabeçalho de um cartão do seu imediato mostra qual modelo escreveu aquela versão e, quando conhecido, seu nível de raciocínio.
 
 Quando o seu imediato ou um tripulante traz um cartão, responda no próprio cartão.
 O que você digita embaixo de um cartão vai para quem o escreveu.
@@ -126,6 +163,8 @@ Seu imediato responde por meio de uma das suas assinaturas.
 Para escolher o modelo, abra Ajustes → Inteligência e use **Modelo do imediato**.
 **Automático (pelas assinaturas)** deixa o Infinitary escolher entre o que as suas assinaturas oferecem.
 Uma mudança vale a partir da próxima vez que o seu imediato estiver ocioso.
+Passar entre dois modelos da sua assinatura do Claude, ou entre duas das suas outras assinaturas, como Codex e GitHub Copilot, mantém a conversa.
+Passar entre a sua assinatura do Claude e outra começa uma nova conversa lá: o seu imediato recebe um breve resumo dos últimos turnos, e a Atividade diz que ele começa uma nova conversa.
 
 Se você tem duas contas no mesmo provedor, a linha mostra **Modelo e conta do imediato**, e você também pode escolher a conta.
 O trabalho da sua tripulação pode preferir outra conta: use **Preferir para o trabalho da tripulação** no menu dessa conta.

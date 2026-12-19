@@ -2,8 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { GOOGLE_DATA_KEPT, NOTICE_ACCEPTED } from "@shared/integrations";
-import { fencedSpans } from "@shared/outsideData";
+import { fencedAnswer, fencedSpans, GOOGLE_DATA_FENCE } from "@shared/outsideData";
 import { outsideDataDeletedNote } from "@shared/savedOutsideData";
+import { X_CONTENT, X_DATA_FENCE, X_DATA_KEPT_DAYS } from "@shared/x";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   type GoogleStandIn,
@@ -69,12 +70,22 @@ afterEach(async () => {
   for (const run of cleanup.splice(0).reverse()) await run();
 });
 
-async function world() {
+async function world(options: { logins?: number } = {}) {
   const google: GoogleStandIn = await startGoogleStandIn();
   cleanup.push(() => google.close());
   const root = scratchDir("fm-outside-");
   const paths = appPathsFor(join(root, "userData"));
   const claudeConfigDir = join(root, "claude");
+  // Each Claude account the app signed in keeps a login folder of its own (docs/claude-client.md).
+  const claudeConfigDirs = [
+    claudeConfigDir,
+    ...Array.from({ length: (options.logins ?? 1) - 1 }, (_, n) =>
+      join(root, `.claude-infinitary-${n + 1}`),
+    ),
+  ];
+  const firstmateClaudeSessions: string[] = [];
+  /** How many times a pass asked where the Claude client's files are, to list them. */
+  const listings = { count: 0 };
   const db = openInMemoryDatabase();
   cleanup.push(() => {
     db.close();
@@ -106,7 +117,7 @@ async function world() {
   const integrationSecrets = integrationKeys();
   let integrations: IntegrationsService | undefined;
   // The captain's delete a removed row starts, wired once it exists as the app wires it.
-  let deleteNow: (() => Promise<unknown>) | undefined;
+  let deleteNow: ((label: string) => Promise<unknown>) | undefined;
   let deleting: Promise<unknown> | undefined;
   integrations = new IntegrationsService({
     bindings: [
@@ -134,8 +145,8 @@ async function world() {
         return { file, path: join(folder, file) };
       },
     },
-    deleteOutside: () => {
-      deleting = deleteNow?.();
+    deleteOutside: (label) => {
+      deleting = deleteNow?.(label);
       return deleting ?? Promise.resolve();
     },
     now: () => clock.now,
@@ -184,10 +195,17 @@ async function world() {
     reads,
     task: (id) => tasks.get(id),
     tasks: () => tasks.list(),
-    kept: () => service.kept(),
+    // X's kind beside Google's, as the MCP binding declares it, so one kind's delete can be told from another's.
+    kept: () => [
+      ...service.kept(),
+      { label: X_DATA_FENCE, days: X_DATA_KEPT_DAYS, what: X_CONTENT },
+    ],
     legacy: () => service.legacyCalls(),
-    claudeConfigDirs: () => [claudeConfigDir],
-    firstmateClaudeSessions: () => [],
+    claudeConfigDirs: () => {
+      listings.count += 1;
+      return claudeConfigDirs;
+    },
+    firstmateClaudeSessions: () => firstmateClaudeSessions,
     conversations: {
       busy: (reader) => busy.has(reader),
       release: async (reader) => {
@@ -205,7 +223,7 @@ async function world() {
     now: () => clock.now,
     log: () => {},
   });
-  deleteNow = () => saved.deleteNow();
+  deleteNow = (label) => saved.deleteNow(label);
 
   const crewSaves = async (taskId: string, bytes: Buffer) => {
     const id = google.deliver({
@@ -229,7 +247,11 @@ async function world() {
   };
 
   /** A Pi session line pair: the shell call and its result. */
-  const piTurn = (callId: string, result: string) =>
+  const piTurn = (
+    callId: string,
+    result: string,
+    command = "infinitary-integrations-axi call Google read_message",
+  ) =>
     [
       JSON.stringify({
         type: "message",
@@ -243,7 +265,7 @@ async function world() {
               type: "toolCall",
               id: callId,
               name: "bash",
-              arguments: { command: "infinitary-integrations-axi call Google read_message" },
+              arguments: { command },
             },
           ],
         },
@@ -281,6 +303,10 @@ async function world() {
     google,
     paths,
     claudeConfigDir,
+    claudeConfigDirs,
+    firstmateClaudeSessions,
+    listings,
+    root,
     claudeWork,
     tasks,
     clock,
@@ -454,7 +480,7 @@ describe("words from outside in saved conversations", () => {
       }),
     );
     const copies = new SessionRecordStore(crewmateSessionsDir(w.paths, "task-2"));
-    expect(copies.mirror(SESSION, transcript)).toMatchObject({ kind: "copied" });
+    expect(await copies.mirror(SESSION, transcript)).toMatchObject({ kind: "copied" });
 
     const rule = createScheduleTools({
       create: (spec, prompt, extra) =>
@@ -510,7 +536,7 @@ describe("words from outside in saved conversations", () => {
     // The app's copy was cleaned the same way, so it still extends the client's file.
     const copy = readFileSync(copies.transcriptPath(SESSION), "utf8");
     expect(copy).toBe(readFileSync(transcript, "utf8"));
-    expect(copies.mirror(SESSION, transcript)).toMatchObject({ kind: "copied" });
+    expect(await copies.mirror(SESSION, transcript)).toMatchObject({ kind: "copied" });
     const [after] = w.scheduler.history(saved.id);
     expect(after?.events?.[0]).toMatchObject({ id: run?.events?.[0]?.id });
     expect(after?.events?.[0]?.summary).toBe(NOTE);
@@ -541,6 +567,65 @@ describe("words from outside in saved conversations", () => {
     expect(existsSync(path)).toBe(false);
   });
 
+  // The captain's answer on the X review (INF-14497): "Removing a service
+  // deletes only that service's words".
+  it("keep another service's words when the captain removes Google, and go once that service's own row is removed", async () => {
+    const w = await world();
+    w.append(w.piFile, w.piTurn("call-1", await w.crewReads("task-1")));
+    const post = "Shipping the invoice tool on Friday, thanks @lena_ortiz";
+    w.append(
+      w.piFile,
+      w.piTurn(
+        "call-2",
+        fencedAnswer(post, { label: X_DATA_FENCE, value: "5be1f0a2c3d4e5f6", at: w.clock.now }),
+        "infinitary-integrations-axi call X search_posts_all",
+      ),
+    );
+    w.reads.note("task-1", w.clock.now);
+
+    await w.service.remove("google");
+    await w.deleting();
+    const text = readFileSync(w.piFile, "utf8");
+    expect(text).not.toContain(LENA.subject);
+    expect(text).toContain(post);
+    expect(text).not.toContain(outsideDataDeletedNote(X_CONTENT));
+
+    // Removing an X row deletes X's kind alone, which a note then replaces.
+    await w.saved.deleteNow(X_DATA_FENCE);
+    const after = readFileSync(w.piFile, "utf8");
+    expect(after).not.toContain(post);
+    expect(after).toContain(outsideDataDeletedNote(X_CONTENT));
+  });
+
+  // The captain on the X change (INF-14497): "i thought we made a decision to
+  // separate google and X there" - each kind's delete row deletes its own words.
+  it("delete only X's words on X's own delete, leaving Google's, and only Google's on Google's", async () => {
+    const w = await world();
+    w.append(w.piFile, w.piTurn("call-1", await w.crewReads("task-1")));
+    const post = "Shipping the invoice tool on Friday, thanks @lena_ortiz";
+    w.append(
+      w.piFile,
+      w.piTurn(
+        "call-2",
+        fencedAnswer(post, { label: X_DATA_FENCE, value: "5be1f0a2c3d4e5f6", at: w.clock.now }),
+        "infinitary-integrations-axi call X search_posts_all",
+      ),
+    );
+    w.reads.note("task-1", w.clock.now);
+
+    expect(await w.saved.deleteNow(X_DATA_FENCE)).toEqual({ conversations: 1, waiting: 0 });
+    const afterX = readFileSync(w.piFile, "utf8");
+    expect(afterX).not.toContain(post);
+    expect(afterX).toContain(outsideDataDeletedNote(X_CONTENT));
+    expect(afterX).toContain(LENA.subject);
+    expect(afterX).not.toContain(NOTE);
+
+    expect(await w.saved.deleteNow(GOOGLE_DATA_FENCE)).toEqual({ conversations: 1, waiting: 0 });
+    const afterGoogle = readFileSync(w.piFile, "utf8");
+    expect(afterGoogle).not.toContain(LENA.subject);
+    expect(afterGoogle).toContain(NOTE);
+  });
+
   it("follow a delete into a conversation that was working when the captain asked", async () => {
     const w = await world();
     const seat = await w.service.call(
@@ -566,5 +651,99 @@ describe("words from outside in saved conversations", () => {
     await w.saved.sweep();
     expect(readFileSync(firstmateFile, "utf8")).not.toContain(LENA.subject);
     expect(readFileSync(firstmateFile, "utf8")).toContain(NOTE);
+  });
+
+  // INF-14728: the hourly pass froze the app for 8 to 20 s. For each of the
+  // first mate's Claude sessions it searched every project folder of every
+  // login folder on the main thread; a first mate keeps about a hundred
+  // sessions, and each crewmate run leaves a project folder.
+  it("keep the app answering while the hourly pass looks through many Claude login folders for the first mate's sessions", async () => {
+    const w = await world({ logins: 3 });
+    const read = await w.service.call(
+      { kind: "firstmate" },
+      "Google",
+      "read_message",
+      { id: w.google.deliver(LENA) },
+      CALL_REASON,
+    );
+    const hex = (n: number) => n.toString(16).padStart(8, "0");
+    const uuid = (n: number) => `${hex(n)}-1ae0-4fc3-b4e1-3c8a17807411`;
+    // Each crewmate run leaves a project folder with its transcript in each login folder it used.
+    for (const [login, configDir] of w.claudeConfigDirs.entries())
+      for (let run = 0; run < 2_000; run += 1) {
+        const dir = join(
+          configDir,
+          "projects",
+          encodeClaudeProjectDir(join(w.root, "worktrees", hex(run))),
+        );
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, `${uuid(100_000 * (login + 1) + run)}.jsonl`), "{}\n");
+      }
+    // The first mate's sessions: most left no copy any login folder still holds,
+    // and the one that read Lena's message sits in a crewmate's project folder of another account.
+    w.firstmateClaudeSessions.push(...Array.from({ length: 60 }, (_, n) => uuid(n)));
+    const firstmateSession = uuid(60);
+    w.firstmateClaudeSessions.push(firstmateSession);
+    const transcript = join(
+      w.claudeConfigDirs[1] ?? "",
+      "projects",
+      encodeClaudeProjectDir(join(w.root, "worktrees", hex(1_234))),
+      `${firstmateSession}.jsonl`,
+    );
+    w.append(
+      transcript,
+      JSON.stringify({
+        type: "user",
+        message: {
+          role: "user",
+          content: [
+            { tool_use_id: "toolu_01", type: "tool_result", content: read.text, is_error: false },
+          ],
+        },
+        uuid: "20a0d61d-9631-49d0-aff2-69f6f2579bd7",
+        timestamp: new Date(w.clock.now).toISOString(),
+        sessionId: firstmateSession,
+      }),
+    );
+
+    w.clock.now += 31 * DAY;
+    // The freeze watchdog's own measure: the longest the main thread went without a turn.
+    let longest = 0;
+    let last = performance.now();
+    const beat = setInterval(() => {
+      const now = performance.now();
+      longest = Math.max(longest, now - last);
+      last = now;
+    }, 10);
+    try {
+      last = performance.now();
+      await w.saved.sweep();
+      longest = Math.max(longest, performance.now() - last);
+    } finally {
+      clearInterval(beat);
+    }
+
+    expect(readFileSync(transcript, "utf8")).not.toContain(LENA.subject);
+    expect(readFileSync(transcript, "utf8")).toContain(NOTE);
+    expect(longest).toBeLessThan(1_000);
+  }, 60_000);
+
+  // INF-14728: a busy first mate is visited again each minute, so the pass
+  // asks whether its conversation is working before it lists anything.
+  it("list no Claude login folder for a conversation still working", async () => {
+    const w = await world();
+    await w.service.call(
+      { kind: "firstmate" },
+      "Google",
+      "read_message",
+      { id: w.google.deliver(LENA) },
+      CALL_REASON,
+    );
+    w.busy.add(FIRSTMATE_READER);
+    w.clock.now += 31 * DAY;
+    await w.saved.sweep();
+
+    expect(w.listings.count).toBe(0);
+    expect(w.reads.due(w.clock.now)).toContain(FIRSTMATE_READER);
   });
 });

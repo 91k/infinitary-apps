@@ -6,8 +6,13 @@ import {
   type SecretUseAnswer,
   secretRowReading,
 } from "@shared/secrets";
-import { withoutKept } from "./answersForUse";
-import { runWords, type SecretAllowsWhere, type SecretAsk, secretApprovers } from "./approvalCard";
+import { saveDecision, withoutKept } from "./answersForUse";
+import {
+  runWords,
+  type SecretAllowsWhere,
+  type SecretAsk,
+  secretStillWaiting,
+} from "./approvalCard";
 import type { Rule } from "./authority";
 import type { ProtectedSecrets } from "./protected";
 import { SECRET_REQUEST_LIFETIME_MS, type SecretRequests } from "./requests";
@@ -63,11 +68,9 @@ export function answersForRows(context: {
   };
   const stillWaiting = async () => {
     if (rows.some((request) => owner.requests.status(request)?.state === "waiting")) {
-      await say(
-        (await owner.protected.canConfirm())
-          ? words.unconfirmed
-          : words.confirmElsewhere(secretApprovers(owner.protected)),
-      );
+      const message = await secretStillWaiting(owner.protected);
+      if (message) await say(message);
+      else await context.settle();
     } else await context.settle();
   };
   const allow =
@@ -160,15 +163,14 @@ export function answersForRows(context: {
         await owner.requests.approve(request, proofs.uses[i], "launched");
       for (const request of picked.unticked)
         if (owner.requests.status(request)?.state === "waiting") await owner.requests.deny(request);
-      if (proposal && proofs.authority) {
-        const started = ticked.every(
-          ({ request }) => owner.requests.status(request)?.state !== "waiting",
-        );
-        const saved = started
-          ? await owner.protected.saveAuthority(proposal.authority, proofs.authority)
-          : undefined;
-        context.say(saved === "stored" ? words.allowed : words.notKept);
-      }
+      // A ticked row still waiting saves nothing, since the decision would end
+      // it (above); the card comes back with that row.
+      if (
+        proposal &&
+        proofs.authority &&
+        ticked.every(({ request }) => owner.requests.status(request)?.state !== "waiting")
+      )
+        context.say(await saveDecision(owner.protected, proposal.authority, proofs.authority));
       await stillWaiting();
     };
   const deny = async () => {

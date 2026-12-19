@@ -39,6 +39,12 @@ export type FirstmateAgentOptions = {
   step?: StepRunner;
   /** Live running app versions; null means not known, never the available update. */
   computerVersions?: () => RunningComputerVersion[];
+  /**
+   * Whether a runtime's first mate is served its tools as commands, the
+   * switch its crewmates follow (docs/axi-commands.md, "The switch"), read
+   * at each attachment; absent serves tools.
+   */
+  appToolCommands?: (backend: string) => boolean;
   /** The home's system (`host.app.platform`), whose settings an offered card names; a Mac's unless named. */
   platform?: string;
   /** The window's installed keys (`HostCapabilities.installedKeys`), for the `keyboard.keys` read. */
@@ -124,6 +130,8 @@ export type FirstmateAgentOptions = {
    * available; omitted reads as placed (tests).
    */
   routingRung?: () => RoutingRung;
+  /** Whether Automatic follows a direction's hours now (`readsHours`); omitted reads as it does (tests). */
+  automaticReadsHours?: () => boolean;
   /**
    * Whether a model reads pictures, from its loaded description; undefined
    * when no description is loaded, which counts as reading them, the rule
@@ -178,6 +186,12 @@ export type FirstmateAgentOptions = {
   /** Synchronous acceptance witness; applies to main input and card-thread turns alike. */
   onCaptainTurnAccepted?: () => void;
   correctionCase?: (request: CorrectionCaseRequest) => Promise<unknown>;
+  /**
+   * Hands the first mate's words to a live call as the reply beside message
+   * `askId` (`Calls.say`); whether a spoken request took them. Late-bound:
+   * calls are built after the first mate.
+   */
+  sayOnCall?: (askId: string, words: string) => boolean;
   /** The Firstmate agent's packaged source tree, named for delegated source tasks. */
   selfSourceDir: string;
   selfSourceFacts?: () => import("../selfSource/resolve").SelfSourceFacts;

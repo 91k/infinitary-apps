@@ -62,6 +62,22 @@ export function beforePlacedWork(): string {
 
 export const stops: (() => Promise<void> | void)[] = [];
 
+/** Computers that keep each update asked of them in `asked`, for the world to wait for before its record closes. */
+class AskedComputers extends Computers {
+  constructor(
+    private readonly asked: Promise<unknown>[],
+    options: ConstructorParameters<typeof Computers>[0],
+  ) {
+    super(options);
+  }
+
+  override update(...args: Parameters<Computers["update"]>): ReturnType<Computers["update"]> {
+    const running = super.update(...args);
+    this.asked.push(running);
+    return running;
+  }
+}
+
 /**
  * A home and a computer joined to it as another user on this Mac. `kept` is
  * the copy of Firstmate kept there, as a command keeps one, or none, as for
@@ -121,6 +137,8 @@ export async function world(
     deb?: { bytes: Buffer; lines?: Partial<Record<SystemPackageKind, string>>; named?: string };
     /** This Mac's version, in place of `HOME_APP`, such as an alpha. */
     homeApp?: string;
+    /** The Windows zip this Mac relays to a Windows PC that could not download it itself, got and checked here. */
+    windowsZip?: string;
     /** Whether the computer's administrator policy keeps it on stable releases, as the home heard it. */
     keepsStable?: (deviceId: string) => boolean;
   } = {},
@@ -135,7 +153,14 @@ export async function world(
   });
   stops.push(() => pairing.dispose());
   const db = openDatabase(userData);
-  stops.push(() => {
+  /** Each update asked of the computers below, ended or not. */
+  const asked: Promise<unknown>[] = [];
+  stops.push(async () => {
+    // Runs after the computer's run stopped and the connection closed, so an
+    // update still running, as one a failed test left, ends promptly. An
+    // update reads the record as it ends, and its quiet wait's timer reads it
+    // until then, so the record closes only once every update has ended.
+    await Promise.allSettled(asked);
     db.close();
   });
   const tasks = new TaskService({ db, now: Date.now });
@@ -163,9 +188,17 @@ export async function world(
       name: () => "MacBook Pro",
       app: () => homeApp,
       appVersion: options.homeApp ?? HOME_APP,
-      ...(deb || options.linuxAppImage
+      ...(deb || options.linuxAppImage || options.windowsZip
         ? {
             build: async (system, chip, kind) => {
+              if (system === "windows" && options.windowsZip && !kind)
+                return {
+                  form: "zip" as const,
+                  path: options.windowsZip,
+                  sha256: createHash("sha256")
+                    .update(readFileSync(options.windowsZip))
+                    .digest("hex"),
+                };
               if (system !== "linux" || chip !== "x64") return null;
               if (kind === "deb" && deb)
                 return { form: "deb" as const, path: deb.path, sha256: deb.sha256 };
@@ -198,7 +231,7 @@ export async function world(
   /** Who hears each push of the list. */
   const listed = new Set<() => void>();
   let nudge: DeviceUpdateNudge | undefined;
-  const computers = new Computers({
+  const computers = new AskedComputers(asked, {
     pairing,
     work,
     tasks,
@@ -367,6 +400,7 @@ export async function world(
       | "changes"
       | "system"
       | "trialSeconds"
+      | "packageProgram"
       | "sourceRun"
       | "build"
     > & {

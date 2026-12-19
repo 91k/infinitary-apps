@@ -16,6 +16,7 @@ import { type SaidPart, said, saidLine, saidList } from "@shared/i18n/said";
 import type { KnowledgeDirectionHeard } from "@shared/knowledge";
 import { CREWMATE_TAB_VIA } from "@shared/provenance";
 import { formatRefusalList } from "@shared/refusalList";
+import { appTool } from "../axi/appToolWords";
 import type { TaskRecord } from "../storage/taskRecords";
 import { alreadyAllowed, inheritedOverride, sameWorkLineage } from "../tasks/alreadyAllowed";
 import { TaskService } from "../tasks/taskService";
@@ -130,6 +131,8 @@ const DIRECTION_WHY = {
   noTurnWords: `This turn carries no words of the captain's. ${DIRECTION_CITES}`,
   choiceOnly:
     "This turn carries the captain's choice on a card, not words they typed: cite that card's id as from, so its check reads what they picked.",
+  spoken:
+    "This turn's words were spoken on a call, not typed: save the change on your own judgment by leaving from out, or ask the captain on a card and cite that card's id.",
   scheduled:
     "A scheduled wake carries no words of the captain's, so it cites none; leave from out to save it on your own judgment, not heard.",
   mergeClick:
@@ -178,13 +181,16 @@ function directionRefused(why: string): { ok: false; text: string } {
  * does not hold is refused, so nothing is saved under a mark it lacks.
  */
 export function heardDirection(
-  turn: { canCreate: boolean; asked: readonly string[]; typed: boolean },
+  turn: { canCreate: boolean; asked: readonly string[]; typed: boolean; spoken?: true },
   change: DirectionCitation & { id?: string; text?: string; scope?: string },
   overrides: Pick<CaptainOverrides, "directionWords">,
 ): { ok: true; heard?: KnowledgeDirectionHeard } | { ok: false; text: string } {
   const from = change.from?.trim();
   if (!from) return change.task ? directionRefused(DIRECTION_WHY.taskAlone) : { ok: true };
   if (from === "turn") {
+    // Words spoken on a call are a transcript, never the captain's own typed
+    // words, so they cite nothing a crewmate may take as the captain's yes.
+    if (turn.spoken) return directionRefused(DIRECTION_WHY.spoken);
     if (turn.typed && turn.asked.join("\n").trim()) return { ok: true, heard: { from: "turn" } };
     return directionRefused(
       turn.asked.length > 0 ? DIRECTION_WHY.choiceOnly : DIRECTION_WHY.noTurnWords,
@@ -766,17 +772,7 @@ export class CaptainOverrides {
         at: found.at,
         ...(found.line !== undefined ? { line: found.line } : {}),
       };
-    const validCards = this.cardsWithCaptainWords(taskId);
-    const available =
-      validCards.length > 0
-        ? // i18n-exempt: refusal served to a crewmate, never shown to a person
-          ` Cards on ${handle} holding the captain's words: ${formatRefusalList(
-            validCards.map((id) => `"${id}"`),
-            // i18n-exempt: refusal served to a crewmate, never shown to a person
-            `read ${handle} with tasks for the rest`,
-          )}.`
-        : // i18n-exempt: refusal served to a crewmate, never shown to a person
-          ` No card on ${handle} holds the captain's words.`;
+    const available = captainWordsCards(handle, this.cardsWithCaptainWords(taskId));
     const fix = `name the id of your own card the captain replied under or clicked, or ${CREWMATE_TAB_VIA} for a line they typed in your Crewmate tab, or leave captain_words_from out.`;
     switch (found.missing) {
       case "tab":
@@ -897,4 +893,17 @@ export class CaptainOverrides {
       : undefined;
     return !review?.skips;
   }
+}
+
+/** What a refused captain_words_from adds: the task's cards that hold the captain's words. */
+export function captainWordsCards(handle: string, cardIds: readonly string[]): string {
+  return cardIds.length > 0
+    ? // i18n-exempt: refusal served to a crewmate, never shown to a person
+      ` Cards on ${handle} holding the captain's words: ${formatRefusalList(
+        cardIds.map((id) => `"${id}"`),
+        // i18n-exempt: refusal served to a crewmate, never shown to a person
+        `read ${handle} with ${appTool("tasks")} for the rest`,
+      )}.`
+    : // i18n-exempt: refusal served to a crewmate, never shown to a person
+      ` No card on ${handle} holds the captain's words.`;
 }

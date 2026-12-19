@@ -20,7 +20,9 @@ import { FIRSTMATE_RECIPIENT, InboxStore } from "./storage/inboxStore";
 import { seedTask } from "./tasks/seedTask";
 
 // INF-7916 part 2: use the home feed, persisted inbox, real first-mate
-// delivery and supervisor; stand in for system sampling, peer transport and the model.
+// delivery and supervisor; stand in for system sampling, peer transport and
+// the model. The crew's memory groups start off (tests/helpers/bootedCore.ts),
+// so no computer's crew ceiling caps this test's 8 GiB claim.
 it("serves one heavy-run wait and bounds the same hold by join time after admission", async () => {
   const dir = scratchDir("home-line-wait-");
   const provider = await startMockProvider();
@@ -150,7 +152,7 @@ it("serves one heavy-run wait and bounds the same hold by join time after admiss
     core.services.firstmate.pokeInbox();
     await waitFor(() => segments("has waited 30 minutes").length === 1, 20_000);
     expect(segments("has waited 30 minutes")[0]).toContain(
-      "Call move_task only on the captain's ask, with the destination's moveTo as computer and from_card line-move-home.",
+      "Call move_task only on the captain's ask, with the destination's moveTo as computer and from_card line-move-home; for each task their choice keeps here, call move_task with stay_from line-move-home.",
     );
     const facts = JSON.parse(segments("has waited 30 minutes")[0]?.split("\nFacts: ")[1] ?? "null");
     // The line has no reading of its own yet, so it compared no room and the wake names none.

@@ -5,6 +5,7 @@
 @import "../../../../.claude/skills/infinitary-design/tokens/rails.css";
 @import "./tokens/effects.css";
 @import "./reveals.css";
+@import "./voice/callControls.css";
 
 /* The stage lifts with the composer's growth (docs/composer.md): the
    Firstmate and the card ease to their place, and land at once when the
@@ -234,7 +235,7 @@ html[data-rails-folded] {
   --occupied-rail-left: 0px;
   --occupied-rail-right: 0px;
 }
-html[data-rails-folded]
+html[data-rails-folded]:not([data-rails-folded-for-settings])
   [data-rail]:has(
     > :is([data-side-panel], [data-create-panel-slot], [data-rail-more]):not([hidden])
   ) {
@@ -249,11 +250,15 @@ html[data-rails-folded]
     padding var(--dur-med) var(--ease-out),
     visibility 0s linear var(--dur-med);
 }
+/* Only what a rail draws takes the pointer: its panels, the create-your-own-
+   panel slot and More. The rest of its column, such as the space above
+   collapsed headers at its foot, is the stage, where the crew under it are
+   read and pressed as anywhere else (docs/crew-orbits.md). */
 [data-rail] {
   flex: 0 0 auto;
   box-sizing: border-box;
   width: var(--rail-width);
-  pointer-events: auto;
+  pointer-events: none;
   min-width: 0;
   padding: var(--space-8) var(--space-3) max(var(--space-4), env(safe-area-inset-bottom));
   display: flex;
@@ -265,11 +270,33 @@ html[data-rails-folded]
     width var(--dur-med) var(--ease-out),
     padding var(--dur-med) var(--ease-out);
 }
+[data-rail] > * {
+  pointer-events: auto;
+}
 [data-rail]:not(
   :has(> :is([data-side-panel], [data-create-panel-slot], [data-rail-more]):not([hidden]))
 ) {
   width: 0;
   padding: 0;
+}
+/* Settings folds the rails another way (app/App.tsx, outside request
+   #2080): out of the row, so Settings keeps its own centred composition,
+   at their own width and padding, so no panel folds, unfolds or moves
+   behind it, and hidden at once both ways, with no slide. Their panels'
+   pages run on and come back as they were; the rail is inert meanwhile
+   (plugins/Rail.tsx), out of reach of Tab, F6 and the pointer. */
+html[data-rails-folded-for-settings] [data-rail] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  visibility: hidden;
+  transition: none;
+}
+html[data-rails-folded-for-settings] [data-rail="left"] {
+  inset-inline-start: 0;
+}
+html[data-rails-folded-for-settings] [data-rail="right"] {
+  inset-inline-end: 0;
 }
 /* An expanded panel beside the input (docs/renderer.md, "Expanded panels
    beside the input"): where the input shares the columns of a rail with

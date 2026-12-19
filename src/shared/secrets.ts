@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { HERE } from "./deviceNames.ts";
 import { formatList, formatNumber } from "./i18n/format.ts";
 import * as m from "./i18n/messages.generated.ts";
+import { secretUseFailureSchema } from "./secretUseFailure.ts";
 
 export const secretRefSchema = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/);
 export const secretRuleSchema = z.strictObject({
@@ -36,7 +38,12 @@ export const SECRET_STATE_WORDS: Record<z.infer<typeof secretStateSchema>, strin
   unknown: "Outcome unknown",
 };
 /** An app service that keeps hidden entries of its own outside Integrations (docs/secrets.md, "App sign-ins"). */
-export const secretConsumerSchema = z.enum(["usage-report", "web-search", "decision-models"]);
+export const secretConsumerSchema = z.enum([
+  "usage-report",
+  "web-search",
+  "decision-models",
+  "live-voice",
+]);
 export type SecretConsumer = z.infer<typeof secretConsumerSchema>;
 
 export const secretMetadataSchema = z.strictObject({
@@ -46,13 +53,18 @@ export const secretMetadataSchema = z.strictObject({
   revision: z.string().regex(/^[0-9a-f]{64}$/),
   updatedAt: z.number(),
   environment: z.string(),
+  /**
+   * When the newest use that gave this secret out was asked, or null when none
+   * has (docs/secrets.md, "Trusted controller"). A request refused, cancelled,
+   * left to expire or stopped before its program started never counts.
+   */
   lastRequest: z.number().nullable(),
   /**
-   * The title of the task that made the last request, when the home still
-   * knows it: what the Secrets page names beside when.
+   * The title of the task that made that use, when the home still knows it:
+   * what the Secrets page names beside when.
    */
   lastTask: z.string().optional(),
-  /** The last use was the captain's own Copy value (docs/secrets.md, "Copying a value"). */
+  /** That use was the captain's own Copy value (docs/secrets.md, "Copying a value"). */
   lastCopied: z.literal(true).optional(),
   /**
    * A sign-in the app keeps for one of its own services, hidden from the crew
@@ -95,6 +107,8 @@ export const secretUseSchema = z.strictObject({
   shortReadEligible: z.boolean(),
   expires: z.number().nullable(),
   exitCode: z.number().optional(),
+  /** Why the run failed, from the closed list (`secretUseFailureSchema`). */
+  failure: secretUseFailureSchema.optional(),
 });
 export const secretHistorySchema = z.strictObject({
   request: z.string(),
@@ -105,6 +119,8 @@ export const secretHistorySchema = z.strictObject({
   requestedAt: z.number(),
   state: secretStateSchema,
   exitCode: z.number().optional(),
+  /** Why the run failed, from the closed list (`secretUseFailureSchema`). */
+  failure: secretUseFailureSchema.optional(),
   approval: z.enum(["local", "remote", "rule", "short-read"]).optional(),
   /**
    * The app spent its own sign-in, made in the app, which was the consent
@@ -243,6 +259,13 @@ export const secretQuestionSchema = z.strictObject({
  */
 export const SECRETS_INSTALLS = ["appimage", "nix", "package", "other"] as const;
 export type SecretsInstall = (typeof SECRETS_INSTALLS)[number];
+/**
+ * Why a Linux computer's own desktop is out of polkit's reach, as logind
+ * reads it: `none` where no seat can show a desktop, `remote` where the
+ * session polkit asks for the app is a remote one.
+ */
+export const SECRETS_DESKTOPS = ["none", "remote"] as const;
+export type SecretsDesktop = (typeof SECRETS_DESKTOPS)[number];
 export const secretsViewSchema = z.strictObject({
   availability: z.enum([
     "not-enabled",
@@ -301,6 +324,22 @@ export const secretsViewSchema = z.strictObject({
   /** How this app was installed, which names the way out beside `allows`. */
   install: z.enum(SECRETS_INSTALLS).optional(),
   /**
+   * Why this computer's own desktop cannot confirm the person (docs/secrets.md,
+   * "On a computer that cannot confirm you"), read only for the notice that
+   * names its way out by it: the crew's part off on a deb, rpm or Arch install.
+   * `none` where no seat can show a desktop, `remote` where the session
+   * polkit asks is remote. Only Linux answers it; absent where the desktop
+   * is local or logind cannot say, or from an older home.
+   */
+  desktop: z.enum(SECRETS_DESKTOPS).optional(),
+  /**
+   * That this computer cannot confirm the person because their Windows
+   * account has no password (docs/secrets.md, "Trusted approvals"), which
+   * names the way out wherever the words say it cannot. Only Windows answers
+   * it; absent otherwise, or from an older home.
+   */
+  noPassword: z.literal(true).optional(),
+  /**
    * What this computer's secret store lacks before Secrets can keep anything
    * (docs/secrets.md, "When the store needs setting up"): `no-keyring` where
    * the store runs with no default keyring, `no-store` where nothing serves
@@ -308,6 +347,13 @@ export const secretsViewSchema = z.strictObject({
    * is missing, or from an older home.
    */
   setup: z.enum(["no-keyring", "no-store"]).optional(),
+  /**
+   * That a protected write whose outcome is unknown stopped Secrets until
+   * Infinitary restarts (docs/secrets.md, "Protected rules"): unlocking
+   * cannot bring it back, so Settings names only the restart. Absent
+   * otherwise, or from an older home.
+   */
+  restart: z.literal(true).optional(),
   /**
    * Whether Unlock and Set up keyring here take the keyring password typed
    * in a window on another computer (docs/secrets.md, "From a window on
@@ -766,15 +812,32 @@ export const SECRETS_CREW_OFF_WORDS = {
   get body() {
     return m.settingsSecretsCrewOffBody();
   },
-  /** The way out, by how this app was installed. */
-  wayOut: (install: SecretsInstall | undefined) =>
+  /**
+   * The way out, by how this app was installed. A package install whose own
+   * desktop polkit cannot reach (`desktop`) names an approving phone, Mac or
+   * Windows PC instead, which needs no confirmation here; recovery passes no
+   * `desktop`, since only this computer's own confirmation restores it.
+   */
+  wayOut: (install: SecretsInstall | undefined, desktop?: SecretsDesktop) =>
     install === "nix"
       ? m.settingsSecretsCrewOffNix()
       : install === "package"
-        ? m.settingsSecretsCrewOffPackage()
+        ? desktop === "none"
+          ? m.settingsSecretsCrewOffNoDesktop()
+          : desktop === "remote"
+            ? m.settingsSecretsCrewOffRemote()
+            : m.settingsSecretsCrewOffPackage()
         : install === "appimage"
           ? m.settingsSecretsCrewOffAppImage()
           : m.settingsSecretsCrewOffOther(),
+  /** The way out where this person's Windows account has no password, whatever the install. */
+  get noPassword() {
+    return m.settingsSecretsCrewOffNoPassword();
+  },
+  /** The other way out there, which needs no confirmation here and so restores nothing. */
+  get approver() {
+    return m.settingsSecretsCrewOffApprover();
+  },
   /** Beside each control that needs this computer's confirmation. */
   get note() {
     return m.settingsSecretsCrewOffNote();
@@ -1037,6 +1100,10 @@ export const SECRET_DEVICE_WORDS = {
     `${label} stays paired. The system will ask you to confirm.`,
   ],
   cancelled: "The switch was turned off before this device was confirmed.",
+  /** Why a code card an earlier run of Infinitary raised comes down as Secrets starts. */
+  restarted:
+    // i18n-exempt: the card's withdrawal record, which the first mate reads and no window shows
+    "Infinitary restarted before this device was confirmed. Turn on Approves secret uses on its row in Settings, Devices to ask it again.",
 } as const;
 
 /** What a Mac that approves Secrets uses for another computer says in its own window. */
@@ -1056,7 +1123,8 @@ export const SECRET_MAC_WORDS = {
   /** Where this window cannot keep an approval key at all, as on Linux. */
   cannotApprove: (home: string) =>
     `This computer cannot approve Secrets uses. Allow this use on ${home}, or on a phone, Mac or Windows PC set up to approve them.`,
-  saveOnHome: (home: string) => `Save a decision on ${home}. This Mac can allow only this time.`,
+  saveOnHome: (home: string) =>
+    `Save a decision on ${home}. ${HERE.This} can allow only this time.`,
   /** Under a use card, while the home also reads Allow for this task signed here. */
   saveOnHomeTask: (home: string) => m.secretsMacSaveOnHomeTask({ home }),
   /**
@@ -1099,6 +1167,34 @@ export function secretsListed(names: readonly string[]): string {
   const last = names.at(-1);
   return `the ${names.slice(0, -1).join(", ")} and ${last} secrets`;
 }
+
+/**
+ * What Settings says once a protected write whose outcome is unknown stopped
+ * Secrets (`restart` on the view): only restarting Infinitary, on the first
+ * mate's computer named as `there` when the window is on another one.
+ */
+export function secretsRestartWords(there: string | null): string {
+  return there === null
+    ? m.settingsSecretsRestartToUse()
+    : m.settingsSecretsRestartToUseThere({ mac: there });
+}
+
+/**
+ * Why Always allow's decision was not saved after its run began: the
+ * decisions changed in between (`changed`), the system's store answered
+ * locked (`locked`) or could not be reached (`unavailable`), the confirmation
+ * ran out before the run started (`late`), or the write failed with its
+ * outcome unknown (`unconfirmed`).
+ */
+export type SecretDecisionNotKept = "changed" | "locked" | "unavailable" | "late" | "unconfirmed";
+
+const NOT_KEPT_WORDS: Record<SecretDecisionNotKept, () => string> = {
+  changed: () => m.secretsApprovalNotKept(),
+  locked: () => m.secretsApprovalNotKeptLocked(),
+  unavailable: () => m.secretsApprovalNotKeptUnavailable(),
+  late: () => m.secretsApprovalNotKeptLate(),
+  unconfirmed: () => m.secretsApprovalNotKeptUnconfirmed(),
+};
 
 /**
  * The approval card's own words (INF-1690's plan, piece 2): its title names the
@@ -1184,11 +1280,10 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   },
   /**
    * In place of the allows when this computer cannot confirm the person and no
-   * phone, Mac or Windows PC approves secret uses: why, and the Linux package that can.
+   * phone, Mac or Windows PC approves secret uses: why, and what lets it.
    */
-  get cannotConfirm() {
-    return m.secretsApprovalCannotConfirm();
-  },
+  cannotConfirm: (noPassword: boolean) =>
+    noPassword ? m.secretsApprovalCannotConfirmNoPassword() : m.secretsApprovalCannotConfirm(),
   /**
    * When this computer cannot confirm the person but an enrolled phone, Mac or Windows PC
    * can allow once: names each enrolled device by its label, so the person
@@ -1215,9 +1310,13 @@ export const SECRET_APPROVAL_CARD_WORDS = {
   get allowed() {
     return m.secretsApprovalAllowed();
   },
-  get notKept() {
-    return m.secretsApprovalNotKept();
-  },
+  /**
+   * Said once Always allow's run has begun and its decision was not saved
+   * (docs/secrets.md, "Saved decisions"). Only `changed` blames the
+   * person's decisions; after `unconfirmed` Secrets stays unavailable until
+   * Infinitary restarts, and the restart settles whether the save took.
+   */
+  notKept: (why: SecretDecisionNotKept) => NOT_KEPT_WORDS[why](),
   /** Said in a use card's thread when a click cannot go ahead. */
   get gone() {
     return m.secretsApprovalGone();
@@ -1273,6 +1372,8 @@ export function secretsNamedWords(names: readonly string[]): string {
 export const SECRET_ROW_FIELD = "inf-secret-allow-";
 /** The id every use card starts with (`UseCards` in src/core/secrets/useCards.ts). */
 export const SECRET_USE_CARD = "card-secrets-use-";
+/** The id every code card for setting up an approving device starts with, then its device (`SecretEnrollments`). */
+export const SECRET_ENROLL_CARD = "card-secrets-enroll-";
 export const SECRET_ROW_VALUE = "allow";
 export function secretRowField(request: string): string {
   return `${SECRET_ROW_FIELD}${request}`;
@@ -1390,20 +1491,23 @@ export const SECRET_CHECKED_WORDS = {
   secrets: "Secrets go in as",
   gets: "gets",
   output: "Output",
-  outputValue: "Stays private. The crew hears only whether it finished and its exit code.",
+  /** A failed run's reason comes from a closed list Infinitary works out itself (docs/secrets.md, "Why a run failed"). */
+  outputValue:
+    "Stays private. The crew hears only whether it finished, its exit code and, when it fails, a reason from a fixed list.",
   limit: "Not checked",
   limitValue: "Other files the program reads while it runs, and what it does with the secrets.",
-  /** A file this user could change runs from a copy taken when it was checked. */
-  copied: "runs from a private copy taken when it was checked",
+  /** A file this user could change runs from a copy taken when it was checked, without the files beside it. */
+  copied: "runs from a private copy taken when it was checked, without the files beside it",
   /** A file nothing this user runs can change runs where it is. */
   inPlace: "nothing you run can change it",
   /**
-   * A Windows program runs where it is, since it needs the files beside it,
-   * and is hashed again right before it starts (docs/secrets.md, "The recipient").
+   * A Windows or native program runs where it is, since it needs the files
+   * beside it, and is hashed again right before it starts (docs/secrets.md,
+   * "The recipient").
    */
   inPlaceWindows: "runs where it is and is checked again right before it starts",
-  /** An argument naming a file is always read from a copy. */
-  input: "read from a private copy taken when it was checked",
+  /** An argument naming a file is always read from a read-only copy. */
+  input: "read from a read-only private copy taken when it was checked",
   fingerprint: "fingerprint",
   destination: "Sends to",
   operation: "Request",

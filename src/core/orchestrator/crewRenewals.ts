@@ -5,17 +5,13 @@ import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
 import type { TaskRuntime } from "./crewRuntime";
+import { CONTEXT_CONTINUE_TEXT } from "./noticeWakes";
 import { crashHeldWake, stuckWake } from "./outageWakes";
 import { crewRefusedCard } from "./refusedAccounts";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
 
-/**
- * The message a conversation that replaced one the context limit failed
- * opens on, when the failed turn carried nothing but the brief; and a
- * crewmate's turn after the record's Switch now (`CrewTurns.carryOn`).
- */
-export const CONTEXT_CONTINUE_TEXT =
-  "Carry on with your task from where its record shows it stands.";
+export { CONTEXT_CONTINUE_TEXT };
+
 /** The task's timeline line when a new conversation replaces one over the model's context limit. */
 const CONTEXT_RENEWED_NOTE =
   "its conversation reached the model's context limit, so it continues in a new one; the earlier one is kept";
@@ -42,6 +38,7 @@ export class CrewRenewals {
     error: string,
     since: number,
     refusals: number,
+    serverReason?: string,
   ): Promise<void> {
     let moveTo: string | undefined;
     let provider: string | undefined;
@@ -62,6 +59,7 @@ export class CrewRenewals {
         { id: task.id, title: task.title, key: record.key || task.id, crewmate: task.crewmate },
         {
           error,
+          ...(serverReason ? { serverReason } : {}),
           since,
           refusals,
           ...(moveTo ? { moveTo } : {}),

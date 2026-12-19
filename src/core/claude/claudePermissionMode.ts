@@ -24,6 +24,18 @@ export type ClaudeModePolicy = {
    * hook Infinitary would run as well is left to the client, so it runs once.
    */
   clientHooks?: readonly string[];
+  /**
+   * `sandbox.enabled: true` with `sandbox.allowUnsandboxedCommands: false`:
+   * the policy requires every command to run in the client's sandbox with no
+   * way out, and the sandbox refuses a command's call to the task channel on
+   * 127.0.0.1, so a crewmate's commands reach the app only through its
+   * command tool (`crewCommandTool`, docs/axi-commands.md, "Under a sandbox
+   * policy"). Where the sandbox cannot start (no bubblewrap on Linux, an
+   * unsupported platform) and `sandbox.failIfUnavailable` is unset, its
+   * default, the client warns and runs commands unsandboxed: the shell then
+   * reaches the app too, and the tool is served alike.
+   */
+  sandboxesCommands?: true;
 };
 
 /** One command hook as the managed tier and an organization's policy both name it. */
@@ -95,11 +107,18 @@ export function claudeModePolicy(effective: Settings | undefined): ClaudeModePol
   const permissions = (
     settings.permissions && typeof settings.permissions === "object" ? settings.permissions : {}
   ) as Record<string, unknown>;
+  const sandbox = (
+    settings.sandbox && typeof settings.sandbox === "object" ? settings.sandbox : {}
+  ) as Record<string, unknown>;
   return {
     bypassOff: permissions.disableBypassPermissionsMode === "disable",
     autoOff: permissions.disableAutoMode === "disable" || settings.disableAutoMode === "disable",
     managedRulesOnly: settings.allowManagedPermissionRulesOnly === true,
     clientHooks: managedHooks(settings),
+    // The client's own defaults: no sandbox, and unsandboxed commands allowed.
+    ...(sandbox.enabled === true && sandbox.allowUnsandboxedCommands === false
+      ? { sandboxesCommands: true as const }
+      : {}),
   };
 }
 
@@ -126,11 +145,13 @@ export function claudeRequestedMode(
 }
 
 /**
- * Whether a session whose client reports `reported` at start still works:
- * one in which its tools run without a yes nobody can give. A crewmate's
- * ask-first prompts are answered by the action gate, so it works there too;
- * a session of the app's own tools works there only when it asked for that
- * mode and the app's allow rule counts.
+ * Whether a session whose client reports `reported` still works: one in
+ * which its tools run without a yes nobody can give. A crewmate's
+ * ask-first prompts are answered by the action gate, which a client gets as
+ * its prompt answerer only when it was asked for auto or ask-first mode
+ * (`claudeSessionOptions.ts`, "permissionOptions"), so a crewmate works
+ * there unless it asked for bypass; a session of the app's own tools works
+ * there only when it asked for that mode and the app's allow rule counts.
  */
 export function claudeModeWorks(
   reported: string,
@@ -140,8 +161,30 @@ export function claudeModeWorks(
 ): boolean {
   if (reported === "bypassPermissions" || reported === "auto") return true;
   if (reported !== "default") return false;
-  if (role === "crew") return true;
+  if (role === "crew") return requested !== "bypassPermissions";
   return requested === "default" && !policy.managedRulesOnly;
+}
+
+/**
+ * What a session does with the mode its client reports, at start or when
+ * the client moves (`ClaudeRollingSession.notePermissionMode`): it goes on
+ * where that mode works. A session that asked for bypass and runs in
+ * another mode met a policy its read before the start did not hold, such
+ * as a server-managed one the client fetched as it started, which turned
+ * bypass off: it asks for what such a policy allows instead
+ * (`bypass-turned-off`). Otherwise the policy left it in no mode that
+ * works, after it asked for auto or ask-first mode, and it stops.
+ */
+export type ClaudeModeVerdict = "works" | "bypass-turned-off" | "stopped";
+
+export function claudeModeVerdict(
+  reported: string,
+  requested: ClaudeRequestedMode,
+  role: ClaudeModeRole,
+  policy: ClaudeModePolicy,
+): ClaudeModeVerdict {
+  if (claudeModeWorks(reported, requested, role, policy)) return "works";
+  return requested === "bypassPermissions" ? "bypass-turned-off" : "stopped";
 }
 
 /**

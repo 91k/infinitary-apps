@@ -17,15 +17,15 @@ type PlaceRow = {
 /**
  * The action starts at Always allowed with the place asking instead, and
  * the person has not set it to Asks you; an unreadable record of those
- * choices leaves it asking.
+ * choices leaves it asking. A view of many actions passes its one read (`RuleReads`).
  */
 export function placeAsks(
-  store: IntegrationSettingsStore,
+  reads: Pick<IntegrationSettingsStore, "chosenAsks">,
   row: PlaceRow,
   spec: IntegrationActionSpec,
 ): boolean {
   if (!row.binding.asksItself?.effects.includes(spec.effect)) return false;
-  const chosen = store.chosenAsks();
+  const chosen = reads.chosenAsks();
   return chosen !== undefined && !chosen[row.ref]?.includes(spec.name);
 }
 
@@ -36,24 +36,7 @@ export function chooseAsks(
   spec: IntegrationActionSpec,
   asks: boolean,
 ): void {
-  const effects = row.binding.asksItself?.effects;
-  if (!effects?.includes(spec.effect)) return;
-  const read = store.chosenAsks();
-  const all = read ?? {};
-  // An unreadable record asks before every such action, so rewriting it keeps them all asking.
-  const names = new Set(
-    read
-      ? (all[row.ref] ?? [])
-      : row.connection.actions
-          .filter((action) => effects.includes(action.effect))
-          .map((action) => action.name),
-  );
-  if (read && names.has(spec.name) === asks) return;
-  if (asks) names.add(spec.name);
-  else names.delete(spec.name);
-  if (names.size > 0) all[row.ref] = [...names].sort();
-  else delete all[row.ref];
-  store.writeChosenAsks(all);
+  chooseAsksAll(store, row, [spec], asks);
 }
 
 /**
@@ -81,4 +64,34 @@ export function reasonRefusal(
 export function placeAsksWords(place: string): string {
   // i18n-exempt: words served to the crew, which stay English
   return `${place} asks the captain itself before reading or changing what others own or see. An action at allow has no card of the app's, yet ${place}'s own question may still hold a call for the captain's click. Every call here needs a reason, which that question shows.`;
+}
+
+/** Keep or drop the person's own Asks you on several actions of one connection in one write, as a group press sets them. */
+export function chooseAsksAll(
+  store: IntegrationSettingsStore,
+  row: PlaceRow,
+  specs: readonly IntegrationActionSpec[],
+  asks: boolean,
+): void {
+  const effects = row.binding.asksItself?.effects;
+  const chosen = specs.filter((spec) => effects?.includes(spec.effect));
+  if (!effects || chosen.length === 0) return;
+  const read = store.chosenAsks();
+  const all = read ?? {};
+  // An unreadable record asks before every such action, so rewriting it keeps them all asking.
+  const names = new Set(
+    read
+      ? (all[row.ref] ?? [])
+      : row.connection.actions
+          .filter((action) => effects.includes(action.effect))
+          .map((action) => action.name),
+  );
+  const was = [...names].sort().join(" ");
+  for (const spec of chosen)
+    if (asks) names.add(spec.name);
+    else names.delete(spec.name);
+  if (read && [...names].sort().join(" ") === was) return;
+  if (names.size > 0) all[row.ref] = [...names].sort();
+  else delete all[row.ref];
+  store.writeChosenAsks(all);
 }

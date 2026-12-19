@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "windows-frame-mounts-picture-test",
+      "reason": "Internal unit-test fixture fix so the frame scheme card-picture test matches platform path separators on Windows, with no user-facing app behavior change."
+    }
+  ]
+}

@@ -9,9 +9,11 @@ source:
   "#pictures-your-crew-makes":
     "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
+  "#whether-card-links-are-open":
+    "103701228aecdfc3"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
@@ -19,17 +21,21 @@ source:
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
     "50cb335e9e7c664b"
+  "#calls-with-your-first-mate":
+    "7148202abd3cf1c4"
   "#diagnostics-the-one-switch-that-sends-to-us":
-    "725af5d6bf7195e8"
+    "485c88a310d6adaf"
   "#feedback-you-send":
     "76ea584a5bb6d80a"
+  "#a-report-you-send-from-your-phone":
+    "8b92bca7ddb2db0f"
   "#secrets":
     "26a4b6c8e6cbe564"
 title: 哪些東西會離開你的電腦
@@ -70,7 +76,7 @@ Infinitary 在你的電腦上執行，透過你已經有的訂閱方案運作。
 
 船員在你電腦上的專案工作副本裡工作。
 當一項任務以 pull request 提出時，它的分支會推送到專案所在處，例如 GitHub、GitLab 或 Bitbucket，pull request 也會在那裡開啟。
-只放在這台電腦上的專案，就只會留在這台電腦上。
+只放在大副所在的電腦上的專案，就只會留在那裡。
 
 船員準備工作副本或執行任務時，可能會擷取專案需要的東西，就像你手動做的那樣。
 
@@ -83,6 +89,11 @@ Infinitary 在你的電腦上執行，透過你已經有的訂閱方案運作。
 你為另一台電腦輸入的登入資訊，只會傳到那台電腦一次。
 大副所在的電腦不會留下副本。
 請看 [你的其他電腦](/zh-hant/your-other-computers/)。
+
+## 卡片連結是否開放 {#whether-card-links-are-open}
+
+卡片的 **⋯** 選單可能會詢問我們的分享服務是否接受卡片連結，不會帶上卡片的任何內容。
+管理員的 `disableCardSharing` 原則開啟時從不詢問。請看 [在你的組織中管理 Infinitary](/zh-hant/manage-in-your-organization/)。
 
 ## 你連接的整合 {#integrations-you-connect}
 
@@ -125,7 +136,7 @@ Infinitary 也會把大副和船員工作中每個失敗的步驟、每個以失
 
 你在設定 → **智慧等級** 中新增的報告連線，儲存後會把船員的用量傳送到你指定的監控或追蹤工具，例如 Grafana、Datadog 或 Langfuse。
 它傳送同樣的記錄：時間、模型、權杖與估計費用、工作是大副還是船員做的，以及工作類型，從不包含任務標題或專案名稱。
-如果這台電腦登入了 Claude Code，每筆記錄還會帶上該登入的電子郵件，讓工具依人統計你的工作。
+如果大副所在的電腦登入了 Claude Code，每筆記錄還會帶上該登入的電子郵件，讓工具依人統計你的工作。
 只有開啟 **同時傳送提示和回覆** 後，你的話語才會一併傳送：船員收到的提示、它的回覆以及交給工具的內容，Infinitary 辨識出的金鑰和密碼會先被隱藏。
 公司的報告設定永遠不會收到你的話語。
 它每十分鐘傳送一次，結束時再傳送一次。
@@ -138,8 +149,8 @@ Infinitary 也會把大副和船員工作中每個失敗的步驟、每個以失
 
 在你的組織管理的電腦上，管理員可以從自己的位址提供原則。
 Infinitary 會在啟動時向這個位址要求原則，之後依管理員設定的頻率再次要求，未設定時每小時一次。
-要求只帶有 App 的版本，不含關於你、這台電腦或你的工作的任何資訊。
-Infinitary 只套用由管理員在這台電腦上設定的金鑰簽署的原則，並保留最近一次套用的原則，在位址無法連線時繼續生效。
+要求只帶有 App 的版本，不含關於你、電腦或你的工作的任何資訊。
+Infinitary 只套用由管理員在那台電腦上設定的金鑰簽署的原則，並保留最近一次套用的原則，在位址無法連線時繼續生效。
 設定 → **一般** 在 **由你的組織設定** 下列出這個位址，以及它最近一次回應的時間。
 管理員依照 [在你的組織中管理 Infinitary](/zh-hant/manage-in-your-organization/#serve-the-policy-from-your-own-address) 的說明來設定。
 
@@ -158,10 +169,21 @@ Infinitary 每隔幾小時，會從發布版本的地方檢查有沒有更新的
 聽寫會在你的電腦上把你的聲音轉成文字。
 第一次使用時，它會先問過你，再一次性下載它的語音模型。
 
+## 跟大副通話 {#calls-with-your-first-mate}
+
+通話是你的聲音唯一會離開你電腦的時候。
+在你發起的通話期間，你說的話、你面前卡片的標題、文字和選項，以及你的大副的語音回覆，會憑你自己的登入或金鑰傳送給你選擇的即時語音模型：Grok Voice 傳送到 xAI，Gemini 傳送到 Google，GPT-Live 和 GPT-Realtime 傳送到 OpenAI，Nova Sonic 傳送到 Amazon，或是傳送到 OpenRouter，再由它轉交給 xAI。
+選擇模型時也會進行一次簡短的測試通話，傳送的是固定的文字，而不是你的聲音。
+在你於設定 → **智慧** → **模型** → **即時語音** 中接受該供應商的核准畫面之前，什麼都不會傳送。
+從手機或平板電腦發起的通話，會透過與它其他工作相同的連線，把你的聲音傳到你的電腦（[你的其他電腦和手機](#your-other-computers-and-your-phone)），再由你的電腦轉送出去。
+Infinitary 會把通話中聽到和說出的話以文字保存在你的電腦上，絕不保存聲音。
+為了查明通話開頭為何被截斷，alpha 版還會把每次通話前 20 秒的紀錄保存一週：每 0.1 秒的音量、雙方各在何時說話以及字數，但絕不保存話語內容或聲音。
+Gemini 金鑰留在你電腦上的[機密](/zh-hant/secrets/)中，Infinitary 只把它傳送給 Google，用來列出其即時模型和開啟每次通話。
+
 ## 診斷，唯一一個會傳東西給我們的開關 {#diagnostics-the-one-switch-that-sends-to-us}
 
 設定 → **一般** → **分享** 裡有 **診斷** 開關。
-它是唯一一個會傳東西給我們的開關；沒有它也會傳到我們這裡的，只有上面提到的更新檢查每天第一次和每月第一次的說明，**分享** 裡也有描述。
+它是唯一一個會傳東西給我們的開關；沒有它也會傳到我們這裡的，只有上面提到的更新檢查每天第一次和每月第一次的說明（**分享** 裡也有描述）、卡片選單關於卡片連結是否開放的詢問（見上文），以及你從手機傳送的檢舉（見下文）。
 除非你關閉它，否則它是開啟的，而程式裡沒有任何功能依賴它。
 
 第一次啟動時，訊息框下方的通知會說明它傳送什麼，並附上 **關閉** 和 **好**。
@@ -197,6 +219,23 @@ Android 手機還會傳送船員場景穩定下來的畫質等級：完整、輕
 - 在你按下之前，只有一樣東西會傳到 GitHub：搜尋類似的議題，搜尋用的文字也要通過同樣的檢查。
 
 請參閱[取得協助](/zh-hant/get-help/#send-feedback-from-the-app)。
+
+## 你從手機傳送的檢舉 {#a-report-you-send-from-your-phone}
+
+在 iPhone、iPad 或 Android 手機上，**檢舉** 會告訴 Infinitary Labs：某個模型寫了冒犯性或有害的內容。
+它位在卡片的頂端列，也在長按大副的回覆時打開的選單裡。
+在你按下 **傳送檢舉** 之前，面板會確切列出會傳送的內容：
+
+- 你選擇的原因：冒犯或仇恨、色情、暴力或危險，或其他，
+- 它是一張卡片還是一則回覆，以及是大副還是一位船員寫的，
+- 寫它的模型類型，例如 Claude，或只說明它是自訂連線，
+- 你的手機類型和程式的版本。
+
+所寫的文字本身、你的工作、你的名字和安裝識別碼絕不會傳送。
+因為是你選擇傳送的，所以無論 **診斷** 開關怎麼設定，你的電腦都會用一個只為這則檢舉產生的隨機識別碼，不公開地傳送一次這則檢舉。
+在你的組織管理的電腦上，如果診斷已關閉，就不會傳送任何東西，面板也會說明這一點。
+已傳送的檢舉會顯示在 **哪些東西會離開這台電腦** 裡已經傳送的內容下。
+想說得更詳細，請輸入 `/feedback`。
 
 ## 機密 {#secrets}
 

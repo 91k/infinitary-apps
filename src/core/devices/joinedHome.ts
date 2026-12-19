@@ -16,6 +16,8 @@ import { type OwnList, ownListSchema } from "@shared/ownList";
 import {
   type Appearance,
   appearanceSchema,
+  crewLabelsOf,
+  DEFAULT_CREW_LABELS,
   joinSize,
   type Layout,
   layoutSchema,
@@ -110,6 +112,33 @@ const panelProjectsFileSchema = z.strictObject({
   panels: panelProjectsSchema,
 });
 const smallerSizeFileSchema = z.strictObject({ version: z.literal(1), size: z.number() });
+/**
+ * The look's crew labels when they show a task's key or short title, beside
+ * the look for the same reason; `appearance.json` keeps Off and Model as
+ * `showCrewModelNames`, which an older version reads (`crewLabelsOf`).
+ */
+const CREW_LABELS_FILE = "crew-labels.json";
+const crewLabelsFileSchema = z.strictObject({
+  version: z.literal(1),
+  labels: z.enum(["key", "short"]),
+});
+/**
+ * Says the look's crew labels had their one move to Short title, the default
+ * since: a look on Model without it, chosen or never chosen, since an older
+ * version saves both alike, moves once, and a Model chosen afterwards stays.
+ */
+const CREW_LABELS_MOVED_FILE = "crew-labels-short.json";
+/**
+ * No grouping in the crew animation, beside the look for the same reason:
+ * `appearance.json` keeps by computer meanwhile, which an older version
+ * reads. It holds only while the look reads by computer, so an older
+ * version's pick of by project since wins.
+ */
+const CREW_GROUPING_FILE = "crew-grouping.json";
+const crewGroupingFileSchema = z.strictObject({
+  version: z.literal(1),
+  grouping: z.literal("none"),
+});
 /** The person's own color themes, beside the look for the same reason (docs/themes.md, "Your own themes"). */
 const OWN_THEMES_FILE = "own-color-themes.json";
 const ownThemesFileSchema = z.strictObject({
@@ -165,6 +194,16 @@ const joinedSchema = z.strictObject({
   joinedAt: z.number().int().nonnegative(),
 });
 export type Joined = Omit<z.infer<typeof joinedSchema>, "grant"> & { grant: DeviceGrant };
+
+/** What the home said that the record keeps (`JoinedHome.heard`); each part absent when unsaid. */
+export type HomeSaid = {
+  /** Where it answered, and the other addresses it offered. */
+  routes?: { at: string; also: readonly string[] };
+  /** Its own name. */
+  name?: string;
+  /** Whether this computer runs on its Mac. */
+  onHomeMac?: boolean;
+};
 
 const addressesSchema = z.strictObject({
   version: z.literal(1),
@@ -344,11 +383,11 @@ export class JoinedHome {
    * the home again"): the grant dials there from now on, with the same key,
    * name and joining time. With `via`, it reaches that Mac only through that
    * Mac's own SSH connection until a confirmed move brings the home here.
+   * With `said`, what that Mac's welcome said goes in the same write
+   * (`heard`).
    */
-  dialAt(at: string, via?: DeviceGrant["via"]): void {
-    const joined = this.read();
-    if (!joined || (joined.grant.at === at && (!via || joined.grant.via === via))) return;
-    this.writeHome({ ...joined, grant: { ...joined.grant, at, ...(via ? { via } : {}) } });
+  dialAt(at: string, via?: DeviceGrant["via"], said: Omit<HomeSaid, "routes"> = {}): void {
+    this.keep({ ...said, at, ...(via ? { via } : {}) });
   }
 
   /** Only the confirmed destination replaces its tunnel, and only with loopback, never an advertised address. */
@@ -375,16 +414,7 @@ export class JoinedHome {
    * only through the home's SSH keeps no address of its own to try.
    */
   routes(at: string, also: readonly string[]): void {
-    const joined = this.read();
-    if (!joined || joined.grant.via === "ssh") return;
-    const kept = joined.grant.also ?? [];
-    if (
-      joined.grant.at === at &&
-      kept.length === also.length &&
-      kept.every((each, index) => also[index] === each)
-    )
-      return;
-    this.writeHome({ ...joined, grant: { ...joined.grant, at, also: [...also] } });
+    this.heard({ routes: { at, also } });
   }
 
   /** The other Mac said its own name; kept so it is said while that Mac is out of reach. */
@@ -427,21 +457,53 @@ export class JoinedHome {
   }
 
   /**
-   * What the home said at once, its own name and whether this computer runs
-   * on its Mac, kept in one write (`name`, `onHomeMac`): a second write right
+   * What the home said at once - where it answered and the other addresses
+   * it offered, its own name and whether this computer runs on its Mac -
+   * kept in one write (`routes`, `name`, `onHomeMac`): a second write right
    * after the first could find the file held open by another program, which
-   * Windows refuses to replace. What was not said, or is kept already, stays.
+   * Windows refuses to replace. What was not said, or is kept already, stays,
+   * and a grant that reaches its home only through the home's SSH keeps no
+   * address of its own to try.
    */
-  heard(said: { name?: string; onHomeMac?: boolean }): void {
+  heard(said: HomeSaid): void {
+    this.keep(said);
+  }
+
+  /** One write of whatever `change` moves; none when nothing is joined or nothing kept moves. */
+  private keep(change: HomeSaid & { at?: string; via?: DeviceGrant["via"] }): void {
     const joined = this.read();
     if (!joined) return;
-    const name = said.name ?? joined.name;
-    const onHomeMac = said.onHomeMac ?? joined.grant.onHomeMac;
-    if (name === joined.name && onHomeMac === joined.grant.onHomeMac) return;
+    const kept = joined.grant.also ?? [];
+    const routes =
+      change.routes &&
+      joined.grant.via !== "ssh" &&
+      (change.routes.at !== joined.grant.at ||
+        change.routes.also.length !== kept.length ||
+        change.routes.also.some((each, index) => kept[index] !== each))
+        ? change.routes
+        : null;
+    const name = change.name ?? joined.name;
+    const at = routes?.at ?? change.at ?? joined.grant.at;
+    const via = change.via ?? joined.grant.via;
+    const onHomeMac = change.onHomeMac ?? joined.grant.onHomeMac;
+    if (
+      !routes &&
+      name === joined.name &&
+      at === joined.grant.at &&
+      via === joined.grant.via &&
+      onHomeMac === joined.grant.onHomeMac
+    )
+      return;
     this.writeHome({
       ...joined,
       name,
-      grant: onHomeMac === undefined ? joined.grant : { ...joined.grant, onHomeMac },
+      grant: {
+        ...joined.grant,
+        at,
+        ...(routes ? { also: [...routes.also] } : {}),
+        ...(via ? { via } : {}),
+        ...(onHomeMac === undefined ? {} : { onHomeMac }),
+      },
     });
   }
 
@@ -461,6 +523,9 @@ export class JoinedHome {
       rmSync(join(this.dir, COLOR_THEME_FILE), { force: true });
       rmSync(join(this.dir, SMALLER_SIZE_FILE), { force: true });
       rmSync(join(this.dir, PANEL_PROJECTS_FILE), { force: true });
+      rmSync(join(this.dir, CREW_LABELS_FILE), { force: true });
+      rmSync(join(this.dir, CREW_LABELS_MOVED_FILE), { force: true });
+      rmSync(join(this.dir, CREW_GROUPING_FILE), { force: true });
     }
     this.noteLeft(note, unfinished, deviceId);
   }
@@ -583,9 +648,13 @@ export class JoinedHome {
       const colorTheme = this.colorTheme(saved.theme);
       const ownColorThemes = this.ownThemes();
       const size = joinSize(saved.size, this.smallerSize());
+      const crewLabels = this.labelsMoved(saved, this.crewLabels());
+      const notGrouped = (saved.crewGrouping ?? "computer") === "computer" && this.notGrouped();
       const appearance = {
         ...saved,
         ...(size === undefined ? {} : { size }),
+        ...(crewLabels === null ? {} : { crewLabels }),
+        ...(notGrouped ? { crewGrouping: "none" as const } : {}),
         ...(colorTheme === null ? {} : { colorTheme }),
         ...(ownColorThemes.length === 0 ? {} : { ownColorThemes }),
       };
@@ -596,9 +665,31 @@ export class JoinedHome {
   }
 
   setLook(look: OwnLook): void {
-    const { colorTheme, ownColorThemes, size: chosenSize, ...rest } = look.appearance;
+    const {
+      colorTheme,
+      ownColorThemes,
+      crewLabels: _crewLabels,
+      crewGrouping,
+      size: chosenSize,
+      ...rest
+    } = look.appearance;
     const size = splitSize(chosenSize);
-    const appearance = { ...rest, ...(size.look === undefined ? {} : { size: size.look }) };
+    const labels = crewLabelsOf(look.appearance);
+    const appearance = {
+      ...rest,
+      showCrewModelNames: labels !== "off",
+      ...(size.look === undefined ? {} : { size: size.look }),
+      ...(crewGrouping === "project" ? { crewGrouping } : {}),
+    };
+    // The marker goes first for a Model look, and its failure fails the save:
+    // a Model saved unmarked would read as an older version's and move.
+    if (labels === "model" && !existsSync(join(this.dir, CREW_LABELS_MOVED_FILE)))
+      this.write(CREW_LABELS_MOVED_FILE, { version: 1 });
+    if (crewGrouping === "none") this.write(CREW_GROUPING_FILE, { version: 1, grouping: "none" });
+    else rmSync(join(this.dir, CREW_GROUPING_FILE), { force: true });
+    if (labels === "key" || labels === "short")
+      this.write(CREW_LABELS_FILE, { version: 1, labels });
+    else rmSync(join(this.dir, CREW_LABELS_FILE), { force: true });
     if (size.below === undefined) rmSync(join(this.dir, SMALLER_SIZE_FILE), { force: true });
     else this.write(SMALLER_SIZE_FILE, { version: 1, size: size.below });
     // The marker goes first for a 0% look, and its failure fails the save:
@@ -614,6 +705,7 @@ export class JoinedHome {
     const { panelProjects, ...layout } = look.layout;
     this.write(LOOK_FILE, { version: 1, ...look, appearance, layout });
     this.markWashMoved();
+    this.markLabelsMoved();
     // A layout without them keeps the saved ones, as the home's own store does.
     if (panelProjects !== undefined) {
       if (Object.keys(panelProjects).length === 0)
@@ -671,6 +763,35 @@ export class JoinedHome {
     } catch {}
   }
 
+  /**
+   * The saved crew labels with a look on Model moved to Short title once. A
+   * failed write still answers Short title and leaves the marker unwritten,
+   * so the next read tries the move again.
+   */
+  private labelsMoved(
+    saved: z.infer<typeof lookSchema>["appearance"],
+    labels: "key" | "short" | null,
+  ): "key" | "short" | null {
+    if (existsSync(join(this.dir, CREW_LABELS_MOVED_FILE))) return labels;
+    if (crewLabelsOf(labels === null ? saved : { ...saved, crewLabels: labels }) !== "model") {
+      this.markLabelsMoved();
+      return labels;
+    }
+    try {
+      this.write(CREW_LABELS_FILE, { version: 1, labels: DEFAULT_CREW_LABELS });
+      this.write(CREW_LABELS_MOVED_FILE, { version: 1 });
+    } catch {}
+    return DEFAULT_CREW_LABELS;
+  }
+
+  /** Writes the crew labels' marker when it is missing; a failed write is tried again by the next read or save. */
+  private markLabelsMoved(): void {
+    if (existsSync(join(this.dir, CREW_LABELS_MOVED_FILE))) return;
+    try {
+      this.write(CREW_LABELS_MOVED_FILE, { version: 1 });
+    } catch {}
+  }
+
   /** The saved size below 100; a file that cannot be read is none. */
   private smallerSize(): number | undefined {
     const path = join(this.dir, SMALLER_SIZE_FILE);
@@ -679,6 +800,28 @@ export class JoinedHome {
       return smallerSizeFileSchema.parse(JSON.parse(readFileSync(path, "utf8"))).size;
     } catch {
       return undefined;
+    }
+  }
+
+  /** The saved crew labels beside the look; none, or a file that cannot be read, is null. */
+  private crewLabels(): "key" | "short" | null {
+    const path = join(this.dir, CREW_LABELS_FILE);
+    if (!existsSync(path)) return null;
+    try {
+      return crewLabelsFileSchema.parse(JSON.parse(readFileSync(path, "utf8"))).labels;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Whether no grouping is saved beside the look; a file that cannot be read is not. */
+  private notGrouped(): boolean {
+    const path = join(this.dir, CREW_GROUPING_FILE);
+    if (!existsSync(path)) return false;
+    try {
+      return crewGroupingFileSchema.safeParse(JSON.parse(readFileSync(path, "utf8"))).success;
+    } catch {
+      return false;
     }
   }
 

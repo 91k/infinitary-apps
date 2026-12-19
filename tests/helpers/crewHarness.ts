@@ -274,6 +274,8 @@ export type SetupExtras = {
    * "Automatic starts"); nothing asks those computers anything here.
    */
   automatic?: Pick<AutomaticPlacement, "choose">;
+  /** Whether Automatic follows a direction's hours now; absent, not. */
+  automaticReadsHours?: () => boolean;
   reasoningChoice?: import("@core/routing/router").Router["reasoningChoice"];
   accounts?: AccountAttachment;
   routedModel?: { provider: string; id: string };
@@ -338,6 +340,12 @@ export type SetupExtras = {
   step?: CrewSupervisorOptions["step"];
   mergePullRequest?: CrewSupervisorOptions["mergePullRequest"];
   mergeReview?: CrewSupervisorOptions["mergeReview"];
+  /** The merge question at a merge offer (docs/decision-models.md, `merge`), its ledger on the harness's own database. */
+  mergeDecision?: (
+    db: ReturnType<typeof openInMemoryDatabase>,
+  ) => CrewSupervisorOptions["mergeDecision"];
+  /** Each computer's copies of task work, as the merge question reads committed file counts there. */
+  copiesOf?: CrewSupervisorOptions["copiesOf"];
   reviewGate?: CrewSupervisorOptions["reviewGate"];
   readPull?: CrewSupervisorOptions["readPull"];
   mergedStory?: CrewSupervisorOptions["mergedStory"];
@@ -369,6 +377,8 @@ export type SetupExtras = {
   summaryPoint?: CrewSupervisorOptions["summaryPoint"];
   /** Where the captain's input comes from (docs/devices.md, "Where the captain is"). */
   captainPlaces?: CrewSupervisorOptions["captainPlaces"];
+  /** The captain's time zone a crewmate's turns name; absent, as in most tests, they name none. */
+  captainTimeZone?: CrewSupervisorOptions["captainTimeZone"];
   /** The commit name a crewmate session's shell carries (`workspace/commitName.ts`). */
   commitName?: CrewSupervisorOptions["commitName"];
   /** A panel's held call was answered: the panel hears the choice (`HomeIntegrations`). */
@@ -691,6 +701,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.knowledge ? { knowledge: extras.knowledge(repos) } : {}),
     ...(extras.reviewerChooser ? { reviewerChooser: extras.reviewerChooser } : {}),
     ...(router ? { router: router as unknown as import("@core/routing/router").Router } : {}),
+    ...(extras.automaticReadsHours ? { automaticReadsHours: extras.automaticReadsHours } : {}),
     ...(extras.automatic
       ? {
           automaticPlacement: extras.automatic as AutomaticPlacement,
@@ -740,6 +751,8 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.step ? { step: extras.step } : {}),
     ...(extras.mergePullRequest ? { mergePullRequest: extras.mergePullRequest } : {}),
     ...(extras.mergeReview ? { mergeReview: extras.mergeReview } : {}),
+    ...(extras.mergeDecision ? { mergeDecision: extras.mergeDecision(db) } : {}),
+    ...(extras.copiesOf ? { copiesOf: extras.copiesOf } : {}),
     ...(extras.reviewGate ? { reviewGate: extras.reviewGate } : {}),
     ...(extras.closePullRequest ? { closePullRequest: extras.closePullRequest } : {}),
     ...(extras.readPull ? { readPull: extras.readPull } : {}),
@@ -752,6 +765,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       : {}),
     ...(extras.sendWriteAsk ? { sendWriteAsk: extras.sendWriteAsk } : {}),
     ...(extras.captainPlaces ? { captainPlaces: extras.captainPlaces } : {}),
+    ...(extras.captainTimeZone ? { captainTimeZone: extras.captainTimeZone } : {}),
     ...(extras.panelAskAnswered ? { panelAskAnswered: extras.panelAskAnswered } : {}),
     ...(extras.checkCi ? { checkCi: extras.checkCi } : {}),
     ...(extras.runbooks ? { runbooks: extras.runbooks } : {}),

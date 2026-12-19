@@ -34,19 +34,24 @@ An existing Codex policy is written again in Infinitary's, and until it is, a Co
 
 - **The Claude Code client** reads its managed tier in every session, whatever `settingSources` says (`docs/claude-client.md`, "Access a company set up"): its `deny` and `ask` rules, its sandbox, its auto mode's own rules (`autoMode`) and the modes it accepts.
   `claudeBypassPolicy.integration.test.ts` holds on the real client that its `deny` rules, `ask` rules, its auto mode's reviewer and, on a Mac, its sandbox keep holding in each mode the app asks for (under bypass the app passes no permission prompt, so the client refuses an action its `ask` rule holds on its own), and that its MCP server lists leave the app's own tools, an in-process server neither list names, and a crewmate's commands running.
+  It also measures a crewmate served the app's tools as commands: in auto mode the client's reviewer reads each command once and its block holds, and its sandbox refuses the commands' call to the app (`docs/axi-commands.md`, "The switch").
+  Where its sandbox lets no command out, the sandbox refuses the call a crewmate's command makes to the app on 127.0.0.1, so a Claude crewmate is then served its commands through one tool of the app's own, with no sandbox setting loosened (`docs/axi-commands.md`, "Under a sandbox policy").
+  The app carries those commands out in its own process, as it does a shell's, so the task's browser, integrations and the files a command names stay outside the sandbox's network and file rules, and the tool refuses each command that would have the app start a program outside the sandbox.
 - **Antigravity** runs its own agent loop and answers to the person's Google account and Google's terms (`docs/antigravity-client.md`); a crewmate's program asks before every call, and Infinitary answers each question through the action gate, with allow-once or a refusal (`docs/action-gate.md`, "Antigravity"); whatever the program refuses on its own stays refused.
 
 A program's policy that breaks the crew is named in Settings, never loosened: Infinitary passes no setting that weakens a company's managed tier, and never runs a refused action another way.
 
 ## Claude Code's policy
 
-Before each client starts, the session reads the managed tier with the client library's own settings reader (`readClaudeWorkSettings`, `src/core/claude/claudeAccess.ts`), the same read that admits Claude work at all, and keeps three keys, each read as the client reads it (`claudeModePolicy`, `src/core/claude/claudePermissionMode.ts`):
+Before each client starts, the session reads the managed tier with the client library's own settings reader (`readClaudeWorkSettings`, `src/core/claude/claudeAccess.ts`), the same read that admits Claude work at all, handed the copy of the Claude organization's server-managed settings the client keeps in the account's own folder and applies at start (`remote-settings.json`, "A policy that turns bypass off", `docs/claude-client.md`), and keeps three keys, each read as the client reads it (`claudeModePolicy`, `src/core/claude/claudePermissionMode.ts`):
 
 | Key | What it turns off |
 | --- | --- |
 | `permissions.disableBypassPermissionsMode: "disable"` | Permission bypass |
 | `permissions.disableAutoMode: "disable"`, or `disableAutoMode: "disable"` at the top level | Auto mode |
 | `allowManagedPermissionRulesOnly: true` | Every permission rule not in the managed tier, the app's own `mcp__infinitary` allow rule among them |
+
+It keeps the sandbox's `enabled` and `allowUnsandboxedCommands` too, which turn no mode off: `true` and `false` mean the policy requires every command to run in the client's sandbox with no way out (`sandboxesCommands`); where the sandbox cannot start, such as on Linux without bubblewrap or on a platform it does not support, and the policy leaves `sandbox.failIfUnavailable` unset, its default, the client warns and runs commands unsandboxed instead.
 
 The session then asks for the mode its role takes under the policy (`claudeRequestedMode`): bypass when allowed, otherwise auto mode for a crewmate, and ask-first mode for the first mate and the question unless the policy accepts only its own rules.
 A crewmate asks for the same mode whatever Crew actions is, since the action gate decides each of its calls in every client mode (`docs/action-gate.md`, "Claude"):
@@ -59,9 +64,11 @@ A crewmate asks for the same mode whatever Crew actions is, since the action gat
 
 `claudePermissionMode.bounded.test.ts` checks every managed tier over the four places those keys live, each absent or set to one of five values, for both roles: a session never asks for a mode its policy forbids, and asks for the one the table names.
 
-The client says which mode it runs in only in its init message; the rolling session compares that with the mode it asked for (`notePermissionMode`, `claudeRollingSession.ts`).
-Bypass and auto mode work; ask-first mode works for a crewmate, whose action gate answers each prompt, and for a session of the app's own tools whose allow rule counts.
-A client that runs in any other mode is treated as the policy refusing the session: a crewmate's turn stops and the note goes up ("A policy that turns bypass off", `docs/claude-client.md`).
+The client says which mode it runs in only in its init message, and in a status message when it moves to another; the rolling session compares that with the mode it asked for (`notePermissionMode`, `claudeRollingSession.ts`; `claudeModeVerdict`, `claudePermissionMode.ts`).
+Bypass and auto mode work; ask-first mode works for a crewmate that asked for auto or ask-first mode, whose action gate answers each prompt, and for a session of the app's own tools whose allow rule counts.
+A session that asked for bypass and runs in another mode met a policy its read did not hold: a crewmate's client moves to auto mode, and every later client of the session asks for the mode a policy turning bypass off allows.
+A client that runs in a mode that does not work after the session asked for auto or ask-first mode is treated as the policy refusing the session: a crewmate's turn stops and the note goes up ("A policy that turns bypass off", `docs/claude-client.md`).
+`claudePermissionMode.bounded.test.ts` checks that verdict for every mode the client can report, every mode asked for, both roles and every managed tier above.
 
 In auto mode the client's own reviewer decides each action under the company's rules.
 An action it holds for a person's yes reaches the session's permission prompt (`canUseTool`): a crewmate's action gate holds it for the captain's yes on a consent card ([action gate](action-gate.md), "Claude"), and a session of the app's own tools refuses it with `CLAUDE_AUTO_ASK_REFUSED_APP_TEXT`.

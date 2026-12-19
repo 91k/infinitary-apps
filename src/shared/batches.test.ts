@@ -9,6 +9,7 @@ import {
   shortCheckName,
   stateFull,
   stateShort,
+  toneOf,
   waitFull,
 } from "../../resources/runbooks/batches/panel/words";
 import {
@@ -577,8 +578,9 @@ describe("who a batch's commit can credit", () => {
 });
 
 // Intent: the approved plan's panel buttons for the captain's batch controls: Start now and Pause
-// under the waiting row, or Start now and Resume while paused; Stop under a checking batch, never a
-// held or merging one; Try again on a held batch; and no controls from a home before them.
+// under the waiting row, or Start now and Resume while paused; Stop under a batch whose checks run or
+// passed, never a held one or one in the host's merge queue; Try again on a held batch; and no
+// controls from a home before them.
 describe("the controls the Batches panel offers", () => {
   const change = {
     taskId: "t-legend",
@@ -629,6 +631,70 @@ describe("the controls the Batches panel offers", () => {
     expect(stateShort(open({ waits }), 61_000 + 5 * 60_000)).toBe("waits for INF-12 5m");
     expect(stateFull(open({ waits }))).toMatch(
       /^Checks passed; waiting since .+ for INF-12’s crewmate to answer your newer words$/,
+    );
+  });
+
+  // Intent: outside issue #1941: a batch whose checks all passed and whose merge GitHub kept failing
+  // read "checking 3h 0m" for three hours. Once its checks passed it reads merging, its details
+  // say how many merges failed and the host's words for the last, and its dot asks for attention.
+  it("says merging, not checking, once a batch's checks passed, and how its merges failed", () => {
+    const said = "GitHub answered 502 to PUT /repos/acme/meter/pulls/31/merge-async: Server Error";
+    const merging = (tries: number) => ({ since: 61_000, tries, said: tries ? said : null });
+    const now = 61_000 + 5 * 60_000;
+    expect(stateShort(open({ merging: merging(0) }), now)).toBe("merging 5m");
+    expect(stateShort(open({ merging: merging(4) }), now)).toBe("merging 5m");
+    expect(stateFull(open({ merging: merging(0) }))).toMatch(
+      /^Checks passed; merging since [^.]+$/,
+    );
+    expect(stateFull(open({ merging: merging(1) }))).toMatch(
+      /^Checks passed; merging since .+\. The merge failed once where the project lives; the app keeps trying \(GitHub answered 502 to PUT \/repos\/acme\/meter\/pulls\/31\/merge-async: Server Error\)$/,
+    );
+    expect(stateFull(open({ merging: merging(4) }))).toMatch(
+      /^Checks passed; merging since .+\. The merge failed 4 times where the project lives; the app keeps trying \(GitHub answered 502 to PUT \/repos\/acme\/meter\/pulls\/31\/merge-async: Server Error\)$/,
+    );
+    expect(toneOf(open())).toBe("busy");
+    expect(toneOf(open({ merging: merging(0) }))).toBe("busy");
+    expect(toneOf(open({ merging: merging(4) }))).toBe("warn");
+    // Words a member's crewmate still owes come first: the batch waits on them, not the host.
+    const waits = [{ ...change, since: 61_000 }];
+    expect(stateShort(open({ merging: merging(4), waits }), now)).toBe("waits for INF-12 5m");
+    // Stop stays a way out of a merge that keeps failing.
+    expect(controlsOf(repo({ open: open({ merging: merging(4) }) }))).toEqual(["stop"]);
+  });
+
+  // Intent: a defect found while fixing #1941: a batch held because the host never confirmed
+  // its merge, its pull request still open, read "the merge was refused" in the details card and
+  // under the batch. It reads as not confirmed; a merge the host did refuse still reads refused.
+  it("says a merge the host never confirmed was not confirmed, never refused", () => {
+    const unconfirmed = open({
+      hold: {
+        reason: "merge-way",
+        at: 2_000,
+        checks: [],
+        detail:
+          "GitHub did not confirm the merge and the pull request is still open there. Nothing was sent again: Try again sends a new merge.",
+        unconfirmed: true,
+      },
+    });
+    expect(stateFull(unconfirmed)).toMatch(
+      /^Held since .+: the merge was not confirmed where your project lives, and the pull request is still open$/,
+    );
+    expect(holdSentence(unconfirmed, "setting")).toBe(
+      "Where your project lives, the merge was not confirmed. Nothing was sent again: Try again sends a new merge.",
+    );
+    const refused = open({
+      hold: {
+        reason: "merge-way",
+        at: 2_000,
+        checks: [],
+        detail: "Commits must have verified signatures.",
+      },
+    });
+    expect(stateFull(refused)).toMatch(
+      /^Held since .+: the merge was refused \(Commits must have verified signatures\.\)$/,
+    );
+    expect(holdSentence(refused, "setting")).toBe(
+      "Where your project lives, the merge was refused.",
     );
   });
 

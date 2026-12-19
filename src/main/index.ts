@@ -1,11 +1,8 @@
-import { statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { armWatchdog, isFreezeRecorderEnabled } from "../core/freeze/watchdog";
 import { hostPlatform } from "../core/platform";
 import { trustComputerRootsInBackground } from "../core/trustedRoots";
 import { appExecutable } from "./appExecutable";
-import { compileCacheBuild, startCompileCache } from "./compileCache";
 import { keepFaultSignalsFatal } from "./faultSignals";
 import { preferHybridKeyExchange } from "./hybridKeyExchange";
 import { linkCommand, runLinkCommand } from "./linkCommand";
@@ -101,10 +98,9 @@ async function commandDataChoice() {
 
 /**
  * Finishes a reset the person asked before the app quit (./reset/atStart.ts,
- * docs/reset.md), before anything of this start opens the data folder - the
- * compile cache below writes into it. False when this start goes no further:
- * another start is finishing it, or another program holds the folder, which
- * one box then says. Never awaits readiness, which waits for this module.
+ * docs/reset.md), before anything of this start opens the data folder. False
+ * when this start goes no further: another start is finishing it, or another
+ * program holds the folder, which one box then says. Never awaits readiness, which waits for this module.
  */
 async function finishAskedReset(windowless = false): Promise<boolean> {
   try {
@@ -128,32 +124,6 @@ async function finishAskedReset(windowless = false): Promise<boolean> {
   } catch (error) {
     console.warn(`[reset] could not finish the reset: ${(error as Error).message}`);
     return true;
-  }
-}
-
-/**
- * Arms the freeze recorder's watchdog where this build runs the recorder,
- * before the app's own code loads, so the recorder that takes it names a
- * stall from its first heartbeat (docs/freeze-recorder.md, "At startup").
- */
-async function armFreezeRecorder(): Promise<void> {
-  const { app } = await import("electron");
-  const build = { packaged: app.isPackaged, version: app.getVersion(), env: process.env };
-  if (isFreezeRecorderEnabled(build)) armWatchdog();
-}
-
-/**
- * Turns on the compile cache in the data folder the app opens, before its
- * code loads (./compileCache.ts). Returns the step to take once it has
- * loaded. A cache that cannot start never stops the app from starting.
- */
-async function cacheCompiledCode(): Promise<(() => void) | null> {
-  try {
-    const { app } = await import("electron");
-    const build = compileCacheBuild(app.getVersion(), statSync(fileURLToPath(import.meta.url)));
-    return startCompileCache(await commandDataDir(), build);
-  } catch {
-    return null;
   }
 }
 
@@ -232,10 +202,9 @@ if (word) {
   const agentMark = takeRunAgentMark(process.env);
   askLoginShellEarly(run);
   if (await finishAskedReset(true)) {
-    await armFreezeRecorder();
-    const loaded = await cacheCompiledCode();
+    // Armed before the app's own code loads; a window arms its own only as it starts its own core.
+    (await import("./freezeArming")).armFreezeRecorder();
     const { startApp } = await import("./app");
-    loaded?.();
     await startApp(dirname(fileURLToPath(import.meta.url)), { args: run, agentMark });
   }
 } else if (hasNoScreen(hostPlatform(), process.env, process.argv)) {
@@ -243,9 +212,6 @@ if (word) {
   process.stderr.write(`${NO_SCREEN_WORDS.join("\n")}\n`);
   process.exit(1);
 } else if (await finishAskedReset()) {
-  await armFreezeRecorder();
-  const loaded = await cacheCompiledCode();
   const { startApp } = await import("./app");
-  loaded?.();
   await startApp(dirname(fileURLToPath(import.meta.url)));
 }

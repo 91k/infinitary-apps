@@ -42,16 +42,16 @@ Only join your own computer.
 Without a computer to join yet, tap **Look around a sample** under the three ways in.
 It opens a made-up computer with a few cards, tasks and Activity, so you can answer a card and send a message.
 Everything stays on your phone, and a message gets one reply saying so.
-To go back, tap **Leave the sample** under the top bar, or in Settings → **Your computer**.
+To go back, tap **Leave the sample** under the top bar, or in Settings on the sample's own row.
 The first screen also links **Get Infinitary for your computer**, since the phone app works with Infinitary on your computer.
 
 ## More than one computer
 
 Your phone can keep more than one computer, such as one at home and one at work, and shows one at a time.
-To add another, open the phone's Settings, tap **Your computer** and choose **Add another computer**, then scan its code, paste its link or join by its address.
+To add another, open the phone's Settings, tap your computer's name and choose **Add another computer**, then scan its code, paste its link or join by its address.
 The computer you were showing stays kept.
 
-**Your computer**, the first row of the phone's Settings, names the computer shown and lists your other computers and marks each one that answers from where you are now, such as when your phone is on that computer's network or private network.
+Your computer's row, the first in the phone's Settings, names the computer shown and opens a list of your other computers that marks each one that answers from where you are now, such as when your phone is on that computer's network or private network.
 Tap one, or press Return on it with a keyboard, to show it.
 The phone never switches by itself: it stays on your choice until you pick another.
 
@@ -115,6 +115,13 @@ Your computer and your other devices keep their own theme.
 Themes you made with your first mate on your computer show under **Yours**, and change there when you change them on your computer.
 With several computers, **Yours** lists the themes from each of them, and the one you picked stays picked when you switch computers.
 
+## Group the crew animation
+
+Settings → Appearance → **Group crew animation** on your iPhone or iPad is its own.
+Choose **By computer**, **By project** or **No grouping**, which seats every crewmate around your first mate.
+Your computer and your other devices keep their own choice, and a crewmate on a computer out of reach stays with that computer.
+It starts with your computer's choice.
+
 ## Read a card on an open foldable iPhone
 
 With **Split at the fold** on under Settings → Appearance, Infinitary folds the side panel while you read a card, leaving more room for the card.
@@ -135,7 +142,14 @@ The message box sits at the foot of **Home**.
 Type, or use your keyboard's own dictation, and attach photos from your library.
 A message takes photos up to 25 MB together; from a computer with an older version of Infinitary, it takes four.
 In a task's record, the box at the foot of its **Crewmate** tab takes photos too, and sends them even with nothing typed.
+Tap a photo waiting to be sent to see it full screen and go through the others there.
+**Remove from message**, or the cross on the photo's corner, takes a photo out.
+With a keyboard, press Tab in the box to reach the photos, Return to open one and Esc to close it.
 Your last messages and your first mate's replies show above the box.
+
+Press the phone beside the empty message box to call your first mate and talk out loud, in the live voice model picked on your computer ([Call your first mate](/the-first-mate/#call-your-first-mate)).
+The sound travels through your computer, and **Mute** and **End call** stay in reach on every tab.
+Leaving the app, or showing another computer, ends the call.
 
 ## Infinitary on your Home Screen
 
@@ -169,7 +183,11 @@ No action answers a card or changes your work.
 
 ## Settings on the phone
 
-The phone's Settings shows your computer's **Projects**, **Intelligence**, **Runbooks**, **Usage** and **Automation**, in your computer's own words.
+The phone's Settings has two sides, chosen at its top.
+**First mate** holds your computer's settings: its row, then **Projects**, **Intelligence**, **Runbooks**, **Usage**, **Automation** and **Integrations**, in your computer's own words.
+Your computer's page also says what this phone can do there, shows Infinitary on that computer and holds **Tailscale in this app**.
+**This phone** (**This iPad** on an iPad) holds the device's own: **Notifications**, **Appearance**, **Secrets approvals** and **About**, with the app's version and our privacy policy.
+Once your phone has joined a computer, the phone's own words name that computer, as in "Studio Mac mini is out of reach", instead of saying "your computer".
 When your computer has an update ready, the phone can start it, after it asks you first.
 See [Update and remove Infinitary](/update-and-remove/#your-other-computers-and-your-phone).
 
@@ -178,24 +196,25 @@ See [Update and remove Infinitary](/update-and-remove/#your-other-computers-and-
 The phone needs your computer awake, with Infinitary open.
 If it cannot reach it, it says "Your computer is out of reach. Check that Infinitary is open and both devices share a network."
 
-If your computer now answers at another address, such as after your first mate moved, open the phone's Settings, tap **Your computer** and use **Reach it at another address**: type the address and tap **Try it**.
+If your computer now answers at another address, such as after your first mate moved, open the phone's Settings, tap your computer's name and use **Reach it at another address**: type the address and tap **Try it**.
 The phone keeps the address only if your computer answers there with its own key, then connects there.
 Before your first mate moves to another computer, your phone also checks that it can reach that computer, as your other devices do.
 
 With notifications on, your phone shows a notification for each new card, even while Infinitary is closed there.
+Your phone follows only its own notification setting: **Notify me when my first mate needs me** in your computer's Settings covers your computers alone.
 While you are at a computer that shows your first mate, your phone stays quiet; the cards that came meanwhile reach it once you leave, after five minutes without the keyboard or mouse or as soon as the screen locks, and a card you already saw there never does.
 With more than one computer kept, each one sends its own, and the notification names the computer it came from; tapping it shows that computer and opens the card.
 Each computer keeps sending them while you show another one: your phone leaves it a sealed note through Infinitary's relay whenever its notification permission renews, which only that computer can read.
 
 ## Tailscale in this app
 
-If your iPhone or iPad already uses another VPN app, iOS lets only one VPN app run at a time. Open **Settings → Devices** in Infinitary and turn on **Tailscale in this app** (off by default) to join your Tailscale network directly inside Infinitary, with no Tailscale app installed and without taking iOS's VPN slot. If your first join by link fails before your computer answers and the link carries a Tailscale address while Tailscale is off, the join error offers **Turn on Tailscale in this app** so you can sign in and retry the link once Tailscale is running.
+If your iPhone or iPad already uses another VPN app, iOS lets only one VPN app run at a time. Open Settings in Infinitary, tap your computer's name and turn on **Tailscale in this app** (off by default) to join your Tailscale network directly inside Infinitary, with no Tailscale app installed and without taking iOS's VPN slot. If your first join by link fails before your computer answers and the link carries a Tailscale address while Tailscale is off, the join error offers **Turn on Tailscale in this app** so you can sign in and retry the link once Tailscale is running.
 
 Sign in on Tailscale's page in the in-app browser sheet; a free Tailscale account is needed, and Infinitary joins as `infinitary-` plus your device's name with Tailscale log upload turned off; Tailscale's coordination server still learns device names, addresses, and when devices are online. Infinitary tries your computer's direct saved addresses first and starts its Tailscale address 1.5 seconds later in the same round so whichever opens first wins, returning to direct first on the next reconnect. Shortcuts, multiple computers, and joining by link work through it; **Take over** stays direct. When connected this way, the reach line reads **Live over Tailscale**, and an expired key prompts **Sign in again**.
 
 ## Leave or remove
 
-To stop showing your computer, open the phone's Settings, tap **Your computer** and choose **Leave** with your computer's name.
+To stop showing your computer, open the phone's Settings, tap your computer's name and choose **Leave** with your computer's name.
 The phone forgets that computer and its notifications, and leaves it a sealed note so it stops sending them within a day, even while it is out of reach.
 When it is out of reach, **Forget** does the same on the phone alone.
 Your other kept computers stay: the one you showed most recently shows next, and with none left the phone welcomes you as at first.

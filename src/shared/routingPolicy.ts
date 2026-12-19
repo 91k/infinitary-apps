@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { crewSpeedSchema } from "./crewSpeed";
-import { folderNoticedSchema, folderRefreshCauseSchema } from "./folderRefresh";
+import {
+  fetchFailureSchema,
+  folderNoticedSchema,
+  folderRefreshCauseSchema,
+  statusFailureSchema,
+} from "./folderRefresh";
 import {
   type IntelligenceBucket,
   intelligenceBucketSchema,
@@ -11,6 +16,9 @@ import {
   awayCopySchema,
   computerMoveSchema,
   homeCopySchema,
+  hoursWatchSchema,
+  lineKeepSchema,
+  linePlaceSchema,
   moveCancelSchema,
   placementRequirementsSchema,
   placementWaitSchema,
@@ -253,12 +261,18 @@ export const workShapeSchema = z.object({
     .optional(),
   /** A started task's move to another computer, written only by the host (`computerMoveSchema`). */
   computer_move: computerMoveSchema.optional(),
+  /** The captain's keep of the task in its computer's heavy-run line, written only by the host (`lineKeepSchema`). */
+  line_kept: lineKeepSchema.optional(),
+  /** The end of a direction's hours watched for a started Automatic task, written only by the host (`hoursWatchSchema`). */
+  hours_watch: hoursWatchSchema.optional(),
   /** A switch to another model waiting for its crewmate's turn to end, written only by the host (`modelSwitchSchema`). */
   model_switch: modelSwitchSchema.optional(),
   /** A cancelled move the computer it waited on has not confirmed yet, written only by the host (`moveCancelSchema`). */
   move_cancel: moveCancelSchema.optional(),
   /** The commit this Mac last brought home of its branch on a computer that runs work, written only by the host (`homeCopySchema`). */
   home_copy: homeCopySchema.optional(),
+  /** Places of its heavy runs that left a line for its move, written only by the host (`linePlaceSchema`). */
+  line_places: z.array(linePlaceSchema).max(64).optional(),
   /** What it left on computers it moved off while they were out of reach, written only by the host (`awayCopySchema`). */
   away_copies: z.array(awayCopySchema).max(16).optional(),
   /**
@@ -365,11 +379,8 @@ export const workShapeSchema = z.object({
    */
   built_on: z.object({ task: z.string(), branch: z.string(), head: z.string() }).optional(),
   /**
-   * The name the first mate wrote for this task's branch from the naming
-   * runbook's words, before its code (docs/architecture.md, "A task's
-   * branch"). The host checks git would take it when it is written, and
-   * appends a short code from the task's id when the working copy is
-   * first made; with none, the branch is named from the title.
+   * The final name chosen before the working copy exists. Only an unnamed
+   * task gets a title slug with a code (docs/architecture.md, "A task's branch").
    */
   branch: z.string().optional(),
   /**
@@ -480,6 +491,10 @@ export const workShapeSchema = z.object({
         reach: z.string().optional(),
         remote: z.string().optional(),
         cause: folderRefreshCauseSchema,
+        /** How the fetch failed, on `fetch-failed` (INF-14571); absent on a repair filed before it. */
+        fetch: fetchFailureSchema.optional(),
+        /** How git status failed, on `unreadable` (INF-14995); absent on a repair filed before it. */
+        status: statusFailureSchema.optional(),
         /** The merged task whose refresh was refused, by key, or the task that found the folder. */
         after: z.string().optional(),
         /** What found the folder so (INF-572); absent on a repair a merge filed before it. */
@@ -592,6 +607,9 @@ export const HOST_KEPT_SHAPE_FIELDS = [
   "placement_wait",
   "start_wait_since",
   "computer_move",
+  "line_kept",
+  "hours_watch",
+  "line_places",
   "model_switch",
   "move_cancel",
   "home_copy",

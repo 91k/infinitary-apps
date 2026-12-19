@@ -26,6 +26,8 @@ const INPUTS = [
   "scripts/phone-deadlines.ts",
   // INF-6039's plan, part 1: the build a check's first job shares with its other jobs, and the gate's check of it.
   "scripts/phone-build.ts",
+  // Outside issue #1308: the gate's check that every required @rpath load of the built app reaches a file in it.
+  "scripts/phone-bundle-loads.ts",
   // INF-1066: native geometry generation and the scene journey's real home fixture.
   "scripts/generate-phone-scene.ts", "tests/helpers/phoneScene.ts", "scripts/phone-recording.ts",
   "tests/helpers/phoneLogs.ts", "tests/helpers/phoneStacks.ts", "tests/helpers/phoneWebContent.ts",
@@ -70,6 +72,8 @@ const INPUTS = [
   "tests/helpers/phoneCarried.ts",
   // INF-7521's plan, parts 2 and 3: the sent-rows part's pictures and pastes, and the gate on each picture's read.
   "tests/helpers/phoneSentRows.ts",
+  // The call part's stand-in voice and the live voice model its computer has picked.
+  "tests/helpers/phoneCall.ts", "tests/helpers/liveVoiceHome.ts", "src/core/call/voiceStandIn.ts",
   // INF-2820 piece 2: the project-filter part's three projects.
   "tests/helpers/phoneProjectFilter.ts",
   // INF-7399: the new cards "N new" walks and the switch that refuses their sightings.

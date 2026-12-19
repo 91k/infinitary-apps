@@ -8,6 +8,8 @@ import type { HooksChange } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 import type { ImageGenerationRow } from "@shared/imageGeneration";
 import { PolicyLocked } from "@shared/managedPolicy";
+import { projectPanelItemOf } from "@shared/projectPanels";
+import { projectRunbookOf } from "@shared/runbooks";
 import type { SummaryPoint, SummaryPointView } from "@shared/summaryPoint";
 import {
   type SearchService,
@@ -23,7 +25,8 @@ import { modelLookup } from "./pi/modelRuntime";
 
 /**
  * Settings' channels that only hand their arguments to one service and emit
- * nothing: the runbook switches (docs/runbooks.md), the personal-resource
+ * nothing of their own: the runbook switches and an added runbook's Remove
+ * (docs/runbooks.md), whose feed line the installer says, the personal-resource
  * switch, which sends the home's set to its computers when it turns on, and
  * the app's cost limit (docs/usage.md, "The cost limit"), the reporting
  * connection (docs/usage-report.md), the Crew actions pick
@@ -36,6 +39,9 @@ export function plainSettingsChannels(
   services: Pick<
     CoreServices,
     | "runbooks"
+    | "removeRunbook"
+    | "projectFiles"
+    | "projectPanels"
     | "costLimit"
     | "settings"
     | "usage"
@@ -60,6 +66,29 @@ export function plainSettingsChannels(
       services.runbooks.copy(id, copyId, name),
     "inf:settings:runbooks:set": (id: string, enabled: boolean) =>
       services.runbooks.set(id, enabled),
+    "inf:settings:runbooks:apply": async (id: string, commit: string) => {
+      const named = projectRunbookOf(id);
+      if (!named) throw new Error("This runbook is not available.");
+      await services.projectFiles.applyRunbook(named.repoId, id, commit);
+      return services.runbooks.list();
+    },
+    "inf:settings:project-panels:get": () =>
+      services.projectPanels.views(services.runbooks.projectsAllowed()),
+    "inf:settings:project-panels:set": (id: string, enabled: boolean) => {
+      services.projectPanels.set(id, enabled);
+      return services.projectPanels.views(services.runbooks.projectsAllowed());
+    },
+    "inf:settings:project-panels:apply": async (id: string, commit: string) => {
+      const named = projectPanelItemOf(id);
+      if (!named) throw new Error("This panel is not available.");
+      await services.projectFiles.applyPanel(named.repoId, id, commit);
+      return services.projectPanels.views(services.runbooks.projectsAllowed());
+    },
+    // The same removal as the first mate's, by the installer's queue (docs/runbooks.md, "Adding and removing").
+    "inf:settings:runbooks:remove": async (id: string) => {
+      await services.removeRunbook(id);
+      return services.runbooks.list();
+    },
     "inf:settings:personal-resources:get": () =>
       !personalOff() && services.settings.getPersonalResourcesEnabled(),
     "inf:settings:personal-resources:set": (enabled: boolean) => {

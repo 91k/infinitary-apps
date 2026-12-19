@@ -65,8 +65,12 @@ export type ForgeChange = {
   title?: string;
   /** A prerequisite publication remains a draft until final proof is reviewed. */
   draft?: boolean;
-  /** Host body, retained for legacy delivery and breaking-change footers. */
+  /** Host body, retained for legacy delivery and reconciliation. */
   body?: string;
+  /** A fork review publishes in a comment; the contributor’s own description is a separate reading. */
+  contributorDescriptionHash?: string;
+  /** An explicit commit subject can differ from the request title. */
+  squashSubject?: string;
   /** Plain text from the verified saved story, never its rendered description. */
   squashMessage?: string;
   /** The branch the change targets, where the host names one (INF-1873). */
@@ -106,6 +110,13 @@ export type ForgeCheck = {
    * its own (`@shared/checkSnapshot`'s `checkItemSchema`).
    */
   manual?: boolean;
+  /**
+   * A check a rule on the change's base branch requires that has not
+   * reported at this version, such as one whose workflow cannot run while
+   * Actions is off (#1939). It is also `manual`, which carries its hold
+   * without a watch: nothing is running that could end it on its own.
+   */
+  expected?: boolean;
   /**
    * A `neutral` check that failed or was cancelled where its project allows
    * it to fail, such as a GitLab job with `allow_failure`: it holds nothing,
@@ -182,6 +193,8 @@ export type ForgePullComment = import("@shared/pullComments").PullCommentFact & 
 /** One of the app's own comments on a pull request, with its words: an id to rewrite or delete it by. */
 export type ForgeComment = { id: number; body: string };
 
+export type ForgePullOptions = { description?: true; recipients?: true };
+
 /** One pull request (a merge request on GitLab) read by its number, whatever its state (FI3-304). */
 export type ForgePull = {
   url?: string;
@@ -189,12 +202,21 @@ export type ForgePull = {
   state: "open" | "closed";
   merged: boolean;
   mergedSha?: string;
+  /**
+   * Where the branch it went into stood before a merge that moved it straight
+   * to `mergedSha`, as `MergeAnswer.from` names it for a merge the app sends:
+   * the merge brought in every commit `git rev-list mergedFrom..mergedSha`
+   * names. Only with `mergedSha`, and only where the host's reading names it.
+   */
+  mergedFrom?: string;
   /** The host's last change time, including review activity, never a local guess. */
   updatedAt?: string;
   headSha: string;
   base: string;
   branch?: string;
   title?: string;
+  /** Only requested by the fork story reader; ordinary status reads carry no description. */
+  description?: string;
   /**
    * The source repository (`owner/name`, or GitLab's immutable project identity). Absent when
    * the host did not say, which a referenced merge treats as unproven.
@@ -215,6 +237,8 @@ export type ForgePull = {
    * failed read is `unknown`, never `none`.
    */
   review?: import("@shared/pullReview").PullReview;
+  /** Reviewers actually listed on readback, not the people eligible under branch rules. */
+  requestedReviewers?: import("@shared/pullReview").PullReviewer[];
   mergeable?: boolean | null;
   mergeableState?: string;
   /**
@@ -225,9 +249,15 @@ export type ForgePull = {
   /**
    * The host refused the read of the merge it took (`ForgeMergeUnconfirmed.mergeTask`)
    * in a way that may mean the merge failed or that the task is not this
-   * pull request's: it does not confirm either, so nothing is sent again.
+   * pull request's, or no longer keeps that merge's result (`Forge.mergeTaskFailed`
+   * answering null): it does not confirm either, so nothing is sent again.
    */
   mergeTaskRefused?: true;
+  /**
+   * The host's own word that the merge it took failed (`Forge.mergeTaskFailed`),
+   * in its words: nothing went in, so that merge's outcome is known.
+   */
+  mergeTaskFailed?: string;
 };
 
 /**
@@ -254,6 +284,14 @@ export type ForgeRuleset = {
  */
 export type MergeAnswer = {
   sha?: string;
+  /**
+   * Where the branch work goes into stood before a merge that moved it
+   * straight to `sha`, as a plain Git host's push, GitHub's rebase merge and
+   * GitLab's fast-forward merge do: the merge brought in every commit
+   * `git rev-list from..sha` names, which for a fast-forward or a rebase of
+   * several commits is more than `sha` alone.
+   */
+  from?: string;
   queued?: true;
   /**
    * The full source version the host says it merged. A fallback reading or
@@ -290,6 +328,9 @@ export type ForgeFailure =
   | "not-found"
   | "refused"
   | "unsupported";
+
+// i18n-exempt: the operation inside the clients’ English write-error diagnostics, not the translated Activity note.
+export const SEND_DRAFT_OPERATION = "sending the draft for review";
 
 export class ForgeError extends Error {
   constructor(
@@ -364,10 +405,12 @@ export class ForgeBaseMoved extends ForgeError {
 }
 
 /**
- * A merge the host took and has not confirmed, on a host whose merge names
- * no version: an outcome not yet known, never sent again. `mergeTask` is
- * the host's own reference to that merge, when it gave one, which a later
- * read asks how it ended (`Forge.mergeTaskRefused`).
+ * A merge the host took and has not confirmed: on a host whose merge names
+ * no version, or one whose background merge's result could not be read,
+ * such as GitHub's. An outcome not yet known, never sent again by a batch.
+ * `mergeTask` is the host's own reference to that merge, when it gave one,
+ * which a later read asks how it ended (`Forge.mergeTaskRefused`,
+ * `Forge.mergeTaskFailed`).
  */
 export class ForgeMergeUnconfirmed extends ForgeError {
   constructor(
@@ -407,6 +450,29 @@ export function isTransientForgeFailure(caught: unknown): boolean {
  */
 export type TeamQueueLeftovers = { files: string[]; rule?: string };
 
+/**
+ * Which of a branch's open changes a lookup means. `base` is the pair a change opens on: only the
+ * one onto that base is answered. `number` is a change already known: it is answered while it is
+ * open, and once it is not, whichever other one is, so its reader compares the number it got.
+ */
+export type WhichChange = { base: string } | { number: number };
+
+/** A change read before, looked up again among those open from its branch. */
+export function whichIs(change: { number?: number }): WhichChange | undefined {
+  return change.number === undefined ? undefined : { number: change.number };
+}
+
+/** The one of a branch's open changes, as the host listed them, that `which` means. */
+export function whichOf<T>(
+  open: readonly T[],
+  which: WhichChange | undefined,
+  facts: (listed: T) => { number: number | undefined; base: string | undefined },
+): T | undefined {
+  if (which && "base" in which) return open.find((listed) => facts(listed).base === which.base);
+  const known = which && open.find((listed) => facts(listed).number === which.number);
+  return known ?? open[0];
+}
+
 export interface Forge {
   readonly kind: ForgeKind;
   readonly host: string | null;
@@ -431,6 +497,16 @@ export interface Forge {
    * once it merged. A refusal is not proof the merge failed.
    */
   mergeTaskRefused?(number: number, task: string): Promise<boolean>;
+  /**
+   * The host's own word that a merge it took and had not confirmed
+   * (`ForgeMergeUnconfirmed.mergeTask`) failed, in its words, as its merge
+   * would have answered had the result been read in time: nothing went in.
+   * Undefined while it runs and once it merged or went into a merge queue.
+   * Null once the host no longer keeps that merge's result, such as GitHub
+   * 24 hours after its last update: the reference says nothing more, as if
+   * the host had given none.
+   */
+  mergeTaskFailed?(number: number, task: string): Promise<string | null | undefined>;
   /** The selected contributor change publishes its saved story in a comment. */
   readonly storyInComment?: boolean;
   /**
@@ -496,8 +572,12 @@ export interface Forge {
    * resume there.
    */
   branchChecks?(into?: string): Promise<{ sha: string; checks: ForgeChecks }>;
-  /** The open proposed change for a branch, or null when there is none. */
-  changeFor(branch: string): Promise<ForgeChange | null>;
+  /**
+   * The open proposed change for a branch, or null when there is none. A host keeps one for each
+   * base the branch goes onto (#354), so `which` says which of them is meant; without it, the
+   * host's first. A host with no pull requests has one change for a branch and ignores it.
+   */
+  changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null>;
   /** Host-owned readiness transition for this version, never the public write gateway. */
   markReady?(change: ForgeChange, beforeSend: () => void): Promise<ForgeChange>;
   /**
@@ -600,7 +680,7 @@ export interface Forge {
    * now: the pinned read a kept merge approval runs on. Absent on a kind
    * with no pull requests.
    */
-  pull?(number: number): Promise<ForgePull>;
+  pull?(number: number, options?: ForgePullOptions): Promise<ForgePull>;
   /**
    * The pull request's comments, line comments and reviews changed at or
    * after `since` (the host's own time), or every one without it (docs/forge.md,
@@ -660,8 +740,10 @@ export function isFullCommitId(sha: string): boolean {
 
 /** A check state in a tool's words: `completed / <conclusion>`, or still running. */
 export function describeCheckState(
-  check: Pick<ForgeCheck, "state" | "manual" | "failureAllowed" | "status">,
+  check: Pick<ForgeCheck, "state" | "manual" | "expected" | "failureAllowed" | "status">,
 ): string {
+  // i18n-exempt: a tool's words, served to the crew
+  if (check.expected) return "expected / required by a rule on the base branch, not reported";
   if (check.manual) return "manual / waiting for a person to start it";
   if (check.failureAllowed) {
     const ended = check.status ? `${check.status}, ` : "";

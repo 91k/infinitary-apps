@@ -1,9 +1,11 @@
 import type { Card } from "@shared/cards";
 import { ENDED_CLOSE_LABEL } from "@shared/endedCard";
+import { inLanguage } from "@shared/i18n/current";
+import { wordSaid } from "@shared/i18n/said";
+import { pastCardEndingWords } from "@shared/pastCard";
 import { describe, expect, it } from "vitest";
-import { setup } from "../../../tests/helpers/cardServiceHarness";
+import { closesAnswerTask, setup } from "../../../tests/helpers/cardServiceHarness";
 import { seedTask } from "../tasks/seedTask";
-import { taskResultResponse } from "./answerTaskResponse";
 import { type AskEnding, askEndingOf } from "./askEnding";
 import type { CardService } from "./cardService";
 
@@ -26,14 +28,7 @@ function fixture() {
   const cards: CardService = f.make(
     undefined,
     (card, response, action) => ending?.captainResponded(card, response, action),
-    {
-      closeAnsweredTask: (card, action, by) => {
-        const record = card.taskId ? f.tasks.get(card.taskId) : undefined;
-        if (!card.taskId || !taskResultResponse(card, record, action, by)) return false;
-        f.tasks.close(card.taskId, { status: "done", reason: "answered", actor: "captain" });
-        return true;
-      },
-    },
+    { closeAnsweredTask: closesAnswerTask(f.tasks) },
   );
   ending = askEndingOf(f.tasks, cards);
   seedTask(f.tasks, {
@@ -107,5 +102,29 @@ describe("a signed-off answer the captain had seen", () => {
       ended: { by: "crewmate" },
     });
     expect(f.cards.thread(f.card.id).messages.map((m) => m.who)).toEqual(["captain", "crewmate"]);
+  });
+});
+
+// INF-15314: the past card saves Done's English under the signed-off action, so
+// a French reader read "Son équipier a choisi Done" on its strip and the
+// record's Cards row, where a past note's Got it reads in their language.
+describe("a signed-off answer's past card", () => {
+  it("names Done in the reader's language on its strip and the record's Cards row, and in English as before", () => {
+    const f = fixture();
+    f.cards.replyFromCrewmate("carried", {
+      cardId: f.card.id,
+      text: ANSWER,
+      answersMessage: f.asked,
+      signsOff: true,
+    });
+    const past = f.cardStore.past(f.card.id);
+    if (!past) throw new Error("the signed-off card saved no past card");
+    expect(inLanguage("fr", () => pastCardEndingWords(past))).toBe("Son équipier a choisi Terminé");
+    expect(pastCardEndingWords(past)).toBe("Its crewmate chose Done");
+    const row = f.cardStore.forTask("carried").find((entry) => entry.id === f.card.id);
+    expect(row?.ending).toBe("Its crewmate chose Done");
+    expect(inLanguage("fr", () => row?.endingSaid && wordSaid(row.endingSaid))).toBe(
+      "Son équipier a choisi Terminé",
+    );
   });
 });

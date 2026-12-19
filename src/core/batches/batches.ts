@@ -29,7 +29,6 @@ import {
 import { formatTime } from "@shared/i18n/format";
 import { englishOf, type Said, wordSaid } from "@shared/i18n/said";
 import type { RepoView } from "@shared/repos";
-import type { NamingRule } from "@shared/runbooks";
 import { resolvedWorkBranch } from "@shared/workingBranch";
 import {
   type Forge,
@@ -38,6 +37,7 @@ import {
   type ForgeChecks,
   ForgeError,
   type ForgePull,
+  type ForgeReadiness,
   isSignInForgeFailure,
   isTransientForgeFailure,
   requestLinkAtRepo,
@@ -119,6 +119,7 @@ import {
   type TrialOwner,
   trialStartTarget,
 } from "./trial";
+import { type BatchUnmerged, unmergedWait } from "./unmerged";
 import { BATCH_WORDS } from "./words";
 import { awaitingWorkflows, workflowsRan } from "./workflows";
 
@@ -158,10 +159,12 @@ export type BatchesOptions = {
   repos: Pick<RepoRegistry, "get" | "list" | "recordBatch" | "endNoChecks">;
   forgeFor: (repo: RepoView) => Forge;
   now: () => number;
-  /** The active naming runbook's rule, read at each use; null when no naming runbook is on. */
-  naming: () => NamingRule | null;
   /** Whether a task's approval still stands at this version: only approved work merges. */
-  approved: (taskId: string, head: string, repo: RepoView) => boolean | "former-address";
+  approved: (
+    taskId: string,
+    head: string,
+    repo: RepoView,
+  ) => boolean | "former-address" | "checking";
   /**
    * Whether the approval covering a task's version holds the captain's newer words its crewmate
    * has not yet answered (FI3-662): the batch keeps it, and its last look sends no merge while
@@ -282,6 +285,12 @@ export type BatchesOptions = {
    * first mate once for that version. Called on each such pass. Absent, nobody hears it.
    */
   noneStarted?: (facts: { repo: RepoView; open: OpenBatch; waitedMs: number }) => void;
+  /**
+   * The open batch's checks passed at its version `BATCH_UNMERGED_WAKE_MS` ago or more with
+   * nothing holding it, and it has not merged (#1941): the owner tells the first mate once for
+   * that version. Called on each such pass. Absent, nobody hears it.
+   */
+  unmerged?: (facts: BatchUnmerged) => void;
   /**
    * A held batch's early run with its declared fix failed (`repairSet.fixes[].trial`): the fix's
    * crewmate and the batch's repair hear it once. Absent, nobody hears it.
@@ -1096,7 +1105,7 @@ export class Batches {
       // A pull request this pass opened carries the batch's words as sent, and the stories
       // past its description follow in comments.
       if (opened && (await this.stories.continueIn(forge, change.number, opened.comments, true)))
-        this.stories.wrote(repo, open, opened.missing);
+        this.stories.wrote(repo, open, opened.uncarried);
     }
     if (!forge.pull) return record;
     const pull = await forge.pull(open.number as number);
@@ -1284,7 +1293,7 @@ export class Batches {
     }
     // Checks that run again end a hold of failed checks: the repair judged a flake.
     if (open.hold?.reason === "checks") record = this.save(repo.id, release(record));
-    if (summary.overall === "pending") return record;
+    if (summary.overall === "pending") return this.notMerging(repo, record);
     // The host's own reading of a moved default branch, with no rule of the app's.
     if (pull.readiness === "behind" || pull.readiness === "conflict")
       return this.recombine(repo, record, "none");
@@ -1308,8 +1317,38 @@ export class Batches {
     }
     // The host lets it through again: a hold of its rules ends by itself.
     if (open.hold?.reason === "rules") record = this.save(repo.id, release(record));
-    if (pull.readiness !== "clean") return record;
-    return this.merges.merge(repo, record, forge, change);
+    record = this.merging(repo, record);
+    const after =
+      pull.readiness === "clean" ? await this.merges.merge(repo, record, forge, change) : record;
+    return this.unmerged(repo, after, pull.readiness);
+  }
+
+  /** Its checks passed at its version with nothing holding it: from now it is merging. */
+  private merging(repo: RepoView, record: BatchRecord): BatchRecord {
+    const open = record.open;
+    if (!open || open.hold || open.merging?.head === open.head) return record;
+    return this.save(repo.id, {
+      ...record,
+      open: { ...open, merging: { head: open.head, since: this.options.now() } },
+    });
+  }
+
+  /** Its checks run again at its version: it is no longer merging. */
+  private notMerging(repo: RepoView, record: BatchRecord): BatchRecord {
+    if (!record.open?.merging) return record;
+    const { merging: _merging, ...open } = record.open;
+    return this.save(repo.id, { ...record, open });
+  }
+
+  /**
+   * A batch whose checks passed a while ago and that has not merged at this version, whatever
+   * kept it (#1941): its owner hears it once (`BatchesOptions.unmerged`). Called on each pass.
+   */
+  private unmerged(repo: RepoView, record: BatchRecord, readiness: ForgeReadiness): BatchRecord {
+    const open = record.open;
+    const wait = unmergedWait(open, this.options.now());
+    if (open && wait) this.options.unmerged?.({ repo, open, readiness, ...wait });
+    return record;
   }
 
   /**

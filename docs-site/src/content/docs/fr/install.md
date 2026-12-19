@@ -5,9 +5,9 @@ source:
   "#on-a-mac":
     "41e34bebe6aafab9"
   "#on-linux":
-    "fde4398c6d62f791"
+    "a4001792478fe924"
   "#on-windows":
-    "58efc96df0345ded"
+    "a0062e6fc6ecb262"
   "#on-iphone-and-ipad":
     "37bf114272f9b390"
   "#what-you-need":
@@ -35,6 +35,10 @@ Pour Arch ou Omarchy, utilisez la recette de paquet Arch ; pour NixOS, utilise
 Sur les autres systèmes Linux x64 ou ARM64, téléchargez l’**AppImage**, autorisez son exécution comme programme dans les propriétés du fichier, puis ouvrez-la.
 Une AppImage ne permet pas à votre ordinateur de confirmer que c’est vous, donc les utilisations de secrets par votre équipage n’y peuvent être autorisées que depuis un téléphone, un Mac ou un PC Windows qui les approuve ; les paquets .deb, .rpm et Arch vous confirment sur l’ordinateur lui-même.
 
+Sous Linux avec systemd, Infinitary exécute les programmes de ton équipage dans un groupe à part, avec une priorité processeur plus basse que ton bureau et sous une limite de mémoire qui laisse de la place à l’app et à ton bureau.
+Quand leurs programmes atteignent cette limite, ton ordinateur les ralentit et n’en arrête un que si cela ne suffit pas ; l’équipier à qui appartenait le programme en est informé et décide quoi faire.
+Sans systemd, par exemple dans un conteneur, il n’y a pas de telle limite, et quand la mémoire s’épuise ton ordinateur arrête un des programmes de ton équipage avant Infinitary.
+
 ## Sous Windows {#on-windows}
 
 Infinitary pour Windows est expérimental.
@@ -50,6 +54,9 @@ Laissez le contrôle intelligent des applications activé et attendez la version
 
 Le programme d’installation installe Infinitary pour vous seul, l’ajoute au menu Démarrer et l’ouvre.
 Si votre PC n’a pas Git for Windows, Infinitary propose de l’installer à son premier lancement, car votre équipage en a besoin.
+
+Infinitary garde les commandes de votre équipage sous une limite de mémoire qui laisse de la place à l’app et à votre bureau.
+Quand une commande demande plus de mémoire au-delà de cette limite, Windows la lui refuse, et la commande peut échouer avec une erreur de mémoire insuffisante au lieu de remplir la mémoire de votre PC ; l’équipier à qui appartenait la commande en est informé et décide quoi faire.
 
 ## Sur iPhone et iPad {#on-iphone-and-ipad}
 

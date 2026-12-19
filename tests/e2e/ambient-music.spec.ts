@@ -415,6 +415,34 @@ function lockScreen(app: ElectronApplication, locked: boolean) {
   );
 }
 
+/** The Mac telling the app its screens slept, posted to this app's own process as macOS posts it. */
+function screensSlept(app: ElectronApplication) {
+  return app.evaluate(({ systemPreferences }) =>
+    systemPreferences.postWorkspaceNotification("NSWorkspaceScreensDidSleepNotification", {}),
+  );
+}
+
+/**
+ * The system's idle time as the app reads it from now on: untouched for ten
+ * minutes and counting, or touched once just now by someone back at the
+ * computer. Each reading counts in `idleReadings`.
+ */
+function idleTime(app: ElectronApplication, someoneBack: boolean) {
+  return app.evaluate(({ powerMonitor }, back) => {
+    const since = Date.now();
+    const counted = globalThis as unknown as { idleReadings?: number };
+    powerMonitor.getSystemIdleTime = () => {
+      counted.idleReadings = (counted.idleReadings ?? 0) + 1;
+      const seconds = Math.floor((Date.now() - since) / 1_000);
+      return back ? seconds : 600 + seconds;
+    };
+  }, someoneBack);
+}
+
+function idleReadings(app: ElectronApplication) {
+  return app.evaluate(() => (globalThis as unknown as { idleReadings?: number }).idleReadings ?? 0);
+}
+
 // INF-5528's answer and the captain's choice ("As the default, with a switch
 // to keep playing"): the music stops while nobody is at the computer,
 // closing its player as the pause button does, never saving a pause, and
@@ -430,6 +458,8 @@ test("ambient music pauses while the screen is locked and plays again at the unl
     env: { INFINITARY_PRESENCE: "system" },
   });
   try {
+    // A lock already on this computer's own screen, read at start, would keep the run away.
+    await lockScreen(app, false);
     await settings(page).click();
     await appearance(page).click();
     await settingRow(page, "ambient-music").getByRole("switch").click();
@@ -456,6 +486,49 @@ test("ambient music pauses while the screen is locked and plays again at the unl
     expect(await player(page)).toBe("playing");
     expect(await playingStyle(page)).toBe(DEFAULT_AMBIENT_STYLE);
     await lockScreen(app, false);
+  } finally {
+    await close();
+  }
+});
+
+// INF-13038: the screens' wake or the screen saver's stop can fail to arrive,
+// which kept the app counting nobody here while the person was back; their
+// first touch or their unlock now ends it.
+test("ambient music plays again at a touch or an unlock after a screen wake the app never heard", {
+  tag: MAC_ONLY_TAG,
+}, async () => {
+  test.skip(process.platform !== "darwin", "only a Mac tells the app its screens slept this way");
+  const { app, page, close } = await launchApp({
+    withMockProvider: true,
+    env: { INFINITARY_PRESENCE: "system" },
+  });
+  try {
+    // A lock already on this computer's own screen, read at start, would keep the run away.
+    await lockScreen(app, false);
+    await settings(page).click();
+    await appearance(page).click();
+    await settingRow(page, "ambient-music").getByRole("switch").click();
+    await expect.poll(() => player(page)).toBe("playing");
+
+    await idleTime(app, false);
+    await screensSlept(app);
+    await expect.poll(() => player(page)).toBe("away");
+    // The app counts a touch only between two of its idle readings since the
+    // screens slept, the first READ_TOUCH_EVERY_MS after them
+    // (src/main/presenceWatch.ts), so a touch before that reading is never
+    // seen. Nothing else reads the idle time while nobody is here, so the
+    // person comes back once the app read them gone.
+    const readings = await idleReadings(app);
+    await expect.poll(() => idleReadings(app)).toBeGreaterThan(readings);
+    await idleTime(app, true);
+    await expect.poll(() => player(page)).toBe("playing");
+
+    await idleTime(app, false);
+    await screensSlept(app);
+    await lockScreen(app, true);
+    await expect.poll(() => player(page)).toBe("away");
+    await lockScreen(app, false);
+    await expect.poll(() => player(page)).toBe("playing");
   } finally {
     await close();
   }

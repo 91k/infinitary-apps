@@ -20,6 +20,12 @@ import type { JournalLimits } from "./journal";
 import type { LocalDoorRun } from "./localDoor";
 
 /**
+ * Who a client the local door admitted is (docs/connection.md, "The local
+ * door"): no device on the list, never told to pairing, always a view.
+ */
+export const LOCAL_CLIENT = "local";
+
+/**
  * A device the pairing seam vouches for (docs/devices.md): a `mac` both
  * controls this Firstmate and runs work, a `view` only controls, a `work`
  * device only runs work. Each connection says which it is (`DeviceRole`).
@@ -231,6 +237,14 @@ export type ConnectionOptions = {
    * "Pacing and liveness").
    */
   heartbeatMs?: number;
+  /**
+   * Runs the heartbeat's `beat` every `ms` until the answer is called: an
+   * unref'd interval on the wall clock by default. A test whose devices run in
+   * the home's own process times it on the time that process ran
+   * (`tests/helpers/runningBeat.ts`), since a stall of the process holds its
+   * devices too and is no silence of theirs.
+   */
+  beatEvery?: (beat: () => void, ms: number) => () => void;
   /**
    * How long the home waits, once a removed device answered for its
    * `unpaired` frame (`removal-notice`), for the device to close the

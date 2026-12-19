@@ -649,6 +649,14 @@ export function authDecisionCard(
 }
 
 /**
+ * The action of the sign-in card a task waiting behind `forge-sign-in:<host>`
+ * raised, as against the one the host's refusal raised under the same id:
+ * the typed mark `ForgeSignInWaits` reads to take only that card down once
+ * no task waits (docs/forge.md, "Dispatch-time sign-in refusal").
+ */
+export const FORGE_SIGN_IN_WAITING_ACTION = "sign-in-waiting";
+
+/**
  * The one host card for a sign-in where projects live (git integration PR
  * 1.2): "Sign in to GitHub again" for one the host refused, whose one action
  * lands on Settings -> Integrations with the sign-in already started (its
@@ -713,7 +721,7 @@ export function forgeSignInCard(
 
     actions: [
       {
-        id: "sign-in",
+        id: reauth ? "sign-in" : FORGE_SIGN_IN_WAITING_ACTION,
         label: cli ? INTEGRATIONS_WORDS.open : reauth ? "Sign in again" : `Sign in to ${name}`,
         variant: "primary",
         effect: { kind: "open", target: "projects", signIn: host },
@@ -822,12 +830,15 @@ export function firstmatePicturesCard(input: {
   });
 }
 
+const SIGN_IN_AGAIN_NOT_NOW = said("cardSignInAgainNotNow");
+
 /**
  * The card a moved first mate raises for one sign-in the old home had
  * (docs/devices.md, "What stays"): the move copied none, so it asks for each
  * here, landing on Subscriptions with that provider's new account's sign-in
  * started under its Add account chips, or on Projects with that host's
- * sign-in started.
+ * sign-in started. Not now is the captain's no: it only closes the card,
+ * which is never raised again, since the card is asked once.
  */
 export function signInAgainCard(
   id: string,
@@ -839,16 +850,26 @@ export function signInAgainCard(
     id,
     title: `Sign in to ${signIn.name} on ${HERE.this}`,
     meta: signIn.name,
-    body: `<p>Your first mate moved here from ${escapeHtml(from)}, which keeps its own sign-ins. Sign in to ${name} here so your first mate and crew can use it.</p>`,
+    body: [
+      `<p>Your first mate moved to ${HERE.this} from ${escapeHtml(from)}, which keeps its own sign-ins. Sign in to ${name} on ${HERE.this} so your first mate and crew can use it.</p>`,
+      cardWordsMark([SIGN_IN_AGAIN_NOT_NOW]),
+    ].join(""),
     actions: [
       {
         id: "sign-in",
         label: `Sign in to ${signIn.name}`,
         variant: "primary",
+        default: true,
         effect:
           signIn.kind === "forge"
             ? { kind: "open", target: "projects", signIn: signIn.id }
             : { kind: "open", target: "subscriptions", addAccount: signIn.id },
+      },
+      {
+        id: "not-now",
+        label: englishOf(SIGN_IN_AGAIN_NOT_NOW),
+        variant: "secondary",
+        declines: true,
       },
     ],
   });

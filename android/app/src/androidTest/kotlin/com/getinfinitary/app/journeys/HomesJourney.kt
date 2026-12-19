@@ -52,7 +52,7 @@ class HomesJourney : Journey() {
         // Add another computer opens the first screen's ways in, with Cancel back to the computer shown, which reaches
         // its computer again.
         tap(By.res("settings-button"))
-        tap(By.res("settings-computer"))
+        tapSettingsRow("settings-computer")
         tap(By.res("add-computer"))
         requireVisible(By.res("join-cancel"), "Add another computer offers Cancel")
         requireAbsent(By.res("open-sample"), "Adding offers no sample")
@@ -61,7 +61,7 @@ class HomesJourney : Journey() {
         cardTitle("Your phone is reading your Mac")
         shows(firstName)
         tap(By.res("settings-button"))
-        tap(By.res("settings-computer"))
+        tapSettingsRow("settings-computer")
         tap(By.res("add-computer"))
         submitLink(home("link", at = secondControl).getString("link"))
         reach()
@@ -137,7 +137,7 @@ class HomesJourney : Journey() {
         showCard("Review the phone connection finding")
         shows(secondName)
         tap(By.res("settings-button"))
-        tap(By.res("settings-computer"))
+        tapSettingsRow("settings-computer")
         requireAbsent(By.res("kept-computer"), "The computer left is no longer kept")
         tap(By.res("computer-leave"))
         tap(By.res("computer-leave-confirm"))
@@ -146,13 +146,17 @@ class HomesJourney : Journey() {
     }
 
     /**
-     * Settings names the computer shown in reach, "<computer> · Live", as the iPhone's `reach("Live")` waits for, and the
-     * theme worn when `theme` names one.
+     * Settings' First mate side names the computer shown and that it is in reach, Live, as the iPhone's `reach("Live")`
+     * waits for, and its This phone side the theme worn when `theme` names one.
      */
     private fun shows(name: String, theme: String? = null) {
         tap(By.res("settings-button"))
-        says("settings-computer", "$name · Live", "Settings names $name in reach", REACH_MS)
-        if (theme != null) says("settings-appearance", "Theme: $theme", "The theme worn is $theme")
+        says("settings-computer", name, "Settings names $name", REACH_MS)
+        says("settings-computer", "Live", "Settings says $name is in reach", REACH_MS)
+        if (theme != null) {
+            showThisPhoneSide()
+            says("settings-appearance", "Theme: $theme", "The theme worn is $theme")
+        }
         back()
         assertTrue("Settings closes", waitForGone(By.res("settings-sheet")))
     }
@@ -160,7 +164,8 @@ class HomesJourney : Journey() {
     /** Picks the first computer's own theme under Yours in Appearance. */
     private fun wearOwnTheme() {
         tap(By.res("settings-button"))
-        tap(By.res("settings-appearance"))
+        showThisPhoneSide()
+        tapSettingsRow("settings-appearance")
         val tile = By.res(Pattern.compile("phone-theme-own-.*"))
         // Yours sits below the built-in themes, off a small screen, and a node scrolled off screen is not listed, so the
         // heading is looked for at each step of the scroll down to the tile.

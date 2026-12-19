@@ -1,7 +1,10 @@
+import { sep } from "node:path";
 import type { GateAction, GatePass, GateRuntime } from "@shared/actionGate";
 import { GATE_CALL_MAX, GATE_INPUT_MAX } from "@shared/actionGate";
-import { bridgedToolFromShellCommand } from "../axi/appToolRegistry";
-import { outsideWorkingCopy } from "../session/fencedReads";
+import { APP_AXI_COMMAND, bridgedToolFromShellCommand } from "../axi/appToolRegistry";
+import { APP_COMMAND_TOOL_NAME, ownTaskCommand } from "../axi/names";
+import { INTEGRATIONS_COMMAND } from "../integrations/commandWords";
+import { outsideWorkingCopy, workingCopyPath } from "../session/fencedReads";
 import { CLAUDE_SEAT_TOOL_SERVER } from "../storage/sessionReader";
 import { keyOf } from "./actionOrder";
 
@@ -79,13 +82,20 @@ export function singleCommandWords(line: string): string[] | undefined {
 
 /**
  * Whether a command line is exactly one of the app's task commands that
- * serve its own tools, named bare: a path could name a program the
- * crewmate wrote under the same name.
+ * serve its own tools, or the integrations command, named bare: a path
+ * could name a program the crewmate wrote under the same name. The
+ * integrations command passes because the one consent check applies the
+ * crew's mode to each outside write it asks (docs/action-gate.md, step 3).
+ * `shell` is false for a line a crewmate's command tool carries, which runs
+ * no program (`crewCommandTool.ts`).
  */
-export function runsAppCommand(line: string): boolean {
+export function runsAppCommand(line: string, shell = true): boolean {
   const words = singleCommandWords(line.trim());
   const program = words?.[0];
   if (!words || !program || /[\\/]/.test(program)) return false;
+  if (ownTaskCommand(program) === INTEGRATIONS_COMMAND) return true;
+  // No shell holds the reader's command: there the name could only be a program the crewmate wrote.
+  if (shell && ownTaskCommand(program) === APP_AXI_COMMAND) return false;
   return bridgedToolFromShellCommand(words.join(" ")) !== undefined;
 }
 
@@ -112,17 +122,23 @@ const CLAUDE_EDITS: Record<string, string> = {
 /** The app's own tools on Claude's client, named after the app's tool server. */
 const CLAUDE_APP_PREFIX = `mcp__${CLAUDE_SEAT_TOOL_SERVER}__`;
 
+/**
+ * A crewmate's command tool (`crewCommandTool.ts`): it carries a shell line,
+ * which passes as that line would in the shell.
+ */
+const CLAUDE_APP_COMMAND = `${CLAUDE_APP_PREFIX}${APP_COMMAND_TOOL_NAME}`;
+
 export function claudePass(cwd: string, tool: string, input: unknown): GatePass | undefined {
+  if (tool === CLAUDE_APP_COMMAND || tool === "Bash") {
+    const command = text(input, "command");
+    return command && runsAppCommand(command, tool === "Bash") ? "app" : undefined;
+  }
   if (tool.startsWith(CLAUDE_APP_PREFIX)) return "app";
   if (CLAUDE_READS.has(tool)) return "read";
   const key = CLAUDE_EDITS[tool];
   if (key) {
     const path = text(input, key);
     return path && editsInside(cwd, path) ? "edit" : undefined;
-  }
-  if (tool === "Bash") {
-    const command = text(input, "command");
-    return command && runsAppCommand(command) ? "app" : undefined;
   }
   return undefined;
 }
@@ -173,6 +189,33 @@ export function acpPass(cwd: string, call: Json, appTool: boolean): GatePass | u
     return command && runsAppCommand(command) ? "app" : undefined;
   }
   return undefined;
+}
+
+/**
+ * Where a call its first step passed as an edit writes, each path relative to
+ * the working copy with `/` between folders: the file a Claude or Pi write or
+ * edit tool names, or each location of an Antigravity edit (`input` is then
+ * the protocol's whole call, as `acpPass` reads it). A shell command's writes
+ * are never here: only the command knows where it wrote.
+ */
+export function editedPaths(
+  runtime: GateRuntime,
+  cwd: string,
+  tool: string,
+  input: unknown,
+): string[] {
+  const claudeKey = CLAUDE_EDITS[tool];
+  const locations = field(input, "locations");
+  const named =
+    runtime === "claude"
+      ? [claudeKey ? text(input, claudeKey) : undefined]
+      : runtime === "pi"
+        ? [text(input, "path") ?? text(input, "file_path")]
+        : (Array.isArray(locations) ? locations : []).map((each) => text(each, "path"));
+  return named.flatMap((path) => {
+    const inside = path === undefined ? undefined : workingCopyPath(cwd, path);
+    return inside ? [inside.split(sep).join("/")] : [];
+  });
 }
 
 /** Keys sorted, so the same call is the same text whatever order its runtime wrote. */

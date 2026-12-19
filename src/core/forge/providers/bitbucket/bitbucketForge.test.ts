@@ -243,6 +243,22 @@ describe("a Bitbucket Cloud pull request", () => {
       }).forge.pull(7);
     const noDefaults = () => Response.json({ values: [] });
 
+    it("reads requested Bitbucket users, not all participants, after a review-only send", async () => {
+      const { forge } = standIn({
+        [`GET ${REPO}/pullrequests/7`]: () =>
+          Response.json({
+            ...pullRequest({}),
+            participants: [
+              { user: user("alice"), role: "REVIEWER" },
+              { user: user("bob"), role: "PARTICIPANT" },
+            ],
+          }),
+        ...commits(HEAD),
+      });
+      expect((await forge.pull(7, { recipients: true })).requestedReviewers).toEqual([
+        { name: "alice" },
+      ]);
+    });
     it("names the reviewers the draft lists, leaving out its author", async () => {
       const pull = await read(
         [
@@ -489,6 +505,20 @@ describe("a Bitbucket Cloud pull request", () => {
     await expect(forge.putIn(change, HEAD, "squash")).rejects.toBeInstanceOf(ForgeMergeUnconfirmed);
     expect(sent.filter((request) => request.method === "POST")).toHaveLength(1);
     await expect(forge.pull(7)).rejects.toBeInstanceOf(ForgeError);
+  });
+
+  it("preserves the validation hold when the last readiness check refuses before the PUT", async () => {
+    const { forge, sent } = standIn({
+      [`GET ${REPO}/pullrequests/7`]: () => Response.json(pullRequest({ draft: true })),
+      ...commits(HEAD),
+    });
+    const hold = "Validation changed; the prerequisite draft stays held until review.";
+    await expect(
+      forge.markReady(change, () => {
+        throw new ForgeError("refused", hold);
+      }),
+    ).rejects.toMatchObject({ outcome: "failed", failure: "refused", message: hold });
+    expect(sent.filter(({ method }) => method === "PUT")).toEqual([]);
   });
 
   it("does not take an answer about another pull request as this draft made ready", async () => {

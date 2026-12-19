@@ -71,10 +71,22 @@ extension EnvironmentValues {
     var draft: String?
     /// A panel's `point.openSettings`, for Settings to open there.
     var openSettings: PhoneSettingsPlace?
+    /// Report pressed on a card or chosen on the first mate's reply, for the workspace's one Report sheet.
+    var report: PhoneReportOpening?
+    /// The card whose Share sheet, or From the link sheet, is open (docs/card-links.md, "Sharing from the app").
+    var share: PhoneShareOpening?
+    var linkInput: PhoneShareOpening?
+    /// Use in my reply on a card with its own reply field, for that card's pane to put after what is typed there.
+    var cardQuote: PhoneCardQuote?
+    /// Use in my reply on a past card, for the message box to put after what is typed there.
+    var quote: String?
     /// INF-2568: the software keyboard is up, and a card's reply field, or a text box in its body (INF-3427), holds its
     /// focus; a phone on its side then has no room for the pager (`PhoneCards`).
     var keyboardUp = false
     var replyFocused = false
+    /// INF-13746: of the fields `replyFocused` counts, a text box in the shown card's body, whose keyboard carries WebKit's
+    /// form bar.
+    var bodyTyping = false
     /// INF-1208's direction C: the message box holds the keyboard's focus.
     var composerFocused = false
     /// INF-7417: the widget's message box asked for the message box, ready to type.
@@ -87,6 +99,9 @@ extension EnvironmentValues {
     /// The shown card's bring rows take Tab, the arrows, Space and Return (`PhoneCardBring.swift`), so the open Duo's
     /// panel button steps aside for them.
     var bringRowsTakeKeys = false
+    /// A box's waiting photos hold the ring and take Tab, the arrows, Space and Return (`PhonePhotoChips`), so the open
+    /// Duo's panel button and a bring card's rows step aside for them.
+    var waitingPhotosTakeKeys = false
     /// INF-3468, the captain: "hide pager and everything below the card (the main chat input etc) to make more space.
     /// they come back when the keyboard gets collapsed". On every device, upright or on its side, while a text box in the
     /// shown card holds the keyboard, the pager and the message box with its last turn step aside for the card, a
@@ -108,6 +123,8 @@ extension EnvironmentValues {
     /// INF-2820 piece 2: the project the phone is focused on, which every message and card reply says to the first
     /// mate as a window's focus does; nil at All projects, which says nothing.
     var projectFocus: String?
+    /// The card a call with the first mate is about: the one the captain looks at now.
+    var cardInFront: String? { fields["visibleCardId"] }
     var fields: [String: String] {
         var fields: [String: String] = projectFocus.map { ["focusedProjectId": $0] } ?? [:]
         if let taskID { fields["taskId"] = taskID; return fields }
@@ -254,12 +271,24 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
             && !messageContext.keyboardUp && !composerSeparate
     }
     private var composerSeparate: Bool { composerUnderPanel && !panelsFolded }
+    /// INF-13746, INF-6926: on an iPhone on its side the keyboard and WebKit's form bar above it leave about 23 points
+    /// under the bar; keeping 8 of them under the card left a text box in its body, or in a panel's own card, less room
+    /// than the line its words type on, which was cut at the card's foot. A card's reply has no form bar, has about 83
+    /// points there and keeps the 8.
+    private var cardReachesKeyboard: Bool {
+        (messageContext.bodyTyping || messageContext.panelCardTyping) && phoneOnItsSide(verticalSize)
+    }
     /// The captain's Approve and build on comfortable Apple Pencil input: with a Pencil in hand and the switch on, the
     /// message box stands at the top of Home's column, upright or beside the sidebar. A window with a fold, a Duo's, keeps
     /// today's placement.
     private var composerOnTop: Bool {
         PhoneLayout.composerOnTop(pages, pencil: messageContext.pencil.top, chosen: appearance?.pencilTop ?? true,
                                   folds: window.folds, composerUnderPanel: composerUnderPanel)
+    }
+    /// The message box, and the call's row in it, is out of sight, so the chip stands for the call.
+    /// On an iPhone on its side a card's keyboard leaves no room for the chip, so it waits for the keyboard to close.
+    private var callCovered: Bool {
+        shown != .home || maximized || pages.homeWaits || (messageContext.composerAside && !phoneOnItsSide(verticalSize))
     }
     private var offersPanelToggle: Bool {
         shown == .home && openDuo && messageContext.cardShown && !messageContext.keyboardUp && !maximized
@@ -268,6 +297,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         scenePhase == .active && messageContext.taskID == nil
             && !messageContext.composerFocused && !messageContext.replyFocused
             && !messageContext.panelFieldFocused && !messageContext.panelCardTyping && !messageContext.bringRowsTakeKeys
+            && !messageContext.waitingPhotosTakeKeys
     }
     private var takesPanelKeys: Bool {
         offersPanelToggle && canTakeWorkspaceKeys
@@ -410,9 +440,22 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         }
         .environment(messageContext)
         .environment(panels)
+        // One Report sheet for a card's flag, the reply's long press and the View menu's commands.
+        .sheet(item: Binding(get: { messageContext.report }, set: { messageContext.report = $0 })) { opening in
+            PhoneReportSheet(session: session, opening: opening)
+        }
+        .focusedSceneValue(\.phoneReport, reportActions)
+        .sheet(item: Binding(get: { messageContext.share }, set: { messageContext.share = $0 })) { opening in
+            PhoneShareSheet(session: session, opening: opening)
+        }
+        .sheet(item: Binding(get: { messageContext.linkInput }, set: { messageContext.linkInput = $0 })) { opening in
+            PhoneLinkInputSheet(session: session, opening: opening).environment(messageContext)
+        }
+        .focusedSceneValue(\.phoneShare, shareActions)
         // The first reading is the layout the workspace opens in, so the bar starts there.
         .onChange(of: paged, initial: true) { old, paged in if old == paged { wideBar = paged } else { settle(paged) } }
         .onChange(of: shown == .home, initial: true) { _, visible in messageContext.cardsVisible = visible }
+        .modifier(PhoneCallInWorkspace(call: session.call, card: messageContext.cardInFront, offered: session.offersCall && !callCovered))
         .onChange(of: session.projectFocus, initial: true) { _, focus in messageContext.projectFocus = focus; panels.focus = focus }
         // The message box is Home's alone, so a keyboard typing into it closes with the tab it leaves.
         .onChange(of: shown) { _, tab in if tab != .home { dismissPhoneKeyboard() } }
@@ -498,6 +541,45 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         }
     }
 
+    /// Report from the keyboard reaches what Home shows: the shown card when a model wrote it, and the newest reply on the
+    /// strip once it holds a model's words, as the flag and the long press do.
+    private var reportActions: PhoneReportActions? {
+        guard messageContext.cardsVisible else { return nil }
+        let card: PhoneCard? = switch messageContext.card {
+        case .current(let id): session.cards.first { $0.id == id }
+        case .past(let id): session.pastCards.first { $0.id == id }
+        case nil: nil
+        }
+        let context = messageContext
+        var onCard: (@MainActor () -> Void)?
+        if let card, let opening = PhoneReportOpening.card(card) { onCard = { context.report = opening } }
+        var onReply: (@MainActor () -> Void)?
+        if !session.messageSending, PhoneReportWriter.wrote(session.lastTurn?.reply.map(PhoneConversationRound.Reply.init)) {
+            onReply = { context.report = .reply }
+        }
+        return PhoneReportActions(card: onCard, reply: onReply)
+    }
+
+    /// Share and From the link from the keyboard reach the card Home shows, as its menu and count do: From the link
+    /// whenever the card has a count, Share while the computer shares cards. Share opens the Share sheet, which says why
+    /// when the card offers no Share or the share service takes no links, as the Mac's shortcut opens the menu that says why.
+    private var shareActions: PhoneShareActions? {
+        guard messageContext.cardsVisible else { return nil }
+        let card: PhoneCard? = switch messageContext.card {
+        case .current(let id): session.cards.first { $0.id == id }
+        case .past(let id): session.pastCards.first { $0.id == id }
+        case nil: nil
+        }
+        guard let card, card.panelEntryID == nil else { return nil }
+        let context = messageContext
+        var onShare: (@MainActor () -> Void)?
+        if session.offersCardShare { onShare = { context.share = PhoneShareOpening(card) } }
+        var onInput: (@MainActor () -> Void)?
+        if session.cardLinkCounts[card.id] != nil { onInput = { context.linkInput = PhoneShareOpening(card) } }
+        if onShare == nil && onInput == nil { return nil }
+        return PhoneShareActions(share: onShare, linkInput: onInput)
+    }
+
     /// A card's task key or a panel's pointing opens the record in the sidebar, so a maximized card gives the split back
     /// for the record to show, as the Mac restores a card for the main message.
     private func restoreCard() {
@@ -522,6 +604,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
         content()
             .safeAreaInset(edge: .top, spacing: 0) {
                 VStack(spacing: 0) {
+                    if session.call.on && callCovered { PhoneCallChip(call: session.call).padding(.bottom, PhoneTheme.space2) }
                     reachLine(tab)
                     // INF-2820 piece 2: the focused project's row, under the reach line, across the sidebar and the stage.
                     PhoneFocusRow(session: session).background(tab == .home ? .clear : PhoneTheme.background)
@@ -578,11 +661,11 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
                     // INF-2568 and INF-3468, the captain: "hide pager and everything below the card (the main chat
                     // input etc) to make more space". While a text box in a card holds the keyboard, the message box,
                     // the last turn and its notes step aside, kept in place so the draft stays, and the card keeps
-                    // the message box's 8 points above the keyboard.
+                    // the message box's 8 points above the keyboard, except where a body's box or a panel's card reaches it.
                     .frame(height: messageContext.composerAside ? 0 : nil, alignment: .top)
                     .opacity(messageContext.composerAside ? 0 : 1).allowsHitTesting(!messageContext.composerAside)
                     .accessibilityHidden(messageContext.composerAside)
-                    .padding(.bottom, messageContext.composerAside ? PhoneTheme.space2 : 0)
+                    .padding(.bottom, messageContext.composerAside && !cardReachesKeyboard ? PhoneTheme.space2 : 0)
                     // INF-1208's direction A: the layout keeps the message box to the card's side of the fold.
                     // Under a maximized card the message box waits hidden, its draft kept, as the Mac's main message does.
                     .phoneWaits(pages.homeWaits || maximized)

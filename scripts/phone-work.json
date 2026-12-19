@@ -33,6 +33,12 @@
       "launches": 1
     }
   },
+  "cards-copy": {
+    "iphone": {
+      "reads": 200,
+      "launches": 1
+    }
+  },
   "cards-form": {
     "iphone": {
       "reads": 614,
@@ -275,11 +281,11 @@
   },
   "talk-compose": {
     "iphone": {
-      "reads": 835,
+      "reads": 1587,
       "launches": 3
     },
     "ipad": {
-      "reads": 932,
+      "reads": 1974,
       "launches": 6
     }
   },
@@ -291,11 +297,11 @@
   },
   "talk-tasks": {
     "iphone": {
-      "reads": 409,
+      "reads": 579,
       "launches": 3
     },
     "ipad": {
-      "reads": 394,
+      "reads": 570,
       "launches": 3
     }
   },
@@ -322,6 +328,16 @@
     },
     "ipad": {
       "reads": 188,
+      "launches": 1
+    }
+  },
+  "cards-share": {
+    "iphone": {
+      "reads": 305,
+      "launches": 1
+    },
+    "ipad": {
+      "reads": 309,
       "launches": 1
     }
   },
@@ -367,12 +383,12 @@
   },
   "task-files": {
     "iphone": {
-      "reads": 378,
-      "launches": 1
+      "reads": 536,
+      "launches": 2
     },
     "ipad": {
-      "reads": 367,
-      "launches": 1
+      "reads": 512,
+      "launches": 2
     }
   },
   "task-updates-bottom": {
@@ -431,11 +447,21 @@
   },
   "cards-swipe": {
     "iphone": {
-      "reads": 633,
+      "reads": 955,
       "launches": 2
     },
     "ipad": {
-      "reads": 600,
+      "reads": 855,
+      "launches": 2
+    }
+  },
+  "call": {
+    "iphone": {
+      "reads": 253,
+      "launches": 2
+    },
+    "ipad": {
+      "reads": 268,
       "launches": 2
     }
   }

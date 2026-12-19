@@ -1,6 +1,8 @@
 import type { FmEvent } from "@shared/events";
 import { cutText } from "@shared/textCut";
 import { type JobExit, jobExitWake } from "./jobs/jobManager";
+import type { CostLimits } from "./orchestrator/costLimits";
+import type { CrewSteer } from "./orchestrator/crewSteer";
 import type { CrewSupervisor } from "./orchestrator/crewSupervisor";
 import type { CrewTurns } from "./orchestrator/crewTurns";
 import type { CrewWatch } from "./orchestrator/crewWatch";
@@ -59,8 +61,9 @@ export function interruptedJobNote(
 /**
  * Boot recovery, once the crew and the first mate exist: what the last
  * launch or quit left is said and carried on, once each, before anything
- * new arrives. Safe mode is a feed line; each job's end the last run left
- * reaches its owner once (`JobEnds`); a
+ * new arrives. Safe mode is a feed line; a steer's copies the last run cut
+ * off hold its lane and cross again (`CrewSteer.resumeCrossing`); each job's
+ * end the last run left reaches its owner once (`JobEnds`); a
  * cut-off that ended while the app was closed is heard first, so the inbox
  * and idle sweeps that follow deliver each lane's kept guidance as one turn;
  * wakes a previous version parked on the retired supervision lane go to the
@@ -71,6 +74,8 @@ export function recoverAtBoot(options: {
   enteredSafeMode: boolean;
   jobs: Pick<JobEnds, "recover">;
   supervisor: Pick<CrewSupervisor, "reconcileCutOffs"> & {
+    costLimits: Pick<CostLimits, "clearClosed">;
+    steer: Pick<CrewSteer, "resumeCrossing">;
     watch: Pick<CrewWatch, "announceCarryOn" | "sweepInbox" | "reconcileIdle">;
     turns: Pick<CrewTurns, "tellCrashHolds">;
   };
@@ -84,9 +89,15 @@ export function recoverAtBoot(options: {
     // one feed line that says what happened and where the switch is.
     broadcastEvent({ type: "firstmate_note", text: PANELS_SAFE_MODE_NOTE });
   }
+  // Before anything can serve a lane, the job ends below included: a steer whose
+  // copies the last run cut off holds its lane until they cross again.
+  supervisor.steer.resumeCrossing();
   // Before the sweeps, so a crewmate's job end the last run left is on its
   // lane when they deliver.
   options.jobs.recover();
+  // A cost card the last version left up on a closed task comes down
+  // before the stack is read: none of its choices can be taken (#526).
+  supervisor.costLimits.clearClosed();
   // A cut-off that ended while the app was closed is heard first (its
   // `provider-back` makes the held lanes' rows due at once), so the boot
   // sweep delivers each lane's kept guidance as one turn.

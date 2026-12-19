@@ -21,6 +21,8 @@ export type FileFollowupInput = {
   id: string;
   originId: string;
   title: string;
+  /** The crewmate's short title, let through `shortTitleRefusal`. */
+  shortTitle?: string;
   goal: string;
   why: string;
   /** The rendered brief the follow-up runs from when dispatched. */
@@ -155,6 +157,7 @@ export class CrewFilings {
         id: input.id,
         kind: "work",
         title: input.title,
+        ...(input.shortTitle ? { shortTitle: input.shortTitle } : {}),
         goal: input.goal,
         prompt: input.prompt,
         repoId: origin.repoId,
@@ -196,9 +199,9 @@ export class CrewFilings {
    * actor is not a crewmate is not a filing the ledger counts.
    */
   crewFilingOrigin(id: string): TaskRecord | undefined {
-    const link = this.writer.links
-      .listFrom(id, "discovered-from")
-      .find((edge) => edge.actor === "crewmate");
+    const link = this.tasks.graph
+      .linksFrom(id)
+      .find((edge) => edge.type === "discovered-from" && edge.actor === "crewmate");
     return link ? this.writer.store.get(link.toId) : undefined;
   }
 

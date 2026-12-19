@@ -3,12 +3,23 @@ import { isAbsolute, resolve } from "node:path";
 import { encode } from "@toon-format/toon";
 import { AxiError } from "axi-sdk-js";
 import { shapeAppToolAnswer } from "./appToolAnswers";
-import { appCommandDescription, appToolCommandSpec } from "./appToolRegistry";
-import type { AxiArguments, AxiCommand, AxiFlagKind, TaskAxiCli } from "./cli";
+import {
+  type AppToolTable,
+  appCommandDescription,
+  appToolCommandSpec,
+  CREW_COMMAND_TABLE,
+} from "./appToolRegistry";
+import {
+  type AxiArguments,
+  type AxiCommand,
+  type AxiFlagKind,
+  quoteArgument,
+  type TaskAxiCli,
+} from "./cli";
 import type { ChannelReply } from "./protocol";
 
 /**
- * Schema-driven AXI bridge for the 22 crewmate app tools (INF-9584 part 1,
+ * Schema-driven AXI bridge for the crew's app tools (INF-9584 part 1,
  * `command-bridge`). Runs in the isolated command process (`axiProcess.ts`)
  * with zero imports from the core tool implementations: AxiChannel passes the
  * serializable `{ name, description, parameters }` specs of the task's bound
@@ -46,6 +57,9 @@ export type AppToolConnection = {
   ) => Promise<AppToolReply>;
 };
 
+/** The flag that takes a call's every field as one JSON object. */
+const WHOLE_CALL_FLAG = "--input";
+
 type FieldKind = "string" | "integer" | "number" | "boolean" | "scalar-array" | "json";
 
 type FieldDescriptor = {
@@ -57,11 +71,32 @@ type FieldDescriptor = {
   readonly jsonFlag?: string;
   readonly kind: FieldKind;
   readonly itemKind?: "string" | "integer" | "number" | "boolean";
+  /** A list field that also takes one item by itself, such as `string | string[]`. */
+  readonly oneOrMany?: boolean;
   readonly required: boolean;
   readonly schema: JsonSchema;
   readonly description?: string;
   readonly values?: readonly string[];
+  /** A small object's fields, each also taken as a flag of its own (`flatFields`). */
+  readonly flat?: readonly FlatField[];
 };
+
+/** One field of a small object given as a flag of its own, such as `--check-back-minutes`. */
+type FlatField = {
+  readonly name: string;
+  readonly flag: string;
+  readonly kind: "string" | "integer" | "number" | "boolean";
+  readonly required: boolean;
+  readonly description?: string;
+  readonly values?: readonly string[];
+};
+
+/**
+ * The most fields an object may have and still take one flag per field. A session wrote
+ * report's check_back as `--check-back-minutes` or sent JSON that did not parse (INF-9709's
+ * alpha day); a bigger object, such as a story, is written as JSON.
+ */
+export const FLAT_OBJECT_MAX_FIELDS = 3;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -75,8 +110,10 @@ export function fieldToKebab(fieldName: string): string {
     .toLowerCase();
 }
 
+/** A field's flag. `--input` is the whole call's, so a field of that name is `--input-json`. */
 export function fieldToFlag(fieldName: string): string {
-  return `--${fieldToKebab(fieldName)}`;
+  const flag = `--${fieldToKebab(fieldName)}`;
+  return flag === WHOLE_CALL_FLAG ? `${flag}-json` : flag;
 }
 
 function scalarItemKind(
@@ -91,6 +128,7 @@ function scalarItemKind(
 function classifyField(schema: JsonSchema): {
   kind: FieldKind;
   itemKind?: "string" | "integer" | "number" | "boolean";
+  oneOrMany?: boolean;
 } {
   const type = schema.type;
   if (type === "boolean") return { kind: "boolean" };
@@ -103,7 +141,18 @@ function classifyField(schema: JsonSchema): {
     if (item) return { kind: "scalar-array", itemKind: item };
     return { kind: "json" };
   }
+  const members = unionMembers(schema);
+  if (members?.length === 2) {
+    const [one, many] = members.map(classifyField);
+    if (many?.kind === "scalar-array" && many.itemKind === one?.kind)
+      return { ...many, oneOrMany: true };
+  }
   return { kind: "json" };
+}
+
+/** Whether a JSON field may also be plain text, such as `'low' | 'high' | null`. */
+function takesPlainText(schema: JsonSchema): boolean {
+  return (unionMembers(schema) ?? []).some((member) => member.type === "string");
 }
 
 function literalText(value: unknown): string {
@@ -300,14 +349,49 @@ export function collectFieldDescriptions(
   return out;
 }
 
-function buildFieldDescriptors(parameters: JsonSchema): FieldDescriptor[] {
+/**
+ * A small object field's fields as flags of their own, `--<field>-<key>`: an object of at most
+ * `FLAT_OBJECT_MAX_FIELDS` named fields, each a plain value, whose flags are all free. Any other
+ * field, or one whose flags would take another's name, takes JSON alone.
+ */
+function flatFields(
+  kebab: string,
+  schema: JsonSchema,
+  takenFlags: ReadonlySet<string>,
+): FlatField[] | undefined {
+  if (schema.type !== "object" || !isRecord(schema.properties)) return undefined;
+  if (isRecord(schema.additionalProperties) || isRecord(schema.patternProperties)) return undefined;
+  const entries = Object.entries(schema.properties);
+  if (entries.length === 0 || entries.length > FLAT_OBJECT_MAX_FIELDS) return undefined;
+  const required = requiredNames(schema);
+  const flat: FlatField[] = [];
+  for (const [name, child] of entries) {
+    if (!isRecord(child)) return undefined;
+    const kind = scalarItemKind(child);
+    if (!kind) return undefined;
+    const flag = `--${kebab}-${fieldToKebab(name)}`;
+    if (takenFlags.has(flag)) return undefined;
+    const values = allowedValues(child);
+    flat.push({
+      name,
+      flag,
+      kind,
+      required: required.has(name),
+      ...(typeof child.description === "string" ? { description: child.description } : {}),
+      ...(values ? { values } : {}),
+    });
+  }
+  return flat;
+}
+
+function buildFieldDescriptors(parameters: JsonSchema, files = true): FieldDescriptor[] {
   const properties = isRecord(parameters.properties) ? parameters.properties : {};
   const requiredSet = new Set(
     Array.isArray(parameters.required)
       ? (parameters.required.filter((item) => typeof item === "string") as string[])
       : [],
   );
-  const takenFlags = new Set<string>(["--input"]);
+  const takenFlags = new Set<string>([WHOLE_CALL_FLAG]);
   const entries = Object.entries(properties).filter((entry): entry is [string, JsonSchema] =>
     isRecord(entry[1]),
   );
@@ -317,13 +401,18 @@ function buildFieldDescriptors(parameters: JsonSchema): FieldDescriptor[] {
   const fields: FieldDescriptor[] = [];
   for (const [name, schema] of entries) {
     const kebab = fieldToKebab(name);
-    const flag = `--${kebab}`;
-    const { kind, itemKind } = classifyField(schema);
+    const flag = fieldToFlag(name);
+    const { kind, itemKind, oneOrMany } = classifyField(schema);
     const description = typeof schema.description === "string" ? schema.description : undefined;
     const values = allowedValues(schema);
     let noFlag: string | undefined;
     let fileFlag: string | undefined;
     let jsonFlag: string | undefined;
+    let flat: FlatField[] | undefined;
+    if (kind === "json") {
+      flat = flatFields(kebab, schema, takenFlags);
+      for (const entry of flat ?? []) takenFlags.add(entry.flag);
+    }
     if (kind === "boolean") {
       const candidate = `--no-${kebab}`;
       if (!takenFlags.has(candidate)) {
@@ -332,13 +421,14 @@ function buildFieldDescriptors(parameters: JsonSchema): FieldDescriptor[] {
       }
     } else if (kind === "string" || kind === "json" || kind === "scalar-array") {
       const candidateFile = `--${kebab}-file`;
-      if (!takenFlags.has(candidateFile)) {
+      if (files && !takenFlags.has(candidateFile)) {
         takenFlags.add(candidateFile);
         fileFlag = candidateFile;
       }
       // Every list takes --<flag>-json, a list of objects too: help's forms
       // note names that form for any list (T[]), and crewmates reach for it.
-      if (kind === "scalar-array" || schema.type === "array") {
+      // The first mate, the seat without files, writes it for an object too.
+      if (kind === "scalar-array" || (kind === "json" && (schema.type === "array" || !files))) {
         const candidateJson = `--${kebab}-json`;
         if (!takenFlags.has(candidateJson)) {
           takenFlags.add(candidateJson);
@@ -355,32 +445,169 @@ function buildFieldDescriptors(parameters: JsonSchema): FieldDescriptor[] {
       ...(jsonFlag ? { jsonFlag } : {}),
       kind,
       ...(itemKind ? { itemKind } : {}),
+      ...(oneOrMany ? { oneOrMany } : {}),
       required: requiredSet.has(name),
       schema,
       ...(description ? { description } : {}),
       ...(values ? { values } : {}),
+      ...(flat ? { flat } : {}),
     });
   }
   return fields;
+}
+
+/** The flag help and examples write a JSON field with: a list's is --<flag>-json. */
+function shownJsonFlag(field: FieldDescriptor): string {
+  return (field.schema.type === "array" ? field.jsonFlag : undefined) ?? field.flag;
+}
+
+function isJsonArrayText(raw: string): boolean {
+  if (!raw.trimStart().startsWith("[")) return false;
+  try {
+    return Array.isArray(JSON.parse(raw));
+  } catch {
+    return false;
+  }
+}
+
+/** The fields an object schema names, its union members' included. */
+function namedFields(schema: JsonSchema): [string, JsonSchema][] {
+  const own = isRecord(schema.properties)
+    ? Object.entries(schema.properties).filter((entry): entry is [string, JsonSchema] =>
+        isRecord(entry[1]),
+      )
+    : [];
+  return [...own, ...(unionMembers(schema) ?? []).flatMap(namedFields)];
+}
+
+/**
+ * The rule of a group's field `name`: its own description, or else its `name: rule` line in the
+ * group's description, where a group often keeps its fields' rules.
+ */
+export function childRule(
+  group: { description?: unknown; properties?: unknown } | undefined,
+  name: string,
+): string | undefined {
+  const child = isRecord(group?.properties) ? group.properties[name] : undefined;
+  if (isRecord(child) && typeof child.description === "string") return child.description;
+  const label = `${name}: `;
+  return typeof group?.description === "string"
+    ? group.description
+        .split("\n")
+        .find((line) => line.startsWith(label))
+        ?.slice(label.length)
+    : undefined;
+}
+
+/**
+ * The verb's field that holds a field named `key`, and the path to it inside that field, for a key
+ * written at the top of a call that belongs a level or two down, as spawn's `runs_on_ask` belongs
+ * in `shape`, or written as a small object's own flag, as report's `check-back-minutes`. A key two
+ * fields hold is left unplaced, since naming one would guess.
+ */
+function nestedHome(
+  fields: readonly FieldDescriptor[],
+  key: string,
+): { field: FieldDescriptor; path: string[]; rule?: string } | undefined {
+  const found: { field: FieldDescriptor; path: string[]; rule?: string }[] = [];
+  const spelled = (name: string) => name === key || fieldToKebab(name) === key;
+  const place = (field: FieldDescriptor, group: JsonSchema, path: string[]) => {
+    const rule = childRule(group, path.at(-1) ?? "");
+    found.push({ field, path, ...(rule ? { rule } : {}) });
+  };
+  const search = (field: FieldDescriptor, schema: JsonSchema, path: string[], depth: number) => {
+    for (const [name, child] of namedFields(schema)) {
+      if (spelled(name)) place(field, schema, [...path, name]);
+      else if (depth > 1) search(field, child, [...path, name], depth - 1);
+    }
+  };
+  for (const field of fields) {
+    search(field, field.schema, [], 2);
+    for (const entry of field.flat ?? []) {
+      const written = entry.flag.slice(2);
+      if (key === written || key === written.replaceAll("-", "_"))
+        place(field, field.schema, [entry.name]);
+    }
+  }
+  const places = new Set(found.map(({ field, path }) => `${field.name}.${path.join(".")}`));
+  return places.size === 1 ? found[0] : undefined;
+}
+
+/** `{"a":{"b":…}}` for the path `a.b`: where a value goes inside its field's object. */
+function nestedExample(path: readonly string[]): string {
+  return path.reduceRight((inner, name) => `{${JSON.stringify(name)}:${inner}}`, "…");
 }
 
 function invalid(message: string, help: string[]): never {
   throw new AxiError(message, "VALIDATION_ERROR", help);
 }
 
-function fieldHelpLines(
-  commandName: string,
-  verb: string,
-  field: Pick<FieldDescriptor, "name" | "flag" | "description" | "values">,
-): string[] {
-  const lines: string[] = [];
-  if (field.description) lines.push(`${field.flag} (${field.name}): ${field.description}`);
-  if (field.values)
-    // i18n-exempt: served to the crew in English
-    lines.push(`Allowed values for ${field.flag}: ${field.values.join(", ")}`);
+/**
+ * The one field a bare argument fills: a verb whose only required field is
+ * a string takes that value without its flag, as `progress "Tests pass"`.
+ */
+function positionalField(fields: readonly FieldDescriptor[]): FieldDescriptor | undefined {
+  const required = fields.filter((field) => field.required);
+  return required.length === 1 && required[0]?.kind === "string" ? required[0] : undefined;
+}
+
+function flagLine(field: FieldDescriptor): string {
+  const values = field.kind !== "json" ? field.values?.join("|") : undefined;
+  const type = values
+    ? field.kind === "scalar-array"
+      ? `(${values})[]`
+      : values
+    : field.kind === "json"
+      ? // i18n-exempt: served to the crew in English
+        `JSON ${shapeName(field.schema)}`
+      : typeWords(field.schema);
   // i18n-exempt: served to the crew in English
-  lines.push(`Run \`${commandName} ${verb} --help\` for every flag and field description`);
-  return lines;
+  const flat = field.flat ? ` (or ${field.flat.map((entry) => entry.flag).join(", ")})` : "";
+  // i18n-exempt: served to the crew in English
+  return `${field.flag} ${type}${flat}${field.required ? " (required)" : ""}`;
+}
+
+/**
+ * Every flag of a verb with its type, required first, for a refused call:
+ * the retry is written from the refusal, with no help read between.
+ */
+function verbFlagLines(fields: readonly FieldDescriptor[], files = true): string[] {
+  const ordered = [...fields.filter((f) => f.required), ...fields.filter((f) => !f.required)];
+  const lead = positionalField(fields);
+  return [
+    ...ordered.map(flagLine),
+    // i18n-exempt: served to the crew in English
+    ...(lead ? [`${lead.flag} may also be given as the one argument after the verb`] : []),
+    // i18n-exempt: served to the crew in English
+    files
+      ? "--input <json|@file> takes the whole call as one JSON object; a list flag repeats, a JSON flag also takes @file"
+      : "--input <json> takes the whole call as one JSON object; a list flag repeats",
+  ];
+}
+
+function fieldHelpLines(
+  field: Pick<FieldDescriptor, "name" | "flag" | "description">,
+  flagLines: readonly string[],
+): string[] {
+  return [
+    ...(field.description ? [`${field.flag} (${field.name}): ${field.description}`] : []),
+    ...flagLines,
+  ];
+}
+
+/**
+ * A `--<flag>-json` value, read from its file when it is `@path` where the seat has files: help's
+ * forms say a JSON flag takes @file, and sessions sent `--parts-json @parts.json` (INF-9709).
+ * No JSON text starts with `@`, so the two readings never meet.
+ */
+function jsonFlagText(
+  raw: string,
+  files: boolean,
+  cwd: string,
+  flag: string,
+  help: string[],
+): string {
+  return files && raw.startsWith("@") ? readUtf8File(raw.slice(1), cwd, flag, help) : raw;
 }
 
 function readUtf8File(rawPath: string, cwd: string, label: string, help: string[]): string {
@@ -389,25 +616,23 @@ function readUtf8File(rawPath: string, cwd: string, label: string, help: string[
     return readFileSync(target, "utf8");
   } catch {
     // i18n-exempt: served to the crew in English
-    invalid(`Cannot read ${label} file: ${rawPath}`, help);
+    invalid(`Cannot read ${label} file: ${quoteArgument(rawPath)}`, help);
   }
 }
 
 function parseScalar(
   raw: string,
   kind: "string" | "integer" | "number" | "boolean",
-  commandName: string,
-  verb: string,
   field: FieldDescriptor,
+  help: string[],
 ): string | number | boolean {
-  const help = fieldHelpLines(commandName, verb, field);
   if (kind === "string") return raw;
   if (kind === "boolean") {
     if (raw === "true") return true;
     if (raw === "false") return false;
     invalid(
       // i18n-exempt: served to the crew in English
-      `Invalid boolean for ${field.flag}: ${JSON.stringify(raw)} (expected true or false)`,
+      `Invalid boolean for ${field.flag}: ${quoteArgument(raw)} (expected true or false)`,
       help,
     );
   }
@@ -417,11 +642,11 @@ function parseScalar(
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed)) {
     // i18n-exempt: served to the crew in English
-    invalid(`Invalid ${kind} for ${field.flag}: ${JSON.stringify(raw)}`, help);
+    invalid(`Invalid ${kind} for ${field.flag}: ${quoteArgument(raw)}`, help);
   }
   if (kind === "integer" && !Number.isInteger(parsed)) {
     // i18n-exempt: served to the crew in English
-    invalid(`Invalid integer for ${field.flag}: ${JSON.stringify(raw)}`, help);
+    invalid(`Invalid integer for ${field.flag}: ${quoteArgument(raw)}`, help);
   }
   return parsed;
 }
@@ -429,36 +654,54 @@ function parseScalar(
 /**
  * Parses CLI `AxiArguments` into the parameter object handed to the host,
  * where `validateToolArgs` runs the same schema check every runtime runs.
+ *
+ * That check drops a key it does not know, so a key of `--input` must be one
+ * of the verb's fields, by its name or as its flag spells it (`user-words`
+ * for `user_words`), and any other key refuses the call, naming where the key
+ * belongs when it is a field inside one of the verb's fields. A model that
+ * has read a verb's flags writes a whole call in their spelling, and without
+ * this the call runs with those fields missing.
  */
 export function parseAppToolParams(
-  commandName: string,
+  _commandName: string,
   verb: string,
   tool: BridgeToolSpec,
   args: AxiArguments,
   cwd: string,
+  files = true,
 ): Record<string, unknown> {
-  const fields = buildFieldDescriptors(tool.parameters);
-  if (args.positional.length > 0) {
-    // i18n-exempt: served to the crew in English
+  const fields = buildFieldDescriptors(tool.parameters, files);
+  const flagLines = verbFlagLines(fields, files);
+  const lead = positionalField(fields);
+  const positional = lead && args.positional.length === 1 ? args.positional[0] : undefined;
+  if (args.positional.length > 0 && positional === undefined) {
+    const extra = args.positional[lead ? 1 : 0] ?? "";
     invalid(
-      `${verb} takes flags rather than positional arguments: unexpected ${JSON.stringify(args.positional[0])}`,
-      [`Run \`${commandName} ${verb} --help\` for accepted flags`],
+      lead
+        ? // i18n-exempt: served to the crew in English
+          `${verb} takes at most one argument, its ${lead.flag}: unexpected ${quoteArgument(extra)}`
+        : // i18n-exempt: served to the crew in English
+          `${verb} takes flags rather than positional arguments: unexpected ${quoteArgument(extra)}`,
+      flagLines,
     );
   }
 
   const params: Record<string, unknown> = Object.create(null);
 
-  const input = args.flags["--input"];
+  const input = args.flags[WHOLE_CALL_FLAG];
   if (typeof input === "string") {
     // A value starting with `{` or `[` is read as the call itself, never as a path:
     // a file whose name starts so is given as `@<file>` or `./<file>`.
-    const inline = /^\s*[{[]/.test(input);
+    const inline = !files || /^\s*[{[]/.test(input);
     const path = input.startsWith("@") ? input.slice(1) : input;
     // i18n-exempt: served to the crew in English
     const source = inline ? "--input" : `--input file ${path}`;
     // i18n-exempt: served to the crew in English
     const shapeHelp = [
-      `Give --input one JSON object of the call's fields: inline, @file or a file path; run \`${commandName} ${verb} --help\` for them`,
+      files
+        ? "Give --input one JSON object of the call's fields: inline, @file or a file path"
+        : "Give --input one JSON object of the call's fields, inline",
+      ...flagLines,
     ];
     const raw = inline ? input : readUtf8File(path, cwd, "--input", shapeHelp);
     let parsed: unknown;
@@ -472,13 +715,65 @@ export function parseAppToolParams(
       // i18n-exempt: served to the crew in English
       invalid(`${source} must be one JSON object`, shapeHelp);
     }
+    const writtenAs = new Map<string, string>();
     for (const [k, v] of Object.entries(parsed)) {
-      if (v !== undefined) params[k] = v;
+      if (v === undefined) continue;
+      const field =
+        fields.find((entry) => entry.name === k) ??
+        fields.find((entry) => entry.kebab === k || entry.flag === `--${k}`);
+      if (!field) {
+        const home = nestedHome(fields, k);
+        if (home) {
+          const [first = "", ...rest] = home.path;
+          const flat = home.field.flat?.find((entry) => entry.name === first);
+          invalid(
+            // i18n-exempt: served to the crew in English
+            `${source} names ${quoteArgument(k)} at its top, but ${verb} takes it inside ${home.field.name}, as ${[home.field.name, ...home.path].join(".")}`,
+            [
+              // i18n-exempt: served to the crew in English
+              `Give ${home.field.flag} '${nestedExample(home.path)}', or that object as --input's ${quoteArgument(home.field.name)}`,
+              // i18n-exempt: served to the crew in English
+              ...(flat && rest.length === 0 ? [`It also takes its own flag, ${flat.flag}`] : []),
+              ...(home.rule ? [`${[home.field.name, ...home.path].join(".")}: ${home.rule}`] : []),
+              ...flagLines,
+            ],
+          );
+        }
+        const inner = isRecord(v) ? Object.keys(v) : [];
+        const atTop = inner.flatMap((name) =>
+          fields.filter((entry) => entry.name === name || entry.kebab === name),
+        );
+        if (inner.length > 0 && atTop.length === inner.length)
+          invalid(
+            // i18n-exempt: served to the crew in English
+            `${source} names ${quoteArgument(k)}, which is no field of ${verb}: ${verb} takes its fields at the top of the call, as ${atTop.map((entry) => entry.name).join(", ")}`,
+            [
+              // i18n-exempt: served to the crew in English
+              `Give each beside the call's other fields, or as its flag: ${atTop.map((entry) => entry.flag).join(", ")}`,
+              ...flagLines,
+            ],
+          );
+        // i18n-exempt: served to the crew in English
+        invalid(`${source} names ${quoteArgument(k)}, which is no field of ${verb}`, [
+          "Name each field of --input as its flag below, without the leading dashes",
+          ...flagLines,
+        ]);
+      }
+      const first = writtenAs.get(field.name);
+      if (first !== undefined) {
+        invalid(
+          // i18n-exempt: served to the first mate in English
+          `${source} gives ${field.name} twice, as ${quoteArgument(first)} and ${quoteArgument(k)}`,
+          shapeHelp,
+        );
+      }
+      writtenAs.set(field.name, k);
+      params[field.name] = v;
     }
   }
 
   for (const field of fields) {
-    const help = fieldHelpLines(commandName, verb, field);
+    const help = fieldHelpLines(field, flagLines);
     const hasMain = Object.hasOwn(args.flags, field.flag);
     const hasNo = field.noFlag !== undefined && Object.hasOwn(args.flags, field.noFlag);
     const hasFile = field.fileFlag !== undefined && Object.hasOwn(args.flags, field.fileFlag);
@@ -499,7 +794,13 @@ export function parseAppToolParams(
         // i18n-exempt: served to the crew in English
         invalid(`Cannot pass both ${field.flag} and ${field.fileFlag}`, help);
       }
-      if (hasMain) {
+      if (field === lead && positional !== undefined && (hasMain || hasFile)) {
+        // i18n-exempt: served to the crew in English
+        invalid(`Give ${field.flag} once: as a flag or as the one argument, not both`, help);
+      }
+      if (field === lead && positional !== undefined) {
+        params[field.name] = positional;
+      } else if (hasMain) {
         params[field.name] = String(args.flags[field.flag]);
       } else if (hasFile && field.fileFlag) {
         const path = String(args.flags[field.fileFlag]);
@@ -510,13 +811,7 @@ export function parseAppToolParams(
 
     if (field.kind === "integer" || field.kind === "number") {
       if (hasMain) {
-        params[field.name] = parseScalar(
-          String(args.flags[field.flag]),
-          field.kind,
-          commandName,
-          verb,
-          field,
-        );
+        params[field.name] = parseScalar(String(args.flags[field.flag]), field.kind, field, help);
       }
       continue;
     }
@@ -536,11 +831,36 @@ export function parseAppToolParams(
       if (hasMain) {
         const rawItems = args.flags[field.flag];
         const list = Array.isArray(rawItems) ? rawItems : [String(rawItems)];
-        params[field.name] = list.map((item) =>
-          parseScalar(item, field.itemKind ?? "string", commandName, verb, field),
+        // One JSON array of strings given alone runs as the -json form: on the
+        // second alpha day it was still 12 of Claude's 94 refusals (INF-14533).
+        // Other arrays are refused, since reading them would guess the meaning:
+        // non-string items, an array beside other items, a flag with no -json form.
+        if (list.some(isJsonArrayText)) {
+          const only = list.length === 1 ? (JSON.parse(String(list[0])) as unknown[]) : undefined;
+          if (field.jsonFlag && only?.every((item) => typeof item === "string")) {
+            params[field.name] = only;
+            continue;
+          }
+          // i18n-exempt: served to the crew in English
+          invalid(
+            field.jsonFlag
+              ? `${field.flag} takes one item each time it is given, or one JSON array of strings given alone: repeat ${field.flag} for each item, or give the array to ${field.jsonFlag}`
+              : `${field.flag} takes one item each time it is given, not a JSON array: repeat ${field.flag} for each item`,
+            help,
+          );
+        }
+        const items = list.map((item) =>
+          parseScalar(item, field.itemKind ?? "string", field, help),
         );
+        params[field.name] = field.oneOrMany && items.length === 1 ? items[0] : items;
       } else if (hasJson && field.jsonFlag) {
-        const raw = String(args.flags[field.jsonFlag]);
+        const raw = jsonFlagText(
+          String(args.flags[field.jsonFlag]),
+          files,
+          cwd,
+          field.jsonFlag,
+          help,
+        );
         let parsed: unknown;
         try {
           parsed = JSON.parse(raw);
@@ -564,17 +884,37 @@ export function parseAppToolParams(
       continue;
     }
 
-    // Object or array-of-objects: accepts inline JSON, @file, --<flag>-file,
-    // and for a list --<flag>-json.
-    if (Number(hasMain) + Number(hasJson) + Number(hasFile) > 1) {
+    // Object or array-of-objects: accepts inline JSON, @file and --<flag>-file
+    // where the seat has files, and --<flag>-json where it takes one; a small object also takes
+    // one flag per field, all of which together are one form.
+    const flatGiven = (field.flat ?? []).filter((entry) => Object.hasOwn(args.flags, entry.flag));
+    const hasFlat = flatGiven.length > 0;
+    if (Number(hasMain) + Number(hasJson) + Number(hasFile) + Number(hasFlat) > 1) {
+      const flatFlags = field.flat?.map((entry) => entry.flag).join(" with ");
       // i18n-exempt: served to the crew in English
       invalid(
-        `Pass only one of ${[field.flag, field.jsonFlag, field.fileFlag].filter(Boolean).join(", ")}`,
+        `Pass only one of ${[field.flag, field.jsonFlag, field.fileFlag, flatFlags].filter(Boolean).join(", ")}`,
         help,
       );
     }
-    if (hasJson && field.jsonFlag) {
-      const raw = String(args.flags[field.jsonFlag]);
+    if (hasFlat) {
+      const value: Record<string, unknown> = {};
+      for (const entry of flatGiven) {
+        const raw = args.flags[entry.flag];
+        value[entry.name] =
+          entry.kind === "boolean"
+            ? raw !== false && raw !== "false"
+            : parseScalar(String(raw), entry.kind, { ...field, flag: entry.flag }, help);
+      }
+      params[field.name] = value;
+    } else if (hasJson && field.jsonFlag) {
+      const raw = jsonFlagText(
+        String(args.flags[field.jsonFlag]),
+        files,
+        cwd,
+        field.jsonFlag,
+        help,
+      );
       let parsed: unknown;
       try {
         parsed = JSON.parse(raw);
@@ -585,15 +925,15 @@ export function parseAppToolParams(
       params[field.name] = parsed;
     } else if (hasMain) {
       const raw = String(args.flags[field.flag]);
-      const jsonText = raw.startsWith("@")
-        ? readUtf8File(raw.slice(1), cwd, field.flag, help)
-        : raw;
+      const jsonText =
+        files && raw.startsWith("@") ? readUtf8File(raw.slice(1), cwd, field.flag, help) : raw;
       let parsed: unknown;
       try {
         parsed = JSON.parse(jsonText);
       } catch {
         // i18n-exempt: served to the crew in English
-        invalid(`Invalid JSON for ${field.flag}`, help);
+        if (!takesPlainText(field.schema)) invalid(`Invalid JSON for ${field.flag}`, help);
+        parsed = jsonText;
       }
       params[field.name] = parsed;
     } else if (hasFile && field.fileFlag) {
@@ -618,7 +958,7 @@ export function parseAppToolParams(
       // i18n-exempt: served to the crew in English
       invalid(
         `Missing required field "${field.name}" (${field.flag})`,
-        fieldHelpLines(commandName, verb, field),
+        fieldHelpLines(field, flagLines),
       );
     }
   }
@@ -629,6 +969,8 @@ export function parseAppToolParams(
 export type AnswerShapeContext = {
   readonly toolName: string;
   readonly params: Record<string, unknown>;
+  /** The verb's flag lines a call the tool's schema refused carries. */
+  readonly refusalHelp?: readonly string[];
 };
 
 function encodeWithHelp(data: Record<string, unknown>, help: string[]): string {
@@ -667,11 +1009,13 @@ function answerOutput(
   return `${encode({ result: text || "ok", ...(help.length > 0 ? { help } : {}) })}\n`;
 }
 
-function refusal(answer: AppToolAnswer, lead = ""): never {
+function refusal(answer: AppToolAnswer, lead = "", refusalHelp: readonly string[] = []): never {
+  const malformed = answer.refused === "invalid";
   // i18n-exempt: served to the crew in English
   throw new AxiError(
     `${lead}${answer.text ?? "Refused."}`,
-    answer.refused === "invalid" ? "VALIDATION_ERROR" : "REFUSED",
+    malformed ? "VALIDATION_ERROR" : "REFUSED",
+    malformed ? [...refusalHelp] : [],
   );
 }
 
@@ -685,7 +1029,7 @@ export function renderAppToolReply(
 ): string {
   switch (reply.kind) {
     case "answer":
-      if (reply.answer.refused) refusal(reply.answer);
+      if (reply.answer.refused) refusal(reply.answer, "", context?.refusalHelp);
       return answerOutput(commandName, verb, reply.answer, help, context);
     case "running":
       // i18n-exempt: served to the crew in English
@@ -717,7 +1061,8 @@ export function renderAppToolReply(
   }
 }
 
-function usageForVerb(verb: string, fields: readonly FieldDescriptor[]): string {
+function usageForVerb(verb: string, fields: readonly FieldDescriptor[], files: boolean): string {
+  const json = files ? "<json|@file>" : "<json>";
   const parts = [verb];
   for (const field of fields) {
     if (!field.required) continue;
@@ -725,39 +1070,360 @@ function usageForVerb(verb: string, fields: readonly FieldDescriptor[]): string 
       field.kind === "boolean"
         ? field.flag
         : field.kind === "json"
-          ? `${field.flag} <json|@file>`
+          ? `${field.flag} ${json}`
           : `${field.flag} <${field.name}>`;
     parts.push(token);
   }
   if (fields.some((f) => !f.required)) parts.push("[options]");
   // i18n-exempt: served to the crew in English
-  parts.push("[--input <json|@file>]");
+  parts.push(`[--input ${json}]`);
   return parts.join(" ");
 }
 
-/** How each kind of flag is written, said once in every help answer of a bridged command. */
+/**
+ * A verb's call template for the prompt: the command, the verb and each
+ * required flag with a placeholder, then each optional field the verb's entry
+ * `shows`, the form a first call is written in without a help read, and after
+ * them, in brackets, each it `showsWhenNeeded`. A text placeholder sits in double quotes,
+ * as the shell needs for words with spaces (`templatePlaceholder`);
+ * a field with allowed values names them. A shown JSON field gives its JSON
+ * flag and its shape as help writes it, up to `TEMPLATE_SHAPE_MAX`; a shown
+ * small object its flag per field; a shown switch its bare flag; and a shown
+ * list its flag twice, since a session that copies the template has no help
+ * read to learn any of these forms from. A seat without `files` is offered no
+ * file form in its template, as in its help.
+ */
+export function verbCallTemplate(
+  commandName: string,
+  verb: string,
+  parameters: JsonSchema,
+  shows: readonly string[] = [],
+  showsWhenNeeded: readonly string[] = [],
+  files = true,
+): string {
+  const parts = [commandName, verb];
+  const bracketed: string[] = [];
+  // A shown field the schema lacks is left out: the next-call fork reads a recorded session's own
+  // version of each tool, which may predate the field.
+  for (const field of buildFieldDescriptors(parameters, files)) {
+    const needed = !field.required && showsWhenNeeded.includes(field.name);
+    const shown = !field.required && (needed || shows.includes(field.name));
+    if (!field.required && !shown) continue;
+    const flags: string[] = [];
+    if (shown && field.flat) {
+      // A small object shows its flag per field, which needs no JSON quoting in the shell.
+      for (const entry of field.flat) flags.push(`${entry.flag} ${templatePlaceholder(entry)}`);
+    } else if (shown && field.kind === "json") {
+      const shape = shapeText(field.schema);
+      // A shape past the cap, such as a story's or a card action's, is help's to give whole.
+      // Past the cap the field's own flag with the JSON placeholder, as usage writes a JSON field.
+      flags.push(
+        shape.length <= TEMPLATE_SHAPE_MAX
+          ? `${field.jsonFlag ?? field.flag} <${shape}>`
+          : `${field.flag} ${templatePlaceholder(field, files)}`,
+      );
+    } else if (shown && field.kind === "boolean") {
+      flags.push(field.flag);
+    } else {
+      const placeholder = templatePlaceholder(field, files);
+      flags.push(`${field.flag} ${placeholder}`);
+      // A shown list gives its flag twice, as help's flag forms say to repeat it once per item, so a
+      // session copying the template sends two items as two flags, not as one joined value.
+      if (shown && field.kind === "scalar-array") flags.push(`${field.flag} ${placeholder}`);
+    }
+    // Brackets mark a flag passed only when it applies: shown bare, a session sent report's
+    // needs_firstmate as a switch with no value and sent the whole report again (INF-13677).
+    if (needed) bracketed.push(`[${flags.join(" ")}]`);
+    else parts.push(flags.join(" "));
+  }
+  // Flags passed only when they apply follow the ones every call sends.
+  return [...parts, ...bracketed].join(" ");
+}
+
+/**
+ * The flag a rule about a whole field is written beside, or nothing for a field the schema lacks:
+ * the one `verbCallTemplate` writes the field with, except a list of single values, which takes the
+ * whole list only as JSON. Under "--blocked-by: Required for when-ready; [] declares none." a first
+ * mate wrote `--blocked-by '[]'`, which the list flag refuses.
+ */
+export function ruleFlag(parameters: JsonSchema, name: string, files = true): string | undefined {
+  const field = buildFieldDescriptors(parameters, files).find((entry) => entry.name === name);
+  if (!field) return undefined;
+  if (field.kind === "scalar-array") return field.jsonFlag ?? field.flag;
+  if (field.kind === "json" && !field.flat && shapeText(field.schema).length <= TEMPLATE_SHAPE_MAX)
+    return field.jsonFlag ?? field.flag;
+  return field.flag;
+}
+
+/**
+ * The longest field description, or list of allowed values, a template shows as its placeholder; a
+ * longer one is the field's name, so a template stays one short line (INF-13677). The first mate's
+ * settings change takes more than a hundred actions, some 2,000 characters every request would
+ * carry.
+ */
+export const TEMPLATE_PLACEHOLDER_MAX = 64;
+
+/**
+ * The longest JSON shape a template shows; a longer one is `<json|@file>`, so one rarely passed
+ * field, such as merge-card's story, does not lengthen every turn's prompt by its whole schema.
+ */
+export const TEMPLATE_SHAPE_MAX = 200;
+
+/**
+ * A flag's placeholder in a call template. A field with allowed values names them when they fit in
+ * `TEMPLATE_PLACEHOLDER_MAX` characters. A text or number placeholder is the field's own
+ * description, word for word, when it fits in `TEMPLATE_PLACEHOLDER_MAX` characters and has no
+ * character the double-quoted shell word or the angle brackets around it would change; otherwise
+ * the field's name. A tools session reads that description in the schema, and a commands session
+ * shown only `<text>` wrote progress's first note at three times the tools length (INF-13677).
+ */
+function templatePlaceholder(
+  field: Pick<FieldDescriptor, "kind" | "name" | "description" | "values">,
+  files = true,
+): string {
+  if (field.kind === "boolean") return "<true|false>";
+  const values = field.kind !== "json" ? field.values?.join("|") : undefined;
+  if (values && values.length <= TEMPLATE_PLACEHOLDER_MAX) return `<${values}>`;
+  if (field.kind === "json") return files ? "<json|@file>" : "<json>";
+  const description = field.description?.trim();
+  const words =
+    description &&
+    description.length <= TEMPLATE_PLACEHOLDER_MAX &&
+    !/["<>$`\\\n\r]/.test(description)
+      ? description
+      : field.name;
+  return field.kind === "string" || field.kind === "scalar-array" ? `"<${words}>"` : `<${words}>`;
+}
+
+/** How each kind of flag is written, said once in a verb's help answer. */
 // i18n-exempt: served to the crew in English
 export const APP_TOOL_FLAG_FORMS = {
-  forms: {
-    boolean: "--flag, --flag true, --flag=false, or --no-flag for false",
-    list: "repeat the flag once per item, or give --flag-json a JSON array",
-    json: "inline JSON, @file, or --flag-file with a path",
-    input:
-      "--input takes the whole call as one JSON object of its fields: inline, @file or a file path; a flag beside it replaces that field",
-    shape:
-      "a JSON flag's whole type, TypeScript style: a?: optional, 'x'|'y' the allowed values, T[] a list",
-    fields:
-      "what a field inside a JSON flag means: a[] is each item of list a, a|1 the first shape a may take",
-  },
+  boolean: "--flag, --flag true, --flag=false, or --no-flag for false",
+  list: "repeat the flag once per item, or give --flag-json a JSON array",
+  json: "inline JSON, @file, or --flag-file with a path",
+  input:
+    "--input takes the whole call as one JSON object of its fields: inline, @file or a file path; a flag beside it replaces that field",
+  shape:
+    "a JSON flag's whole type, TypeScript style: a?: optional, 'x'|'y' the allowed values, T[] a list",
+  fields:
+    "what a field inside a JSON flag means: a[] is each item of list a, a|1 the first shape a may take",
 } as const;
 
-function flagType(field: FieldDescriptor): string {
-  const type = typeWords(field.schema);
-  // i18n-exempt: served to the crew in English
-  if (field.kind === "scalar-array") return `${type} (repeat the flag)`;
-  // i18n-exempt: served to the crew in English
-  if (field.kind === "json") return `${shapeName(field.schema)} (inline JSON or @file)`;
-  return type;
+type FlagForm = keyof typeof APP_TOOL_FLAG_FORMS;
+
+/** The forms whose words name a file, as a seat with no file access reads them. */
+// i18n-exempt: served to the first mate in English
+const FLAG_FORMS_WITHOUT_FILES: Partial<Record<FlagForm, string>> = {
+  json: "inline JSON",
+  input:
+    "--input takes the whole call as one inline JSON object of its fields; a flag beside it replaces that field",
+};
+
+/**
+ * A description's first sentence, cut from its own text and never reworded:
+ * up to the first `.`, `!` or `?` followed by a space, or up to a line break,
+ * as the served-sentence check splits them. A sentence here may open with a
+ * field's name in lower case (`mark is the newest...`). An ellipsis ends
+ * none, nor does a mark before an opening bracket, as in `repo? (project`.
+ * Nor does the stop of `e.g.` or `i.e.`, which the served-sentence check
+ * does split at: a description that opens with an example keeps it.
+ */
+export function firstSentence(text: string): string {
+  const end = /(?<=[^.][.!?])(?<!\b(?:e\.g|i\.e)\.)\s+(?=[^\s(])|\n/i.exec(text);
+  return (end ? text.slice(0, end.index) : text).trim();
+}
+
+/** A flag's type in a help row: its allowed values, its JSON shape, or its type with limits. */
+function helpType(field: FieldDescriptor): string {
+  if (field.kind === "json") return shapeText(field.schema);
+  const values = field.values?.join("|");
+  if (values) return field.kind === "scalar-array" ? `(${values})[]` : values;
+  return typeWords(field.schema);
+}
+
+/**
+ * The flag forms a verb's own flags use, said once in its help. Whole help
+ * adds how `--input` reads, which concise help's usage line names, and how
+ * to read a shape and a nested field's path.
+ */
+function verbForms(
+  fields: readonly FieldDescriptor[],
+  nested: boolean,
+  full: boolean,
+  files: boolean,
+): Record<string, string> {
+  const used = new Set<FlagForm>(full ? ["input"] : []);
+  for (const field of fields) {
+    if (field.kind === "boolean") used.add("boolean");
+    if (field.kind === "scalar-array" || field.schema.type === "array") used.add("list");
+    if (field.kind === "json") used.add("json");
+    if (field.kind === "json" && full) used.add("shape");
+  }
+  if (nested && full) used.add("fields");
+  const forms: Record<string, string> = {};
+  for (const [form, words] of Object.entries(APP_TOOL_FLAG_FORMS))
+    if (used.has(form as FlagForm))
+      forms[form] = (files ? undefined : FLAG_FORMS_WITHOUT_FILES[form as FlagForm]) ?? words;
+  const small = fields.find((field) => field.flat?.[0]);
+  const example = small?.flat?.[0];
+  if (small && example)
+    // i18n-exempt: served to the crew in English
+    forms.flat = `a small object's fields also take a flag each, ${small.flag}-<field>, such as ${example.flag}, in place of its JSON`;
+  return forms;
+}
+
+/**
+ * How deep a value nests: 0 for a scalar, one more than its deepest member
+ * for an object or a list. An example writes a value inline up to a list of
+ * flat objects (2) and reads a deeper one, such as a story, from a file.
+ */
+function depth(value: unknown): number {
+  if (value === null || typeof value !== "object") return 0;
+  return 1 + Math.max(0, ...Object.values(value).map(depth));
+}
+
+/** A schema's least value as an example writes it: required keys only, one item a list. */
+function exampleValue(schema: JsonSchema, name: string): unknown {
+  if (Object.hasOwn(schema, "const")) return schema.const;
+  if (Array.isArray(schema.enum) && schema.enum.length > 0) return schema.enum[0];
+  const members = unionMembers(schema);
+  if (members?.[0]) return exampleValue(members[0], name);
+  const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
+  if (type === "array") return [exampleValue(isRecord(schema.items) ? schema.items : {}, name)];
+  if (type === "object" || isRecord(schema.properties)) {
+    const required = requiredNames(schema);
+    const entries = Object.entries(isRecord(schema.properties) ? schema.properties : {}).filter(
+      (entry): entry is [string, JsonSchema] => isRecord(entry[1]) && required.has(entry[0]),
+    );
+    return Object.fromEntries(entries.map(([key, child]) => [key, exampleValue(child, key)]));
+  }
+  if (type === "integer" || type === "number")
+    return typeof schema.minimum === "number" ? schema.minimum : 1;
+  if (type === "boolean") return true;
+  return `<${name}>`;
+}
+
+/** A value as a shell argument: a placeholder or JSON in single quotes, a number bare. */
+function exampleArgument(value: unknown): string {
+  const text = typeof value === "string" ? value : JSON.stringify(value);
+  return /^[\w.@/-]+$/.test(text) ? text : `'${text}'`;
+}
+
+/** One flag as an example writes it, in the form its kind takes. */
+function exampleFlag(field: FieldDescriptor, files: boolean): string {
+  if (field.kind === "boolean") return field.flag;
+  const value = exampleValue(field.schema, field.name);
+  if (field.kind === "json") {
+    if (files && depth(value) > 2) return `${field.flag} @${field.kebab}.json`;
+    return `${shownJsonFlag(field)} ${exampleArgument(value)}`;
+  }
+  return `${field.flag} ${exampleArgument(Array.isArray(value) ? value[0] : value)}`;
+}
+
+/** An example's value shows a shape: neither `{}` nor `[{}]`, as a free-form object gives. */
+function telling(field: FieldDescriptor): boolean {
+  return !/^\[?\{\}\]?$/.test(JSON.stringify(exampleValue(field.schema, field.name)));
+}
+
+/**
+ * Two or three calls built from the verb's schema: its one required text as
+ * the bare argument where it takes one, its required flags with one optional
+ * flag (a list or JSON one first, whose form differs; none for the seat
+ * without files when a flag is required), and, where those
+ * make one call, the call as one `--input` object, from a file when long.
+ */
+function verbExamples(
+  commandName: string,
+  verb: string,
+  fields: readonly FieldDescriptor[],
+  files: boolean,
+): string[] {
+  const flagOf = (field: FieldDescriptor) => exampleFlag(field, files);
+  const head = `${commandName} ${verb}`;
+  const required = fields.filter((field) => field.required);
+  const optional = fields.filter((field) => !field.required);
+  const lead = positionalField(fields);
+  const flagged = [head, ...required.map(flagOf)].join(" ");
+  // The seat without files gets no optional flag in an example where required ones make a call:
+  // its optional fields are routing facts, such as the card and message a steer answers, which a
+  // copied example would assert without holding.
+  const extra =
+    !files && required.length > 0
+      ? undefined
+      : (optional.find(
+          (field) => (field.kind === "json" || field.kind === "scalar-array") && telling(field),
+        ) ??
+        optional.find((field) => field.kind === "boolean") ??
+        optional[0]);
+  const examples = [
+    lead ? `${head} ${exampleArgument(exampleValue(lead.schema, lead.name))}` : flagged,
+    ...(extra ? [`${flagged} ${flagOf(extra)}`] : lead ? [flagged] : []),
+  ];
+  const inputFields = required.length > 0 ? required : extra ? [extra] : [];
+  const call = Object.fromEntries(
+    inputFields.map((field) => [field.name, exampleValue(field.schema, field.name)]),
+  );
+  if (examples.length < 2)
+    examples.push(
+      `${head} --input ${files && depth(call) > 2 ? "@call.json" : `'${JSON.stringify(call)}'`}`,
+    );
+  return examples;
+}
+
+/**
+ * A verb's help, concise or whole. Concise: every flag with its type or JSON
+ * shape, whether it is required and its allowed values, required first; the
+ * first sentence of the tool's description and of each field's; the forms
+ * its flags use and a few examples; and `--full` named once at its end when
+ * a description was cut. Whole (`--full`): the same rows with every
+ * description word for word.
+ */
+function verbHelpAnswer(
+  commandName: string,
+  verb: string,
+  tool: BridgeToolSpec,
+  fields: readonly FieldDescriptor[],
+  files: boolean,
+): (full: boolean) => Record<string, unknown> {
+  const nested = collectFieldDescriptions(tool.parameters).filter(
+    (entry) => entry.path.includes(".") || entry.path.includes("[") || entry.path.includes("|"),
+  );
+  const examples = verbExamples(commandName, verb, fields, files);
+  const required = fields.filter((field) => field.required);
+  const optional = fields.filter((field) => !field.required);
+  return (full) => {
+    let cut = false;
+    const words = (text: string): string => {
+      if (full) return text;
+      const first = firstSentence(text);
+      if (first !== text) cut = true;
+      return first;
+    };
+    const rows = (list: readonly FieldDescriptor[]) =>
+      list.map((field) => ({
+        flag: field.flag,
+        type: helpType(field),
+        description: field.description ? words(field.description) : "",
+      }));
+    const answer: Record<string, unknown> = {
+      description: words(tool.description),
+      ...(required.length > 0 ? { required: rows(required) } : {}),
+      ...(optional.length > 0 ? { optional: rows(optional) } : {}),
+      ...(nested.length > 0
+        ? {
+            fields: nested.map(({ path, description }) => ({
+              path,
+              description: words(description),
+            })),
+          }
+        : {}),
+      forms: verbForms(fields, nested.length > 0, full, files),
+      examples,
+    };
+    // i18n-exempt: served to the crew in English
+    if (cut) answer.help = [`Run \`${commandName} ${verb} --help --full\` for every word`];
+    return answer;
+  };
 }
 
 function buildVerbCommand(
@@ -765,14 +1431,16 @@ function buildVerbCommand(
   verb: string,
   tool: BridgeToolSpec,
   cwd: string,
+  { files }: AppToolTable,
 ): AxiCommand<AppToolConnection> {
-  const fields = buildFieldDescriptors(tool.parameters);
-  const flags: Record<string, AxiFlagKind> = { "--input": "value" };
+  const fields = buildFieldDescriptors(tool.parameters, files);
+  const flags: Record<string, AxiFlagKind> = { [WHOLE_CALL_FLAG]: "value" };
   const flagHelp: Record<string, string> = {
     // i18n-exempt: served to the crew in English
-    "--input": "The whole call's parameters as one JSON object: inline, @file or a file path.",
+    [WHOLE_CALL_FLAG]: files
+      ? "The whole call's parameters as one JSON object: inline, @file or a file path."
+      : "The whole call's parameters as one inline JSON object.",
   };
-  const helpFlags: Record<string, Record<string, unknown>> = {};
 
   for (const field of fields) {
     flags[field.flag] =
@@ -795,63 +1463,43 @@ function buildVerbCommand(
     if (field.jsonFlag) {
       flags[field.jsonFlag] = "value";
       // i18n-exempt: served to the crew in English
-      flagHelp[field.jsonFlag] = `Supply ${field.name} as a JSON array.`;
+      flagHelp[field.jsonFlag] =
+        field.kind === "json" && field.schema.type !== "array"
+          ? `Supply ${field.name} as JSON.`
+          : `Supply ${field.name} as a JSON array.`;
     }
-
-    const entry: Record<string, unknown> = {
-      field: field.name,
-      type: flagType(field),
-      ...(field.required ? { required: true } : {}),
-      ...(field.values && field.kind !== "json" ? { values: field.values.join("|") } : {}),
-      ...(field.kind === "json" ? { shape: shapeText(field.schema) } : {}),
-      ...(field.noFlag ? { negate: field.noFlag } : {}),
-      ...(field.fileFlag ? { file: field.fileFlag } : {}),
-      ...(field.jsonFlag ? { json: field.jsonFlag } : {}),
-      ...(field.description ? { description: field.description } : {}),
-    };
-    helpFlags[field.flag] = entry;
+    for (const entry of field.flat ?? []) {
+      flags[entry.flag] = entry.kind === "boolean" ? "boolean" : "value";
+      // i18n-exempt: served to the crew in English
+      flagHelp[entry.flag] =
+        `${field.name}.${entry.name}${entry.description ? `: ${entry.description}` : ""}`;
+    }
   }
 
-  // i18n-exempt: served to the crew in English
-  helpFlags["--input"] = {
-    type: "JSON object (inline, @file or a file path)",
-    description: "The whole call's parameters as one JSON object, keyed by field.",
-  };
-
-  // Nested descriptions (e.g. `story.why`, `actions[].effect`) are preserved word for word.
-  const nestedDescriptions = collectFieldDescriptions(tool.parameters).filter(
-    (entry) => entry.path.includes(".") || entry.path.includes("[") || entry.path.includes("|"),
-  );
-
-  const helpDetails: Record<string, unknown> = {
-    tool: tool.name,
-    flags: helpFlags,
-    ...(nestedDescriptions.length > 0 ? { fields: nestedDescriptions } : {}),
-  };
-
-  // i18n-exempt: served to the crew in English
-  const answerHelp = [`Run \`${commandName} ${verb} --help\` for flags and rules`];
+  const flagLines = verbFlagLines(fields, files);
 
   return {
-    usage: usageForVerb(verb, fields),
+    usage: usageForVerb(verb, fields, files),
     description: tool.description,
     flags,
     flagHelp,
-    helpDetails,
+    helpAnswer: verbHelpAnswer(commandName, verb, tool, fields, files),
+    parse: { underscores: true, refusalHelp: flagLines },
     run: async (args, connection) => {
-      const params = parseAppToolParams(commandName, verb, tool, args, cwd);
+      const params = parseAppToolParams(commandName, verb, tool, args, cwd, files);
       const reply = await connection.call(verb, "app.call", { tool: tool.name, params });
-      return renderAppToolReply(commandName, verb, reply, answerHelp, {
+      return renderAppToolReply(commandName, verb, reply, [], {
         toolName: tool.name,
         params,
+        refusalHelp: flagLines,
       });
     },
   };
 }
 
 /**
- * Builds the `TaskAxiCli` for one of the six bridged commands from the task's
- * bound `BridgeToolSpec` entries. Only verbs whose tools are present in `specs`
+ * Builds the `TaskAxiCli` for one command of `table`, the crew's six unless
+ * given, from the seat's bound `BridgeToolSpec` entries. Only verbs whose tools are present in `specs`
  * are registered.
  */
 export function appToolAxi(
@@ -860,8 +1508,9 @@ export function appToolAxi(
   version: string,
   connect: () => Promise<AppToolConnection>,
   cwd = "",
+  table: AppToolTable = CREW_COMMAND_TABLE,
 ): TaskAxiCli<AppToolConnection> {
-  const def = appToolCommandSpec(commandName);
+  const def = appToolCommandSpec(commandName, table);
   if (!def) throw new Error(`Unknown bridged app-tool command: ${commandName}`);
   const byName = new Map(specs.map((spec) => [spec.name, spec]));
   const commands: Record<string, AxiCommand<AppToolConnection>> = Object.create(null);
@@ -870,15 +1519,14 @@ export function appToolAxi(
   for (const { verb, tool } of def.verbs) {
     const spec = byName.get(tool);
     if (!spec) continue;
-    commands[verb] = buildVerbCommand(def.command, verb, spec, cwd);
+    commands[verb] = buildVerbCommand(def.command, verb, spec, cwd, table);
     availableVerbs.push(verb);
   }
 
   // i18n-exempt: served to the crew in English
-  const homeHelp = [
-    `Run \`${def.command} --help\` once for every verb's flags and fields`,
-    ...availableVerbs.map((verb) => `Run \`${def.command} ${verb} --help\` for ${verb} alone`),
-  ];
+  const homeHelp = availableVerbs.map(
+    (verb) => `Run \`${def.command} ${verb} --help\` for ${verb}'s flags and examples`,
+  );
 
   return {
     name: def.command,
@@ -886,8 +1534,7 @@ export function appToolAxi(
     version,
     connect,
     commands,
-    helpNotes: APP_TOOL_FLAG_FORMS,
-    fullHelp: true,
+    index: true,
     // i18n-exempt: served to the crew in English
     bare: "its commands for this task and, where the app keeps one, this task's state for it",
     home: async (connection) => {

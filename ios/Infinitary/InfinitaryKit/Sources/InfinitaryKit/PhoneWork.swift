@@ -12,6 +12,8 @@ public struct PhoneLastTurn: Decodable, Sendable {
     public internal(set) var sentAt: Double? = nil
     /// The captain took the message back.
     public internal(set) var takenBack: Bool? = nil
+    /// Said on a call with the first mate, not typed.
+    public internal(set) var spoken: Bool? = nil
     /// With `files`: what the captain typed, without the previews `you` holds for the first mate (`sent-files`).
     public internal(set) var words: String? = nil
     public internal(set) var files: [PhoneSentFile]? = nil
@@ -32,7 +34,7 @@ public struct PhoneLastTurn: Decodable, Sendable {
     /// This newest round as the older one, once a newer message is sent.
     public var round: PhoneLastRound {
         var round = PhoneLastRound(you: you, reply: reply, askId: askId, sentAt: sentAt, takenBack: takenBack)
-        round.words = words; round.files = files
+        round.words = words; round.files = files; round.spoken = spoken
         return round
     }
 }
@@ -44,6 +46,7 @@ public struct PhoneLastRound: Decodable, Sendable {
     public internal(set) var askId: String? = nil
     public internal(set) var sentAt: Double? = nil
     public internal(set) var takenBack: Bool? = nil
+    public internal(set) var spoken: Bool? = nil
     public internal(set) var words: String? = nil
     public internal(set) var files: [PhoneSentFile]? = nil
     public init(you: String, reply: PhoneLastTurn.Reply?, askId: String? = nil, sentAt: Double? = nil, takenBack: Bool? = nil) {
@@ -116,7 +119,9 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     public let modelLabel: String?
     public let brief: String?
     public let outcome: String?
-    public let problem: String?
+    /// The newest problem of a failed or interrupted task (`taskDetailSchema.problem`), always the computer's own words.
+    public let problem: Problem?
+    public struct Problem: Sendable { public let text: String }
     public let events: [Event]?
     public let intent: Intent?
     public let plan: Plan?
@@ -133,7 +138,7 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     /// (`taskViewSchema.partsStatus`): its status word follows them. Absent on every other task and from an older Mac.
     public let partsStatus: String?
     public let startNotice: StartNotice?
-    public struct StartNotice: Decodable, Sendable { public let reason: String }
+    public struct StartNotice: Decodable, Sendable { public let reason: String; public let retries: Bool? }
     public let waitingCardMerges: Bool?
     public let blockedSince: [String: Double]?
     public let model: String?
@@ -183,6 +188,9 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
     /// Its parts, each as its Tasks row reads it, in the order they were filed (`taskDetailSchema.parts`); absent on a
     /// task with none, and from an older Mac. The record's attention sentence reads what its open parts are doing.
     public let parts: [PhoneTask]?
+    /// The open work under its finished parts, each as its Tasks row reads it (`taskDetailSchema.partsUnderFinished`);
+    /// absent when there is none, and from an older Mac. The attention sentence counts it beside the open parts.
+    public let partsUnderFinished: [PhoneTask]?
     /// Where the task's time went, worked out by the computer at this read (`taskDetailSchema.time`), kept as sent so a
     /// shape the phone cannot read leaves out only the Timeline tab; absent from a computer on an older app.
     public let time: PhoneJSON?
@@ -210,6 +218,7 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         public let title: String
         public let state: String
         public let minimized: Bool?
+        /// How a closed card ended, as its past card's line says it, in the phone's language (`init(from:)`).
         public let ending: String?
         public let at: Double
         /// What the card holds for the Files tab, each absent when it holds none (`PhoneTaskFiles`).
@@ -254,7 +263,9 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         /// When the attempt was accepted, for the record's slow-start line; absent from an older Mac.
         public let since: Double?
     }
-    public struct RequiredAction: Decodable, Sendable { public let state: String?; public let result: String? }
+    /// What brings a step's card up (`stepWayBackSchema`, src/shared/requiredActions.ts); absent from an older home.
+    public struct WayBack: Decodable, Sendable { public let kind: String; public let event: String?; public let work: [String]?; public let tag: String? }
+    public struct RequiredAction: Decodable, Sendable { public let state: String?; public let result: String?; public let wayBack: WayBack? }
     public var state: String {
         if status == "done" { return PhoneMessages.phoneWorkStateDone() }
         if status == "dropped" { return PhoneMessages.phoneWorkStateDropped() }
@@ -655,8 +666,30 @@ public struct PhoneResultText: Decodable, Sendable {
 public struct PhoneAnswer: Decodable, Sendable {
     public let ok: Bool
     public let text: String?
-    public func accepted() throws {
-        if !ok { throw PhoneError.refused(text ?? PhoneMessages.phoneSessionChangeFailed()) }
+    /// `computer` names the computer that answered, for a refusal that carries no words of its own.
+    public func accepted(computer: String) throws {
+        if !ok { throw PhoneError.refused(text ?? PhoneMessages.phoneSessionChangeFailed(computer: computer)) }
+    }
+}
+
+extension PhoneTask.CardRow {
+    private enum Keys: String, CodingKey { case id, kind, title, state, minimized, ending, endingSaid, at, files, pictures, sounds }
+
+    /// A closed card's ending reads in the phone's language from the fact the Mac saved beside its English
+    /// (`endingSaid`); an older Mac's, or one this catalog cannot word, keeps the English the Mac wrote.
+    public init(from decoder: Decoder) throws {
+        let row = try decoder.container(keyedBy: Keys.self)
+        let english = try row.decodeIfPresent(String.self, forKey: .ending)
+        let fact = try? row.decodeIfPresent(PhoneSaid.self, forKey: .endingSaid)
+        self.init(
+            id: try row.decode(String.self, forKey: .id), kind: try row.decode(String.self, forKey: .kind),
+            title: try row.decode(String.self, forKey: .title), state: try row.decode(String.self, forKey: .state),
+            minimized: try row.decodeIfPresent(Bool.self, forKey: .minimized),
+            ending: english.map { text in fact.flatMap { PhoneWords.word($0) } ?? text },
+            at: try row.decode(Double.self, forKey: .at),
+            files: try row.decodeIfPresent(PhoneJSON.self, forKey: .files),
+            pictures: try row.decodeIfPresent(PhoneJSON.self, forKey: .pictures),
+            sounds: try row.decodeIfPresent(PhoneJSON.self, forKey: .sounds))
     }
 }
 
@@ -697,6 +730,28 @@ extension PhoneTask.Place {
                   noNewWork: try place.decodeIfPresent(Bool.self, forKey: .noNewWork),
                   updating: try place.decodeIfPresent(Bool.self, forKey: .updating),
                   wordedWhere: said.flatMap { PhoneWords.word($0.where) } ?? english, wordedName: wordedName)
+    }
+}
+
+extension PhoneTask.StartNotice {
+    private enum Keys: String, CodingKey { case reason, retries }
+
+    /// Why a start could not begin is always the computer's own words, as its Activity line for the same failure is,
+    /// so it names that computer where it says this computer (`PhoneWords.line`).
+    public init(from decoder: Decoder) throws {
+        let notice = try decoder.container(keyedBy: Keys.self)
+        self.init(reason: PhoneWords.line(try notice.decode(String.self, forKey: .reason), said: nil, here: true,
+                                          home: decoder.userInfo[.phoneHome] as? String),
+                  retries: try notice.decodeIfPresent(Bool.self, forKey: .retries))
+    }
+}
+
+extension PhoneTask.Problem: Decodable {
+    /// The computer writes its newest problem itself, so it names that computer where it says this computer
+    /// (`PhoneWords.line`), as a window on another computer does (src/main/view/namedHere.ts).
+    public init(from decoder: Decoder) throws {
+        self.init(text: PhoneWords.line(try decoder.singleValueContainer().decode(String.self), said: nil, here: true,
+                                        home: decoder.userInfo[.phoneHome] as? String))
     }
 }
 

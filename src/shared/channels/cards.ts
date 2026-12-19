@@ -9,6 +9,20 @@ import {
   savedCardFilesSchema,
   taskFileRefSchema,
 } from "../cardFiles";
+import {
+  cardLinkInputCountsSchema,
+  cardLinkInputSchema,
+  cardLinkNoteRemovedSchema,
+} from "../cardLinkInput";
+import {
+  cardLinkEndResultSchema,
+  cardLinkResultSchema,
+  cardLinksViewSchema,
+  cardShareStateSchema,
+  shareChoicesSchema,
+  shareLookSchema,
+  sharePreviewResultSchema,
+} from "../cardLinks";
 import { cardNotesSchema } from "../cardNotes";
 import {
   CARD_DATA_TYPE,
@@ -17,6 +31,7 @@ import {
   CARD_MEDIA_TYPES,
   CARD_TYPEFACE_TYPES,
 } from "../cardPictures";
+import { cardPlacesSchema } from "../cardPlace";
 import {
   CARD_REPLY_MAX_CHARS,
   cardActionSourceSchema,
@@ -345,6 +360,17 @@ export const cardChannels = {
     request: z.tuple([z.string().min(1).max(256), z.string().min(1).max(128).nullable()]),
     response: openCardFileResultSchema,
   },
+  // Where every open card stands for the captain, and every ended card the
+  // stack still draws (docs/card-threads.md, "Where a card is"): a pure
+  // read, with the rows an automation card draws, which `inf:cards:list`
+  // leaves out, as the stage shows them.
+  "inf:cards:places": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: cardPlacesSchema,
+  },
   // A closed card as the captain last saw it (FI3-579 piece 2): a pure
   // read, null for a card that is open or unknown.
   "inf:cards:past": {
@@ -416,5 +442,84 @@ export const cardChannels = {
       z.boolean().optional(),
     ]),
     response: cardThreadSchema,
+  },
+  // Cards shared as links (docs/card-links.md, "Sharing from the app"): the first mate's computer builds, seals and
+  // sends the copy, whichever window asked. Only create and update send any part of a card; every write pushes the
+  // whole view back as `inf:card-links`.
+  "inf:card-links:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: cardLinksViewSchema,
+  },
+  // Whether a card's menu offers Share, and the card's open link; it may ask the share service whether it is open.
+  "inf:card-links:card": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128)]),
+    response: cardShareStateSchema,
+  },
+  // Null choices start from the card's open link's saved ones, or from none hidden by hand and the longest days.
+  "inf:card-links:preview": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128), shareChoicesSchema.nullable(), shareLookSchema]),
+    response: sharePreviewResultSchema,
+  },
+  "inf:card-links:create": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128), shareChoicesSchema, shareLookSchema]),
+    response: cardLinkResultSchema,
+  },
+  "inf:card-links:update": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64), shareChoicesSchema, shareLookSchema]),
+    response: cardLinkResultSchema,
+  },
+  "inf:card-links:end": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64)]),
+    response: cardLinkEndResultSchema,
+  },
+  "inf:card-links:show-decision": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(64), z.boolean()]),
+    response: cardLinkResultSchema,
+  },
+  // What came in from a card's links (docs/card-links.md, "What came in from the link"): strangers' words, read by the
+  // author's windows alone; no agent, prompt, search or report reads it.
+  // Which cards have votes and notes from their links, and how many; never the words.
+  "inf:card-link-input:counts": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: cardLinkInputCountsSchema,
+  },
+  "inf:card-link-input:card": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128)]),
+    response: cardLinkInputSchema,
+  },
+  // The author's Remove: the share service deletes the note with its replies, and the app forgets them.
+  "inf:card-link-input:remove": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(128), z.string().min(1).max(64)]),
+    response: cardLinkNoteRemovedSchema,
   },
 } as const satisfies Record<string, ChannelDeclaration>;

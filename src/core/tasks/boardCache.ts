@@ -10,6 +10,7 @@ import {
 } from "@shared/tasks";
 import type { TaskLink } from "../storage/taskLinkStore";
 import type { PartCounts, TaskRecord } from "../storage/taskRecords";
+import { boardRecordOf } from "./boardRecords";
 import { settlePartsStatus } from "./partsStatus";
 import type { TaskProtocolOptions } from "./taskProtocolOptions";
 import { TaskService } from "./taskService";
@@ -68,7 +69,10 @@ export type CachedView = { view: TaskView; facts: string; cards: string };
  * rebuilds only the rows it reached (INF-2078, the row cache).
  */
 export type BoardCache = {
-  /** Every record the board reads: the shown rows and the rows at the other ends of their edges. */
+  /**
+   * Every record the board reads: the shown rows and the rows at the other
+   * ends of their edges, each closed one lean (`boardRecords.ts`).
+   */
   records: Map<string, TaskRecord>;
   shown: Set<string>;
   /** The edges touching a shown row, by `edgeKey`. */
@@ -137,20 +141,20 @@ export function* rebuildParts(
   const live = tasks.liveOrClosedSinceIds(cutoff);
   for (let at = 0; at < live.length; at += page) {
     if (at > 0) yield records;
-    for (const record of tasks.getMany(live.slice(at, at + page))) records.set(record.id, record);
+    for (const record of tasks.getMany(live.slice(at, at + page))) keep(reads, records, record);
   }
   for (const record of tasks.getMany([...minimized].filter((id) => !records.has(id))))
-    records.set(record.id, record);
+    keep(reads, records, record);
   // A pinned task lists whatever its state or age (INF-3127).
   for (const record of tasks.listPinned())
-    if (!records.has(record.id)) records.set(record.id, record);
+    if (!records.has(record.id)) keep(reads, records, record);
   yield records;
   const shown = shownOf(reads, records, cutoff, minimized);
   const ids = [...shown];
   const links = new Map<string, TaskLink>();
   for (const link of tasks.graph.linksTouching(ids)) links.set(edgeKey(link), link);
   readEnds(reads, records, shown, links);
-  const childCounts = tasks.childCounts(ids);
+  const childCounts = partCountsOf(tasks, ids);
   const rows = ids.map((id) => records.get(id) as TaskRecord);
   // What replaced each dropped row, read for all of them at once; one at
   // a time, each read its task's whole timeline (INF-2070).
@@ -232,11 +236,11 @@ export function refresh(
   for (const id of touched) {
     before.set(id, records.get(id));
     const record = fresh.get(id);
-    if (record) records.set(id, record);
+    if (record) keep(reads, records, record);
     else records.delete(id);
   }
   for (const record of tasks.getMany([...minimized].filter((id) => !records.has(id))))
-    records.set(record.id, record);
+    keep(reads, records, record);
   const shown = shownOf(reads, records, cutoff, minimized);
   const entered = [...shown].filter((id) => !cache.shown.has(id));
   const left = [...cache.shown].filter((id) => !shown.has(id));
@@ -276,8 +280,17 @@ export function refresh(
   for (const [key, link] of links)
     if (!shown.has(link.fromId) && !shown.has(link.toId)) links.delete(key);
   readEnds(reads, records, shown, links);
+  // A parent's tree counts every task under it, so each parent's own
+  // parents count again; a shown row's parents are always in hand (`shownOf`).
+  for (const id of [...parents]) {
+    let parentId = records.get(id)?.parentId;
+    for (let depth = 0; parentId && !parents.has(parentId) && depth < 64; depth += 1) {
+      parents.add(parentId);
+      parentId = records.get(parentId)?.parentId;
+    }
+  }
   const counted = [...parents].filter((id) => shown.has(id));
-  const counts = tasks.childCounts(counted);
+  const counts = partCountsOf(tasks, counted);
   for (const id of counted) {
     const count = counts.get(id);
     if (count) cache.childCounts.set(id, count);
@@ -290,8 +303,11 @@ export function refresh(
   if (touched.length > 0) {
     for (const id of shown) {
       const record = records.get(id);
-      const diagnoses = record?.delivery?.ciRepair?.diagnoses;
-      if (record?.status !== "active" || !diagnoses) continue;
+      // Status first: a closed row is lean and reads its check repair record
+      // back from the saved record (`boardRecords.ts`).
+      if (record?.status !== "active") continue;
+      const diagnoses = record.delivery?.ciRepair?.diagnoses;
+      if (!diagnoses) continue;
       if (diagnoses.some((d) => d.dependencyTask && reads.touched.has(d.dependencyTask)))
         rebuild.add(id);
     }
@@ -350,6 +366,16 @@ export function refresh(
   return { ...cache, shown, graph, tasks: rows, ...linkViewsOf(links, shown, cache) };
 }
 
+/** Each parent's part counts, with its whole tree's on a parent whose parts have parts. */
+function partCountsOf(tasks: TaskService, ids: readonly string[]): Map<string, PartCounts> {
+  const counts = tasks.childCounts(ids);
+  for (const [id, tree] of tasks.treeCounts([...counts.keys()])) {
+    const count = counts.get(id);
+    if (count) counts.set(id, { ...count, tree });
+  }
+  return counts;
+}
+
 /**
  * The rows the board shows, from the records in hand: the live set, the
  * week's closed work and any minimized card's task, and the parents of
@@ -384,9 +410,9 @@ function shownOf(
     while (parentId && !reached.has(parentId) && depth < 64) {
       let parent = records.get(parentId);
       if (!parent) {
-        parent = reads.options.tasks.get(parentId);
-        if (!parent) break;
-        records.set(parent.id, parent);
+        const read = reads.options.tasks.get(parentId);
+        if (!read) break;
+        parent = keep(reads, records, read);
       }
       shown.add(parent.id);
       reached.add(parent.id);
@@ -414,8 +440,19 @@ function readEnds(
     if (!shown.has(link.toId)) ends.add(link.toId);
   }
   for (const record of reads.options.tasks.getMany([...ends].filter((id) => !records.has(id))))
-    records.set(record.id, record);
+    keep(reads, records, record);
   for (const id of [...records.keys()]) if (!shown.has(id) && !ends.has(id)) records.delete(id);
+}
+
+/**
+ * Keeps a row read for the board, a closed one lean (`boardRecords.ts`):
+ * the board's records hold the week's closed work, and its saved words are
+ * most of what they would hold.
+ */
+function keep(reads: BoardReads, records: Map<string, TaskRecord>, record: TaskRecord): TaskRecord {
+  const kept = boardRecordOf(record, (id) => reads.options.tasks.get(id));
+  records.set(kept.id, kept);
+  return kept;
 }
 
 function sameWaitChain(a: TaskView["waitChain"], b: TaskView["waitChain"]): boolean {

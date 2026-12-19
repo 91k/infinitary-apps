@@ -8,6 +8,7 @@ import { CLAUDE_CLIENT_MISSING_TEXT, claudeClientOutdatedText } from "@shared/cl
 import { settingFrom } from "@shared/envSettings";
 import { returnsToLoopback } from "@shared/signIns";
 import { hostEnv, loginPathCapture } from "../hostEnv";
+import { unpackedAsarPath } from "../plainFs";
 import { hostPlatform, hostPlatformProfile } from "../platform";
 import { isDefaultClaudeConfigDir } from "./claudeQuota";
 
@@ -38,6 +39,12 @@ export const STATUS_TIMEOUT_MS = 20_000;
 export const CLAUDE_AUTH_STATUS_ARGS = ["auth", "status", "--json"] as const;
 /** A login is a human-paced browser flow; give it room, but not forever. */
 export const LOGIN_TIMEOUT_MS = 5 * 60 * 1000;
+/**
+ * How long `claude auth login` may run before printing its sign-in link.
+ * It prints the link as it starts; Pi's sign-ins allow 15 seconds for
+ * their first step, and this allows twice that.
+ */
+export const LOGIN_IDLE_MS = 30_000;
 /** A `--version` read is instant; anything slower is a wedged binary. */
 export const VERSION_TIMEOUT_MS = 10_000;
 /** A login shell can stall on a prompt; the lookup gets this and no more. */
@@ -360,19 +367,6 @@ export function claudeClientIssueText(check: ClaudeClientCheck): string | undefi
   return undefined;
 }
 
-/** A path segment that is an asar archive, plus the separator after it. */
-const ASAR_SEGMENT = /([^/\\]+\.asar)([/\\])/;
-
-/**
- * The same file as it really sits on disk, next to the archive rather than
- * inside it. electron-builder unpacks native trees to `<name>.asar.unpacked/`
- * for exactly this reason. No client ships in the archive any more (F14),
- * but an override may still name one, and the guard costs nothing.
- */
-export function unpackedAsarPath(path: string): string | undefined {
-  return ASAR_SEGMENT.test(path) ? path.replace(ASAR_SEGMENT, "$1.unpacked$2") : undefined;
-}
-
 /**
  * A path this module may hand to `spawn`, or nothing.
  *
@@ -479,6 +473,8 @@ export const runClaude: RunClaude = (args, configDir, options = {}) => {
   return new Promise<ClaudeRunResult>((resolve, reject) => {
     const child = spawn(executable, args, {
       stdio: ["pipe", "pipe", "pipe"],
+      // Without it, each status, sign-in and sign-out run opens a console window on Windows.
+      windowsHide: true,
       env: withoutAwsEnvironment({ ...claudeEnvFor(hostEnv(), configDir), ...options.env }),
     });
     let stdout = "";

@@ -103,11 +103,6 @@ fun JoinScreen(home: PhoneHome) {
     // Once the computer answers its link, the sheet closes and the phone joins with it.
     LaunchedEffect(joining) { if (joining) addressing = false }
 
-    DisposableEffect(Unit) {
-        home.nearby.start()
-        onDispose { home.nearby.stop() }
-    }
-
     if (scanning) {
         ScanScreen(onCode = { scanning = false; home.offer(it) }, onPaste = { scanning = false; pasting = true }, onClose = { scanning = false })
         return
@@ -217,7 +212,7 @@ private fun WayIn(icon: ImageVector, title: String, line: String, tag: String, e
             Text(title, style = PhoneFonts.body, color = palette.text)
             Text(line, style = PhoneFonts.caption, color = palette.secondary)
         }
-        Icon(PhoneIcons.chevronRight, contentDescription = null, tint = palette.muted, modifier = Modifier.size(20.dp))
+        RowChevron(20.dp)
     }
 }
 

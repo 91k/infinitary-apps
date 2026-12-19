@@ -39,6 +39,42 @@ const SH = basename(realpathSync("/bin/sh"));
 // Native custody/authentication are explicit stand-ins; this proves controller
 // behavior, never a platform store or a person's live system confirmation.
 
+/**
+ * A Settings controller whose recovery backup is kept in memory and restored
+ * from there, and a calendar use by a task, approved once.
+ */
+function withBackups() {
+  const f = fixture();
+  let backup: RecoveryFiles | undefined;
+  const settings = f.make(true, {
+    chooseSave: async () => async (files) => {
+      backup = { archive: Buffer.from(files.archive), key: Buffer.from(files.key) };
+      return "saved";
+    },
+    chooseRestore: async () => {
+      if (!backup) throw new Error("No fixture backup.");
+      return { archive: Buffer.from(backup.archive), key: Buffer.from(backup.key) };
+    },
+  });
+  const use = async (id: string, task: string) => {
+    const asked = await settings.broker(
+      { id, reason: "Read my next planning meeting", broker: "calendar", input: {} },
+      task,
+    );
+    await f.click(SECRETS_WORDS.once, f.cards.at(-1), settings);
+    await settings.takeBrokerResult(asked.request);
+    return asked.request;
+  };
+  /** Use history as the controller lists it: request, when asked, and whether recovered. */
+  const listed = async () =>
+    (await settings.view()).history.map(({ request, requestedAt, recoveredFrom }) => [
+      request,
+      requestedAt,
+      !!recoveredFrom,
+    ]);
+  return { f, settings, use, listed };
+}
+
 describe("trusted Secrets settings", () => {
   it("a delayed refresh cannot bring deleted history back into the current view", async () => {
     // INF-1109: the displayed result of an explicit deletion must stay deleted.
@@ -850,7 +886,7 @@ describe("trusted Secrets settings", () => {
     await b.cancel(second.request);
   });
 
-  it("names the task that last asked for each secret, across a restart", async () => {
+  it("names the task that last used each secret, across a restart", async () => {
     // INF-1690 piece 1 (the captain's direction B): each row on the Secrets
     // page says which task used the secret and when.
     const f = fixture();
@@ -858,41 +894,166 @@ describe("trusted Secrets settings", () => {
     expect((await f.settings.view()).entries[0]).toMatchObject({ lastRequest: null });
     expect((await f.settings.view()).entries[0]).not.toHaveProperty("lastTask");
     const cwd = await realpath(f.dir);
-    const asked = await f.settings.commandFor({ task: "task-a" }).inject({
-      id: "planning-check",
-      reason: "Check the approved planning key",
-      cwd,
-      argv: ["/bin/sh", "-c", "exit 0"],
-      env: { SERVICE_TOKEN: "calendar" },
-    });
+    const script = join(cwd, "check-planning.sh");
+    await writeFile(script, 'test -n "$SERVICE_TOKEN"\n');
+    const check = async (task: string) => {
+      const asked = await f.settings.commandFor({ task }).inject({
+        id: `planning-check-${task}`,
+        reason: "Check the approved planning key",
+        cwd,
+        argv: ["/bin/sh", script],
+        env: { SERVICE_TOKEN: "calendar" },
+      });
+      expect(asked.state).toBe("waiting");
+      await f.click(SECRETS_WORDS.once);
+      await vi.waitFor(async () =>
+        expect(
+          (await f.settings.view()).uses.find((one) => one.request === asked.request)?.state,
+        ).toBe("completed"),
+      );
+    };
+    const brokered = async (id: string, task?: string) => {
+      const asked = await f.request(id, task);
+      await f.click(SECRETS_WORDS.once);
+      await f.settings.takeBrokerResult(asked.request);
+    };
+    await check("task-a");
     expect((await f.settings.view()).entries[0]).toMatchObject({
       lastRequest: 1000,
       lastTask: TASK_TITLES["task-a"],
     });
     // The history keeps the asking task, so a reopened home still names it.
     expect((await f.make().view()).entries[0]?.lastTask).toBe(TASK_TITLES["task-a"]);
-    await f.settings.commandFor({ task: "task-a" }).cancel(asked.request);
     f.advance(1000);
-    await f.request("brokered-for-b", "task-b");
+    await brokered("brokered-for-b", "task-b");
     expect((await f.settings.view()).entries[0]).toMatchObject({
       lastRequest: 2000,
       lastTask: TASK_TITLES["task-b"],
     });
-    // A request no task made, or one by a task the home no longer knows, names only when.
+    // A use no task made, or one by a task the home no longer knows, names only when.
     f.advance(1000);
-    await f.request("brokered-without-task");
+    await brokered("brokered-without-task");
     expect((await f.settings.view()).entries[0]).toMatchObject({ lastRequest: 3000 });
     expect((await f.settings.view()).entries[0]).not.toHaveProperty("lastTask");
     f.advance(1000);
-    await f.settings.commandFor({ task: "task-gone" }).inject({
-      id: "planning-check",
-      reason: "Check the approved planning key",
-      cwd,
-      argv: ["/bin/sh", "-c", "exit 0"],
-      env: { SERVICE_TOKEN: "calendar" },
-    });
+    await check("task-gone");
     expect((await f.settings.view()).entries[0]).toMatchObject({ lastRequest: 4000 });
     expect((await f.settings.view()).entries[0]).not.toHaveProperty("lastTask");
+  });
+
+  it("says a secret was used only by a use that ran: a request refused, cancelled or waiting leaves the row as it was", async () => {
+    // INF-13473's finding on a Windows PC: a task asked, Not now was pressed
+    // and nothing ran, yet the row read "Used today by" that task. The row
+    // names the newest use that gave the secret out; Use history keeps every
+    // request with how it ended (docs/secrets.md, "Trusted controller").
+    const f = fixture();
+    await f.settings.put(INPUT);
+    const row = async () => (await f.settings.view()).entries[0];
+
+    const refused = await f.request("planning-refused", "task-a");
+    expect((await row())?.lastRequest).toBeNull();
+    await f.click(SECRETS_WORDS.deny);
+    expect(await row()).toMatchObject({ lastRequest: null });
+    expect(await row()).not.toHaveProperty("lastTask");
+
+    f.advance(1000);
+    const ran = await f.request("planning-ran", "task-b");
+    await f.click(SECRETS_WORDS.once);
+    await f.settings.takeBrokerResult(ran.request);
+    expect(await row()).toMatchObject({ lastRequest: 2000, lastTask: TASK_TITLES["task-b"] });
+
+    f.advance(1000);
+    const refusedLater = await f.request("planning-refused-later", "task-a");
+    await f.click(SECRETS_WORDS.deny);
+    f.advance(1000);
+    const cwd = await realpath(f.dir);
+    const script = join(cwd, "check-planning.sh");
+    await writeFile(script, 'test -n "$SERVICE_TOKEN"\n');
+    const command = f.settings.commandFor({ task: "task-a" });
+    const cancelled = await command.inject({
+      id: "planning-cancelled",
+      reason: "Check the approved planning key",
+      cwd,
+      argv: ["/bin/sh", script],
+      env: { SERVICE_TOKEN: "calendar" },
+    });
+    expect(await row()).toMatchObject({ lastRequest: 2000, lastTask: TASK_TITLES["task-b"] });
+    await command.cancel(cancelled.request);
+    expect(await row()).toMatchObject({ lastRequest: 2000, lastTask: TASK_TITLES["task-b"] });
+    // A reopened home reads the same use; a service's use names no task there.
+    expect((await f.make().view()).entries[0]).toMatchObject({ lastRequest: 2000 });
+
+    expect(
+      (await f.settings.view()).history.map(({ request, state }) => ({ request, state })),
+    ).toEqual([
+      { request: refused.request, state: "denied" },
+      { request: ran.request, state: "completed" },
+      { request: refusedLater.request, state: "denied" },
+      { request: cancelled.request, state: "cancelled" },
+    ]);
+  });
+
+  it("after a restore on the same computer, lists each use once, newest last, and the row names the newest", async () => {
+    // INF-14396: a backup carries this home's history, and a restore here
+    // keeps the local journal and each secret's reference. The row read the
+    // last listed use, and history listed the backup's copies after the live
+    // ones, so a use that ran after the restore lost to an older recovered
+    // copy (docs/secrets.md, "Trusted controller").
+    // INF-14407: Use history listed each earlier use twice, the recovered
+    // copy last, which the page shows first; it lists each use once, by the
+    // request it was asked under, in date order (docs/secrets.md, "History").
+    const { f, settings, use, listed } = withBackups();
+    const row = async () => (await settings.view()).entries[0];
+    await settings.put(INPUT);
+    const earlier = await use("planning-before-backup", "task-a");
+    expect(await row()).toMatchObject({ lastRequest: 1000, lastTask: TASK_TITLES["task-a"] });
+    expect((await settings.action({ kind: "backup-recovery" })).message).toBe(
+      SECRETS_RECOVERY_WORDS.save.saved,
+    );
+    f.advance(1000);
+    expect((await settings.action({ kind: "restore-recovery" })).message).toBe(
+      SECRETS_RECOVERY_WORDS.restore.restored,
+    );
+    // The backup's copy is the use this home's journal holds: listed once, as this home's own.
+    expect(await listed()).toEqual([[earlier, 1000, false]]);
+    expect(await row()).toMatchObject({ lastRequest: 1000, lastTask: TASK_TITLES["task-a"] });
+
+    f.advance(1000);
+    const later = await use("planning-after-restore", "task-b");
+    expect(await row()).toMatchObject({ lastRequest: 3000, lastTask: TASK_TITLES["task-b"] });
+    expect(await listed()).toEqual([
+      [earlier, 1000, false],
+      [later, 3000, false],
+    ]);
+  });
+
+  it("after a restore of a backup whose uses this home deleted, lists the recovered use among its own by date", async () => {
+    // INF-14407: history listed recovered uses after this home's own
+    // whatever their dates, so the page showed an older recovered use above
+    // a newer one. A recovered use the home no longer holds stays, labeled
+    // recovered, in date order (docs/secrets.md, "History").
+    const { f, settings, use, listed } = withBackups();
+    await settings.put(INPUT);
+    const earlier = await use("planning-before-backup", "task-a");
+    expect((await settings.action({ kind: "backup-recovery" })).message).toBe(
+      SECRETS_RECOVERY_WORDS.save.saved,
+    );
+    await f.answer(
+      SECRET_QUESTION_WORDS.deleteHistory,
+      (await settings.action({ kind: "delete-history" })).question,
+      settings,
+    );
+    expect(await listed()).toEqual([]);
+    f.advance(1000);
+    expect((await settings.action({ kind: "restore-recovery" })).message).toBe(
+      SECRETS_RECOVERY_WORDS.restore.restored,
+    );
+    f.advance(1000);
+    const later = await use("planning-after-restore", "task-b");
+    expect(await listed()).toEqual([
+      [expect.stringMatching(new RegExp(`^recovered:.+:${earlier}$`)), 1000, true],
+      [later, 3000, false],
+    ]);
   });
 
   it("delivers one terminal receipt to each waiting requester, never the broker's value or result", async () => {

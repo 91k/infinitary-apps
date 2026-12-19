@@ -1,7 +1,6 @@
 import { BATCH_CHECK, type BatchSendBackFact, batchKindOf } from "@shared/batches";
 import {
   type Card,
-  MERGE_ANYWAY_ACTION,
   MERGE_HELD_MARK,
   mergeEffectOf,
   SETTLE_FACT_VALUE_CLASS,
@@ -31,10 +30,20 @@ import {
   checksSpanWords,
 } from "@shared/checksSpan";
 import { type FactDotState, factDotSvg } from "@shared/factDot";
+import { sameRequestLink } from "@shared/forge";
 import { changePageUrl } from "@shared/forgeKinds";
 import { overrideCellWords, overrideWords, standingOverride } from "@shared/holds";
 import { formatList } from "@shared/i18n/format";
-import { englishOf, type Said, said, saidMark, saidPart, saidWords } from "@shared/i18n/said";
+import * as m from "@shared/i18n/messages.generated";
+import {
+  englishOf,
+  type Said,
+  said,
+  saidList,
+  saidMark,
+  saidPart,
+  saidWords,
+} from "@shared/i18n/said";
 import { HELD_LINE, heldMerges, mergeActionsOf } from "@shared/mergeHeld";
 import {
   type ProjectFileChange,
@@ -50,6 +59,7 @@ import {
   reviewWho,
 } from "@shared/pullReview";
 import { opensPullRequest, type RepoDelivery } from "@shared/repos";
+import { crewSectionsOf, projectRunbookId, type RunbookManifest } from "@shared/runbooks";
 import {
   BATCH_CHECK_WORDS,
   CHECK_WORDS,
@@ -76,6 +86,7 @@ import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 import { checkVerdicts } from "./checkVerdicts";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { currentHandoff } from "./draftHandoff";
 import { offeredDraftReview, offeredPullReview } from "./pullReviews";
 import { reviewCoversHead, reviewPassesUnpushed, reviewSameFilesAt } from "./reviewCarry";
 
@@ -98,7 +109,8 @@ export type SettleFactsReading = {
   othersOpen: () => boolean;
   /** The words a settle card's merge reads now, when the host names it; undefined leaves it. */
   mergeLabel?: (card: Card) => string | undefined;
-  mergeAnyway?: (card: Card) => boolean;
+  sendOnlyRound?: (card: Card) => string | null | undefined;
+  mergeAnyway?: (card: Card) => string | undefined;
   /**
    * Why a merge card no longer shows its task's current change
    * (`MergeBehind`): null while it shows it, undefined when the card has
@@ -126,8 +138,10 @@ export type MergeBehind = {
    * card is shown again, though the change itself did not move.
    * `unpushed`: the task's working copy holds commits newer than the card's
    * version that were never pushed (INF-7438), so a merge would leave them out.
+   * `committed`: a local-only change's working copy is at a newer commit
+   * than the card's version (#483), which no push ever names.
    */
-  why: "pushed" | "other" | "earlier" | "unpushed" | "story";
+  why: "pushed" | "other" | "earlier" | "unpushed" | "committed" | "story";
   /** The version the card showed. */
   shown?: string;
   /** The change's version now, when the record names one. */
@@ -145,7 +159,7 @@ export function holdsMerge(behind: MergeBehind | null | undefined): behind is Me
 
 /** The held line itself, keeping the merges it took off. */
 export function heldLine(
-  why: "pushed" | "other" | "earlier" | "unpushed",
+  why: "pushed" | "other" | "earlier" | "unpushed" | "committed",
   merges: Card["actions"],
 ): string {
   const kept = escapeCardText(JSON.stringify(merges));
@@ -156,7 +170,9 @@ export function heldLine(
         ? "mergeHeldEarlier"
         : why === "unpushed"
           ? "mergeHeldUnpushed"
-          : "mergeHeldOther",
+          : why === "committed"
+            ? "mergeHeldCommitted"
+            : "mergeHeldOther",
   );
   return `<p class="inf-panel" ${MERGE_HELD_MARK}="${kept}">${saidMark(words, "strong")}</p>`;
 }
@@ -202,7 +218,8 @@ export function settleCardFacts(card: Card, read: SettleFactsReading): Card {
   // card current again gets back the merge the line kept; a line on a card
   // with no offer to compare is dropped and brings nothing back.
   const line = HELD_LINE.test(card.body);
-  const behind = line || card.actions.some(merges) ? read.behind?.(card) : undefined;
+  const behind =
+    line || card.actions.some((a) => merges(a) || a.sendDraft) ? read.behind?.(card) : undefined;
   if (line && read.behind && !holdsMerge(behind)) {
     const ids = new Set(card.actions.map((action) => action.id));
     const back = behind === undefined ? [] : (heldMerges(card.body) ?? []);
@@ -251,15 +268,15 @@ export function settleCardFacts(card: Card, read: SettleFactsReading): Card {
   // Merge anyway follows the record like the merge's words: it stands
   // beside the merge while the host offers it, and goes when it does not.
   const anyway = (card: Card): Card => {
-    const offered = card.actions.some((action) => action.passes === "checks");
-    const wanted = card.actions.some(merges) && read.mergeAnyway?.(card) === true;
-    if (offered === wanted) return card;
-    if (!wanted)
-      return { ...card, actions: card.actions.filter((action) => action.passes !== "checks") };
-    const at = card.actions.findIndex(merges);
-    const beside = card.actions[at];
+    const offered = card.actions.find((action) => action.passes === "checks");
+    const wanted = card.actions.some(merges) ? read.mergeAnyway?.(card) : undefined;
+    if (offered?.id === wanted) return card;
+    const actions = card.actions.filter((action) => action.passes !== "checks");
+    if (!wanted) return { ...card, actions };
+    const at = actions.findIndex(merges);
+    const beside = actions[at];
     const action: Card["actions"][number] = {
-      id: MERGE_ANYWAY_ACTION,
+      id: wanted,
       label: MERGE_ANYWAY_WORDS,
       variant: "secondary",
       effect: (beside && mergeEffectOf(beside)) ?? { kind: "merge", after: "close" },
@@ -267,9 +284,36 @@ export function settleCardFacts(card: Card, read: SettleFactsReading): Card {
     };
     return {
       ...card,
-      actions: [...card.actions.slice(0, at), action, ...card.actions.slice(at)],
+      actions: [...actions.slice(0, at), action, ...actions.slice(at)],
     };
   };
+  // Never relabel a merge as a send. Even a stale window must submit a different action ID.
+  const sending = card.actions.find((a) => a.sendDraft);
+  if ((sending || card.actions.some(merges)) && read.sendOnlyRound) {
+    const round = read.sendOnlyRound(card);
+    if (round === null || (sending && sending.sendDraft !== round))
+      card = {
+        ...card,
+        body: saidMark(said("draftOnlyOfferEnded"), "p") + card.body,
+        actions: card.actions.filter((a) => !merges(a) && !a.passes && !a.sendDraft),
+      };
+    else if (round && !sending)
+      card = {
+        ...card,
+        actions: card.actions
+          .filter((a) => !a.passes)
+          .map((a) =>
+            merges(a)
+              ? {
+                  id: `send-draft-${round}`,
+                  label: m.draftOnlyButton(),
+                  default: true,
+                  sendDraft: round,
+                }
+              : a,
+          ),
+      };
+  }
   const facts = withMergeClosesLine(
     read.facts(taskFactsPartOf(card)),
     card.actions,
@@ -637,14 +681,16 @@ export class SettleFacts {
     const approval = offeredPullReview(factsDelivery);
     // The crew's review draft (docs/forge.md, "A project whose merges need a
     // review"): who the click would ask, before anyone has seen it.
-    const draft = offersReviewDraft(factsDelivery);
+    const handoff = currentHandoff(factsDelivery);
+    const sendOnly = handoff?.draft;
+    const draft = sendOnly || offersReviewDraft(factsDelivery);
     if (draft) {
       const kept = offeredDraftReview(factsDelivery);
       state(
         "approval",
         "idle",
         saidMark(said("settleApprovalLabel")),
-        saidMark(draftApprovalWords(kept)),
+        saidMark(sendOnly ? draftOnlyWords(handoff) : draftApprovalWords(kept)),
       );
     } else if (approval) {
       const who = reviewWho(approval);
@@ -691,14 +737,12 @@ export class SettleFacts {
     // strip words it in its own language and a reader that does not shows
     // the English. A section the host draws from its record, such as a
     // runbook's Live validation, counts the record as its card draws it.
-    // Every open card's strip is drawn again on each refresh, so the lookup
-    // reads the kept runbook walk (`Runbooks.cardSection`).
     const story = this.options.tasks.delivery
       .changePresentation(taskId, scoped?.branch, scoped?.prNumber)
       ?.revisions.at(-1);
     if (story && (offered === undefined || story.head === offered)) {
       const records = recordSections(story, (id) =>
-        this.options.runbooks?.cardSection(id, record.repoId ?? undefined, { kept: true }),
+        this.options.runbooks?.cardSection(id, record.repoId ?? undefined),
       );
       for (const section of [...records, ...(story.cardSections ?? [])]) {
         if (!section.foot) continue;
@@ -860,6 +904,62 @@ export class SettleFacts {
     });
   }
 
+  /**
+   * What merging does to one runbook a repository's own folder brings
+   * (docs/project-files.md, "On a merge card"): a new one arrives off in
+   * the repository's project, and a change names the parts it reaches,
+   * which apply at once since the captain's merge brings them.
+   */
+  private projectRunbookSaid(
+    repoId: string | undefined,
+    reach: Extract<ReturnType<typeof projectFileReach>[number], { kind: "runbook" }>,
+  ): Said {
+    const known =
+      repoId === undefined
+        ? undefined
+        : this.options.projectRunbooks?.folderOf(projectRunbookId(repoId, reach.folder));
+    const runbook = known?.manifest.name ?? reach.folder;
+    const project =
+      repoId === undefined ? undefined : this.options.projectRunbooks?.projectOf(repoId)?.name;
+    if (reach.change === "add")
+      return project
+        ? said("projectFilesMergeRunbookAdd", { runbook, project })
+        : said("projectFilesMergeRunbookAddHere", { runbook });
+    if (reach.change === "remove") return said("projectFilesMergeRunbookRemove", { runbook });
+    const parts = runbookPartsOf(reach.files, known?.manifest);
+    return said("projectFilesMergeRunbookChange", {
+      runbook,
+      parts: saidList(parts),
+    });
+  }
+
+  /**
+   * What merging does to one panel a repository's own folder brings
+   * (docs/project-files.md, "On a merge card"): a new one arrives off, and a
+   * change applies at once only within what was agreed.
+   */
+  private projectPanelSaid(
+    repoId: string | undefined,
+    reach: Extract<ReturnType<typeof projectFileReach>[number], { kind: "panel" }>,
+  ): Said {
+    const known =
+      repoId === undefined
+        ? undefined
+        : this.options.projectPanels
+            ?.views()
+            .find((view) => view.repository.id === repoId && view.folder === reach.folder);
+    const panel = known?.title ?? reach.folder;
+    const project =
+      known?.project.name ??
+      (repoId === undefined ? undefined : this.options.projectRunbooks?.projectOf(repoId)?.name);
+    if (reach.change === "add")
+      return project
+        ? said("projectFilesMergePanelAdd", { panel, project })
+        : said("projectFilesMergePanelAddHere", { panel });
+    if (reach.change === "remove") return said("projectFilesMergePanelRemove", { panel });
+    return said("projectFilesMergePanelChange", { panel });
+  }
+
   /** One sentence per rule or file the change reaches under `.infinitary/`, or nothing. */
   private projectFilesLine(
     repoId: string | undefined,
@@ -877,6 +977,8 @@ export class SettleFacts {
           ? settings.map(projectSettingSaid)
           : [said("projectFilesMergeSettings")];
       if (reach.kind === "other") return said("projectFilesMergeOther", { path: reach.path });
+      if (reach.kind === "runbook") return this.projectRunbookSaid(repoId, reach);
+      if (reach.kind === "panel") return this.projectPanelSaid(repoId, reach);
       const rule = names.get(reach.key) ?? reach.key;
       if (reach.change === "add") return said("projectFilesMergeAdd", { rule });
       if (reach.change === "remove") return said("projectFilesMergeRemove", { rule });
@@ -1134,6 +1236,11 @@ function nonCurrentDelivery(
       ...(override ? { override: override as TaskDelivery["override"] } : {}),
       ...(pullReview ? { pullReview } : {}),
       ...(reviewDraft ? { reviewDraft } : {}),
+      ...(record.delivery?.draftHandoff?.number === prNumber &&
+      !record.delivery?.checkTarget &&
+      sameRequestLink(prUrl, record.delivery?.draftHandoff?.url)
+        ? { draftHandoff: record.delivery?.draftHandoff }
+        : {}),
     },
   };
 }
@@ -1302,6 +1409,13 @@ export function storyNoteMergeReceipt(record: TaskRecord, card: Card): ChangeRec
   return receipt;
 }
 
+function draftOnlyWords(review: NonNullable<TaskDelivery["draftHandoff"]>): Said {
+  if (!review?.asks) return said("draftOnlyRecipientsUnknown");
+  if (!review.asks.length) return said("settleApprovalDraftNoOne");
+  const who = formatList([...new Set(review.asks.map(reviewerHandle))]);
+  return review.eligible ? said("draftOnlyEligible", { who }) : said("draftOnlyAsks", { who });
+}
+
 /**
  * What the merge click does with the crew's review draft, as the Approval
  * state says it: who the host would ask, code owners marked, or who its
@@ -1324,3 +1438,38 @@ function draftApprovalWords(review: KeptPullReview | undefined): Said {
   if (owners.length === handles.length) return said("settleApprovalDraftAsksOwners", { who });
   return said("settleApprovalDraftAsksSomeOwners", { who, owners: formatList(owners) });
 }
+
+/**
+ * The parts of a project's runbook a change reaches, by its changed files
+ * inside the runbook's folder and the manifest the app last read, in the
+ * order its line names them; a file the manifest does not name is among
+ * its other files.
+ */
+export function runbookPartsOf(
+  files: readonly string[],
+  manifest: RunbookManifest | undefined,
+): [RunbookPartWord, ...RunbookPartWord[]] {
+  const crew = new Set(manifest ? crewSectionsOf(manifest).map((section) => section.file) : []);
+  const skills = manifest?.skills?.replace(/\/+$/, "");
+  const parts = new Set<RunbookPartWord>();
+  for (const file of files) {
+    if (file === "runbook.json") parts.add("projectFilesRunbookPartManifest");
+    else if (file === manifest?.firstmate) parts.add("projectFilesRunbookPartGuide");
+    else if (crew.has(file)) parts.add("projectFilesRunbookPartCrew");
+    else if (skills && file.startsWith(`${skills}/`)) parts.add("projectFilesRunbookPartSkills");
+    else parts.add("projectFilesRunbookPartOther");
+  }
+  const ordered = RUNBOOK_PART_ORDER.filter((part) => parts.has(part));
+  return ordered.length
+    ? (ordered as [RunbookPartWord, ...RunbookPartWord[]])
+    : ["projectFilesRunbookPartOther"];
+}
+
+const RUNBOOK_PART_ORDER = [
+  "projectFilesRunbookPartGuide",
+  "projectFilesRunbookPartCrew",
+  "projectFilesRunbookPartSkills",
+  "projectFilesRunbookPartManifest",
+  "projectFilesRunbookPartOther",
+] as const;
+type RunbookPartWord = (typeof RUNBOOK_PART_ORDER)[number];

@@ -353,7 +353,7 @@ export function createCatalogDispatch({
       const trailOf = ACTIONS[name].trailOf;
       if (trailOf) {
         const said = trailOf(args, result, before.get(name));
-        if (said) trail(name, said, actor);
+        if (said) trail(name, said, actor, ACTIONS[name].settlesAs?.(said));
         continue;
       }
       // A window's setter answers its whole value, validated, so a change it
@@ -369,6 +369,14 @@ export function createCatalogDispatch({
         !ACTIONS[name].alwaysTrail &&
         name !== "refresh-usage" &&
         isDeepStrictEqual(actionValue(name, before.get(name)), actionValue(name, after))
+      )
+        continue;
+      const saidBy = ACTIONS[name].saidBy as ActionName | undefined;
+      if (
+        saidBy &&
+        names.includes(saidBy) &&
+        ACTIONS[saidBy].current === ACTIONS[name].current &&
+        !isDeepStrictEqual(actionValue(saidBy, before.get(saidBy)), actionValue(saidBy, after))
       )
         continue;
       const value = actionValue(name, after);
@@ -612,7 +620,9 @@ export function createCatalogDispatch({
         const current = after as RunbookView[];
         const book = current.find((book) => book.id === args[0]);
         const was = previous.find((book) => book.id === args[0]);
-        if (book && was)
+        // A project's runbook turned on for the first time stays off until the captain's Add it on its card.
+        const asked = args[1] === true && !book?.enabled && book?.project?.asking === true;
+        if (book && was && !asked)
           trail(
             name,
             {

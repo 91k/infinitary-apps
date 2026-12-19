@@ -3,6 +3,7 @@ import type { AuditEvent } from "@shared/auditEvents";
 import { HERE } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import type { InvokeRequest, InvokeResponse } from "@shared/ipc";
+import { type BrowserRuleValues, browserRuleValues, NO_POLICY } from "@shared/managedPolicy";
 import type {
   ComputerSignIns,
   OfferedSignIn,
@@ -25,7 +26,7 @@ import {
   type BrowserOrderResponse,
   browserOrders,
 } from "@shared/workBrowsers";
-import { askingView } from "../askedFromAView";
+import { askedFromAView, askingView, askingViewLists } from "../askedFromAView";
 import { browserPolicyRefusal, browserPolicyResult } from "../browser/browserPolicy";
 import { siteNamed } from "../browser/browserRecord";
 import type { BrowserAnswer } from "../browser/crewmateCommands";
@@ -89,6 +90,8 @@ const PAGE_START = contractChange("page-start");
 const TYPED_ADDRESS = contractChange("browser-typed-address");
 /** The captain's Open over http there (`browser-open-over-http.md`). */
 const OVER_HTTP = contractChange("browser-open-over-http");
+/** A page's dialog the captain answers there (`browser-page-dialogs.md`). */
+const PAGE_DIALOGS = contractChange("browser-page-dialogs");
 
 export type PlacedBrowsersOptions = {
   devices: Pick<WorkDevices, "ask" | "onWorkDevice" | "version">;
@@ -118,6 +121,8 @@ export type PlacedBrowsersOptions = {
   privateSites?: Pick<PrivateSites, "list">;
   /** Whether this Mac's administrator turned off the built-in engine, which a browser there also follows. */
   installedOnly?: () => boolean;
+  /** This Mac's administrator's browser keys, which a browser there also follows. */
+  browserRules?: () => BrowserRuleValues;
   /** One line on the task's own timeline. */
   note: (taskId: string, text: string) => void;
   /** A task's browser changed for the captain: its record and view read it again. */
@@ -623,6 +628,10 @@ export class PlacedBrowsers implements PlacedBrowserSink {
     return this.options.installedOnly?.() === true;
   }
 
+  browserRules(): BrowserRuleValues {
+    return this.options.browserRules?.() ?? browserRuleValues(NO_POLICY);
+  }
+
   heardFact(deviceId: string, task: string, fact: TaskBrowserFact | null, unstarted?: true): void {
     this.heard(deviceId, task, fact, unstarted);
   }
@@ -770,6 +779,7 @@ export class PlacedBrowsers implements PlacedBrowserSink {
       {
         ...(handle ? { handle } : {}),
         here: this.captainThere(taskId),
+        ...this.dialogsThere(taskId),
       },
       true,
     );
@@ -796,12 +806,17 @@ export class PlacedBrowsers implements PlacedBrowserSink {
     ) {
       return { ok: false, text: m.cardBrowserHttpUpdate() };
     }
+    // A computer without the change never holds a dialog, so none of its pages waits on an answer.
+    if (input.kind === "dialog" && !("dialogs" in this.dialogsThere(taskId))) {
+      return { ok: false, text: m.cardBrowserDialogGone() };
+    }
     const answer = (await this.order(
       taskId,
       "inf:task-browser:input",
       {
         input,
         here: this.captainThere(taskId),
+        ...this.dialogsThere(taskId),
       },
       input.kind === "open" || input.kind === "http" || input.kind === "go",
     )) as TaskBrowserInputResult;
@@ -842,6 +857,18 @@ export class PlacedBrowsers implements PlacedBrowserSink {
       answer,
       here: this.captainThere(taskId),
     });
+  }
+
+  /**
+   * For a computer with the change, whether the window the captain uses now
+   * shows a page's dialog (docs/task-browser.md, "A page's dialog"); one
+   * without it is sent nothing, and answers every dialog Cancel.
+   */
+  private dialogsThere(taskId: string): { dialogs?: boolean } {
+    const deviceId = this.options.deviceOf(taskId);
+    if (!deviceId || !listsChange(this.options.devices.version(deviceId)?.changes, PAGE_DIALOGS))
+      return {};
+    return { dialogs: captainShowsDialogs() };
   }
 
   /**
@@ -1261,6 +1288,16 @@ function captainHere(): boolean {
   return askingView() === undefined;
 }
 
+/**
+ * Whether the window the captain uses now shows a page's dialog
+ * (docs/task-browser.md, "A page's dialog"): this computer's own window
+ * does, and a paired view once it lists the change, since one without it
+ * would leave a page its dialog holds with nothing to answer it.
+ */
+function captainShowsDialogs(): boolean {
+  return !askedFromAView() || askingViewLists(PAGE_DIALOGS);
+}
+
 export class HomeBrowsers {
   constructor(
     private readonly local: TaskBrowsers,
@@ -1350,10 +1387,10 @@ export class HomeBrowsers {
         text: `This task runs on another computer, so its project's page does not open on ${HERE.this}.`,
       };
     }
-    this.local.captainAt(taskId, captainHere());
+    this.local.captainAt(taskId, captainHere(), captainShowsDialogs());
     const opened = await this.local.openPage(taskId, page);
     // A browser the click started is new: it learns where the captain sits now.
-    this.local.captainAt(taskId, captainHere());
+    this.local.captainAt(taskId, captainHere(), captainShowsDialogs());
     return opened;
   }
 
@@ -1372,7 +1409,7 @@ export class HomeBrowsers {
 
   takeControl(taskId: string, handle?: TaskBrowserHandle): Promise<TaskBrowserCommandResult> {
     if (this.there.holds(taskId)) return this.there.takeControl(taskId, handle);
-    this.local.captainAt(taskId, captainHere());
+    this.local.captainAt(taskId, captainHere(), captainShowsDialogs());
     return this.local.takeControl(taskId, handle);
   }
 
@@ -1388,7 +1425,7 @@ export class HomeBrowsers {
 
   captainInput(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
     if (this.there.holds(taskId)) return this.there.captainInput(taskId, input);
-    this.local.captainAt(taskId, captainHere());
+    this.local.captainAt(taskId, captainHere(), captainShowsDialogs());
     return this.local.captainInput(taskId, input);
   }
 
@@ -1405,7 +1442,7 @@ export class HomeBrowsers {
     answer: TaskBrowserAskAnswer,
   ): Promise<TaskBrowserCommandResult> {
     if (this.there.holds(taskId)) return this.there.answerAsk(taskId, handle, id, answer);
-    this.local.captainAt(taskId, captainHere());
+    this.local.captainAt(taskId, captainHere(), captainShowsDialogs());
     return this.local.answerAsk(taskId, handle, id, answer);
   }
 

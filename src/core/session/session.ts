@@ -156,7 +156,22 @@ export function recordNameOf(token: string): string {
  * `prompt` is the prompt as the client recorded it at the start: the
  * system prompt and the tools it had then, as they were described then.
  */
-export type SessionRenewal = { from: string; changed: readonly ("prompt" | "instructions")[] };
+export type SessionRenewal = {
+  from: string;
+  changed: readonly ("prompt" | "instructions")[];
+  /** What moved inside `prompt`, when its record could tell; absent when it could not. */
+  parts?: RenewalParts;
+};
+
+/**
+ * What moved inside a renewal's `prompt`, each a typed comparison of the
+ * stamp it started under with the one it would serve now: `update`, whether
+ * the app builds that wrote it differ, absent when either is unknown;
+ * `tools`, a tool came, went or is described differently; `words`, the
+ * prompt's text. Words under the same build moved with a setting or a fact
+ * of the task.
+ */
+export type RenewalParts = { update?: boolean; tools?: true; words?: true };
 
 /**
  * The contract fingerprint a role stamps on its record. `tools`, when the
@@ -170,6 +185,11 @@ export type ContractStamp = {
   promptSha: string;
   toolsSha: string;
   tools?: Readonly<Record<string, string>>;
+  /**
+   * The app builds that wrote the prompt and tools, when known: a renewal
+   * names an update only when the build it started under differs.
+   */
+  build?: string;
 };
 
 /**
@@ -234,6 +254,12 @@ export type SessionSpec = {
   /** The id events carry (a task id, or "firstmate"), and host bash's owner. */
   owner: string;
   cwd: string;
+  /**
+   * Where a crewmate's client keeps its own scratch: its task's temporary
+   * folder, which the task's close removes (docs/task-retention.md). Claude's
+   * client otherwise keeps it in a shared folder it never empties.
+   */
+  scratch?: string;
   binding: SessionBinding;
   /** Absent defers to the backend's default. */
   model?: { provider: string; id: string };
@@ -313,6 +339,12 @@ export type SessionSpec = {
    */
   compaction?: SessionCompaction | (() => SessionCompaction);
   /**
+   * What a summary of this session keeps, which the Claude client's fold
+   * reads beside its own prompt; absent, the client's default summary. Pi's
+   * fold keeps its own prompt.
+   */
+  summaryInstructions?: string;
+  /**
    * How much a crewmate does without a person's yes, read at each client
    * start (docs/managed-policy.md, "Approval modes"): the person's Crew
    * actions pick within the task's policy, and the administrator's review
@@ -331,6 +363,14 @@ export type SessionSpec = {
    * is off. A runtime fills the session's own id and record.
    */
   hooks?: Omit<import("../hooks/hookStep").CrewHooks, "sessionId" | "transcriptPath">;
+  /**
+   * Told each file one of the runtime's own write or edit tools is about to
+   * write inside the working copy, relative to it, once the gate lets the
+   * call run (`editedPaths`); a shell command's writes are never told. The
+   * personal workspace reads it to know which live task wrote each folder
+   * (docs/personal-panels.md, "Build, live").
+   */
+  edits?: (path: string) => void;
   needs?: Partial<Pick<ControlProfile, "steer">>;
   /**
    * What the session's shell carries beyond the host's environment: a
@@ -449,7 +489,9 @@ export type SessionEvent =
       fallback?: { from: { provider: string; id: string }; category?: string };
     };
 
-/** A live session. Every member is required, so an owner never asks what a session can do. */
+export type WritingModel = { model: string; modelEffort?: Reasoning["level"] };
+
+/** A live session. */
 export type ModelSession = {
   readonly sessionId: string;
   readonly controlProfile: ControlProfile;
@@ -461,6 +503,8 @@ export type ModelSession = {
   recordPath(options: { refresh?: boolean }): string | undefined | Promise<string | undefined>;
   modelRef(): { provider: string; id: string } | undefined;
   modelLabel(): string | undefined;
+  /** The request executing a tool on this attachment, where the backend can identify it. */
+  writingModel?(): WritingModel | undefined;
   isStreaming(): boolean;
   subscribe(listener: (event: SessionEvent) => void): () => void;
   /**

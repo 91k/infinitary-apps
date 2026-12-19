@@ -135,6 +135,15 @@ You sign in again there to your subscriptions, and [Secrets](/secrets/) stay on 
 Install the new package the same way as in step 1.
 Infinitary there notices the new version, stops, and starts again on it by itself.
 
+To update an Ubuntu or Fedora package from your other computer with no password, run this once there:
+
+```sh
+sudo /opt/infinitary/resources/updater/infinitary-allow-updates on
+```
+
+`infinitary help run` shows the same line.
+Then **Update** for that computer installs the new version with nothing asked there, and a computer you added updates by itself.
+
 ## Stop it
 
 ```sh

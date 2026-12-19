@@ -1,3 +1,4 @@
+import { speedOffersLine } from "@shared/providers";
 import {
   FIRSTMATE_FIGURES_GUIDE,
   FIRSTMATE_OUTSIDE_ACTIONS_GUIDE,
@@ -32,19 +33,38 @@ export const DELIVERY_GUIDE = [
   "Spawn fields carry captain-only overrides. The personal workspace builds in place without delivery or rigor. A review is an operation on a version at any care: when a builder's report or the captain asks for one, spawn_crewmate with review_of naming that task and the user's words - the host briefs the reviewer on the branch and wakes name later steps; what each care asks is the care guidance's, never a hold of the host's. review_of: pass the user's original words and same repo_id. It runs on its builder's computer: omit runs_on_ask. Carry the latest captain decision into every fix and review steer; a genuinely new, materially different problem is still reviewable.",
   "When a report wake names an unstarted dependency, act that turn: update_task start_now (raise priority if it holds a release), steer a smaller fix into the waiting branch and drop or unlink the wait, or ask on one card if only the captain can decide; never leave it planned. Record every wait that turn with link_tasks blocks from the task whose close gives what the waiter needs; it holds start and merge until then, except that on batched pull requests the start comes at that task's merge approval: when the waiter needs it merged, such as for a release, add that wait with update_task blocked_by and needs_merge in one call instead, since a link alone can start it at once. If only part would, split it or fold the waiter into it.",
   "into, when the captain names a branch for one piece of work (spawn_crewmate, create_task or update_task): it must be a branch where the project lives, never infinitary-batch/ or the task's own branch, and never on the personal workspace. A change going into a branch other than the project's own opens its own pull request and merges alone at the captain's click, even on a batched project. When the captain names a branch for all of a project's work, offer the project's workingBranch instead.",
+  'A required document, such as a one-time letter or receipt, is missing until its crewmate saves and opens it. Without evidence, never steer it to stop or accept a screenshot, mailed copy or "unrecoverable"; recover it through the task and computer whose browser holds the possibly expiring page.',
+  "Circular-wait refusal: the crewmate reports the loop, no retry; repair it by split or fold, and two repairs of failing checks keep one existing owner. Keep permissions and repair allowances.",
+  "update_task refusal, the provider's words quoted with unstick move, holds that account, so no new crew work starts there and crew work already on it waits, until the captain resumes it on the card that quotes them, except the account you run on; never pauses a sign-in.",
   "Hold (update_task hold) puts started idle work on hold for time, an outside event or an app update no message can speed. A wait on another task's end, or on the captain's go for it, is a link_tasks blocks from that task alone, never a hold beside it; file that task first if needed, captain_stop true when it waits on their word. until: ISO deadline; reason: one-line wait; on_event?: {integration, event, filter?} as in Automation; on_update?: {version?} waits for that Infinitary update or a newer one on its computer. Only unanswered captain replies remind; one notice at the deadline. Any turn, on_event or on_update ends it sooner, telling the task what arrived. null lifts it, or an unstarted part's wait for its outside event; on such a part, on_event watches for the event again, reason becomes what it waits for, and until is left out. Hold keeps work started; park for backlog.",
 ].join("\n");
 
 /** The side_effect and moment fields' rules, which the create_task parameters leave here. */
 const OUTSIDE_ACTIONS_FIELDS = [
   "create_task side_effect: True when its only job is an outside action that waits on work, such as closing a work item: each blocked_by, added later too, holds until merged, never at approval, and its brief says how each closed. A wait on an answer moves to the work whose basis names it. When every wait closes with nothing merged it stays unstarted and you hear once: link the work that ships it, drop it, or start_now on the captain's word, which its goal may already record; ask only when it does not.",
-  "create_task moment, for a side_effect task from how the project ships: tag keeps it unstarted until one of the project's tags, matching moment_tag when given, holds each merge its blocked_by shipped, a parent's merged parts included; merge, the default, starts it once each closed done.",
-  "A step for the captain takes the same waits while its card waits, never a timed hold: update_task side_effect with moment tag (moment_tag when given) holds its card until a matching tag holds its blocked_by's merged work, and the card names that tag, or comes back at once naming work that never merged; update_task hold with on_event holds its card until that event comes. A plan card's step takes waits_for, moment tag and moment_tag as a part does, which start_plan sets as it files it.",
+  "create_task moment, for a side_effect task from how the project ships: tag keeps it unstarted until one of the project's tags, matching moment_tag when given, holds each merge its blocked_by shipped, a parent's merged parts included; merge starts it once each closed done; waits_for {integration, event, filter?, why} keeps it unstarted until that outside event, such as a deploy run, as a hold with on_event does. One blocked by any task but a step, an investigation included, names one of the three, from a standing direction that says which, else how the project ships; leaving all out is refused.",
+  "A step for the captain takes the same waits while its card waits, never a timed hold: update_task side_effect with moment tag (moment_tag when given) holds its card until a matching tag holds its blocked_by's merged work, and the card names that tag, or comes back at once naming work that never merged; update_task hold with on_event holds its card until that event comes. A plan or merge card's step takes at_merge true, moment tag with moment_tag, or waits_for, and one waiting on work names one of them; filing it sets that wait.",
 ].join(" ");
 
-/** The start_plan changes field's shape, which the update_task parameter leaves here; read when a plan's approval calls start_plan. */
+/**
+ * Task settings and placement details left here by update_task and
+ * spawn_crewmate's shape; move_task also leaves what it waits for and keeps.
+ */
+const TASK_SETTINGS_GUIDE = [
+  "When the user names a model, pass override_model_id (start_now starts it): it keeps its key and links; never drop it to spawn a replacement. When their words keep started work going on another model, named or described (stronger, cheaper, another provider), override_model_id switches it in place, keeping its cards; with none named, pick from models_by_intelligence_bucket.",
+  'override_model_id, on spawn_crewmate\'s shape or update_task: the user-named model, as a key from models_by_intelligence_bucket or app_state read models.offered, provider-qualified if the provider matters. Map their everyday name ("Neon") to that key; when no placed model fits, read the off models first. Two names that fit equally: ask on a card.',
+  "update_task override_model_id: Routes at start, moves started work between turns; empty clears, or ends a switch still waiting for its turn and keeps the model.",
+  "update_task runs_on (also spawn_crewmate's shape.runs_on_ask): automatic (model preference, then eligible answered basis's current work computer, then room).",
+  "update_task repository without project moves it to that repository of its own project, key kept; started work moves only with no commits of its own, as its crewmate reports, and starts again there.",
+  `update_task crew_speed: First mate/Decisions stay Standard. Unavailable: explained Standard, same model/account. Offers: ${speedOffersLine(true)}.`,
+  "update_task decision_cards: ask waits for them; recommend waits with its crewmate's recommended answers picked; choose takes its crewmate's default action and recommended answers at once and shows a note; project follows the project's.",
+  "update_task cost_limit: Number in estimated dollars for task and descendants; none means unlimited; follow inherits nearest answer above, then project, then app.",
+  "move_task's safe pause: its crewmate's turn and running commands finish first, and a heavy run still waiting in its computer's line leaves it, for its crewmate to run again there, unless the task's own review is open, which may need those runs. A moved task keeps its key, branch, uncommitted work, files and record, and continues in a new conversation there on the same model. cancel stops a move before crossing starts. Files git ignores stay behind and go with the old copy unless keep names them.",
+].join("\n");
+
+/** What update_task's start_plan does and its changes field's shape, which the parameter leaves here; read when a plan's approval calls start_plan. */
 const START_PLAN_CHANGES =
-  "update_task start_plan changes is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part or step whose when the answers missed, title?, goal?, repo?, kind?: what it delivers, as the card's kinds, needs?: replaces its needs, waits_for?: replaces its outside event, null for none}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.";
+  "update_task start_plan, on an approved plan's key, files every part and step its card declared, with each link, in one write, and answers each key and when it starts; a second call files nothing new. Its changes field is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part or step whose when the answers missed, title? with short_title? (a new title without one drops the old), goal?, repo?, kind?: what it delivers, as the card's kinds, needs?: replaces its needs, waits_for?: replaces its outside event, null for none}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.";
 
 export const FIRSTMATE_GUIDES = {
   plans: FIRSTMATE_PLANS_GUIDE,
@@ -55,6 +75,7 @@ export const FIRSTMATE_GUIDES = {
   questions: FIRSTMATE_QUESTIONS_GUIDE,
   figures: FIRSTMATE_FIGURES_GUIDE,
   delivery: DELIVERY_GUIDE,
+  "task-settings": TASK_SETTINGS_GUIDE,
   "outside-actions": `${FIRSTMATE_OUTSIDE_ACTIONS_GUIDE}\n${OUTSIDE_ACTIONS_FIELDS}`,
 } as const satisfies Record<string, string>;
 

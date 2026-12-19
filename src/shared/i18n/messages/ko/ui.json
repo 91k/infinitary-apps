@@ -1,5 +1,14 @@
 {
   "uiButtonPending": "처리 중...",
+  "uiCallConnecting": "연결 중…",
+  "uiCallControls": "일등항해사와 통화",
+  "uiCallEnd": "통화 끝내기",
+  "uiCallMute": "음소거",
+  "uiCallMuted": "음소거됨",
+  "uiCallMutedKey": "음소거됨 · 오른쪽 {key} 키로 마이크 켜기",
+  "uiCallSpoken": "통화 중에 한 말",
+  "uiCallStart": "일등항해사에게 전화하기",
+  "uiCallUnmute": "음소거 해제",
   "uiCardFind": "이 카드에서 찾기",
   "uiCardFindClose": "찾기 닫기",
   "uiCardFindCount": "{total}개 중 {current}",
@@ -30,6 +39,7 @@
   "uiCardPutEveryCardAside": "모든 카드 치워 두기",
   "uiCardPutEveryCardAsideRest": "모든 카드 치워 두기 · 각 카드는 작업에서 기다리다가 바뀌면 다시 나와요",
   "uiCardRestore": "카드 복원",
+  "uiCardStackMarkShownRead": "이 카드를 읽음으로 표시",
   "uiCardStackNew": {
     "plural": "count",
     "other": "새 카드 {count}개"
@@ -74,6 +84,7 @@
   "uiPictureViewerPicturesFrom": "{title}의 사진",
   "uiPictureViewerPlay": "재생",
   "uiPictureViewerPrevious": "이전 사진",
+  "uiPictureViewerRemove": "메시지에서 제거",
   "uiPictureViewerReplay": "다시 재생",
   "uiPictureViewerSaveFailed": "사진을 저장할 수 없어요",
   "uiPictureViewerSaveToDownloads": "다운로드에 저장",
@@ -144,6 +155,10 @@
   },
   "uiTaskResourceRunHigh": "우선순위 높음",
   "uiTaskResourceRunLow": "우선순위 낮음",
+  "uiTaskResourceRunProgramEnded": {
+    "plural": "processes",
+    "other": "{computer}에서 프로그램 종료 · 남은 프로세스 {processes}개"
+  },
   "uiTaskResourceRunUnavailable": "{computer}에서 실행 상태를 알 수 없음",
   "uiTaskResourceRunUrgent": "긴급",
   "uiTaskResourceRunWaited": {

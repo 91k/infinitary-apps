@@ -105,6 +105,7 @@ const ALL_ON = {
   restrictLoopbackMcp: true,
   disableDiagnostics: true,
   disableUsageConnection: true,
+  disableCardSharing: true,
   disablePersonalResources: true,
   disableClaudePluginSkills: true,
   disableRepositorySkills: true,
@@ -117,9 +118,20 @@ const ALL_ON = {
   hooks: {},
   // An unreadable address leaves only the ask approval mode and adds no review rule.
   allowedApprovalModes: [],
+  // An unreadable address allows adding runbooks and panels from nowhere (docs/managed-policy.md, "Install sources").
+  allowedInstallSources: [],
   autoReview: { environment: [], allow: [], soft_deny: [], hard_deny: [] },
   updateChannel: "stable",
   runbooks: {},
+  // An unreadable source counts as an empty MCP allowlist, kept as one list every server must match.
+  allowedMcpServers: [[]],
+  deniedMcpTools: [],
+  // An unreadable address lets the crew's browser open no site (docs/managed-policy.md).
+  browserAllowedUrls: [],
+  browserBlockedUrls: [],
+  browserRequestHeaders: [],
+  disableBrowserDownloads: true,
+  disableBrowserHttpOverride: true,
 };
 
 /** The one address source of a policy. */
@@ -351,6 +363,7 @@ async function workCommand(args: readonly string[], dataDir: string, policyDir: 
     },
     launcher: { executable: process.execPath, args: [] },
     serviceManager: null,
+    homeDir: scratchDir("infinitary-policy-work-user-"),
     backgroundEnv: {},
     env: { INFINITARY_MANAGED_POLICY_DIR: policyDir },
     stdin: new PassThrough(),

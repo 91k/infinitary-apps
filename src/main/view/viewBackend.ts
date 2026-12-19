@@ -6,6 +6,7 @@ import {
   HOME_ADDED_ADDRESSES,
   MCP_OWN_APPS,
   SIGN_IN_ATTEMPTS,
+  X_INTEGRATION,
 } from "@core/connection/cardCompatibility";
 import { contractChange, listsChange } from "@core/connection/contractChanges";
 import {
@@ -36,7 +37,6 @@ import {
 } from "@core/tailscale/privateNetwork";
 import { AppFollowsHome } from "@core/update/appFollowsHome";
 import type { UpdateChecker } from "@core/update/updateChecker";
-import { ACTIONS } from "@shared/actions";
 import {
   APP_FOLLOW_HOME_FIRST,
   APP_FOLLOWS_HOME,
@@ -53,7 +53,7 @@ import {
 import { HERE, HOME } from "@shared/deviceNames";
 import { type DeviceFold, splitDialAddress, type ThisMac } from "@shared/devices";
 import { replayedPointing } from "@shared/events";
-import { HOME_UPDATE_STATUS, homeUpdateSchema } from "@shared/homeUpdate";
+import { HOME_UPDATE_CHECKS, HOME_UPDATE_STATUS, homeUpdateSchema } from "@shared/homeUpdate";
 import * as m from "@shared/i18n/messages.generated";
 import {
   type CoreInvokeChannel,
@@ -66,9 +66,8 @@ import {
   signInEndedSchema,
   signInPageSchema,
 } from "@shared/ipc";
+import { namedCards } from "@shared/namedCards";
 import { type OwnList, ownListJoinedSchema, ownListSchema } from "@shared/ownList";
-import type { PanelSettingName } from "@shared/panelSettingNames";
-import { panelSettingsNow } from "@shared/panelSettings";
 import { personalSnapshotSchema } from "@shared/personal/manifest";
 import { type ShellPreferences, shellPreferencesSchema } from "@shared/preferences";
 import type { SecretBringInput } from "@shared/secretBring";
@@ -92,21 +91,25 @@ import {
 } from "@shared/workSetup";
 import type { MacApproverHost } from "../../core/secrets/approverKey";
 import type { SecretClipboard } from "../../core/secrets/clipboard";
+import { CallsOverLink } from "../callsHere";
 import { BrowserWatches, isBrowserWatchChannel } from "./browserWatches";
 import { skippedAnswersFor } from "./cardAnswerSkipped";
 import { noteWordsUnheard, pressInputFor } from "./cardPressInput";
 import { crewmateFilesUnheard, crewmateLineTooLong } from "./crewmateTabFiles";
 import { crewTranscriptArgsFor } from "./crewTranscriptHeld";
+import { HeardCards } from "./heardCards";
 import { homeCardReads } from "./homeCardReads";
 import { signInRequestForHome } from "./legacySignInChannels";
 import { MacApprover } from "./macApprover";
-import { namedCards, namedHere, namedHereError } from "./namedHere";
+import { namedHere, namedHereError } from "./namedHere";
+import { answerOwnApp, OWN_APP } from "./ownApp";
 import { PairedClipboard } from "./pairedClipboard";
 import { panelReadArgsFor } from "./panelReadNames";
 import { projectsListedFrom } from "./projectsListed";
 import { ViewLook } from "./viewLook";
 import { ViewNotices } from "./viewNotices";
 import { type TakeOverOutcome, ViewTakeOver, viewTakeOverWords } from "./viewTakeOver";
+import { OWN_LOOK, settingsNowWithLook } from "./windowLook";
 
 /** A reset of the first mate's computer asked from here (`home-reset.md`, docs/reset.md). */
 const HOME_RESET = contractChange("home-reset");
@@ -194,6 +197,10 @@ export const VIEW_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   "inf:forges",
   "inf:integrations",
   "inf:sharing",
+  // Settings -> Sharing lists the first mate's card links.
+  "inf:card-links",
+  // A shared card's corner counts the votes and notes from its link.
+  "inf:card-link-input",
   "inf:devices",
   "inf:devices:addresses",
   "inf:devices:tailscale",
@@ -219,37 +226,6 @@ function withoutDrafts(payload: unknown): unknown {
   const { drafts: _drafts, ...shown } = snapshot.data;
   return shown;
 }
-
-/** Channels answered from this Mac's own look. */
-export const OWN_LOOK = new Set<CoreInvokeChannel>([
-  "inf:shell:preferences",
-  "inf:settings:appearance:get",
-  "inf:settings:appearance:set",
-  "inf:settings:layout:get",
-  "inf:settings:layout:set",
-]);
-
-/**
- * What a window beside this computer's own first mate asks of that first mate
- * while it shows another: its look, and the list of own styles and themes
- * that look shows, so Remove acts on the list Settings lists
- * (docs/view.md, "Several first mates").
- */
-export const WINDOW_LOOK = new Set<CoreInvokeChannel>([
-  ...OWN_LOOK,
-  "inf:settings:own-list:get",
-  "inf:settings:own-list:remove",
-]);
-
-/** Channels about the app installed on this Mac: its update notice and release page. */
-export const OWN_APP = new Set<CoreInvokeChannel>([
-  "inf:update:status",
-  "inf:update:check",
-  "inf:update:channel",
-  "inf:update:open-release",
-  "inf:update:install",
-  "inf:update:later",
-]);
 
 /** The pictures and project fonts this run has shown, by name, up to this many bytes; a name never changes its bytes. */
 const PICTURE_CACHE_BYTES = 64 * 1024 * 1024;
@@ -342,9 +318,9 @@ export type ViewBackendOptions = {
   /**
    * The addresses heard announcing Infinitary on the local network, the
    * default dial's last way to that Mac (docs/devices.md, "Finding the home
-   * again"); none when absent.
+   * again"); none when absent. It ends when the dial's `signal` does.
    */
-  find?: () => Promise<readonly string[]>;
+  find?: (signal?: AbortSignal) => Promise<readonly string[]>;
   /** Dials a Tailscale target through this computer's built-in Tailscale device when saved addresses fail. */
   dialTailscale?: (target: string, timeoutMs: number, signal?: AbortSignal) => Promise<Socket>;
   /**
@@ -454,8 +430,6 @@ function macAuthentication(host: MacApproverHost | undefined) {
   return host && "authentication" in host ? host.authentication : undefined;
 }
 
-/** An app that follows its home's version and tells it each step (`app-follows-home.md`). */
-const APP_FOLLOWS = contractChange(APP_FOLLOWS_HOME);
 const POLICY_LOCKED_VALUES = contractChange("policy-locked-values");
 const HOME_FIRST = contractChange(APP_FOLLOW_HOME_FIRST);
 
@@ -466,8 +440,7 @@ export class ViewBackend {
   private readonly approver: MacApprover;
   private readonly pairedClipboard: PairedClipboard | undefined;
   private pairedCopyView: SecretsView | undefined;
-  /** The other Mac's cards as last heard, named here, before this Mac's approver shapes them. */
-  private cardsHeard: unknown;
+  private readonly cardsHeard = new HeardCards((cards) => this.approver.shown(cards));
   private readonly joined: JoinedHome;
   private readonly record: Joined;
   /**
@@ -506,6 +479,7 @@ export class ViewBackend {
    * watch per task, asked again whenever this connection is welcomed again.
    */
   private readonly browsers: BrowserWatches;
+  private readonly calls: CallsOverLink;
   /** The sign-in there whose return this computer waits for, and its listener while it has one. */
   private signInReturn: { id: string; caught: boolean; server: Server | null } | null = null;
   /** Take over from the copy this Mac keeps, while the first mate is out of reach. */
@@ -516,6 +490,8 @@ export class ViewBackend {
   private workThere: { inReach: boolean; workSetup?: DeviceWorkSetup } | null = null;
   /** This app catching up with the other Mac's version (docs/view.md, "Following the home's version"). */
   private readonly follows: AppFollowsHome;
+  /** The version the first mate's computer last said it runs, kept while it is out of reach. */
+  private homeSaid: string | null = null;
   /** The window shows another first mate (`ViewBackendOptions.background`). */
   private background: boolean;
 
@@ -547,8 +523,8 @@ export class ViewBackend {
         options.ownAuthentication?.() ?? macAuthentication(options.approver?.()),
       // The window's cards follow whether this Mac approves and which waiting brings hand kept keys.
       changed: () => {
-        if (this.cardsHeard !== undefined)
-          options.broadcast("inf:cards", this.approver.shown(this.cardsHeard));
+        const again = this.cardsHeard.again();
+        if (again !== undefined) options.broadcast("inf:cards", again);
         options.broadcast("inf:secrets:changed", {});
       },
     });
@@ -580,7 +556,8 @@ export class ViewBackend {
       updates: options.updates,
       homeVersion: () => this.homeAppVersion(),
       tell: (report) => {
-        if (this.disposed || !listsChange(this.link.state().homeChanges, APP_FOLLOWS)) return;
+        const { homeVersion, homeChanges } = this.link.state();
+        if (this.disposed || !homeAnswersUpdate(homeVersion, homeChanges, APP_FOLLOWS_HOME)) return;
         this.link.invoke("inf:devices:app-follow", [report]).catch((error: unknown) => {
           console.warn(
             `[view] could not tell the other Mac how this app catches up: ${String(error)}`,
@@ -592,6 +569,7 @@ export class ViewBackend {
       hearsPolicy: () => listsChange(this.link.state().homeChanges, POLICY_LOCKED_VALUES),
       hearsHomeFirst: () => listsChange(this.link.state().homeChanges, HOME_FIRST),
     });
+    this.calls = new CallsOverLink((live) => options.broadcast("inf:call:live", live));
     const open = options.link ?? ((linkOptions) => new HomeLink(linkOptions));
     this.link = open({
       grant: options.record.grant,
@@ -610,12 +588,30 @@ export class ViewBackend {
             ...(options.find ? { find: options.find } : {}),
             ...(options.dialTailscale ? { dialTailscale: options.dialTailscale } : {}),
           })),
-      // Every address that Mac offers, kept for the next time this Mac starts.
+      // Where a move, or that Mac between welcomes, says it listens now, kept
+      // for the next time this Mac starts.
       onRoutes: (routes) => {
         try {
           this.joined.routes(routes.at, routes.also);
         } catch (error) {
           console.warn(`[view] could not keep where the other computer listens: ${String(error)}`);
+        }
+      },
+      // What each welcome said - every address that Mac offers, and its name -
+      // kept for the next time this Mac starts, in one write: Windows refuses
+      // to replace a file another program opened right after the write before
+      // (docs/windows.md, "Joining another computer"). Every welcome tells all
+      // of it again, so one that cannot be kept is kept at the next.
+      onWelcome: (said) => {
+        try {
+          this.joined.heard({
+            ...(said.routes ? { routes: said.routes } : {}),
+            ...(said.name ? { name: said.name } : {}),
+          });
+        } catch (error) {
+          console.warn(
+            `[view] could not keep what the other computer said when it answered: ${String(error)}`,
+          );
         }
       },
       // A home a move left behind is never this Mac's again; a move is followed.
@@ -641,8 +637,10 @@ export class ViewBackend {
       },
       onPush: (channel, pushed, replayed) => {
         // The first mate's own cards name its computer where they say this computer.
-        if (channel === "inf:cards") this.cardsHeard = namedCards(pushed, () => this.homeName());
-        const payload = channel === "inf:cards" ? this.approver.shown(this.cardsHeard) : pushed;
+        const payload =
+          channel === "inf:cards"
+            ? this.cardsHeard.pushed(namedCards(pushed, () => this.homeName()))
+            : pushed;
         // A use or the captain's switch for this Mac changed there.
         if (channel === "inf:secrets:changed") void this.approver.refresh();
         if (channel === "inf:cards") this.notices.observe(payload);
@@ -664,6 +662,8 @@ export class ViewBackend {
       },
       onLive: (channel, payload) => {
         if (channel === "inf:browser:frame") this.browsers.show(payload);
+        // A call's state and speech: the window that started it plays it, by its call's id.
+        if (channel === "inf:call:live") this.calls.heard(payload);
         // The first mate's computer is going to sleep: Take over says so.
         if (channel === HOME_GOODBYE_LIVE) this.taking?.heardGoodbye();
         // Update app on this app's row there: catch up now, and start again once no words are left unsent.
@@ -750,7 +750,10 @@ export class ViewBackend {
         }
       },
       // Catching up with the other Mac's version ends with the connection it read it on.
-      onDropped: () => this.follows.lost(),
+      onDropped: () => {
+        this.calls.dropped();
+        this.follows.lost();
+      },
       onReplayed: () => {
         if (!this.replaying) return;
         this.replaying = false;
@@ -839,6 +842,9 @@ export class ViewBackend {
       ...(homeAnswersUpdate(state.homeVersion, state.homeChanges)
         ? { homeUpdates: true as const }
         : {}),
+      ...(homeAnswersUpdate(state.homeVersion, state.homeChanges, HOME_UPDATE_CHECKS)
+        ? { homeUpdateChecks: true as const }
+        : {}),
       ...(listsChange(state.homeChanges, HOME_RESET) ? { homeResets: true as const } : {}),
       ...(listsChange(state.homeChanges, PICTURE_SETS) ? { pictureSets: true as const } : {}),
       ...(listsChange(state.homeChanges, ANY_FILES) ? { anyFiles: true as const } : {}),
@@ -848,6 +854,7 @@ export class ViewBackend {
         ? { signInAttempts: true as const }
         : {}),
       ...(listsChange(state.homeChanges, MCP_OWN_APPS) ? { mcpOwnApps: true as const } : {}),
+      ...(listsChange(state.homeChanges, X_INTEGRATION) ? { xIntegration: true as const } : {}),
       ...(listsChange(state.homeChanges, USAGE_TASK_SORT)
         ? { homeUsageTaskSort: true as const }
         : {}),
@@ -913,7 +920,11 @@ export class ViewBackend {
     if (channel === "inf:settings:own-list:remove")
       return (await this.removeOwn(rawArgs)) as InvokeResponse<C>;
     if (channel === "inf:settings:current")
-      return (await this.settingsNow(rawArgs)) as InvokeResponse<C>;
+      return (await settingsNowWithLook(
+        rawArgs,
+        (there) => this.link.invoke("inf:settings:current", [there]),
+        (look) => this.ownLook(look, []),
+      )) as InvokeResponse<C>;
     if (OWN_APP.has(channel)) return (await this.ownApp(channel, rawArgs)) as InvokeResponse<C>;
     if (viewer && isBrowserWatchChannel(channel))
       return (await this.browsers.view(channel, rawArgs, viewer)) as InvokeResponse<C>;
@@ -1041,6 +1052,7 @@ export class ViewBackend {
     // The window's preload reads the answer against the contract, as it reads this Mac's own,
     // with the other Mac's own words naming it where they say this computer.
     const name = () => this.homeName();
+    const reading = this.cardsHeard.reading();
     try {
       const homeChanges = this.link.state().homeChanges;
       if (channel === "inf:forges:projects-listed")
@@ -1129,7 +1141,12 @@ export class ViewBackend {
         };
         if (copied) this.pairedCopyView = answer as SecretsView;
       }
-      return namedHere(channel, answer, name) as InvokeResponse<C>;
+      const named = namedHere(channel, answer, name);
+      // The window's first drawing is shaped as a push's: a use card offers only this Mac's answers,
+      // a setup card carries this Mac's code and Confirm here, a key bring card where to set it up.
+      return (
+        channel === "inf:cards:list" ? this.cardsHeard.listed(named, reading) : named
+      ) as InvokeResponse<C>;
     } catch (caught) {
       throw namedHereError(caught, name);
     }
@@ -1199,6 +1216,7 @@ export class ViewBackend {
     this.follows.dispose(!this.background);
     this.notices.stop();
     this.browsers.clear();
+    this.calls.dropped();
     this.signInReturn?.server?.close();
     this.signInReturn = null;
     this.link.close();
@@ -1279,7 +1297,20 @@ export class ViewBackend {
     const state = this.link.state();
     if (!homeAnswersUpdate(state.homeVersion, state.homeChanges)) return null;
     const parsed = homeUpdateSchema.safeParse(await this.link.invoke(HOME_UPDATE_STATUS, []));
+    if (parsed.success) this.homeSaid = parsed.data.version;
     return parsed.success ? parsed.data.version : null;
+  }
+
+  /**
+   * The version the first mate's computer runs, read now, or the last one it
+   * said while it is out of reach: this copy never goes past it.
+   */
+  private async homeVersionSaid(): Promise<string | null> {
+    try {
+      return (await this.homeAppVersion()) ?? this.homeSaid;
+    } catch {
+      return this.homeSaid;
+    }
   }
 
   /**
@@ -1356,24 +1387,6 @@ export class ViewBackend {
   /** A first mate there that is known, from its welcome, not to have such an addition. */
   private homeLacks(name: FoldedInto16): boolean {
     return this.link.state().homeChanges !== null && !this.homeHas(name);
-  }
-
-  /**
-   * A panel's `settings.current` here: a line this Mac's own look holds
-   * (`OWN_LOOK`) is read from it, as this window shows it, and only the rest
-   * is asked of the other Mac.
-   */
-  private async settingsNow(rawArgs: unknown[]): Promise<unknown> {
-    const [names] = parseInvokeRequest("inf:settings:current", rawArgs);
-    const ownLine = (name: PanelSettingName) =>
-      OWN_LOOK.has(ACTIONS[name].current as CoreInvokeChannel);
-    const there = names.filter((name) => !ownLine(name));
-    const fromHome =
-      there.length > 0 ? ((await this.link.invoke("inf:settings:current", [there])) as object) : {};
-    const here = await panelSettingsNow(names.filter(ownLine), (name) =>
-      this.ownLook(ACTIONS[name].current as CoreInvokeChannel, []),
-    );
-    return { ...fromHome, ...here };
   }
 
   private async ownLook(channel: CoreInvokeChannel, rawArgs: unknown[]): Promise<unknown> {
@@ -1489,7 +1502,10 @@ export class ViewBackend {
    * there asks this Mac to update, and this is where it finds how.
    */
   private ownApp(channel: CoreInvokeChannel, rawArgs: unknown[]): Promise<unknown> {
-    return answerOwnApp(this.options.updates, channel, rawArgs);
+    return answerOwnApp(this.options.updates, channel, rawArgs, {
+      version: () => this.homeVersionSaid(),
+      follow: () => this.follows.askedNow(),
+    });
   }
 
   /**
@@ -1625,13 +1641,6 @@ export class ViewBackend {
   }
 
   private followed(state: HomeLinkState): void {
-    if (state.name) {
-      try {
-        this.joined.name(state.name);
-      } catch {
-        // Said again at the next welcome.
-      }
-    }
     if (state.removed) {
       this.options.onRemoved();
       return;
@@ -1689,36 +1698,6 @@ export function answerOwnLook(
       const [layout] = parseInvokeRequest("inf:settings:layout:set", rawArgs);
       return look.setLayout(layout);
     }
-    default:
-      throw new Error(`${channel} is not ${HERE.this}'s own.`);
-  }
-}
-
-export async function answerOwnApp(
-  updates: UpdateChecker,
-  channel: CoreInvokeChannel,
-  rawArgs: unknown[],
-): Promise<unknown> {
-  switch (channel) {
-    case "inf:update:channel": {
-      const [next] = parseInvokeRequest("inf:update:channel", rawArgs);
-      if (!updates.setChannel)
-        throw new Error("This installation does not support changing its update channel here.");
-      return updates.setChannel(next);
-    }
-    case "inf:update:status":
-      return updates.getStatus();
-    case "inf:update:check":
-      return updates.checkNow();
-    case "inf:update:open-release":
-      await updates.openReleasePage();
-      return { ok: true };
-    case "inf:update:install":
-      // An Update now from an older view, its argument, waits as Update does.
-      parseInvokeRequest("inf:update:install", rawArgs);
-      return updates.install();
-    case "inf:update:later":
-      return updates.later?.() ?? updates.getStatus();
     default:
       throw new Error(`${channel} is not ${HERE.this}'s own.`);
   }

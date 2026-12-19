@@ -11,7 +11,7 @@ source:
   "#4-the-merge-card":
     "e2cebaa298c2fa5b"
   "#5-merge-it":
-    "6f767099af980a34"
+    "4535876858be7b50"
   "#6-after-the-merge":
     "77229c584df7e6f0"
   "#merging-without-asking":
@@ -79,7 +79,7 @@ Veja [Cartões e decisões](/pt-br/cards-and-decisions/) para saber mais sobre c
 Leia o cartão e escolha:
 
 - **Mesclar a solicitação de pull** mescla a mudança onde o seu projeto fica.
-  Em um projeto guardado neste computador, o botão diz **Mesclar o branch**.
+  Em um projeto guardado só no computador onde seu imediato mora, o botão diz **Mesclar o branch**.
 - **Revisar com cuidado**, em uma solicitação de pull, pede antes uma revisão independente.
   Um novo cartão de mesclagem volta quando a revisão é aprovada.
 - **Descartar** abandona o trabalho.
@@ -88,6 +88,9 @@ Se as verificações ainda estiverem em execução, o botão diz **Mesclar quand
 Clique nele, e o Infinitary mescla assim que elas passarem.
 Se as verificações falharam, o botão diz **Mesclar depois de corrigir os erros**.
 Clique nele, e o Infinitary mescla quando os erros forem corrigidos e as verificações passarem.
+
+Se a alteração vai entrar em um lote, **Mesclar mesmo assim** permite aceitar as verificações com falha listadas no cartão apenas para essa versão da branch.
+O lote continua executando suas próprias verificações.
 
 Para pedir uma mudança, digite no campo do cartão, que diz “algo a acrescentar?”, e pressione **Chat**.
 O tripulante responde em uma conversa ao lado do cartão e atualiza o cartão quando termina.

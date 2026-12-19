@@ -1,5 +1,4 @@
 import type { SqlAnswer } from "@shared/personal/contracts";
-import type { NamingRule } from "@shared/runbooks";
 import type { SqlRequest } from "@shared/sql";
 import type { CoreEventSink } from "../events";
 import type { HostPanelCapture } from "../host";
@@ -20,8 +19,6 @@ export type PersonalTasksSource = {
 
 export type PersonalExtensionsOptions = {
   workspaceDir: string;
-  /** The active naming runbook's rule, which names every commit the host makes; absent or null, none is on. */
-  namingRule?: () => NamingRule | null;
   /** Where the app-owned workspace skills are copied from (Step 3). */
   skillsSourceDir?: string;
   cacheRoot: string;
@@ -33,10 +30,13 @@ export type PersonalExtensionsOptions = {
   watch?: boolean;
   /**
    * Scan of extension sources on a clock while the workspace cannot be
-   * watched, so a save still hot-reloads there. 0 disables it. Off when
-   * `watch` is false.
+   * watched, and for `settleMs` after each sign of activity while it can,
+   * so a save whose folder event is lost still hot-reloads. 0 disables it.
+   * Off when `watch` is false.
    */
   pollMs?: number;
+  /** How long after the last sign of activity the `pollMs` clock runs while the watch holds. */
+  settleMs?: number;
   /**
    * The host-owned switch (Step 5). False starts the service inert: no
    * seed, no scan, no compile, no server module, and an empty snapshot.
@@ -77,6 +77,12 @@ export type PersonalExtensionsOptions = {
    * Absent, a panel's calls are refused and its list is empty.
    */
   integrations?: (panel: PanelCaller) => PanelIntegrationsReach;
+  /**
+   * The panels loaded at a start, handed over once loaded, so the ones saved
+   * before several accounts keep their connection
+   * (docs/integrations.md, "Several accounts"; the service's `tieSavedPanels`).
+   */
+  savedPanels?: (panels: PanelCaller[]) => void;
   /**
    * Each panel's integration asks waiting on the captain or turned down,
    * by panel key (`source:id`), and the captain's Ask again on one.

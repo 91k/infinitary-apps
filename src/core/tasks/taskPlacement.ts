@@ -5,12 +5,16 @@ import {
   type CommittedPlacement,
   type ComputerMove,
   type HomeCopy,
+  type HoursWatch,
+  type LineKeep,
+  type LinePlace,
   type MoveCancel,
-  PLACEMENT_WAIT,
   type PlacementSnapshot,
   type PlacementWait,
   placementReason,
+  placementReasonSaid,
   placementSnapshotSchema,
+  UNCOMPARED_WAIT,
 } from "@shared/placement";
 import { type HostStamp, stampOnto, type WorkShape } from "@shared/routingPolicy";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
@@ -112,19 +116,25 @@ export class TaskPlacement {
    * A move set ends a cancel still waiting to be confirmed (`MoveCancel`):
    * the move asked again supersedes it. `cancel` keeps a cancel the
    * computer it leaves has not confirmed yet, in the same write that
-   * clears the move.
+   * clears the move. `cancelled` marks the clear as a cancel someone asked
+   * for, never a move that ended on its own.
    */
   setComputerMove(
     id: string,
     move: ComputerMove | null,
     line?: { text: string; said?: Said; actor: "captain" | "firstmate" | "host"; feed?: boolean },
     cancel?: MoveCancel,
+    cancelled?: boolean,
   ): void {
     const at = this.writer.now();
     this.writer.write(() => {
       const record = this.writer.mustGet(id);
       let shape = withShapeKey(record.shape, "computer_move", move ?? undefined);
       if (move || cancel) shape = withShapeKey(shape, "move_cancel", cancel);
+      // Cancelling a move the app asked for the hours keeps the task where it
+      // is, as the captain's keep does: the hours never move or pause it again.
+      if (cancelled && record.shape?.computer_move?.hours)
+        shape = withShapeKey(shape, "hours_watch", undefined);
       this.writer.patch(id, { shape, updatedAt: at });
       if (line)
         this.writer.addEvent({
@@ -141,6 +151,32 @@ export class TaskPlacement {
           },
           feed: line.feed === true,
         });
+    })();
+  }
+
+  /**
+   * The captain's keep of the task in its computer's heavy-run line
+   * (`WorkShape.line_kept`, docs/heavy-runs.md "A keep"), with its one feed
+   * line, written as the first mate. A later keep replaces it.
+   */
+  keepInLine(id: string, keep: Omit<LineKeep, "at">, line: { text: string; said: Said }): void {
+    const at = this.writer.now();
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      const kept: LineKeep = { ...keep, at };
+      this.writer.patch(id, {
+        shape: withShapeKey(record.shape, "line_kept", kept),
+        updatedAt: at,
+      });
+      this.writer.addEvent({
+        taskId: id,
+        at,
+        actor: "firstmate",
+        kind: "note",
+        text: line.text,
+        data: { news: true, lineKept: kept, said: line.said },
+        feed: true,
+      });
     })();
   }
 
@@ -245,8 +281,10 @@ export class TaskPlacement {
       worktreeDir: string;
       branch: string;
       move: ComputerMove;
-      actor: "captain" | "firstmate";
+      actor: "captain" | "firstmate" | "host";
       text: string;
+      /** The line's words as a saved fact (docs/i18n.md, "Saved facts"). */
+      said?: Said;
       /** What it leaves on a computer out of reach, kept with the commit so a restart finds it. */
       awayCopy?: AwayCopy;
     },
@@ -265,6 +303,11 @@ export class TaskPlacement {
         ]);
       // What this Mac brought home was the computer it left: the next one's starts afresh.
       shape = withShapeKey(shape, "home_copy", undefined);
+      // A move the app asked for the hours keeps watching, unpaused there;
+      // one the captain asked names the computer, so the hours never move it.
+      const watch = record.shape?.hours_watch;
+      const { paused: _left, ...unpaused } = watch ?? {};
+      shape = withShapeKey(shape, "hours_watch", input.move.hours && watch ? unpaused : undefined);
       this.writer.patch(id, {
         deviceId: input.deviceId,
         placement: null,
@@ -281,8 +324,128 @@ export class TaskPlacement {
         actor: input.actor,
         kind: "note",
         text: input.text,
-        data: { news: true, computerMove: input.move },
+        data: {
+          news: true,
+          computerMove: input.move,
+          ...(input.said ? { said: input.said } : {}),
+        },
         feed: true,
+      });
+    })();
+  }
+
+  /**
+   * The end of a direction's hours watched for a started Automatic task
+   * (`WorkShape.hours_watch`, docs/helper.md, "When the hours in a
+   * direction end"), null to stop watching, with one Activity and feed
+   * line in the app's words when given.
+   */
+  setHoursWatch(id: string, watch: HoursWatch | null, line?: { text: string; said: Said }): void {
+    const at = this.writer.now();
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      this.writer.patch(id, {
+        shape: withShapeKey(record.shape, "hours_watch", watch ?? undefined),
+        updatedAt: at,
+      });
+      if (line)
+        this.writer.addEvent({
+          taskId: id,
+          at,
+          actor: "host",
+          kind: "note",
+          text: line.text,
+          data: { news: true, said: line.said },
+          feed: true,
+        });
+    })();
+  }
+
+  /**
+   * A task the work service on this same computer ran, taken over by the
+   * first mate arriving here (docs/devices.md, "The work already there"):
+   * it runs on this computer from now on, its working copy where it was and
+   * its conversation file in its folder here. An open task with a
+   * conversation opens a new one told what changed (`move`); one not
+   * started goes back in line to start here; a closed one keeps only its
+   * history. `line` is one timeline row, never a feed line.
+   */
+  takeOverHere(
+    id: string,
+    input: {
+      worktreeDir: string;
+      sessionFile?: string;
+      accountId?: string | null;
+      move?: ComputerMove;
+      line?: Said;
+    },
+  ): void {
+    const at = this.writer.now();
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      let shape = record.shape;
+      if (input.move) {
+        shape = withShapeKey(shape, "computer_move", input.move);
+        shape = withShapeKey(shape, "home_copy", undefined);
+      }
+      this.writer.patch(id, {
+        deviceId: null,
+        placement: null,
+        worktreeDir: input.worktreeDir,
+        ...(input.worktreeDir && !TaskService.isClosed(record)
+          ? { workspaceState: "present" as const }
+          : {}),
+        ...(input.sessionFile !== undefined ? { sessionFile: input.sessionFile } : {}),
+        ...(input.accountId !== undefined ? { accountId: input.accountId } : {}),
+        ...(shape !== record.shape ? { shape } : {}),
+        updatedAt: at,
+      });
+      if (input.line)
+        this.writer.addEvent({
+          taskId: id,
+          at,
+          actor: "host",
+          kind: "note",
+          text: englishOf(input.line),
+          data: {
+            news: false,
+            said: input.line,
+            ...(input.move ? { computerMove: input.move } : {}),
+          },
+          feed: false,
+        });
+    })();
+  }
+
+  /**
+   * The task's move ended with it on `to`: every place its runs kept that no
+   * line holds yet goes to `to`'s line (`WorkShape.line_places`), a later
+   * move's end sending one not yet given to where the task runs then.
+   * Answers the places as they stand. Quiet: no timeline row.
+   */
+  linePlacesDue(id: string, to: string): LinePlace[] {
+    let due: LinePlace[] = [];
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      const places = record?.shape?.line_places;
+      if (!record || !places?.length) return;
+      due = places.map((place) => ({ ...place, due: to }));
+      if (places.every((place) => place.due === to)) return;
+      this.writer.patch(id, { shape: withShapeKey(record.shape, "line_places", due) });
+    })();
+    return due;
+  }
+
+  /** The line places named `ids` are held by the line they went to, so they leave the task. */
+  linePlacesGiven(id: string, ids: readonly string[]): void {
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      const places = record?.shape?.line_places;
+      if (!record || !places) return;
+      const left = places.filter((place) => !ids.includes(place.id));
+      if (left.length === places.length) return;
+      this.writer.patch(id, {
+        shape: withShapeKey(record.shape, "line_places", left.length ? left : undefined),
       });
     })();
   }
@@ -369,7 +532,13 @@ export class TaskPlacement {
         });
         return;
       }
-      if (current?.kind === wait.kind && current.words === wait.words) return;
+      // A wait saved before its fact was gains it when it is said again.
+      if (
+        current?.kind === wait.kind &&
+        current.words === wait.words &&
+        JSON.stringify(current.said) === JSON.stringify(wait.said)
+      )
+        return;
       this.writer.patch(id, {
         shape: {
           ...shape,
@@ -445,13 +614,14 @@ export class TaskPlacement {
           : {}),
         updatedAt: this.writer.now(),
       });
+      const reasonSaid = placementReasonSaid(snapshot);
       this.writer.addEvent({
         taskId: id,
         at: this.writer.now(),
         actor: "host",
         kind: "note",
         text: placementReason(snapshot),
-        data: { news: true },
+        data: { news: true, ...(reasonSaid ? { said: reasonSaid } : {}) },
         feed: true,
       });
       return placement;
@@ -462,12 +632,7 @@ export class TaskPlacement {
     return this.writer.store.pendingPlacements();
   }
 
-  waitForPlacement(
-    id: string,
-    acceptedFallback: boolean,
-    words = PLACEMENT_WAIT,
-    said?: PlacementWait["said"],
-  ): void {
+  waitForPlacement(id: string, acceptedFallback: boolean, wait = UNCOMPARED_WAIT): void {
     this.writer.write(() => {
       const record = this.writer.mustGet(id);
       if (record.status !== "open") return;
@@ -487,8 +652,8 @@ export class TaskPlacement {
         at: this.writer.now(),
         actor: "host",
         kind: "note",
-        text: words,
-        ...(said ? { data: { said } } : {}),
+        text: wait.words,
+        ...(wait.said ? { data: { said: wait.said } } : {}),
         feed: false,
       });
     })();

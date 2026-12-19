@@ -13,7 +13,9 @@ extension PhoneJourney {
     /// the app's own Automation panel joins the tab with no owner word and the rule's name, the Tasks and Activity panels
     /// stay out, an iPad on its side draws it from the sidebar's Panels choice, and the tab leaves once the rule is deleted.
     /// INF-4350: a text box in the panel's note on Home, typed in upright and beside an iPad's sidebar, keeps the note
-    /// between the bar and the keyboard (`verifyPanelCardTyping`).
+    /// between the bar and the keyboard (`verifyPanelCardTyping`); INF-6926: on an iPhone on its side too, its title row
+    /// scrolling away with the note's page, and INF-14160: typed on its side first, so the part's first keyboard, and iOS's
+    /// typing guide when it shows, opens there.
     func testPanelsTab() async throws {
         try await launchFresh()
         try await join()
@@ -295,6 +297,14 @@ extension PhoneJourney {
         XCTAssertTrue(app.webViews.staticTexts["Noted 1"].waitForPresence(timeout: 20), app.debugDescription)
         XCTAssertTrue(app.webViews.staticTexts["Put up 1 times"].exists, "The same card, not put up again: \(app.debugDescription)")
         picture("panel-card-hears-push")
+        // INF-14160: on an iPhone the note's first keyboard opens on its side, where iOS can show its typing guide on a
+        // simulator's keyboard; the guide's Continue grows the keys and lifts WebKit's form bar with no keyboard notice.
+        if phoneTurnedLayout(app) == .onItsSide {
+            turnForProbe(.landscapeLeft)
+            scrollPanelCardField(card: "panel-card-phone-tally-note")
+            try await verifyPanelCardTyping("on its side", card: "panel-card-phone-tally-note", titleScrolls: true)
+            turnForProbe(.portrait)
+        }
         try await verifyPanelCardTyping("upright", card: "panel-card-phone-tally-note")
 
         tapOnPhone(app.webViews.buttons["Open the record"], repeatDiscarded: false)
@@ -328,30 +338,51 @@ extension PhoneJourney {
         XCTAssertTrue(close.waitForAbsence(timeout: 10), app.debugDescription)
     }
 
+    /// INF-6926: on an iPhone on its side the note's page is taller than its card, so its box starts at the card's foot, part
+    /// of it under the card's edge, where a tap meets the card's margin instead; the page scrolls the box up toward the
+    /// card's middle, as a person does before tapping it, and stops at its end.
+    func scrollPanelCardField(card: String) {
+        let field = app.webViews.textFields["A reply to the note"].firstMatch
+        let surface = app.descendants(matching: .any).matching(identifier: card).firstMatch
+        XCTAssertTrue(field.waitForPresence(timeout: 20) && surface.exists, app.debugDescription)
+        let start = surface.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: surface.frame.midY - field.frame.midY)),
+                    withVelocity: .slow, thenHoldForDuration: 0.3)
+        waitForSteadyTarget(field)
+    }
+
     /// INF-4350: a text box in a panel's own card on Home, typed in with the keyboard up, keeps the card's title below the
     /// bar and the box above the keyboard, with the pager and the message box stepped aside as for a computer card's text
     /// box (INF-3468); once the keyboard closes they come back, the message box above the keyboard's place. It fails when
     /// the card cannot shrink to the room the keyboard leaves, as Home's column then lets it overflow centred, its title
     /// under the bar and the message box under the keyboard. `card` names the card's surface (`panel-card-<panel>-<card>`),
-    /// whose box is "A reply to the note".
-    func verifyPanelCardTyping(_ situation: String, card: String) async throws {
+    /// whose box is "A reply to the note". INF-6926, `titleScrolls`: on an iPhone on its side the title row scrolls with the
+    /// page, as a computer card's bar does there, since about 23 points between the bar and the keyboard's drawn top hold
+    /// neither it nor the 43-point box; typing, the card reaches the keyboard and the box fills the room with its middle,
+    /// where its words type, in the room's middle. It fails when the title stands across the bar's foot and the box misses
+    /// the room, as both did before, or when the card stops 8 points short of the keyboard, cutting that line.
+    func verifyPanelCardTyping(_ situation: String, card: String, titleScrolls: Bool = false) async throws {
         let field = app.webViews.textFields["A reply to the note"].firstMatch
         XCTAssertTrue(field.waitForPresence(timeout: 20), app.debugDescription)
         var failures: [String] = []
-        panelCardFieldProbe("\(situation), before the tap", card: card, field, keyboardExpected: false, into: &failures)
+        panelCardFieldProbe("\(situation), before the tap", card: card, field, keyboardExpected: false, titleScrolls: titleScrolls,
+                            into: &failures)
+        let typed = ((field.value as? String) ?? "") + "Tide"
         focusForPhoneTyping(field, in: app)
         field.typeText("Tide")
-        panelCardFieldProbe("\(situation), typed", card: card, field, into: &failures)
-        XCTAssertEqual(field.value as? String, "Tide", "The box shows what was typed")
+        panelCardFieldProbe("\(situation), typed", card: card, field, titleScrolls: titleScrolls, into: &failures)
+        XCTAssertEqual(field.value as? String, typed, "The box shows what was typed")
         try await dismissKeyboardForProbe()
-        panelCardFieldProbe("\(situation), after the keyboard closed", card: card, field, keyboardExpected: false, into: &failures)
+        panelCardFieldProbe("\(situation), after the keyboard closed", card: card, field, keyboardExpected: false,
+                            titleScrolls: titleScrolls, into: &failures)
         finishKeyboardChecks(failures)
     }
 
     /// Where a panel's card and its text box sit against the bar's foot and the keyboard's drawn top, from one steady read
-    /// of the screen: the card wholly between them, its title below the bar and the box inside the card's room.
+    /// of the screen: the card wholly between them, its title below the bar and the box inside the card's room; where the
+    /// title scrolls, the rules `titleScrolls` names.
     func panelCardFieldProbe(_ situation: String, card: String, _ field: XCUIElement, keyboardExpected: Bool = true,
-                             into failures: inout [String]) {
+                             titleScrolls: Bool = false, into failures: inout [String]) {
         if keyboardExpected {
             XCTAssertTrue(app.keyboards.firstMatch.waitForPresence(timeout: 10), "\(situation): no keyboard")
         }
@@ -378,14 +409,46 @@ extension PhoneJourney {
         let composer = screen.first("phone-composer")
         let f = look.field
         var problems: [String] = []
-        if title.isNull { problems.append("its title is not drawn") } else if title.minY < barFoot - 0.5 {
+        // INF-6926, `titleScrolls`: the title row scrolls with the page under the bar, where the card is cut, so it is wholly
+        // below the bar's foot, wholly above it or scrolled out of the reading, never across that foot, where it stood
+        // under the bar before.
+        if title.isNull {
+            if !titleScrolls { problems.append("its title is not drawn") }
+        } else if titleScrolls {
+            if title.minY < barFoot - 0.5 && title.maxY > barFoot + 0.5 {
+                problems.append(String(format: "its title runs %.0f pt under the bar", barFoot - title.minY))
+            }
+        } else if title.minY < barFoot - 0.5 {
             problems.append(String(format: "its title's top is %.0f pt under the bar", barFoot - title.minY))
         }
         if surface.isNull { problems.append("the card is not drawn") } else {
-            if surface.minY < barFoot - 0.5 { problems.append(String(format: "the card's top is %.0f pt under the bar", barFoot - surface.minY)) }
-            if surface.maxY > keyTop + 0.5 { problems.append(String(format: "the card's foot is %.0f pt behind the keyboard", surface.maxY - keyTop)) }
+            if titleScrolls {
+                // The card's scroller runs under the bar, and while typing under the keyboard, as a computer card's does on its
+                // side, so the card reads past them; reaching the keyboard, its room holds the line the box's words type on
+                // rather than cutting it 8 points short.
+                if keyboardExpected && surface.maxY < keyTop - 0.5 {
+                    problems.append(String(format: "the card's foot is %.0f pt above the keyboard, cutting the room its words type in", keyTop - surface.maxY))
+                }
+            } else {
+                if surface.minY < barFoot - 0.5 { problems.append(String(format: "the card's top is %.0f pt under the bar", barFoot - surface.minY)) }
+                if surface.maxY > keyTop + 0.5 { problems.append(String(format: "the card's foot is %.0f pt behind the keyboard", surface.maxY - keyTop)) }
+            }
             let top = max(surface.minY, barFoot), foot = min(surface.maxY, keyTop)
-            if f.minY < top - 0.5 || f.maxY > foot + 0.5 { problems.append("the box is not wholly inside the card's room above the keyboard") }
+            if titleScrolls && f.height > foot - top {
+                if f.minY > top + 0.5 || f.maxY < foot - 0.5 || f.midY < top || f.midY > foot {
+                    problems.append(String(format: "the room is %.0f pt, shorter than the box, and the box does not fill it with its middle inside", foot - top))
+                }
+                // INF-6926: the box's words type on its middle line, which the card's scroller centres in the room.
+                if abs(f.midY - (top + foot) / 2) > 3 {
+                    problems.append(String(format: "the box's middle, where its words type, is %.0f pt from the room's middle", f.midY - (top + foot) / 2))
+                }
+            } else if titleScrolls && !keyboardExpected {
+                // With the keyboard down the note's page is taller than the card, so the box may sit across the card's top or
+                // foot, as it does when the card opens on its side; its middle, where its words show, stays in the room.
+                if f.midY < top || f.midY > foot { problems.append("the box's middle, where its words show, is outside the card's room") }
+            } else if f.minY < top - 0.5 || f.maxY > foot + 0.5 {
+                problems.append("the box is not wholly inside the card's room above the keyboard")
+            }
         }
         // INF-3468, the captain: "hide pager and everything below the card (the main chat input etc) to make more space.
         // they come back when the keyboard gets collapsed".
@@ -432,10 +495,32 @@ extension PhoneJourney {
         let back = app.buttons["phone-settings-back"]
         XCTAssertTrue(back.waitForPresence(timeout: 20), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Automation"].waitForPresence(timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.buttons["phone-settings-general"].exists, "Settings opens on the section, not its list")
+        XCTAssertFalse(phoneSettingsSides.exists, "Settings opens on the section, not its list")
         picture("panel-opens-settings")
         tapOnPhone(app.buttons["close-phone-settings"])
         XCTAssertTrue(app.buttons["close-phone-settings"].waitForAbsence(timeout: 10), app.debugDescription)
+
+        // INF-14041: the phone has no General or Devices, so the desktop's General opens About and Devices the computer's page.
+        try await openPanelSettings("Open General")
+        XCTAssertTrue(app.staticTexts["app-version"].waitForPresence(timeout: 20), "General opens About: \(app.debugDescription)")
+        XCTAssertFalse(phoneSettingsSides.exists, "Settings opens on About, not its list")
+        tapOnPhone(app.buttons["close-phone-settings"])
+        XCTAssertTrue(app.buttons["close-phone-settings"].waitForAbsence(timeout: 10), app.debugDescription)
+        try await openPanelSettings("Open Devices")
+        XCTAssertTrue(app.buttons["add-computer"].waitForPresence(timeout: 20), "Devices opens the computer's page: \(app.debugDescription)")
+        XCTAssertTrue(app.staticTexts["this-phone-capability"].exists, "The computer's page says what this phone can do")
+        XCTAssertFalse(phoneSettingsSides.exists, "Settings opens on the computer's page, not its list")
+        tapOnPhone(app.buttons["close-phone-settings"])
+        XCTAssertTrue(app.buttons["close-phone-settings"].waitForAbsence(timeout: 10), app.debugDescription)
+    }
+
+    /// Shows the panel and presses one of its buttons that opens Settings, which shows a page with Back.
+    private func openPanelSettings(_ press: String) async throws {
+        try await pressPhoneKey("4", modifiers: .command, in: app)
+        let button = app.webViews.buttons[press]
+        XCTAssertTrue(button.waitForPresence(timeout: 20), app.debugDescription)
+        tapOnPhone(button, repeatDiscarded: false)
+        XCTAssertTrue(app.buttons["phone-settings-back"].waitForPresence(timeout: 20), app.debugDescription)
     }
 
     /// INF-10410: a phone that comes back to a computer whose connection started again reads everything again instead

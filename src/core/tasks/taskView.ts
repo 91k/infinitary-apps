@@ -9,11 +9,13 @@ import {
   BOARD_RECENT_MS,
   type CrewStop,
   type ProjectView,
+  type StartNotice,
   type TaskPlace,
   type TaskView,
 } from "@shared/tasks";
 import { goesIntoOwnBranch } from "@shared/workingBranch";
 import type { WorkPosture } from "@shared/workPosture";
+import { withoutReaderMarksIn } from "../orchestrator/readerData";
 import { reviewCoversHead, reviewSameFilesAt } from "../orchestrator/reviewCarry";
 import type { ProjectRecord } from "../storage/projectStore";
 import type { TaskLink } from "../storage/taskLinkStore";
@@ -23,6 +25,8 @@ import { standingDependencyWaits } from "./dependencyWaits";
 import { holdingWaits, waitsSince } from "./holdingWaits";
 import { crewFilingStateOf, queueWaitOf } from "./queueWait";
 import { reportHeadline } from "./recordActivity";
+import { savedStartNotice } from "./roomRetry";
+import { stepWayBack } from "./stepWaits";
 import type { TaskProtocolOptions } from "./taskProtocolOptions";
 import { TaskService } from "./taskService";
 import { type TaskWaitFacts, taskWaitsOf } from "./taskWaits";
@@ -321,7 +325,7 @@ export function viewOf(
     delivery.reviewCovers = reviewCoversHead(delivery, delivery.headSha);
     if (reviewSameFilesAt(delivery, delivery.headSha)) delivery.reviewSameFiles = true;
   }
-  return withMoves({
+  const view = withMoves({
     id: record.id,
     key: record.key,
     projectId: record.projectId,
@@ -339,6 +343,7 @@ export function viewOf(
     ...computerMove,
     kind: record.kind,
     title: record.title,
+    ...(record.shortTitle ? { shortTitle: record.shortTitle } : {}),
     goal: record.goal,
     priority: record.priority,
     status: record.status,
@@ -406,6 +411,7 @@ export function viewOf(
             cardId: record.delivery.captainAction.cardId,
             state: record.delivery.captainAction.state,
             result: captainActionResult(record.delivery.captainAction),
+            ...(open ? { wayBack: stepWayBack(options.tasks.graph, record) } : {}),
           },
         }
       : {}),
@@ -429,6 +435,8 @@ export function viewOf(
       ? { crewFiling: { state: filing, ...(record.verdict ? { verdict: record.verdict } : {}) } }
       : {}),
   });
+  // The record keeps a reader's words marked for the agents that read it; the person reads them bare.
+  return withoutReaderMarksIn(view);
 }
 
 /**
@@ -616,14 +624,8 @@ function startMarksOf(
   };
 }
 
-function parseStartNotice(raw: string | null | undefined): { reason: string } | undefined {
-  if (!raw) return undefined;
-  try {
-    const parsed = JSON.parse(raw) as { reason?: unknown };
-    return typeof parsed.reason === "string" && parsed.reason.length > 0
-      ? { reason: parsed.reason }
-      : undefined;
-  } catch {
-    return undefined;
-  }
+function parseStartNotice(raw: string | null | undefined): StartNotice | undefined {
+  const saved = savedStartNotice(raw);
+  if (!saved) return undefined;
+  return { reason: saved.reason, ...(saved.room ? { retries: true as const } : {}) };
 }

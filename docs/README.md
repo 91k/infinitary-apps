@@ -4,6 +4,8 @@ This folder is how Infinitary is built, checked and decided, for crewmates and c
 
 One line per page under `docs/`, saying what the page owns.
 Each page holds how the project works now, in the present tense; `primitives/README.md` lists the reusable contracts these pages compose.
+Keep records of what happened, such as runs, measurements, incidents, status, executed plans, evidence and prototypes, in the change’s Verified section or the task’s report, never in a commit.
+Git history keeps how a rule got there.
 Markdown in `docs/`, `primitives/` and the design skill is one sentence per line, so two edits to different sentences of a paragraph merge (`node scripts/reflow-docs.ts --write`).
 `pnpm check` runs `node scripts/agent-memory.ts`, which refuses a page this index does not list and a listed page that does not exist.
 
@@ -31,6 +33,7 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `routing.md`: how a crewmate's model is chosen.
 - `kind-classifier.md`: the kind classifier behind model levels.
 - `decision-models.md`: the models that make the first mate's decisions.
+- `live-voice.md`: a call with the first mate: the live voice models, the bridge to the first mate's turn, the card in front and the call's audio.
 - `task-tags-eval.md`: the tagging question and the eval that scores it.
 - `sequences.md`: how the first mate works an ask through opinionated steps without a workflow engine.
 - `programs.md`: programs, tasks whose steps a script decides.
@@ -62,6 +65,7 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `card-authoring.md`: the card body contract between agents and the card surface.
 - `card-threads.md`: cards as threads between the captain and the card's author.
 - `card-evidence.md`: the record of what each card offered and what the captain chose.
+- `card-links.md`: the web page a card shared as a link opens: the card in its frame, votes, notes and the page's bundle.
 - `live-prototype-security.md`: the sandbox review of agent-written HTML.
 - `task-board.md`: the task board, its lanes, tiles and keys.
 - `task-card-tabs.md`: the task card's tabs, the Crewmate tab's transcript and prompt, and Browser tabs.
@@ -98,7 +102,7 @@ Markdown in `docs/`, `primitives/` and the design skill is one sentence per line
 - `antigravity-client.md`: crewmates, never the first mate, on a Google AI plan through the Antigravity program the person installed: its sign-in, Google's terms, models and allowance.
 - `codex-client.md`: using a saved Codex reset through the Codex CLI the person installed.
 - `web-search.md`: the Web search list, which source a crewmate's search uses, and what each source receives.
-- `image-generation.md`: the Image generation list, which crewmate is served `generate_image`, and what one picture sends to OpenAI through a Codex plan.
+- `image-generation.md`: the Image generation list, which crewmate is served `generate_image`, and what one picture sends to OpenAI through a Codex plan or to xAI through a Grok subscription.
 - `account-evaluation.md`: signed-in account evaluations, a developer tool.
 
 ## Devices and other computers

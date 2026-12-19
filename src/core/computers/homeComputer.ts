@@ -166,6 +166,7 @@ function nowHere(options: HomeComputerOptions): SignInsNow {
         providerId: account.providerId,
         label: account.label,
         enabled: account.enabled,
+        kind: account.kind,
         onTerminalLogin:
           (claude && vault.binding(account.id).via === "default-login") ||
           // With one account there is no folder of its own to move into.

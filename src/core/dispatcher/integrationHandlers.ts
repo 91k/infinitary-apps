@@ -21,8 +21,8 @@ export function integrationHandlers(
       services.integrations.add("mcp", server, how?.signIn === true, how?.attempt, how?.app),
     "inf:integrations:sign-in-again": (id) => services.integrations.signInAgain(id),
     "inf:integrations:sign-in-page": (only) => services.integrations.openSignInPage(only?.attempt),
-    "inf:integrations:sign-in": async (kind, consent) => {
-      const signedIn = await services.integrations.signIn(kind, consent);
+    "inf:integrations:sign-in": async (kind, consent, target) => {
+      const signedIn = await services.integrations.signIn(kind, consent, target);
       // Adding the inbox turns its rule on with it (docs/integrations.md, "The inbox").
       if (kind === "inbox") services.integrationInbox.added(say);
       return signedIn;
@@ -48,6 +48,8 @@ export function integrationHandlers(
         : services.integrations.configure(id, patch),
     "inf:integrations:rule": (id, action, allowed, expected) =>
       services.integrations.setRule(id, action, allowed, expected),
+    "inf:integrations:group-rule": (id, effect, allowed, expected) =>
+      services.integrations.setGroupRule(id, effect, allowed, expected),
     "inf:integrations:places": () => services.integrations.places(),
     "inf:integrations:forget-place": (id, action, scope) =>
       services.integrations.forgetPlace(id, action, scope),
@@ -55,6 +57,9 @@ export function integrationHandlers(
     "inf:integrations:check": (id) => services.integrations.check(id),
     "inf:integrations:secret": (id, slot, value) =>
       services.integrations.setSecret(id, slot, value),
-    "inf:integrations:client": (kind, file) => services.integrations.keepClient(kind, file),
+    "inf:integrations:client": (kind, file, target) =>
+      services.integrations.keepClient(kind, file, target),
+    "inf:integrations:other-account": (kind, { add }) =>
+      services.integrations.answerOtherAccount(kind, add),
   };
 }

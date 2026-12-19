@@ -3,9 +3,9 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "090669ea089c0625"
+    "c5bba8ab6df7d818"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "8b807317fe0ac828"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,11 +17,11 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "5d43118fa2735990"
+    "e671258aa3097ca0"
   "#settings-from-a-projects-files":
-    "0a8db2ad1713381e"
+    "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
-    "a5e960276b4c3c6e"
+    "6b0171e915a198d4"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -48,7 +48,8 @@ Você pode adicionar um projeto de dois jeitos.
 
 A linha **Adicionar projeto** tem quatro botões:
 
-1. **Pasta neste computador** adiciona uma pasta que você já tem.
+1. **Pasta neste computador** adiciona uma pasta que você já tem no computador onde seu imediato mora.
+   Em um computador que controla seu imediato, ela nomeia esse computador, como **Pasta em Mac mini**, e recebe o caminho da pasta lá.
    Se a pasta ainda não usa git, o Infinitary inicia o git nela com um primeiro commit vazio.
 2. **Repositório do GitHub**, **Repositório do GitLab** ou **Repositório do Bitbucket** clona um projeto de onde ele fica.
    Escolha-o em **Seus repositórios do GitHub**, use **Buscar um repositório** para procurar ou cole o link dele.
@@ -87,12 +88,12 @@ As mudanças de um projeto do Bitbucket são oferecidas como solicitações de p
 A descrição de uma solicitação de pull do Bitbucket traz a história como texto, e as imagens dela ficam no cartão.
 Um projeto do Bitbucket também pode escolher solicitações de pull em lote, e as mesclagens dele seguem as estratégias e a fila de mesclagem que o branch principal dele tem no bitbucket.org.
 Em um projeto do Bitbucket, sua tripulação também pode ler os pipelines do projeto e o log de uma etapa, colocar um arquivo de versão em Downloads e acordar com novos comentários na solicitação de pull dele, como no GitHub e no GitLab; o Bitbucket não oferece download dos artefatos de um pipeline.
-Seu login fica neste computador.
+Seu login fica no computador onde seu imediato mora.
 
 Se um login parar de funcionar, um cartão pede que você faça login de novo.
 O trabalho que precisa dele espera até você fazer isso.
 
-Em **Configurações → Integrações**, abra **Identidade dos commits** em uma conexão do GitHub ou GitLab para definir o nome e o e-mail dos novos commits de tarefas.
+Em **Configurações → Integrações**, pressione **Alterar** em **Commits como**, abaixo de um login no grupo de um computador, para definir o nome e o e-mail dos novos commits de tarefas nesse computador.
 Escolha **Usar as configurações do Git** para manter o padrão.
 Isso não altera seu login nem os commits anteriores.
 
@@ -202,9 +203,9 @@ Os detalhes da tarefa e o cartão de mesclagem dela nomeiam esse branch.
 
 - **solicitações de pull**: cada mudança é oferecida como uma solicitação de pull no GitHub, no GitLab ou no Bitbucket.
 - **solicitações de pull em lote**: suas mudanças aprovadas são combinadas em uma única solicitação de pull em lote, com um commit para cada mudança, e mescladas assim que as verificações dela passam.
-- **mesclagem local**: a mudança é mesclada no projeto neste computador, sem solicitação de pull.
+- **mesclagem local**: a mudança é mesclada no projeto no computador onde seu imediato mora, sem solicitação de pull.
 
-Um projeto que fica só neste computador oferece apenas **mesclagem local**.
+Um projeto que fica só no computador onde seu imediato mora oferece apenas **mesclagem local**.
 
 Quando uma mudança está pronta, o tripulante dela traz um cartão de mesclagem.
 O botão do cartão diz o que ele faz, como **Mesclar a solicitação de pull**, **Mesclar o branch** ou **Mesclar no próximo lote**.
@@ -230,7 +231,13 @@ Quando as verificações do seu projeto reescrevem os arquivos gerados dele em u
 Esses arquivos mantêm a cópia do lote, o lote os reescreve, e a descrição da solicitação de pull em lote cita esses arquivos.
 
 **Perguntar antes de mesclar** decide quem mescla.
-Ele vem ligado em um projeto novo, então o trabalho terminado espera a sua palavra.
+Essa opção vem ativada em novos projetos.
+Ao receber uma proposta de mesclagem, o modelo compara o cartão e a lista de arquivos alterados com suas diretrizes permanentes, sem ler o diff.
+Ele também lê o desenho de risco do cartão, então uma diretriz pode citar as avaliações dele, como “mescle sem perguntar uma mudança avaliada como baixa em tudo” ou “me pergunte antes sobre qualquer mudança avaliada como alta em Desfazer”; uma avaliação que o tripulante deixou de fora nunca conta como baixa.
+Se uma diretriz permitir a mudança, o aplicativo mescla a versão proposta e informa qual diretriz seguiu.
+Se você pediu para decidir, o cartão espera seu clique.
+Se nenhuma diretriz decidir, vale a configuração do projeto.
+Se você adicionar ou mudar uma diretriz enquanto uma mesclagem aprovada por uma delas ainda espera, o modelo lê de novo essa mesma versão: a mesclagem segue se uma diretriz ainda a permitir e, se não, espera por você, e a tarefa diz qual diretriz mudou.
 Desligue-o, e o trabalho que passa nas verificações pode ser mesclado sem perguntar a você.
 
 **Mesclagens precisam de revisão** liga sozinho quando as regras do projeto, ou a primeira solicitação de pull dele, mostram que uma mesclagem espera a revisão de uma pessoa, e você também pode ligar ou desligar.
@@ -254,32 +261,14 @@ Mude a linha e pressione **Salvar**, ou desligue a chave para deixá-la de fora.
 
 ## Ajustes a partir dos arquivos de um projeto {#settings-from-a-projects-files}
 
-Um repositório pode definir seu próprio **Escopo**, **Cuidado**, **Exigir verificações nas solicitações de pull** e **Branch de trabalho** em `.infinitary/settings.json` no seu branch padrão.
-
-```json
-{
-  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
-  "scope": "The website and its blog.",
-  "rigor": "reviewed",
-  "requireChecks": true,
-  "workingBranch": "staging"
-}
-```
-
-`rigor` é `quick`, `standard` ou `reviewed`, para **Rápido**, **Padrão** ou **Cuidadoso**.
-`workingBranch` nomeia o branch em que o trabalho novo entra, como **Branch de trabalho** faz, enquanto o próprio arquivo continua sendo lido do branch padrão.
-
-- Um ajuste que o arquivo nomeia aparece na página do projeto em **Ajustes → Projetos** com o arquivo e a versão de onde veio, e só muda no arquivo.
-- Um ajuste que o arquivo deixa de fora continua sendo seu para mudar em Ajustes, e remover um ajuste do arquivo traz de volta o valor que Ajustes guardou.
-- Num projeto de vários repositórios, cada arquivo define só o próprio repositório.
-- Uma alteração que você mesmo mesclou vale assim que está no branch padrão.
-  Se ela chega lá a partir do branch de trabalho em um único commit combinado, espera por **Aplicar**.
-  Qualquer outra alteração espera na página do repositório com **Antes**, **Depois** e **Aplicar**.
-- Etiquetas, **Para onde vão as alterações**, **Perguntar antes de mesclar**, **Cartões de decisão** e o limite de custo ficam em Ajustes.
+Um repositório pode definir seu próprio **Escopo**, **Cuidado**, **Exigir verificações nas solicitações de pull** e **Branch de trabalho** em `.infinitary/settings.json` no seu branch padrão, para que todos que trabalham nele os compartilhem.
+Um ajuste que o arquivo nomeia aparece na página do projeto com o arquivo e a versão de onde veio, e só muda no arquivo.
+Uma alteração que o Infinitary não mesclou espera por **Aplicar** na página do projeto.
+Veja [Arquivos do projeto](/pt-br/project-files/) para cada ajuste, um exemplo e o que fica em Ajustes.
 
 ## As contas de um projeto {#the-accounts-a-project-uses}
 
-Assim que uma conta é limitada com **Usar em**, a página de um projeto em **Ajustes → Projetos** mostra uma linha **Contas**: as contas em que o trabalho dele pode rodar, neste computador e nos seus outros computadores.
+Assim que uma conta é limitada com **Usar em**, a página de um projeto em **Ajustes → Projetos** mostra uma linha **Contas**: as contas em que o trabalho dele pode rodar, no computador onde seu imediato mora e nos seus outros computadores.
 Para mudar, abra o menu da conta em **Ajustes → Inteligência** e escolha **Usar em**; veja [Escolher o que cada conta faz](/pt-br/subscriptions-and-quota/#choose-which-account-does-what).
 Se nenhuma conta puder rodar o projeto, o trabalho dele espera até que alguma possa.
 

@@ -3,7 +3,7 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "d4cc7135831250fe"
+    "3ee678d55900e96f"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
@@ -23,7 +23,7 @@ source:
   "#files-and-downloads":
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
-    "74cb53fc5e7c75ef"
+    "3c5b77fe6edff70f"
 title: Der Browser der Crew
 description: Ein Crewmitglied kann für seine Aufgabe Websites in einem eigenen Browser öffnen. Sieh ihm zu, übernimm die Steuerung, wenn eine Seite dich braucht, und entscheide, welche deiner Anmeldungen spätere Aufgaben nutzen dürfen.
 ---
@@ -45,6 +45,7 @@ Ist der Arbeitscomputer nicht verbunden, wenn der Heimcomputer die Aufgabenbrows
 Der Browser läuft auf dem Computer, auf dem die Aufgabe läuft, und gehört genau zu dieser einen Aufgabe.
 Er startet leer und bei nichts angemeldet und ist von deinem eigenen Browser getrennt, sodass er nie die Anmeldungen, den Verlauf oder die gespeicherten Passwörter deines eigenen Browsers nutzt.
 Ist auf diesem Computer Google Chrome oder Microsoft Edge installiert, läuft der Browser der Aufgabe darin, auf dieselbe Weise getrennt; sonst nutzt er den von Infinitary.
+Google lehnt die Anmeldung in einem Browser ab, der in eine App eingebaut ist; für eine Google-Anmeldung im Browser einer Aufgabe braucht dieser Computer daher Google Chrome, und ohne Chrome sagt das die Zeile unter dem Adressfeld.
 Auf einem Computer, den deine Organisation verwaltet, kann ihr Administrator Chrome oder Edge vorschreiben: Dann startet jeder Browser mit einem frischen Profil unter der Browserrichtlinie der Organisation, und ist keiner nutzbar, öffnet sich der Browser nicht, und das Crewmitglied und der Browser-Tab sagen, warum.
 Sein Fenster bleibt minimiert, und die Bilder, die das Crewmitglied von der Seite macht, holen es nie auf deinen Bildschirm.
 Es kann kurz erscheinen, wenn eine Website eine zweite Seite öffnet, und unter Linux auch, wenn der Browser startet.
@@ -222,7 +223,7 @@ Eine Datei, die es nicht hat, musst du geben: Es fragt dich auf einer Karte, die
 ## Auf deinen anderen Computern {#on-your-other-computers}
 
 Eine Aufgabe, die auf einem deiner anderen Computer läuft, hat ihren Browser dort.
-Du siehst ihm zu und übernimmst die Steuerung aus jedem Fenster, wie bei einem Browser auf diesem Computer.
+Du siehst ihm zu und übernimmst die Steuerung aus jedem Fenster, wie bei einem Browser auf dem Computer, den du gerade nutzt.
 Dieser Computer behält seine eigenen angemeldeten Websites, und die Liste der [privaten Websites](#private-sites) gilt auch dort.
 Eine Seite dort, die eine Datei verlangt, während du die Steuerung hast, wartet auf das Crewmitglied, weil die Dateiauswahl von Infinitary diesen Computer nicht erreicht.
 Siehe [Deine anderen Computer](/de/your-other-computers/).

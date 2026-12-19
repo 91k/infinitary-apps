@@ -13,13 +13,13 @@ source:
   "#notes-and-decisions":
     "bf6b3aee1900440d"
   "#answering-a-decision":
-    "bcfa5ef78ceec0be"
+    "27659f570cb7b6b8"
   "#old-and-new-wording":
     "c05bed1b00287465"
   "#the-reply-field-and-the-thread":
     "8861058583725f9d"
   "#pointing-at-part-of-a-card":
-    "59a116f170d01d5d"
+    "17ae29046cff3be6"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -29,15 +29,15 @@ source:
   "#when-a-card-no-longer-fits":
     "7933ab3dbe226270"
   "#finding-words-in-a-card":
-    "b8d71a7e044ef381"
+    "e60b2c150ee7b36d"
   "#links-in-a-card":
     "385e226415cbfc72"
   "#merge-cards":
-    "2d88f0eeb6edcf79"
+    "1bde5a824a58f8bd"
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "025ed1270e1337c3"
+    "ad10259ea803e191"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Karten und Entscheidungen
@@ -122,6 +122,8 @@ Wähl für jede eine Antwort und drück dann eine Schaltfläche, um alle zusamme
 Ein Klick in die Karte sendet nie von selbst etwas.
 Um deine Antworten zu senden, ohne zu wählen, drück in einer Frage ⌘Enter (Ctrl+Enter unter Linux und Windows): Sie gehen als Antwort mit allem, was im Antwortfeld steht, und die Karte bleibt.
 
+- Eine Frage zeigt ihre Möglichkeiten offen, und jede sagt, was du mit ihr gewinnst und was du aufgibst.
+  Eine lange Liste gleichartiger Namen, etwa deine Projekte, erscheint als Auswahlliste.
 - Nichts wird für dich vorgewählt.
   Die Möglichkeit, die ihr Verfasser empfiehlt, trägt das Etikett **Empfohlen**.
 - Eine Frage, die du überspringen darfst, kennzeichnet diese Möglichkeit stattdessen mit **Standard**.
@@ -164,7 +166,7 @@ Deine Worte bleiben als Antwort der Karte erhalten, sodass dieselbe Frage nicht 
 
 Um zu sagen, um welchen Teil einer Karte es dir geht, zeig darauf.
 
-1. Drück **Zeigen auf**, den Zeiger oben rechts auf der Karte, vor der Lupe, oder ⇧⌘A (Ctrl+Shift+A unter Linux und Windows).
+1. Drück **Zeigen auf**, den Zeiger oben rechts auf der Karte, vor dem Menü **⋯** der Karte, oder ⇧⌘A (Ctrl+Shift+A unter Linux und Windows).
 2. Klick auf einen Teil der Karte, oder geh mit den Pfeiltasten dorthin und drück Enter.
 3. Schreib einen Kommentar, oder lass ihn leer, und drück **Vormerken**.
 
@@ -234,7 +236,7 @@ Für jeden Grund, aus dem eine Karte weg soll, gibt es einen Weg:
 
 ## Worte in einer Karte suchen {#finding-words-in-a-card}
 
-Drück ⌘F (Ctrl+F unter Linux und Windows) oder die Lupe oben in der Karte, um in der Karte auf dem Bildschirm nach Worten zu suchen.
+Drück ⌘F (Ctrl+F unter Linux und Windows) oder wähl **In dieser Karte suchen** im Menü **⋯** oben in der Karte, um in der Karte auf dem Bildschirm nach Worten zu suchen.
 Schreib in das Feld, das sich öffnet, und die Treffer leuchten auf, während du tippst.
 Groß- und Kleinschreibung und Akzente spielen keine Rolle.
 Ein Zähler wie „2 von 7“ sagt, bei welchem Treffer du bist.
@@ -275,6 +277,7 @@ Oben rechts auf der Karte bewertet eine kleine Zeichnung die Änderung nach sieb
 Jeder ist niedrig, mittel oder hoch, und die Form wächst zu den höheren hin.
 Halt den Zeiger auf einen Punkt, um die Begründung des Crewmitglieds zu lesen.
 Es gibt keine Gesamtnote.
+Deine dauerhaften Vorgaben können diese Bewertungen nennen, um die [Sorgfalt](/de/tasks-and-crewmates/#rigor) einer Aufgabe festzulegen oder zu bestimmen, [wer zusammenführt](/de/projects/).
 
 **Dateien zum Sichern.**
 Eine Änderung kann dir Dateien zum Behalten mitbringen, etwa ein Dokument, das sie bearbeitet, oder ein daraus erstelltes Bild.
@@ -285,6 +288,7 @@ Eine Datei in der Änderung stammt aus der angebotenen Version, und die Zeile sa
 
 **Die Schaltflächen.**
 **Pull Request zusammenführen** führt ihn zusammen, **Sorgfältig prüfen** bittet zuerst um ein unabhängiges Review, und **Verwerfen** gibt die Arbeit auf.
+**Sorgfältig prüfen** erscheint auch in einem Projekt, das von selbst zusammenführt, wenn das Crewmitglied dir diese Zusammenführung nach einer deiner Vorgaben überlässt.
 Wenn der Host des Projekts noch das Review einer Person braucht, heißt die Schaltfläche **Zusammenführen, sobald genehmigt**: Dein Klick bleibt bestehen, die Aufgabe wartet auf die genannten Reviewer, und die Änderung wird zusammengeführt, sobald sie zustimmen. Wenn GitHub deiner Anmeldung erlaubt, ohne das Review zusammenzuführen, bleibt die Schaltfläche **Pull Request zusammenführen**, die Zeile **Genehmigung** sagt, dass deine Anmeldung ohne sie zusammenführen darf, und dein Klick führt sofort zusammen.
 Wenn das Zusammenführen in einem Projekt ein Review braucht, öffnet sich sein Pull Request als Entwurf, und die Schaltfläche lautet **Zum Review senden**: Dein Klick markiert ihn als bereit für die Reviewer, die die Karte nennt, oder die Karte sagt, wer zustimmen darf, wenn der Host niemanden fragt, und die Änderung wird zusammengeführt, sobald sie genehmigt ist.
 Unter [Deine erste Aufgabe](/de/your-first-task/) steht, was jede Schaltfläche tut, während die Überprüfungen laufen oder nachdem sie fehlgeschlagen sind.
@@ -304,21 +308,27 @@ Manchmal braucht eine Änderung nach dem Zusammenführen etwas, das nur du tun k
 Die Karte zum Zusammenführen listet es dann nach der Beschreibung der Änderung auf, unter „Nach dem Zusammenführen musst du …“, mit dem, was passiert, wenn du wartest.
 Auch ein Plan kann so einen Schritt brauchen, etwa einen Kauf oder eine Anfrage in deinem Namen.
 Seine Karte listet ihn unter „Schritte, die nur du erledigen kannst“ auf, und sobald du den Plan genehmigst, warten die Teile, die den Schritt brauchen, auf ihn.
-Ein Plan in Teilen zeigt „Wann jeder Teil und Schritt startet“ als Diagramm nach seinem eigenen Text und seinen Fragen, mit diesen Schritten direkt danach; jeder andere Plan listet seine Schritte ganz oben auf.
+Ein Plan in Teilen zeigt „Wann jeder Teil und Schritt startet“ als Diagramm nach seinem eigenen Text und seinen Fragen, mit diesen Schritten direkt danach; jeder andere Plan listet seine Schritte nach seinem eigenen Text und seinen Fragen auf, jeden mit dem Zeitpunkt, an dem er dich fragt, und den Befehl eines Schritts unter „Der Befehl, den er ausführt“.
 Im Diagramm ist jeder Teil und Schritt ein Balken dort, wo er startet, etwa sobald du den Plan freigibst oder sobald ein früherer Teil zusammengeführt ist, mit einer gestrichelten Linie von allem, worauf er wartet.
 Jeder Balken ist gleich lang: Die App kennt die Reihenfolge, in der Teile starten, nicht wie lange einer dauert.
 Eine Legende unter dem Diagramm nennt jede Markierung, die es zeichnet, und ein Teil, der eine Änderung liefert, hat sein Häkchen für ein sorgfältiges Review in seiner Zeile; ein Teil, der nur eine Antwort findet, sagt, dass er nichts ändert, und hat kein Häkchen.
 Wenn jeder Teil und Schritt startet, sobald du den Plan freigibst, listet die Karte sie ohne Diagramm auf, jeweils mit seinem Start, seiner Bedingung und seinem Häkchen für ein sorgfältiges Review.
 Die Karte eines Schritts kommt erst, wenn die Crew die Arbeit erledigt hat, die der Schritt braucht.
+Jeder Schritt, der auf die Arbeit der Crew wartet, sagt, wann er erledigt werden kann: sobald diese Arbeit zusammengeführt ist, sobald eines der Tags deines Projekts sie enthält, oder sobald ein äußeres Ereignis eintritt, etwa ein Deployment.
+Die Karte zum Zusammenführen nennt diese Wartezeit unter dem Schritt, und wenn du deinem ersten Offizier sagst, was du willst, etwa das erste stabile Release, folgt er deinem Wort.
 Ein Schritt kann auch auf ein Release warten: Seine Karte kommt zurück, sobald eines der Tags deines Projekts diese Arbeit enthält, und nennt das Tag.
 Ein Plan kann das schon auf seiner Karte sagen, für einen Schritt oder einen Teil, der erst starten soll, wenn ein Release die Arbeit enthält, die er braucht, und das Diagramm nennt diese Wartezeit in seiner Zeile.
 
+Die Crew listet nur auf, was sie nicht selbst tun kann.
+Arbeit, die sie erledigen kann, etwa etwas auf einer Website einzurichten, sobald du dich dort anmeldest, startet nach dem Zusammenführen als Aufgabe, und Arbeit, die schon eine andere Aufgabe erledigt, überlässt sie dieser Aufgabe.
 Die Karte, die den Schritt ankündigt, und die Karte des Schritts selbst erklären, warum die Crew ihn nicht für dich erledigen kann.
 Nachdem du die Änderung zusammengeführt oder den Plan genehmigt hast, kommt jedes davon als eigene Karte zurück.
 Tu, was sie sagt, und drück dann ihre Schaltfläche zur Bestätigung.
 Hat es nicht funktioniert, füg in ihr Feld ein, was du gesehen hast, und wähl **Es ist fehlgeschlagen**, und dein erster Offizier sorgt für eine Lösung.
 Ein Schritt auf einer Website kann außerdem **Im Browser der Crew erledigen** anbieten: Dein erster Offizier startet eine Aufgabe, die den Schritt im Browser der Crew erledigt, und du meldest dich dort nur an, gibst einen Code ein, bezahlst oder wählst.
-**Nicht jetzt** lässt es in „Aufgaben“ unter „Wartet auf dich“ liegen.
+Bei einem solchen Schritt ist sie die Hauptschaltfläche, und die eigene Schaltfläche des Schritts bleibt daneben, falls du den Schritt schon selbst erledigt hast.
+**Nicht jetzt** lässt es in „Aufgaben“ unter „Wartet auf dich“ liegen, wo seine Zeile sagt, was seine Karte zurückbringt, oder dass nichts dafür eingestellt ist; **Karte anzeigen** in seiner Aufgabe zeigt sie wieder an.
+Wenn du einen Schritt verschiebst, bis etwas passiert, etwa ein Release, hält dein erster Offizier diese Wartezeit fest, und dieselbe Karte kommt dann zurück.
 **Ablehnen** heißt, dass du es nicht tust: Die Karte schließt sich, der Schritt wird verworfen, und dein erster Offizier erfährt dein Nein mit allem, was du geschrieben hast.
 
 Ein Schritt, der Administratorrechte braucht, etwa das Neuerstellen des Systems eines Macs, zeigt seinen genauen Befehl vollständig, mit **Kopieren**.
@@ -326,6 +336,8 @@ Im Infinitary-Fenster auf einem Computer, den der Schritt nennt, öffnet **Im Te
 Dein Terminal zeigt den Befehl noch einmal und führt ihn erst aus, wenn du Return drückst; das Fenster zu schließen führt nichts aus.
 Wie er endete, kommt mit dem Ende seiner Ausgabe in den Verlauf der Karte zurück, und ein Schritt, der mit dem Erfolg seines Befehls erledigt ist, wird von selbst erledigt.
 In einem Fenster auf einem anderen Computer oder auf deinem Telefon sagt die Karte, wo du **Im Terminal ausführen** drückst.
+Hast du den Befehl selbst ausgeführt, wähle auf der Karte **Ich habe ihn selbst ausgeführt**, in jedem Fenster oder auf deinem Telefon, und der Schritt ist auf dein Wort hin erledigt.
+Braucht ein Crewmitglied einen solchen Schritt, bevor etwas freigegeben ist, etwa einen Bericht über die Festplatte, den nur ein Administrator ausführen kann, erscheint die eigene Karte des Schritts sofort, und die Karte des Crewmitglieds sagt, dass sie jetzt da ist.
 
 ## Frühere Karten {#past-cards}
 

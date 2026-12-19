@@ -1,11 +1,15 @@
 import { cardBodyMarkup, escapeHtml } from "@shared/cardBodyMarkup";
 import { cardTypefaceNames } from "@shared/cardPictures";
-import { SRCDOC_FRAME_CSP } from "@shared/plugins/containment";
+import { frameCsp, SRCDOC_FONT_SOURCE, SRCDOC_FRAME_CSP } from "@shared/plugins/containment";
 import {
   buildFrameDocument,
   FRAME_TEMPLATE_MAX_BYTES,
   type FrameTheme,
 } from "@shared/plugins/frameDocument";
+import {
+  FRAME_VOTE_AUTHOR_SCRIPT,
+  FRAME_VOTE_AUTHOR_SHA256,
+} from "@shared/plugins/frameVoteScript";
 import { frameStylesheet } from "../plugins/frames/frameStylesheet";
 import { CARD_SIZES } from "./cardGeometry";
 
@@ -23,14 +27,18 @@ import { CARD_SIZES } from "./cardGeometry";
  * srcdoc under the document this builds, whose CSP pins the bridge alone -
  * so a `<script>` that arrived some other way still cannot run. A body that
  * carries its own inline script takes the mount path instead
- * (`PrototypeBody.tsx`), where the host hashes each script and serves the
- * markup unchanged but for the change bars (`src/main/frames/frameMounts.ts`).
+ * (`PrototypeBody.tsx`), where the host opens each script with the WebRTC
+ * guard, hashes it, and serves the markup otherwise unchanged but for the
+ * change bars (`src/main/frames/frameMounts.ts`).
  * So does a body that draws in a project's own font, so the font engine
  * reads a file the app did not make in a renderer process of its own; the
  * srcdoc document's policy admits only the design system's typefaces, so a
  * kept font named some way the vehicle test missed loads nothing there.
  */
 export const PROTOTYPE_FRAME_CSP = SRCDOC_FRAME_CSP;
+
+/** A shared card's srcdoc policy: the bridge and the author's vote drawing, nothing else. */
+const SHARED_CARD_FRAME_CSP = frameCsp([FRAME_VOTE_AUTHOR_SHA256], SRCDOC_FONT_SOURCE);
 
 export { cardBodyHtml, cardBodyMarkup, escapeHtml } from "@shared/cardBodyMarkup";
 
@@ -73,9 +81,12 @@ export function buildPrototypeSrcdoc(
   theme: FrameTheme,
   marks: readonly number[] = [],
   fontStyle = "",
+  votes = false,
 ): string {
   return buildFrameDocument({
-    csp: PROTOTYPE_FRAME_CSP,
+    // A shared card also runs the author's vote drawing, the app's own pinned script (docs/card-links.md).
+    csp: votes ? SHARED_CARD_FRAME_CSP : PROTOTYPE_FRAME_CSP,
+    ...(votes ? { script: FRAME_VOTE_AUTHOR_SCRIPT } : {}),
     theme,
     // The window's chosen fonts and color theme, after the tokens they set (docs/fonts.md, docs/themes.md).
     style: fontStyle ? `${cardStylesheet()}\n${fontStyle}` : cardStylesheet(),
@@ -103,6 +114,44 @@ export const CARD_MEASURE_STYLE = `
      narrower box would let it rise beside the thumbnails, so the line keeps
      the group's width and its text keeps the measure. */
   .inf-pictures > figcaption { max-width: none; padding-inline-end: max(0px, calc(100% - 66ch)); }
+`;
+
+/**
+ * A box a table in the body's own flow may sit in: one that carries no style
+ * and no class but the design system's panel and type classes, so its width
+ * is its parent's and never its content's, as a flex row's, a grid's or a
+ * cell's may be.
+ */
+const TABLE_FLOW_BOX =
+  ":is(section, article, aside, div, details, ul, ol, li, dl, dd, figure, blockquote, fieldset, form):not([class]:not(.inf-panel, .inf-muted, .inf-mono), [style])";
+/**
+ * A body with no sheet of its own: a preview's sheet lays out its own tables.
+ * Change bars' anchors ride the only sheet another body carries, and a
+ * preview never takes bars.
+ */
+const TABLE_BODY = "body:is(:not(:has(style)), :has(> [data-inf-bars]))";
+/** A table in the body's own flow, at most five boxes deep, and neither hidden nor styled by its author. */
+const FLOW_TABLE = `:is(${Array.from({ length: 6 }, (_, depth) =>
+  [TABLE_BODY, ...Array<string>(depth).fill(TABLE_FLOW_BOX)].join(" > "),
+).join(", ")}) > table:not([hidden], [style])`;
+
+/**
+ * A table wider than its card scrolls sideways inside its own box: the
+ * card's frame never scrolls sideways, so it would cut the table off
+ * (docs/card-authoring.md, "Styling"). A table box cannot scroll, so the
+ * table becomes a block, and the browser wraps its rows in one table inside
+ * it, columns still lined up. An empty caption as wide as the block keeps a
+ * table that fits spanning the block, as its `width: 100%` did.
+ * The caption reads that width from the block as a size container, and a
+ * size container is sized without its content: inside a box sized by its
+ * content, a flex row's item or a cell, the table would be no width at all.
+ * So only a table in the body's own flow (FLOW_TABLE) takes this, and any
+ * other keeps a table's layout. Nothing here weighs, so an author's or a
+ * theme's rule wins, such as one that hides the table.
+ */
+export const CARD_TABLE_STYLE = `
+  :where(${FLOW_TABLE}) { display: block; overflow-x: auto; container-type: inline-size; }
+  :where(${FLOW_TABLE})::before { content: ""; display: table-caption; inline-size: 100cqi; }
 `;
 
 /**
@@ -141,7 +190,10 @@ export const MAXIMIZED_PICTURE_HEIGHT_PX = 720;
  * review: boxes stay whole). Tables, code and pictures take their own width up
  * to MAXIMIZED_WIDEST_PX, a table never narrower than a Full card so it reads
  * no narrower than on the stage, and a drawing the width `capFigures` gives
- * it, each centered on the column. A table with a fixed layout, such as a
+ * it, each centered on the column. A table wider than that scrolls sideways
+ * in its box (CARD_TABLE_STYLE); a table that breaks out sizes to its own
+ * width, which a size container cannot read, so its caption holds the Full
+ * card's width instead. A table with a fixed layout, such as a
  * story's Before and After, needs a definite width to keep its columns even,
  * so it takes the whole room; a picture in any table cell stands as tall as
  * one on its own.
@@ -180,6 +232,10 @@ export const CARD_MAXIMIZED_STYLE = `
   ${FLOW} > table { min-width: min(${CARD_SIZES.full}px, var(--inf-breakout)); }
   ${FLOW} > table:is([style*="table-layout:fixed"], [style*="table-layout: fixed"]) {
     width: var(--inf-breakout);
+  }
+  ${FLOW} > table:not([hidden], [style]) { container-type: normal; }
+  ${FLOW} > table:not([hidden], [style])::before {
+    inline-size: min(${CARD_SIZES.full}px, var(--inf-breakout));
   }
   ${FLOW} > .inf-pictures { width: var(--inf-breakout); justify-content: center; ${BREAKOUT} }
   ${READING} .inf-pictures > figcaption { max-width: 66ch; margin-inline: auto; padding-inline-end: 0; }
@@ -274,7 +330,7 @@ let cardStyle: string | undefined;
 
 /** The design system's stylesheet and the card's measure; a body's own `<style>` rides its markup. */
 export function cardStylesheet(): string {
-  cardStyle ??= `${frameStylesheet()}\n${CARD_MEASURE_STYLE}\n${CARD_CHANGES_STYLE}\n${CARD_INSET_STYLE}\n${AFTER_MERGE_STYLE}\n${REVISION_HIGHLIGHT_STYLE}\n${CARD_MAXIMIZED_STYLE}`;
+  cardStyle ??= `${frameStylesheet()}\n${CARD_MEASURE_STYLE}\n${CARD_TABLE_STYLE}\n${CARD_CHANGES_STYLE}\n${CARD_INSET_STYLE}\n${AFTER_MERGE_STYLE}\n${REVISION_HIGHLIGHT_STYLE}\n${CARD_MAXIMIZED_STYLE}`;
   return cardStyle;
 }
 

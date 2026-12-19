@@ -20,6 +20,10 @@ For Arch or Omarchy, use the Arch package recipe; for NixOS, use the Nix recipe.
 On other x64 or ARM64 Linux systems, download the **AppImage**, allow it to run as a program in its file properties, then open it.
 An AppImage cannot let your computer confirm it is you, so your crew's uses of secrets can be allowed there only from a phone, Mac or Windows PC that approves them; the .deb, .rpm and Arch packages confirm you on the computer itself.
 
+On Linux with systemd, Infinitary runs your crew's programs in a group of their own, at a lower processor priority than your desktop and under a memory limit that leaves room for the app and your desktop.
+When their programs reach that limit, your computer slows them, and stops one only if that fails; the crewmate whose program it was hears about it and decides what to do.
+Without systemd, such as in a container, there is no such limit, and when memory runs out your computer stops one of your crew's programs before Infinitary.
+
 ## On Windows
 
 Infinitary for Windows is experimental.
@@ -35,6 +39,9 @@ Please keep Smart App Control on and wait for the signed build.
 
 The installer installs Infinitary for you alone, adds it to the Start menu and opens it.
 If your PC has no Git for Windows, Infinitary offers to install it at its first launch, since your crew needs it.
+
+Infinitary keeps your crew's commands under a memory limit that leaves room for the app and your desktop.
+When a command asks for more memory past that limit, Windows refuses it, and the command may fail with an out-of-memory error instead of filling your PC's memory; the crewmate whose command it was hears about it and decides what to do.
 
 ## On iPhone and iPad
 

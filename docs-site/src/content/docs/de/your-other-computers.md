@@ -5,11 +5,11 @@ source:
   "#the-computer-where-your-first-mate-lives":
     "4b2f3b5445024d6a"
   "#add-a-computer":
-    "4c6a82734bedff90"
+    "718566354b368004"
   "#control-your-first-mate-from-another-computer":
-    "ad2a81c593365b72"
+    "a13a3db7be571d91"
   "#keep-several-first-mates":
-    "c68466f31df2f3f3"
+    "017bd29577dda77d"
   "#rename-a-computer":
     "b1feef273d5da84f"
   "#choose-what-a-computer-can-do":
@@ -17,7 +17,9 @@ source:
   "#add-a-computer-that-only-takes-work":
     "5984b9c3f468ad3f"
   "#a-computer-that-runs-work":
-    "356750b387362295"
+    "c918b32c4789e214"
+  "#keep-a-computer-awake-while-it-works":
+    "b15bd2620c0aef19"
   "#disk-space-on-a-computer-that-runs-work":
     "3f75e051c41b4c21"
   "#move-a-task-to-another-computer":
@@ -25,19 +27,19 @@ source:
   "#files-on-another-computer":
     "d6e1536f63b7c2d1"
   "#move-your-first-mate":
-    "1135aea5a1ce72de"
+    "b4262d55b97ef36c"
   "#keep-a-copy-on-another-computer":
     "99f32f246ccf2f87"
   "#take-over":
-    "e9f0cebe983eee11"
+    "aa03ed3a1d83433d"
   "#if-the-lost-computer-comes-back":
     "9fb9c31ba707d999"
   "#how-computers-find-each-other":
-    "cab0d4fde406a671"
+    "ad34814b06cb5570"
   "#reach-your-first-mate-at-another-address":
     "a353ca76b8c6dcc7"
   "#built-in-tailscale":
-    "63ac9f52dd4d636a"
+    "00ac164c668af6a7"
 title: Deine anderen Computer
 description: Füge deine anderen Computer hinzu, damit du deinen ersten Offizier von jedem aus steuern kannst, sie die Arbeit deiner Projekte ausführen lassen kannst und eine Kopie behältst, die übernehmen kann.
 ---
@@ -69,14 +71,14 @@ Solange er schläft oder außer Reichweite ist:
 2. Drück **+ Einen Computer**.
 3. Tipp die Adresse des anderen Computers ein und drück **Hinzufügen**.
 
-Einen Computer über seine Adresse hinzuzufügen ist der Weg für den Anfang: Dieser Computer hält den anderen dann aktuell und erreicht ihn von selbst, ohne dass du nach der Einrichtung dorthin musst.
+Einen Computer über seine Adresse hinzuzufügen ist der Weg für den Anfang: Der Computer, auf dem dein erster Offizier lebt, hält den anderen dann aktuell und erreicht ihn von selbst, ohne dass du nach der Einrichtung dorthin musst.
 Tipp die Adresse ein, die du mit SSH für den anderen Computer benutzt, etwa `you@mini.local`.
 Dort muss die „Entfernte Anmeldung“ aktiviert sein; unter Linux sein SSH-Server.
 Computer im selben Netzwerk stehen unter **In diesem Netzwerk**, du kannst also einen auswählen.
 Du kannst auch deinen ersten Offizier bitten, einen Computer hinzuzufügen, und er empfiehlt die Adresse.
 
 Auf einem neuen Mac oder einem neuen x64- oder ARM64-Linux-Computer zeigt der erste Start von Infinitary die Adresse, die du eintippst: Wähl **Vom Computer deines ersten Offiziers einrichten**.
-Es zeigt zuerst die Adresse dieses Computers im privaten Netzwerk, etwa die von Tailscale, dann seine Adresse im lokalen Netzwerk, jeweils mit **Kopieren**.
+Es zeigt zuerst die Adresse des Computers, den du gerade nutzt, im privaten Netzwerk, etwa die von Tailscale, dann seine Adresse im lokalen Netzwerk, jeweils mit **Kopieren**.
 Sobald der Computer, auf dem dein erster Offizier lebt, ihn hinzufügt, öffnet jenes Fenster deinen ersten Offizier von selbst, solange darin noch nichts eingerichtet wurde.
 Ein Fenster, in dem du dich schon angemeldet, ein Projekt hinzugefügt oder mit seinem ersten Offizier gesprochen hast, behält seinen eigenen ersten Offizier, und ebenso ein Fenster neben einem Infinitary, das du selbst im Terminal gestartet hast.
 War Infinitary auf jenem Computer geschlossen, als er hinzugefügt wurde, öffnet es beim nächsten Start deinen ersten Offizier, egal was darin eingerichtet wurde.
@@ -92,7 +94,7 @@ Infinitary fragt einmal, ob du deinen ersten Offizier von dort aus steuern wills
 
 **Dort einen Befehl ausführen**, wenn du dort im Terminal tippen kannst, aber die „Entfernte Anmeldung“ aus ist.
 Kopier den Befehl und führ ihn einmal im Terminal auf dem anderen Computer aus, als der Benutzer, der dessen Arbeit ausführen soll.
-Er holt Infinitary von diesem Computer, daher brauchen beide dasselbe Netzwerk.
+Er holt Infinitary von dem Computer, auf dem dein erster Offizier lebt, daher brauchen beide dasselbe Netzwerk.
 
 Wenn dein erster Offizier auf einem Windows-PC lebt, bietet **+ Einen Computer** nur den Link und den Befehl an.
 
@@ -102,14 +104,14 @@ Du kannst auch vom anderen Computer aus beitreten: Wähl beim ersten Start **Üb
 ## Deinen ersten Offizier von einem anderen Computer steuern {#control-your-first-mate-from-another-computer}
 
 Sobald ein Computer beigetreten ist, zeigt Infinitary dort deinen ersten Offizier.
-Oben im Fenster steht „Du steuerst deinen ersten Offizier auf“ und der Name dieses Computers.
+Oben im Fenster steht der Name dieses Computers hinter einem Punkt; bleib mit dem Zeiger auf dem Punkt, oder erreiche ihn mit Tab, um zu lesen, dass dieser Computer gesteuert wird.
 Deine Karten, Aufgaben und Unterhaltung bleiben auf dem Computer, auf dem dein erster Offizier lebt.
 
 Jeder Computer behält sein eigenes Erscheinungsbild, seine eigene Tastatur und seine eigenen Panels.
 Deine eigenen Designs und Musikstile sind die Ausnahme: Jeder Computer zeigt dieselben, gespeichert auf dem Computer, auf dem dein erster Offizier lebt, und jeder Computer wählt weiterhin selbst, welches Design er trägt und welchen Stil er spielt.
 Wenn du deinen ersten Offizier von einem Computer aus bittest, eine dieser Einstellungen zu ändern, liest und ändert er sie auf diesem Computer, sofern du keinen anderen nennst.
 Die anderen Bereiche der Einstellungen werden auf dem Computer gelesen und geändert, auf dem dein erster Offizier lebt.
-Ein Panel, das Einstellungen ändert, etwa **Bündel**, funktioniert dort auch: Die Einstellungen deines ersten Offiziers ändern sich auf dem Computer, auf dem er lebt, und das eigene Aussehen dieses Computers ändert sich auf diesem Computer.
+Ein Panel, das Einstellungen ändert, etwa **Bündel**, funktioniert dort auch: Die Einstellungen deines ersten Offiziers ändern sich auf dem Computer, auf dem er lebt, und das Aussehen des Computers, den du gerade nutzt, ändert sich auf ihm.
 Einstellungen, die nur der Computer hat, auf dem dein erster Offizier lebt, etwa der Start bei der Anmeldung, fehlen dort.
 
 Um aufzuhören, öffne auf diesem Computer die Einstellungen → **Geräte** und drück **Verlassen**.
@@ -120,8 +122,8 @@ Ein Computer, der deinen ersten Offizier nur steuert, braucht einen neuen Link, 
 
 Ein Computer kann mehrere erste Offiziere behalten, etwa seinen eigenen und einen auf einem anderen Computer, und sein Fenster zeigt jeweils einen.
 Um einen hinzuzufügen, öffne die Einstellungen → **Geräte** und wähl unter **Weiteren ersten Offizier hinzufügen** **Link einfügen** oder **Über die Adresse beitreten**.
-Deine anderen ersten Offiziere bleiben, und ein erster Offizier auf diesem Computer läuft weiter.
-Beim ersten Start, bevor etwas eingerichtet wurde, ersetzt der Beitritt stattdessen den eigenen ersten Offizier dieses Computers, und die Frage vor dem Beitritt sagt, was passiert.
+Deine anderen ersten Offiziere bleiben, und ein erster Offizier auf dem Computer, den du gerade nutzt, läuft weiter.
+Beim ersten Start, bevor etwas eingerichtet wurde, ersetzt der Beitritt stattdessen den ersten Offizier des Computers, den du gerade nutzt, und die Frage vor dem Beitritt sagt, was passiert.
 Ein Computer, der einen eigenen ersten Offizier hat oder Arbeit für einen ausführt, steuert die ersten Offiziere, die er hinzufügt, nur, und ihre Arbeit läuft dort nicht.
 
 Bei mehr als einem nennt die obere linke Ecke des Fensters den gezeigten ersten Offizier.
@@ -179,8 +181,17 @@ Er meldet sich bei seinen eigenen Abos an, und eine Aufgabe, die dort läuft, nu
 Melde ihn in den Einstellungen → **Intelligenz** bei einem Abo an, wo die Anmeldungen jedes Computers unter seinem Namen stehen.
 Gib ihm dann ein Projekt.
 
-Öffne in den Einstellungen → **Projekte** ein Projekt und stell **Läuft auf** ein: **Automatisch**, **Dieser Computer** oder einen von **Deine Computer**.
-Solange dieser Computer außer Reichweite ist, warten die Aufgaben des Projekts und laufen nie stattdessen auf diesem Computer.
+Öffne in den Einstellungen → **Projekte** ein Projekt und stell **Läuft auf** ein: **Automatisch**, **Dieser Computer**, also der Computer, auf dem dein erster Offizier lebt, oder einen von **Deine Computer**.
+Solange dieser Computer außer Reichweite ist, warten die Aufgaben des Projekts und laufen nie stattdessen auf dem Computer, auf dem dein erster Offizier lebt.
+
+Mit **Automatisch** können deine Vorgaben sagen, welcher Computer Arbeit übernimmt und wann, etwa „nutze das MacBook nur von 2 bis 8 Uhr morgens“ oder „nicht, während ich ihn benutze“.
+Automatisch prüft sie anhand deiner Ortszeit und daran, ob gerade jemand den jeweiligen Computer benutzt, und eine Aufgabe wartet auf die Zeiten eines Computers, wenn eine Vorgabe neue Arbeit vorerst von ihm fernhält.
+Ein Linux-Computer kann nicht erkennen, ob ihn gerade jemand benutzt.
+Eine Aufgabe, die du mit **Jetzt starten** startest, startet trotzdem.
+Einstellungen → **Geräte** zitiert die Vorgabe in der Zeile jedes Computers, und die **Aktivität** der Aufgabe sagt, welcher Vorgabe sie gefolgt ist.
+Auch laufende Arbeit folgt ihnen: Enden die Zeiten eines Computers, zieht eine Aufgabe, die Automatisch dort gestartet hat, am Ende ihres Zugs auf einen Computer um, den deine Vorgaben erlauben, oder pausiert dort, bis einer sie übernehmen darf, und ihre **Aktivität** sagt warum und zitiert die Vorgabe.
+Eine Vorgabe kann stattdessen sagen, dass solche Arbeit dort zu Ende läuft, umzieht oder pausiert, und eine Aufgabe, die du auf einen Computer gelegt, dort gehalten oder deren Umzug du abgebrochen hast, bleibt.
+Verlangt eine Vorgabe etwas zu deinen Computern, das nichts befolgen kann, etwa wie viele Aufgaben einer übernimmt, sagt es dir dein erster Offizier.
 
 Ein Computer kann auch als anderer Benutzer auf dem Computer Arbeit ausführen, auf dem dein erster Offizier lebt.
 Drück **+ Als anderer Benutzer**, um seinen Befehl zu erstellen.
@@ -201,6 +212,16 @@ Ein verbundenes Linux-Gerät, auf dem Infinitary aus einem Paket läuft, kann si
 Unter Geräte steht dann, dass es eine eigene Kopie von Infinitary verwendet.
 Das Paket und der Befehl `infinitary` bleiben auf der installierten Version. Beim Entfernen des Geräts wird die Kopie gelöscht, das Paket bleibt installiert.
 Kann das Gerät keine eigene Kopie behalten, benötigt das Update des Ubuntu-Pakets weiterhin einen Klick und das Passwort des Kontos.
+
+## Einen Computer wach halten, während er arbeitet {#keep-a-computer-awake-while-it-works}
+
+Während deine Crew auf einem Computer arbeitet, hält Infinitary diesen Computer davon ab, im Leerlauf in den Ruhezustand zu gehen, solange er am Strom hängt.
+Das gilt auch für einen Befehl, den deine Crew im Hintergrund weiterlaufen lässt, bis er endet.
+Im Akkubetrieb schläft er wie üblich.
+Der Bildschirm kann trotzdem ausgehen, und ein zugeklappter Laptop geht trotzdem in den Ruhezustand.
+Die Zeile jedes Computers unter Einstellungen → **Geräte** sagt, was er tut, etwa **Bleibt wach, während er arbeitet** oder **Schläft wie üblich: im Akkubetrieb**, und zitiert die Vorgabe, die es entschieden hat, falls es eine gab.
+Um das zu ändern, sag es deinem ersten Offizier, zum Beispiel „Lass mein MacBook nach 22 Uhr schlafen“ oder „Halte den Mac mini auch im Akkubetrieb wach“, und behalte das als Vorgabe.
+Ein Linux-Computer, dessen Desktop keine Möglichkeit bietet, den Ruhezustand aufzuhalten, und der kein `systemd-inhibit` hat, kann nicht wach gehalten werden, und seine Zeile sagt das.
 
 ## Speicherplatz auf einem Computer, der Aufgaben ausführt {#disk-space-on-a-computer-that-runs-work}
 
@@ -228,16 +249,21 @@ Jede Kopie fügt der Aktivität der Aufgabe eine Zeile hinzu, die die Datei und 
 
 Schalte in der Zeile eines Computers, der Arbeit ausführt, **Führt deinen ersten Offizier aus** ein, um deinen ersten Offizier dorthin umzuziehen.
 Eine Liste zeigt zuerst, was im Weg steht, und erst **Jetzt umziehen** startet den Umzug.
-Die Liste prüft auch, ob deine anderen Geräte deinen ersten Offizier dort erreichen würden: Dieser Computer lauscht kurz unter jeder Adresse, die er ihnen geben würde, und dieser hier wählt sie an.
-Ist dort das integrierte Tailscale an, horcht er auch über Tailscale, und dieser Computer versucht diese Adresse über sein eigenes integriertes Tailscale; sobald eine Adresse antwortet, nennt die Liste sie und sagt, wenn sie über Tailscale antwortete.
+Die Liste prüft auch, ob deine anderen Geräte deinen ersten Offizier dort erreichen würden: Dieser Computer lauscht kurz unter jeder Adresse, die er ihnen geben würde, und der Computer, auf dem dein erster Offizier lebt, wählt sie an.
+Ist dort das integrierte Tailscale an, horcht er auch über Tailscale, und der Computer, auf dem dein erster Offizier lebt, versucht diese Adresse über sein eigenes integriertes Tailscale; sobald eine Adresse antwortet, nennt die Liste sie und sagt, wenn sie über Tailscale antwortete.
 Antwortet keine, nennt die Liste jede Adresse mit dem Grund, und **Jetzt umziehen** bleibt aus; hält die Firewall dieses Computers deine Geräte womöglich fern, zeigt die Liste den Befehl, der sie hereinlässt.
 Wenn du eine andere Adresse für den Computer kennst, etwa einen weitergeleiteten Port, wähle **Andere Adresse eingeben**, gib sie ein und wähle **Prüfen**.
 Antwortet der neue Computer dort, versuchen deine Geräte diese Adresse nach dem Umzug zuerst.
 Auf einem Mac, auf dem macOS Infinitary dein lokales Netzwerk nicht nutzen lässt, sagt die Liste das und nennt, wo du es erlaubst: Systemeinstellungen › Datenschutz & Sicherheit › Lokales Netzwerk.
 Deine anderen verbundenen Computer, Fenster und Telefone wählen sie ebenfalls an, jedes über sein eigenes integriertes Tailscale, wenn es an ist, und die Liste nennt die, die ihn erreicht haben; eines, das es nicht konnte, steht als Warnung mit jeder Adresse da, die es versucht hat, und **Jetzt umziehen** geht trotzdem, da du deinen ersten Offizier nach dem Umzug vielleicht auf anderem Weg erreichst.
+Die Liste bietet auch **Den ersten Offizier bei der Anmeldung auf Mac mini starten** an, mit dem Namen dieses Computers, und das ist an, solange du das Häkchen nicht entfernst.
+Wenn dein erster Offizier ankommt, steht unter Aktivität, ob er dort bei der Anmeldung startet; ändern kannst du das später mit **Bei Anmeldung starten** unter Einstellungen → **Allgemein** auf diesem Computer.
 Sobald er dort läuft, kann dieser Computer deinen ersten Offizier steuern und ausführen.
 Der Computer, den er verlassen hat, übernimmt weiter Arbeit und lässt **Kann deinen ersten Offizier steuern** und **Kann deinen ersten Offizier ausführen** eingeschaltet, außer du hast einen davon ausgeschaltet, um den Umzug zu starten.
-Deine [Geheimnisse](/de/secrets/#when-your-first-mate-moves) kommen mit, sobald du auf dem Computer bestätigst, den er verlässt, und du meldest dich dort erneut bei deinen Abos an.
+Er behält die Abos und anderen Anmeldungen, die dein erster Offizier dort hatte, und übernimmt so Arbeit, ohne dass du dich erneut anmelden musst.
+Deine [Geheimnisse](/de/secrets/#when-your-first-mate-moves) kommen mit, sobald du auf dem Computer bestätigst, den er verlässt, und du meldest dich dort nur bei den Abos erneut an, die ihm fehlen.
+Was dieser Computer schon für dich ausgeführt hat, gehört dann deinem ersten Offizier: seine Abos, seine anderen Anmeldungen und seine Aufgaben, sodass er ein Computer in deiner Liste bleibt.
+Ist dein erster Offizier mit einer früheren Version dorthin umgezogen, tut er dasselbe beim ersten Start nach einem Update, und Aktivität sagt es einmal; gelingt es nicht, sagt es die Zeile dieses Computers unter Einstellungen → **Geräte**, seine Arbeit läuft weiter wie bisher, und dein erster Offizier versucht es nach seinem nächsten Update erneut.
 Fehlt einem Computer der Speicherplatz, den der Umzug braucht, bittet **Platz zum Freigeben suchen** unter dieser Zeile deinen ersten Offizier, dort nachzusehen; seine Karte listet, was weg kann, und nichts wird gelöscht, solange du es nicht auswählst.
 
 ## Eine Kopie auf einem anderen Computer behalten {#keep-a-copy-on-another-computer}
@@ -278,18 +304,18 @@ Kann dieser Computer deinen ersten Offizier nicht steuern, erscheint **Übernehm
 Zeigt sein Fenster stattdessen einen anderen ersten Offizier, erscheint **Übernehmen** in der Zeile des ersten Offiziers, den er nicht steuern kann, im Menü oben im Fenster und in den Einstellungen → **Geräte**.
 Unter **Steuerung** sagt **Übernehmen**, von wann diese Kopie ist und ob der Computer deines ersten Offiziers gesagt hat, dass er schlafen geht oder dass Infinitary dort beendet wurde.
 Es listet auch jede andere Kopie auf, markiert mit **vielleicht neuer**, wenn sie mehr Änderungen enthalten könnte.
-Wenn eine neuere Kopie in Reichweite ist, holt dieser Computer sie zuerst.
+Wenn eine neuere Kopie in Reichweite ist, holt der Computer, den du gerade nutzt, sie zuerst.
 
 1. Drück **Übernehmen**.
 2. Drück zur Bestätigung noch einmal **Übernehmen**, oder **Bleiben**, damit alles bleibt, wie es ist.
 3. Bestätige auf einem Mac mit Touch ID oder deinem Passwort, auf einem Windows-PC mit Windows Hello oder deinem Windows-Passwort.
 
-Dein erster Offizier startet dann auf diesem Computer, der deinen ersten Offizier nun ausführt.
+Dein erster Offizier startet dann auf dem Computer, den du gerade nutzt, der deinen ersten Offizier nun ausführt.
 Deine anderen Computer und dein Telefon finden ihn dort von selbst, ohne neuen Link.
 Eine Karte dort fragt nach jeder Anmeldung, die fehlt, und du fügst deine Geheimnisse erneut hinzu, außer er hat sie behalten.
 
 Dein Telefon kann einen Computer ebenfalls bitten zu übernehmen.
-Solange dein Computer außer Reichweite ist, tipp auf die Zeile unter der oberen Leiste des Telefons, die das sagt, oder öffne die Einstellungen des Telefons und tipp auf **Dein Computer**.
+Solange der Computer, auf dem dein erster Offizier lebt, außer Reichweite ist, tipp auf die Zeile unter der oberen Leiste des Telefons, die das sagt, oder öffne die Einstellungen des Telefons und tipp auf den Namen dieses Computers.
 Dort steht **Übernehmen** für jeden Computer, der deinen ersten Offizier ausführen kann, und danach wirst du nach Face ID oder deinem Code gefragt.
 
 ### Wenn der verlorene Computer zurückkommt {#if-the-lost-computer-comes-back}
@@ -303,7 +329,7 @@ Zusammenführungen, Pushes und Nutzungen eines Geheimnisses warten, bis du wähl
 
 ## Wie Computer einander finden {#how-computers-find-each-other}
 
-Einstellungen → **Geräte** zeigt **Wie andere Geräte diesen Computer finden**: **In diesem Netzwerk** und **In deinem privaten Netzwerk**.
+Auf dem Computer, auf dem dein erster Offizier lebt, zeigt Einstellungen → **Geräte** **Wie andere Geräte diesen Computer finden**: **In diesem Netzwerk** und **In deinem privaten Netzwerk**.
 **Über das Internet** lautet „Nie. Infinitary öffnet diesen Computer nicht zum Internet.“
 Um deinen ersten Offizier von anderswo zu steuern, bring beide Computer in dasselbe private Netzwerk.
 
@@ -319,12 +345,12 @@ Dein erster Offizier bietet diese Adresse dann deinen anderen Geräten nach sein
 ## Integriertes Tailscale {#built-in-tailscale}
 
 Du kannst einen Computer mit Infinitary auch direkt mit deinem Tailscale-Netzwerk verbinden, ohne die separate Tailscale-App darauf zu installieren. Öffne **Einstellungen → Geräte**, schalte **Tailscale** ein und melde dich auf der Tailscale-Seite an. Von dem Computer, auf dem dein erster Offizier lebt, oder einem steuernden Computer aus kannst du integriertes Tailscale für jeden verbundenen Computer auch direkt in seiner Zeile unter **Einstellungen → Geräte** einschalten, anmelden und abmelden.
-Auf einem Computer, der deinen ersten Offizier steuert, liegt der Schalter dieses Computers in seiner eigenen Zeile unter **Deine Geräte**, mit dem Titel **Tailscale auf diesem Computer**. Er bleibt dort, solange der Computer deines ersten Offiziers nicht erreichbar ist, dann in der Zeile dieses Computers allein.
+Auf einem Computer, der deinen ersten Offizier steuert, liegt der Schalter des Computers, den du gerade nutzt, in seiner eigenen Zeile unter **Deine Geräte**, mit dem Titel **Tailscale auf diesem Computer**. Er bleibt dort, solange der Computer, auf dem dein erster Offizier lebt, nicht erreichbar ist, dann allein in dieser Zeile.
 
 **Deine Geräte** zeigt, welche deiner Geräte mit Tailscale verbunden sind. Jede Linie zwischen zwei Geräten zeigt **Kein Tailscale** in Orange, wenn eines der beiden Enden nicht mit Tailscale verbunden ist, und die Leiste zählt, wie viele deiner Geräte es sind. Ein Computer ohne Tailscale sagt in seiner Zeile, dass er aus einem anderen Netzwerk den Computer deines ersten Offiziers nicht erreicht. Ein Computer mit der separaten Tailscale-App zählt als verbunden. Ein iPhone oder iPad sagt, ob es mit Tailscale verbunden ist, in Infinitary oder über die Tailscale-App, und eines ohne Tailscale sagt in seiner Zeile, dass du es dort in Infinitary einschaltest, unter **Einstellungen → Geräte**. Ein Telefon mit einer älteren Infinitary-Version warnt nie von sich aus.
 
-Solange das integrierte Tailscale aktiv ist, erscheint dieser Computer in deinem Tailnet als `infinitary-<computer>`, neue Kopplungslinks enthalten seine Tailscale-Adresse und ein steuernder oder Arbeitscomputer mit aktiviertem integriertem Tailscale wählt ihn direkt über sein eigenes Gerät an, wenn lokale Adressen nicht antworten. Der Zugriff erfordert weiterhin die Infinitary-Kopplung und gepinnte Geräteschlüssel; der Tailscale-Anrufername dient nur als Hinweis.
+Solange das integrierte Tailscale aktiv ist, erscheint der Computer in deinem Tailnet als `infinitary-<computer>`, neue Kopplungslinks enthalten seine Tailscale-Adresse und ein steuernder oder Arbeitscomputer mit aktiviertem integriertem Tailscale wählt ihn direkt über sein eigenes Gerät an, wenn lokale Adressen nicht antworten. Der Zugriff erfordert weiterhin die Infinitary-Kopplung und gepinnte Geräteschlüssel; der Tailscale-Anrufername dient nur als Hinweis.
 
-Tailscale sieht nur, dass dieser Computer in deinem Tailnet online ist, und leitet verschlüsselte WireGuard-Pakete weiter, wenn keine direkte Verbindung möglich ist; deine Aufgaben, Nachrichten, Dateien und Schlüssel sieht es nie, und der Tailscale-Log-Upload ist beim Kompilieren entfernt.
+Tailscale sieht nur, dass der Computer in deinem Tailnet online ist, und leitet verschlüsselte WireGuard-Pakete weiter, wenn keine direkte Verbindung möglich ist; deine Aufgaben, Nachrichten, Dateien und Schlüssel sieht es nie, und der Tailscale-Log-Upload ist beim Kompilieren entfernt.
 
 Siehe auch [iPhone und iPad](/de/iphone-and-ipad/) und [Fehlerbehebung](/de/troubleshooting/).

@@ -10,6 +10,7 @@ import { crewmateJobEndWake, type JobExit } from "../jobs/jobManager";
 import { capWithOverflow } from "../overflow";
 import { errorText } from "../personal/errorText";
 import { NotOpenThere } from "../placed/crewMachines";
+import { ownInterval, type Repeat } from "../restClock";
 import type { Told } from "../session/conversationRules";
 import type { AnsweredRead } from "../session/openReads";
 import { LOCAL_MACHINE_ID } from "../session/session";
@@ -22,10 +23,11 @@ import {
 import type { TaskRecord } from "../storage/taskRecords";
 import { carryOnWords } from "../tasks/recordActivity";
 import { TaskService } from "../tasks/taskService";
-import { recordUnpushed } from "./checkedOutHead";
+import { recordLocalTip, recordUnpushed } from "./checkedOutHead";
 import { CheckWatcher } from "./checkWatch";
 import type { CrewCore } from "./crewCore";
 import { inTaskWords, SUPERVISOR_STEER, type TaskRuntime } from "./crewRuntime";
+import { IDLE_CLIENT_LOOK_MS } from "./crewSessions";
 import { JOB_BOUND_MS } from "./idleLadder";
 import { retireLeftoverBranches } from "./leftoverBranches";
 import { MainCheckWatcher } from "./mainCheckWake";
@@ -81,12 +83,17 @@ function listSome(items: string[], limit = 5): string {
  * state through `CrewCore`.
  */
 export class CrewWatch {
-  /** The watchdog's registrations on the shared ticker, undone at dispose. */
+  /**
+   * The watchdog's registrations on the shared ticker and its idle-client
+   * look on the rest clock, undone at dispose.
+   */
   private watchdog: (() => void)[] | undefined;
   /** Ready sweeps running now, each until it ends (`sweepGates`). */
   private readonly sweeping = new Set<Promise<void>>();
   /** Serializes inbox sweeps: a resume-heavy pass must not overlap itself. */
   private sweepingInbox = false;
+  /** Serializes the hand-merge reads: a pass of git reads must not overlap itself. */
+  private readingLands = false;
   private readonly checkWatch: CheckWatcher | undefined;
   /** Wakes baseline waits when that check's own run on the branch work goes into passes. */
   private readonly mainCheckWake: MainCheckWatcher | undefined;
@@ -136,6 +143,8 @@ export class CrewWatch {
             this.core.starts.clientJobStart(record.id) !== undefined,
           readUnpushed: (taskId) =>
             recordUnpushed(this.core.options.tasks, taskId, this.core.options.machines),
+          readsLocal: (record) => readsLocalTip(record, this.core),
+          readLocalTip: (taskId) => recordLocalTip(this.core.options, taskId, this.core.now()),
         })
       : undefined;
     const readMainChecks = options.readMainChecks;
@@ -152,7 +161,7 @@ export class CrewWatch {
       : undefined;
   }
 
-  /** The quit: the watchdog's registrations on the shared ticker are undone. */
+  /** The quit: the watchdog's registrations on the shared ticker and its idle-client look are undone. */
   stopWatchdog(): void {
     for (const unregister of this.watchdog ?? []) unregister();
     this.watchdog = undefined;
@@ -379,11 +388,12 @@ export class CrewWatch {
   }
 
   /**
-   * The shared tick (P4 + R1 + the inbox ladder) on the host's one ticker;
-   * start once from main. The order is the contract: the idle ladder's
+   * The shared tick (P4 + R1 + the inbox ladder) on the host's one ticker,
+   * and the idle-client look on `repeat` (the rest clock in the app); start
+   * once from main. The order is the contract: the idle ladder's
    * reconcile (with the job bound it reads) runs before the gate sweep.
    */
-  startWatchdog(ticker: Ticker): void {
+  startWatchdog(ticker: Ticker, repeat: Repeat = ownInterval): void {
     if (this.watchdog) return;
     this.watchdog = [
       ticker.register("quiet-turns", WATCHDOG_TICK_MS, (now) => this.checkQuietTasks(now)),
@@ -393,9 +403,10 @@ export class CrewWatch {
       ),
       ticker.register("gate-sweep", WATCHDOG_TICK_MS, (now) => this.sweepGates(now)),
       ticker.register("quiet-looks", WATCHDOG_TICK_MS, () => this.sendQuietLooks()),
-      ticker.register("idle-clients", WATCHDOG_TICK_MS, (now) =>
-        this.core.sessions.letGoIdleClients(now),
-      ),
+      // Off the ticker, whose passes run only once a minute: on the rest
+      // clock a waiting client goes within a quarter minute of its time. It
+      // reads the supervisor's clock, which stamped the turn's end it compares.
+      repeat(IDLE_CLIENT_LOOK_MS, () => this.core.sessions.letGoIdleClients(this.core.now())),
       ticker.register("in-place-folders", WATCHDOG_TICK_MS, () =>
         this.core.inPlaceWork.closeCurrentFolders(),
       ),
@@ -404,6 +415,7 @@ export class CrewWatch {
       ticker.register("kept-merges", WATCHDOG_TICK_MS, (now) =>
         this.core.settling.kept.reconcileMergeAuthorizations(now),
       ),
+      ticker.register("local-lands", WATCHDOG_TICK_MS, () => this.readLocalLands()),
       ticker.register("inbox-sweep", WATCHDOG_TICK_MS, (now) => this.sweepInbox(now)),
       ticker.register("firstmate-inbox", WATCHDOG_TICK_MS, () => this.core.hooks().pokeInbox?.()),
       ticker.register("watchdog-riders", WATCHDOG_TICK_MS, (now) =>
@@ -465,6 +477,27 @@ export class CrewWatch {
         carrying.map((record) => ({ key: record.key || record.id, title: record.title })),
       ),
     });
+  }
+
+  /**
+   * A local-only branch someone merged by hand closes the task its open
+   * merge card says it closes (#1074, `SettleService.reconcileLocalLand`):
+   * one pass over the tasks with a crewmate's card open, a pass at a time.
+   */
+  async readLocalLands(): Promise<void> {
+    if (this.readingLands) return;
+    this.readingLands = true;
+    try {
+      const tasks = new Set<string>();
+      for (const card of this.core.cards.values())
+        if (card.taskId && card.author === "crewmate") tasks.add(card.taskId);
+      for (const taskId of tasks)
+        await this.core.settling.settle.reconcileLocalLand(taskId).catch((caught: unknown) => {
+          console.warn("[crew] could not read whether a local branch merged by hand:", caught);
+        });
+    } finally {
+      this.readingLands = false;
+    }
   }
 
   async sweepInbox(now: number): Promise<void> {
@@ -547,7 +580,7 @@ export class CrewWatch {
         await this.core.steer.steerIntoTurn(
           task,
           task.session,
-          laneTurnText(steered),
+          laneTurnText(this.core.sessions.withStandingNow(taskId, steered)),
           ids,
           pictures.images,
         );
@@ -613,8 +646,9 @@ export class CrewWatch {
     const ids = this.core.turns.deliverRows(taskId, due);
     try {
       const resumed = await this.core.sessions.resumeTask(taskId);
-      void this.core.turns.runTurn(resumed, laneTurnText(due), ids, pictures.images, {
-        rows: due,
+      const served = this.core.sessions.withStandingNow(taskId, due);
+      void this.core.turns.runTurn(resumed, laneTurnText(served), ids, pictures.images, {
+        rows: served,
       });
     } catch (caught) {
       // Waiting for a model is no refused delivery: the rows go back
@@ -1118,6 +1152,9 @@ export class CrewWatch {
     // Only a sweep with a move to drive yields here, so one with none keeps its order.
     if (this.core.options.tasks.listWithComputerMove().length > 0)
       await this.core.moves.driveComputerMoves();
+    // Its own single flight: a slow answer holds no other sweep's work.
+    void this.core.hoursEnd?.sweep();
+    this.core.watchDeclaredSteps();
     for (const record of this.core.options.tasks.listOpen()) {
       const action = record.delivery?.captainAction;
       if (
@@ -1195,4 +1232,16 @@ function readsOwnBranch(record: TaskRecord, core: CrewCore): boolean {
   if (!delivery?.headSha || delivery.prNumber !== undefined || delivery.checkTarget) return false;
   const repo = record.repoId ? core.options.repos.get(record.repoId) : undefined;
   return mergesInOwnBatch(record, repo);
+}
+
+/**
+ * A local-only task's own change once a merge card offered it (#483): the
+ * check watch reads its working copy's committed tip after each turn, as
+ * it reads a pushed branch.
+ */
+function readsLocalTip(record: TaskRecord, core: CrewCore): boolean {
+  const delivery = record.delivery;
+  if (!delivery?.completionOffers?.length || delivery.prNumber !== undefined) return false;
+  if (delivery.checkTarget) return false;
+  return core.facts.taskDelivery(record.id) === "local-only";
 }

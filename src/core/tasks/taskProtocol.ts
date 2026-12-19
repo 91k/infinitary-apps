@@ -66,9 +66,13 @@ export { withMoves } from "./taskView";
  * from SQLite and the live host facts at that read; a kept row's view is
  * the same object, which is how `diffTaskBoards` knows it did not move. A
  * host fact that moved with no row written (`TaskChange.presentation`) has
- * every row's live facts read again, and the rows they moved on rebuilt; a
- * purge or an import rebuilds everything. The cached board equals a build
- * from nothing (`taskProtocol.cache.test.ts` pins it after every shape of write).
+ * every row's live facts read again, and the rows they moved on rebuilt,
+ * except a card's or a computer's load, whose live rows the presentation
+ * pass republishes (`presentationForPass`); a purge or an import rebuilds
+ * everything. The cached board equals a build from nothing once the pass
+ * a change asked for has run (`taskProtocol.cache.test.ts` pins it after
+ * every shape of write, `boardPresentationPass.test.ts` after every order
+ * of up to three card, load, project and write changes).
  *
  * The board is the LIVE set (open, active, closed within BOARD_RECENT_MS,
  * and the parents of those) plus every pinned task whatever its age, which
@@ -110,6 +114,30 @@ export function taskChangeTriggers(change: TaskChange): string[] {
   }
   if (triggers.length === 0) triggers.push("task:write");
   return triggers;
+}
+
+/**
+ * Whether a presentation change leaves the live rows to the presentation
+ * pass (`WorkPresentation`) instead of the next board update. A card or a
+ * computer's load moves live rows' facts (posture, waits, place, a standing
+ * move), and the pass reads every live row's facts and republishes those the
+ * board lacks; of the closed rows, only one still holding a computer move has
+ * facts these move (its pause blockers, reach and messages), which the update
+ * reads again (`BoardReads.recheckMoves`). The board update re-reading every
+ * shown row's facts too ran that work twice, and made the update after a
+ * card change cost three times one after a task write on a long record
+ * (INF-12309). A project's change moves the repository name on closed rows
+ * as well, which the pass never reads, and an unnamed change may move
+ * anything, so those keep the board update's re-read.
+ */
+export function presentationForPass(change: TaskChange): boolean {
+  const by = change.presentationBy;
+  return (
+    change.presentation === true &&
+    by !== undefined &&
+    by.length > 0 &&
+    by.every((source) => source !== "projects")
+  );
 }
 
 function onNextTurn(run: () => void): () => void {
@@ -162,6 +190,8 @@ export class TaskProtocol {
   private rebuildAll = true;
   /** A host fact moved with no row written: the next read reads every row's live facts again. */
   private recheckFacts = false;
+  /** A card or load fact moved: the next read reads the closed rows holding a move again (`BoardReads.recheckMoves`). */
+  private recheckMoves = false;
   /**
    * A board from nothing on its way to a push, a part per turn (`warm`):
    * its parts and the records the parts so far hold.
@@ -179,6 +209,7 @@ export class TaskProtocol {
       options,
       touched: this.touched,
       recheckFacts: () => this.recheckFacts,
+      recheckMoves: () => this.recheckMoves,
       liveFacts: (record) => this.liveFacts(record),
     };
     // Read without composing a record: every task, at each start.
@@ -349,6 +380,7 @@ export class TaskProtocol {
     this.cache = cache;
     this.rebuildAll = false;
     this.recheckFacts = false;
+    this.recheckMoves = false;
     this.touched.clear();
     const rows: TaskRecord[] = [];
     for (const id of cache.shown) {
@@ -566,7 +598,8 @@ export class TaskProtocol {
       this.warming?.cancel();
       this.warming = undefined;
     }
-    if (change.presentation) this.recheckFacts = true;
+    if (presentationForPass(change)) this.recheckMoves = true;
+    else if (change.presentation) this.recheckFacts = true;
     this.schedulePush(taskChangeTriggers(change));
   }
 
@@ -661,6 +694,7 @@ export class TaskProtocol {
     this.warming = warming;
     this.rebuildAll = false;
     this.recheckFacts = false;
+    this.recheckMoves = false;
     this.touched.clear();
     const step = () => {
       if (this.warming !== warming) return;

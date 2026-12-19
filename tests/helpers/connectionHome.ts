@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { PAIR_PATH } from "@shared/connection";
 import type { DeviceGrant, DeviceKind } from "@shared/devices";
 import { HOME_CAPABILITIES, PROTOCOL_VERSION } from "@shared/ipc";
-import { afterEach } from "vitest";
+import { onTestFinished } from "vitest";
 import {
   type ConnectionOptions,
   type HomeConnection,
@@ -15,13 +15,15 @@ import { DevicePairing, type DevicePairingOptions } from "../../src/core/devices
 import type { CoreDispatch } from "../../src/core/dispatcher";
 import { CoreEventBus } from "../../src/core/events";
 import { claimedPort } from "./claimedPort";
+import { beatOnRunningTime } from "./runningBeat";
 import { scratchDir } from "./scratchDirs";
 
 /**
  * The home's connection with the real event bus, the real pairing over a
  * scratch folder, and a stand-in core behind `dispatch`, for the connection's
  * own tests (src/core/connection/connection.test.ts, its connection.*.test.ts siblings and localDoor.test.ts):
- * each closes when its test ends.
+ * each closes when its test ends. Its heartbeat runs on the time the worker
+ * ran (`beatOnRunningTime`), since the tests' devices share its process.
  */
 
 export function standInCore() {
@@ -44,13 +46,17 @@ export function standInCore() {
 
 export { answersAt } from "./answersAt";
 
-/** Every connection a test opened, closed when it ends; a test that starts its own adds it here. */
-export const open: HomeConnection[] = [];
-const pairings: DevicePairing[] = [];
-afterEach(async () => {
-  await Promise.all(open.splice(0).map((connection) => connection.close()));
-  for (const pairing of pairings.splice(0)) pairing.dispose();
-});
+/**
+ * Closes `connection` when the running test ends; a test that starts a
+ * connection of its own passes it here. Each is registered on its test, never
+ * as this module loads: the unit project's workers share one module cache
+ * across files (`isolate: false`), so a hook added at load would run only in
+ * the first file to load this helper, and a later file's connections would
+ * beat on, landing their heartbeat's timer on another test's fake clock.
+ */
+export function closeWhenTestEnds(connection: HomeConnection): void {
+  onTestFinished(() => connection.close());
+}
 
 export async function home(
   options: Partial<Omit<ConnectionOptions, "devices">> & {
@@ -65,10 +71,17 @@ export async function home(
     onProblem: () => {},
     ...pairingOptions,
   });
-  pairings.push(pairing);
+  // A test's finished hooks run newest first, so its connection closes before this pairing goes.
+  onTestFinished(() => pairing.dispose());
   const port = options.port ?? (await claimedPort());
-  const connection = startConnection({ ...core, ...connectionOptions, devices: pairing, port });
-  open.push(connection);
+  const connection = startConnection({
+    ...core,
+    beatEvery: beatOnRunningTime,
+    ...connectionOptions,
+    devices: pairing,
+    port,
+  });
+  closeWhenTestEnds(connection);
   const at = `127.0.0.1:${port}`;
   return {
     ...core,

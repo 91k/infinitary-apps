@@ -13,13 +13,13 @@ source:
   "#notes-and-decisions":
     "bf6b3aee1900440d"
   "#answering-a-decision":
-    "bcfa5ef78ceec0be"
+    "27659f570cb7b6b8"
   "#old-and-new-wording":
     "c05bed1b00287465"
   "#the-reply-field-and-the-thread":
     "8861058583725f9d"
   "#pointing-at-part-of-a-card":
-    "59a116f170d01d5d"
+    "17ae29046cff3be6"
   "#pointing-at-a-picture":
     "fcd6ef23f15f740f"
   "#putting-a-card-aside":
@@ -29,15 +29,15 @@ source:
   "#when-a-card-no-longer-fits":
     "7933ab3dbe226270"
   "#finding-words-in-a-card":
-    "b8d71a7e044ef381"
+    "e60b2c150ee7b36d"
   "#links-in-a-card":
     "385e226415cbfc72"
   "#merge-cards":
-    "2d88f0eeb6edcf79"
+    "1bde5a824a58f8bd"
   "#critique-a-plan":
     "b0dd380476e9a04a"
   "#things-only-you-can-do":
-    "025ed1270e1337c3"
+    "ad10259ea803e191"
   "#past-cards":
     "db44c21a731ab8a2"
 title: Cartes et décisions
@@ -122,6 +122,8 @@ Choisissez une réponse pour chacune, puis appuyez sur un bouton pour les envoye
 Cliquer dans la carte n’envoie jamais rien à lui seul.
 Pour envoyer vos réponses sans choisir, appuyez sur ⌘Enter (Ctrl+Enter sous Linux et Windows) dans une question : elles partent en réponse, avec ce que contient le champ de réponse, et la carte reste.
 
+- Une question montre ses options en clair, chacune disant ce qu’elle vous apporte et ce qu’elle vous fait abandonner.
+  Une longue liste de noms semblables, comme vos projets, se présente en liste déroulante.
 - Rien n’est choisi à votre place.
   L’option que recommande son auteur porte l’étiquette **Recommandé**.
 - Une question que vous pouvez passer étiquette plutôt cette option **Par défaut**.
@@ -164,7 +166,7 @@ Vos mots sont gardés comme réponse de la carte, si bien que la même question 
 
 Pour dire de quelle partie d’une carte parlent vos mots, désignez-la.
 
-1. Appuyez sur **Désigner**, le pointeur en haut à droite de la carte, avant la loupe, ou sur ⇧⌘A (Ctrl+Shift+A sous Linux et Windows).
+1. Appuyez sur **Désigner**, le pointeur en haut à droite de la carte, avant le menu **⋯** de la carte, ou sur ⇧⌘A (Ctrl+Shift+A sous Linux et Windows).
 2. Cliquez sur une partie de la carte, ou allez-y avec les flèches et appuyez sur Entrée.
 3. Tapez un commentaire, ou laissez-le vide, et appuyez sur **Garder**.
 
@@ -234,7 +236,7 @@ Chaque raison pour laquelle vous voulez qu’une carte parte a une seule voie :
 
 ## Rechercher des mots dans une carte {#finding-words-in-a-card}
 
-Appuyez sur ⌘F (Ctrl+F sous Linux et Windows), ou sur la loupe en haut de la carte, pour rechercher des mots dans la carte à l’écran.
+Appuyez sur ⌘F (Ctrl+F sous Linux et Windows), ou choisissez **Rechercher dans cette carte** dans le menu **⋯** en haut de la carte, pour rechercher des mots dans la carte à l’écran.
 Tapez dans le champ qui s’ouvre, et les résultats s’allument à mesure que vous tapez.
 Les majuscules et les accents ne comptent pas.
 Un compteur comme « 2 sur 7 » dit sur quel résultat vous êtes.
@@ -275,6 +277,7 @@ En haut à droite de la carte, un petit dessin évalue le changement sur sept po
 Chacun est faible, moyen ou élevé, et la forme s’étire vers les plus élevés.
 Laissez le pointeur sur un point pour lire la raison de l’équipier.
 Il n’y a pas de note globale.
+Vos consignes permanentes peuvent citer ces notes pour régler le [Soin](/fr/tasks-and-crewmates/#rigor) d’une tâche ou [qui fusionne](/fr/projects/).
 
 **Fichiers à enregistrer.**
 Un changement peut apporter des fichiers à conserver, comme un document qu’il modifie ou une image créée à partir de lui.
@@ -285,6 +288,7 @@ Un fichier de la modification vient de la version proposée, et la ligne indique
 
 **Les boutons.**
 **Fusionner la demande de tirage** la fusionne, **Revoir minutieusement** demande d’abord une revue indépendante, et **Abandonner** écarte le travail.
+**Revoir minutieusement** apparaît aussi sur un projet qui fusionne de lui-même quand l’équipier, suivant l’une de vos consignes, vous laisse cette fusion.
 Quand l’hébergeur du projet attend encore la revue d’une personne, le bouton indique **Fusionner une fois approuvée** : votre clic est conservé, la tâche attend les relecteurs qu’il nomme, et la modification est fusionnée dès qu’ils l’approuvent. Si GitHub laisse votre connexion fusionner sans la revue, le bouton reste **Fusionner la demande de tirage**, la ligne **Approbation** indique que votre connexion peut fusionner sans elle, et votre clic fusionne aussitôt.
 Quand les fusions d’un projet demandent une revue, sa demande de tirage s’ouvre en brouillon, et le bouton indique **Envoyer en revue** : votre clic la marque comme prête pour les personnes que la carte nomme, ou la carte indique qui peut l’approuver quand l’hébergeur ne sollicite personne, et la modification est fusionnée une fois approuvée.
 Voir [Votre première tâche](/fr/your-first-task/) pour ce que fait chaque bouton pendant que les vérifications tournent ou après leur échec.
@@ -304,21 +308,27 @@ Parfois, un changement demande après sa fusion quelque chose que vous seul pouv
 La carte de fusion le liste alors après la description du changement, sous « Après la fusion, vous devez… », avec ce qui se passe si vous attendez.
 Un plan peut aussi demander une telle étape, comme un achat ou une demande en votre nom.
 Sa carte la liste sous « Étapes que vous seul pouvez faire », et une fois le plan approuvé, les parties qui en ont besoin l’attendent.
-Un plan en plusieurs parties affiche « Quand chaque partie et chaque étape démarre » sous forme de graphique après son propre texte et ses questions, avec ces étapes juste après ; tout autre plan liste ses étapes en haut.
+Un plan en plusieurs parties affiche « Quand chaque partie et chaque étape démarre » sous forme de graphique après son propre texte et ses questions, avec ces étapes juste après ; tout autre plan liste ses étapes après son propre texte et ses questions, chacune indiquant quand elle vous sollicite, avec la commande d’une étape sous « La commande qu’il exécute ».
 Dans le graphique, chaque partie et chaque étape est une barre placée là où elle démarre, par exemple quand vous approuvez le plan ou quand une partie précédente est fusionnée, avec une ligne pointillée depuis chaque chose qu’elle attend.
 Chaque barre a la même longueur : l’app connaît l’ordre de démarrage des parties, pas leur durée.
 Une légende sous le graphique nomme chaque marque qu’il dessine, et une partie qui livre une modification a sa case de revue minutieuse sur sa ligne ; une partie qui trouve seulement une réponse indique qu’elle ne modifie rien et n’a pas de case.
 Quand chaque partie et chaque étape démarre dès que vous approuvez le plan, la carte les liste sans le graphique, chacune avec son démarrage, sa condition et sa case de revue minutieuse.
 La carte d’une étape n’arrive qu’une fois que l’équipage a fini le travail dont elle a besoin.
+Chaque étape qui attend le travail de l’équipage dit quand elle peut être faite : dès que ce travail est fusionné, dès qu’un des tags de votre projet le contient, ou dès qu’un événement extérieur arrive, comme un déploiement.
+La carte de fusion nomme cette attente sous l’étape, et si vous dites à votre second lequel vous voulez, comme la première version stable, il suit votre parole.
 Une étape peut aussi attendre une version publiée : sa carte revient dès qu’un des tags de votre projet contient ce travail, et nomme le tag.
 Un plan peut l’indiquer sur sa carte, pour une étape ou pour une partie qui ne doit démarrer qu’une fois qu’une version publiée contient le travail dont elle a besoin, et le diagramme nomme cette attente dans sa ligne.
 
+L’équipage ne liste que ce qu’il ne peut pas faire lui-même.
+Le travail qu’il peut faire, comme configurer quelque chose sur un site web une fois que vous vous y êtes connecté, démarre comme une tâche après la fusion, et le travail qu’une autre tâche fait déjà est laissé à cette tâche.
 La carte qui annonce l’étape et la carte de l’étape elle-même expliquent pourquoi l’équipage ne peut pas la faire à votre place.
 Après la fusion du changement ou l’approbation du plan, chacune de ces actions revient sous forme de carte à part.
 Faites ce qu’elle dit, puis appuyez sur son bouton pour confirmer.
 Si cela n’a pas marché, collez ce que vous avez vu dans son champ et choisissez **Ça n’a pas marché**, et votre second organise une correction.
 Une étape sur un site web peut aussi proposer **Le faire dans le navigateur de l’équipage** : votre second lance une tâche qui fait l’étape dans le navigateur de l’équipage, et vous n’y faites que vous connecter, saisir un code, payer ou choisir.
-**Pas maintenant** la laisse sous En attente de vous dans Tâches.
+Sur une telle étape, c’est le bouton principal, et le bouton propre à l’étape reste à côté pour le cas où vous l’avez déjà faite vous-même.
+**Pas maintenant** la laisse sous En attente de vous dans Tâches, où sa ligne dit ce qui ramène sa carte, ou que rien n'est prévu pour cela ; **Afficher la carte** dans sa tâche la réaffiche.
+Quand vous reportez une étape jusqu'à ce que quelque chose arrive, comme une version, votre second enregistre cette attente, et la même carte revient alors.
 **Refuser** indique que vous ne le ferez pas : la carte se ferme, l’étape est abandonnée, et votre second reçoit votre refus avec ce que vous avez écrit.
 
 Une étape qui demande des droits d’administrateur, comme reconstruire le système d’un Mac, affiche sa commande exacte en entier, avec **Copier**.
@@ -326,6 +336,8 @@ Dans la fenêtre d’Infinitary sur un ordinateur que l’étape nomme, **Exécu
 Votre terminal affiche à nouveau la commande et ne l’exécute que lorsque vous appuyez sur Retour ; fermer la fenêtre n’exécute rien.
 Son issue revient dans le fil de la carte avec la fin de sa sortie, et une étape terminée par la réussite de sa commande se termine d’elle-même.
 Dans une fenêtre sur un autre ordinateur, ou sur votre téléphone, la carte indique où appuyer sur **Exécuter dans Terminal**.
+Si vous avez exécuté la commande vous-même, choisissez **Je l’ai exécutée moi-même** sur la carte, dans n’importe quelle fenêtre ou sur votre téléphone, et l’étape se termine sur votre parole.
+Quand un équipier a besoin d’une telle étape avant toute approbation, comme un rapport du disque que seul un administrateur peut lancer, la carte propre à l’étape s’affiche aussitôt, et la carte de l’équipier indique qu’elle est affichée.
 
 ## Cartes passées {#past-cards}
 

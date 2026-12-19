@@ -138,6 +138,7 @@ export function renderRecipes(input: RecipeInput): { pkgbuild: string; nix: stri
   const nix = fill(readFileSync(join(root, "packaging/linux/nix/package.nix.in"), "utf8"), {
     PNAME: PACKAGE_NAMES[channel].nix,
     VERSION: input.version,
+    DEBNAME: input.debName,
     URL: input.url,
     HASH: `sha256-${Buffer.from(input.sha256, "hex").toString("base64")}`,
     MUSLLIBC: chipFields.muslLibc,
@@ -177,7 +178,8 @@ type PackageKind = "deb" | "rpm" | "appimage";
 
 const LINUX_CHIPS: readonly LinuxChip[] = ["x64", "arm64"];
 
-const PACKAGE_ENDINGS: Record<LinuxChip, Record<PackageKind, string>> = {
+/** How a release names each package: infinitary-<version>-linux<ending>; the packages' own updater names them the same way. */
+export const PACKAGE_ENDINGS: Record<LinuxChip, Record<PackageKind, string>> = {
   x64: { deb: "-amd64.deb", rpm: "-x86_64.rpm", appimage: "-x86_64.AppImage" },
   arm64: { deb: "-arm64.deb", rpm: "-aarch64.rpm", appimage: "-arm64.AppImage" },
 };

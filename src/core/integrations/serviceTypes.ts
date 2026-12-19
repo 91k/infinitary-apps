@@ -1,5 +1,9 @@
+import type { ReviewVerdict } from "@shared/actionGate";
+import type { ApprovalMode } from "@shared/approvalMode";
 import type { AuditBody } from "@shared/auditEvents";
-import type { IntegrationsView } from "@shared/integrations";
+import type { IntegrationPlacesView, IntegrationsView } from "@shared/integrations";
+import type { McpPolicy } from "@shared/mcpPolicy";
+import type { OpenTaskAllowances } from "../yeses/integrationYeses";
 import type { AheadAnswer } from "./askAhead";
 import type { IntegrationAskStore } from "./askStore";
 import type {
@@ -12,7 +16,6 @@ import type {
 } from "./binding";
 import type { InsideJobModels } from "./insideJob";
 import type { IntegrationSettingsStore } from "./store";
-import type { OpenTaskAllowances } from "./yeses";
 
 /**
  * The shapes `IntegrationsService` (`service.ts`) is built with and answers
@@ -23,6 +26,13 @@ import type { OpenTaskAllowances } from "./yeses";
 export type IntegrationsServiceOptions = {
   bindings: readonly IntegrationBinding[];
   store: IntegrationSettingsStore;
+  /**
+   * The administrator's MCP limits a caller's call is held to
+   * (docs/managed-policy.md, "MCP servers"): a task's are its effective
+   * policy, the strictest of its home's and its computer's; every other
+   * caller's, and what Settings and the lists show, the home's own.
+   */
+  mcpPolicy?: (caller?: IntegrationCaller) => McpPolicy;
   /**
    * Each call that reached a rule's decision, for the organization's audit
    * stream (docs/audit-stream.md): who called, what let it run, and how it
@@ -77,9 +87,10 @@ export type IntegrationsServiceOptions = {
    * The captain's delete of words from outside (`SavedOutsideData.deleteNow`),
    * which a removed connection whose kind keeps them for days starts: what
    * agents read through it may not outlive the connection (docs/integrations.md,
-   * "Google"). It covers every kept kind, as the Settings delete does.
+   * "Google"). It covers only the removed row's kind, by its label; the
+   * Settings delete covers every kept kind.
    */
-  deleteOutside?: () => Promise<unknown>;
+  deleteOutside?: (label: string) => Promise<unknown>;
   now?: () => number;
   /**
    * A request inside a job the captain allowed (INF-7339 piece 6,
@@ -91,15 +102,37 @@ export type IntegrationsServiceOptions = {
     models: () => InsideJobModels;
     note: (taskId: string, text: string) => void;
   };
+  /**
+   * The crew's mode on the computer a task runs on, and the action gate's
+   * reviewer for a crewmate's write under Automatic review, which the one
+   * check reads (`coverReviewed`, docs/action-gate.md). Absent, every
+   * crewmate's call is checked as under Full access.
+   */
+  crew?: CrewModeReach;
   /** Each open task's Allow for this task, for Settings' list (INF-7339 piece 2). */
   openAllowances?: () => readonly OpenTaskAllowances[];
+  /** Where heard directions can let a write go, for Settings' list (`IntegrationPlacesView.directions`). */
+  directionYeses?: () => NonNullable<IntegrationPlacesView["directions"]>;
   /** The whole view, after every change (`inf:integrations`). */
   push?: (view: IntegrationsView) => void;
+  /**
+   * The project a task is in, by its id, which Use on reads
+   * (docs/integrations.md, "Use on"); null for an id that names no task.
+   * Absent, every task is work tied to no project.
+   */
+  projectOf?: (taskId: string) => string | null;
   /**
    * The captain changed an action's rule: a place's question up on a card
    * reads it, so its card is drawn again (`IntegrationAsks.redrawQuestions`).
    */
   ruleChanged?: () => void;
+};
+
+/** What the one check reads of the crew's mode for a task's write (`IntegrationsServiceOptions.crew`). */
+export type CrewModeReach = {
+  mode: (taskId: string) => ApprovalMode;
+  /** The reviewer's answer for one write, named as a tool and its exact input. */
+  review: (taskId: string, call: { tool: string; input: string }) => Promise<ReviewVerdict>;
 };
 
 /**
@@ -170,6 +203,12 @@ export type IntegrationListen = {
   atOnce?: boolean;
   /** Paused in Settings → Integrations: it answers no look until resumed. */
   paused?: boolean;
+  /**
+   * The connection's Use on, which a rule's project must be on
+   * (docs/integrations.md, "Use on"): absent on All projects and for a
+   * code host's connection, `unread` while the app cannot read it.
+   */
+  useOn?: readonly string[] | "unread";
 };
 
 /** A refusal the catalog line's caller reads as the reason. */

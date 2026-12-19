@@ -47,7 +47,7 @@ So the listed rows are the head of each family group, a newcomer lands at the to
 
 The starting levels can move for every install without an app release (captain, INF-1904: "a starter list served by us so defaults move for every install without a release").
 The file is `infinitary-starters.json` in the public tap `infinitary-labs/homebrew-tap`, beside the update targets file, read from its default branch (`STARTERS_URL` in `src/core/update/updateChannels.ts`).
-Its shape is `servedStartersSchema` in `src/shared/modelSlots.ts`: `{ "schema": 1, "starters": { "<provider>": { "<model id>": ["medium"] } } }`.
+Its shape is `servedStartersSchema` in `src/shared/modelSlots.ts`: `{ "schema": 1, "starters": { "<provider>": { "<model id>": ["medium"] } }, "codexClientVersion": "0.178.0" }`, where `codexClientVersion` is optional.
 Each provider it names replaces that provider's `STARTER_SLOTS` rows whole; a provider it leaves out keeps the shipped rows.
 `createServedStarters` (`src/core/models/servedStarters.ts`) is its one reader: it asks at start and then once a day, keeps the last answer in the `served-starters` settings row, and puts it in force (`starterMap()`) for seeding, reset, the fallback, listing and the account-list rail.
 A 404 withdraws the list, so the shipped map alone applies; a failed request or a file that does not parse keeps the last answer.
@@ -55,13 +55,19 @@ A served row changes where a model starts, never a level an install already save
 The catalog checks read the shipped map, since that is what a release puts in the bundle.
 Changing the starting levels is a commit to that file in the tap; a development run names its own file with `INFINITARY_STARTERS_URL`, and every journey points it at an unused port.
 
+The same file moves the Codex client version Codex's own model list is asked as (below, "Where "served" comes from"), so a new Codex model reaches every install with no release (INF-12506's finding 1).
+`codexClientVersion` is used only when it is newer than the shipped `CODEX_MODELS_CLIENT_VERSION`; a lower one is ignored, since an older version only hides models, and a value that is not three dotted numbers is dropped without failing the rest of the file.
+The reader keeps it with the last answer and puts it in force at its first refresh (`codexClientVersion()` in `src/core/models/piAccountLists.ts`).
+The account owner every computer builds (`createOwnAccounts`) builds the reader, with its store and whether the starting levels go in force as required options: the home keeps its answer in settings and puts both in force, and a computer that runs work keeps its answer in `served-starters.json` in its data folder and puts only the version in force, since it keeps no starting levels, so its own Codex list reads ask as the home's do.
+Each computer refreshes it on its own clock.
+
 ## Where "served" comes from
 
 | Provider | The runtime read | Shipped fallback |
 | --- | --- | --- |
 | Claude | the installed client's `supportedModels()` (`readClaudeModelCatalog`), run in the account's own folder (the terminal's `~/.claude` only for an account connected before accounts had folders), checked for known-incomplete older metadata and an answer of aliases only, a one-shot under `claudeStoreLease` that **defers** while a crewmate session holds the store | `CLAUDE_MODELS` |
 | Codex, Grok | Pi's catalog (bundled plus the pi.dev overlay), filtered by the account's **own list**: `chatgpt.com/backend-api/codex/models?client_version=…` and `api.x.ai/v1/models`, read with the account's auth the way quota reads it, through the same bounded transport with a wider 8 MiB reply limit (a meter's is 64 KB; a list describing every model may run past that) | Pi's catalog, unfiltered |
-| Antigravity | the Gemini models (excluding Orchestrator models, which work only inside Antigravity) the installed program offered when a session's conversation opened or the background offer check opened a session with no prompt, after the startup sweep, on each catalog pass and when Settings → Intelligence opens with offers over ten minutes old (`AntigravityOffers`), kept per account while the app runs (`docs/antigravity-client.md`, "The model list") | `ANTIGRAVITY_MODELS`, the model choice of the program's recorded answer |
+| Antigravity | the models (excluding Orchestrator models, whose planner, executor and thinking levels Antigravity's own settings choose) the installed program offered when a session's conversation opened, or when a sign-in or the background offer check opened a session with no prompt: once a sign-in ends signed in, after the startup sweep, on each catalog pass and when Settings → Intelligence opens with offers and the last check since the sign-in over ten minutes old (`AntigravityOffers`), kept per account while the app runs (`docs/antigravity-client.md`, "The model list") | `ANTIGRAVITY_MODELS`, the model choice of the program's recorded answer |
 | Kimi Code | Pi's catalog (Kimi serves no list of its own) | - |
 | Copilot | Pi's catalog, which Pi itself narrows at sign-in to the models the account may use (it stores their ids with the sign-in), and keeps narrowed while the catalog refreshes | - |
 | OpenCode Go | Pi's catalog; OpenCode publishes its own list at `opencode.ai/inference/go/v1/models`, which pi.dev's overlay follows and the app does not read itself | - |
@@ -73,8 +79,8 @@ Copilot's Fable 5.1 is in `HELD_BACK`: Pi 1.10.0 bundles Fable 5.2 there, which 
 OpenCode Go's starters (INF-6873) are Kimi K3 high, Grok 4.7 medium, and GPT-6 Luna and Claude Haiku 5.5 low, with nothing in premium; its other families get a row in no level, by the listing rule above.
 Codex's GPT-6.1 Sol (high) and GPT-6 Astra (premium) are in `HELD_BACK` for the same reason: Pi 1.10.0 bundles GPT-6.2 Sol, GPT-6.2 Astra and GPT-6.3 Astra for Codex, which list in no level.
 Moving any of these starters is a captain call, through the served starter list or a release.
-Antigravity's starters (captain, INF-9032: "hydrogen on simple, neon on normal, carbon on hard") are Gemini 4 Hydrogen low, Gemini 4 Neon medium and Gemini 4 Carbon high; Orchestrator models are left out everywhere because they work only inside Antigravity, and a plan that offers only Hydrogen seeds only that row.
-The shipped Antigravity list names Hydrogen alone, so Neon and Carbon are seeded when the program first offers them, as models the install has not seen.
+Antigravity's starters (captain, INF-9032: "hydrogen on simple, neon on normal, carbon on hard") are Gemini 4 Hydrogen low, Gemini 4 Neon medium and Gemini 4 Carbon high; the Claude and GPT models a plan offers list in no level (captain, #982: "default assignments from antigravity should be just the gemini models"); Orchestrator models are left out everywhere because the app can neither choose nor show their parts, and a plan that offers only Hydrogen seeds only that row.
+The shipped Antigravity list names Hydrogen alone, so the other starters are seeded when the program first offers them, as models the install has not seen.
 Reconciliation seeds only unseen models, preserving saved Sonnet or Haiku 4.5 placements and leaving an already-seen, turned-off Haiku 5.5 off.
 A pre-2.1.293 client can run the explicit Haiku 5.5 id while omitting it from a successful picker catalog.
 `claudeCatalogIsOutdated` treats that specific omission as an unavailable read, so the existing fallback keeps the new default routable; it never inserts an account-specific row.
@@ -90,12 +96,13 @@ It sits behind a **safety rail** (captain's decision A, 2026-09-23; `railVerdict
 An answer that omits any starter or kept id Pi can serve is treated as unrecognised: no filter, and a silent fallback.
 Neither endpoint can be verified from here without the credentials Infinitary never reads, and a filter that could remove a default would break the rule that a read never says a model is gone.
 **The accepted cost:** in-app dead-default detection comes only from the Claude read; the CI check still covers Pi defaults.
-`CODEX_MODELS_CLIENT_VERSION` is pinned beside the Pi SDK version - review the two together.
+`CODEX_MODELS_CLIENT_VERSION` is shipped beside the Pi SDK version - review the two together.
 Codex answers the list as a client of the version asked would see it, leaving out every model whose `minimal_client_version` is newer.
-So the paired list request is Codex client version 0.177.0, at or above every served model's floor: GPT-6.3 Astra needs 0.177.0 and GPT-6.2 Sol and Astra need 0.166.0, and an older version hides them even once Pi can run them.
+So the shipped list request is Codex client version 0.177.3, at or above every served model's floor: GPT-6.3 Astra needs 0.177.0 and GPT-6.2 Sol and Astra need 0.166.0, and an older version hides them even once Pi can run them.
+The served starter list may raise it with no release, never lower it ("The served starter list").
 The account-list safety rail still applies if a particular account does not serve a starter.
 Pi bundles GPT-6.1 Terra in its Codex catalog, so Terra starts in medium in place of GPT-6.1 Sol, which keeps high (captain, 2026-11-02: "it should replace 6.1 sol in the default medium bucket").
-Pi's Codex catalog leaves out GPT-5.5 and GPT-5.3 Codex Spark, which Pi reports always fail for ChatGPT accounts.
+Pi's Codex catalog leaves out GPT-5.5 and GPT-5.3 Codex Spark, which Pi reports always fail for ChatGPT accounts; `CODEX_CHATGPT_UNSUPPORTED` names them for the models check, and changes when a Pi update changes which models it leaves out.
 Saved slot choices, including GPT-6 Sol, are preserved rather than silently reassigned on upgrade.
 The session adapter discards `AgentSession.steer()`'s queue disposition after awaiting the call.
 
@@ -142,6 +149,15 @@ Each of this Mac's account rows in Settings → Intelligence offers "Check for n
 It reads that one account's list now through `inf:models:check` (`AccountStore.checkAccount`), the same read the schedule above starts, except that a Pi account's press asks pi.dev at once even inside Pi's own 4-hour window (Pi's `force`, one catalog request with no key and no tokens) and answers failed when that catalog did not land; then its own list, a Claude account's client list, and for Antigravity the offer check (`AntigravityHome.checkAccount`, `docs/antigravity-client.md`, "The model list").
 No read sends a model turn, and a newly offered model lands as any read's does ("The news").
 The answer is one of a closed set (`ModelCheckOutcome`, `src/shared/modelCheck.ts`), and the row says it for a minute under its name (`modelChecks.ts`): "Checked just now", or why not - busy (a session holds the Claude store, or Antigravity's sign-in runs), signed out, too slow, the provider's program missing, or any other failure.
+A checked Pi account's answer also says what can hold a model back (`ModelCheck.list`, INF-12506's finding 1), and the row says each on a line of its own:
+- the Codex client version Codex's list was asked as, on the main line: "Checked just now as Codex 0.178.0";
+- when the catalog Infinitary runs from was published: the pi.dev overlay's Last-Modified where it is newer than the data Pi ships, else that data's date (`PiAccountBackend.catalogDate`, which reads Pi's catalog store for the account);
+- for a Codex account, each model its list offers that the catalog does not define, by its name; a row whose `visibility` is not `list`, such as an internal review model, is never named (`ServedModel.hidden`);
+- apart from those, each offered model Pi's Codex catalog leaves out on purpose because it always fails for a ChatGPT account (`CODEX_CHATGPT_UNSUPPORTED` in `src/core/models/piAccountLists.ts`, the two models named under "Where "served" comes from"), said as never running with a ChatGPT account, since no newer catalog brings it.
+
+A Grok check names no offered model: xAI's list holds every model a key may use, image and video models included, so a model it names that Pi's chat catalog lacks is not one Infinitary is missing.
+
+The first mate's `models-check` answer carries the same facts, and its served line asks it to name the one that holds a missing model back.
 Neither a busy nor a failed check needs a second press, and the row says it runs again on its own: a busy read is deferred and starts again at the next allowance reading (`ServedModels.retryDeferred`), and a failed or too slow one waits for the schedule above, the next catalog pass or an opening of Settings → Intelligence once its gap has passed.
 A development run's `INFINITARY_PI_CATALOG_URL` (`src/core/standIns.ts`) points every Pi runtime's catalog at a stand-in pi.dev, so a press's catalog request can be checked live without reaching pi.dev; `accountStore.test.ts` checks the press through the real Pi backend against such a stand-in.
 Bedrock, custom connections and a paused account offer no item (`checksModelsFree`): Bedrock's check sends a request per model that AWS may bill, and a custom connection's listing sends the person's key to their server, so both stay on their own Sign in again and Fetch from server.
@@ -153,24 +169,37 @@ It is the asked catalog line `models-check` (`src/shared/settingsActs.ts`), an a
 
 ## Crew speed
 
-Each Codex model’s panel in Models saves Standard, Fast or Ultrafast across the accounts that support it.
-Standard is the default; Ultrafast consumes 8× included allowance or 6× purchased credits, and Fast consumes 2.5× allowance or 2× credits.
+Each provider's catalog entry may carry a typed speed offer (`speedOffer` in `src/shared/providers.ts`): the faster speeds it offers, the tier each speed sends, where availability comes from, how a refusal of the tier looks, whether Pi's cost estimate stays and the cost line the Models panel and the first mate read.
+A model whose provider has no offer shows no speed control, and saving a speed for it is refused.
+
+- **Codex** offers Fast and Ultrafast.
+  Ultrafast consumes 8× included allowance or 6× purchased credits, and Fast consumes 2.5× allowance or 2× credits.
+- **Grok** offers Fast only, xAI's `priority` service tier on the same model.
+  Grok charges it at 2× the token rate; on a Grok subscription it uses about 6× the weekly credits of Standard on Grok 4.5 to 4.7, and 2× on other models.
+
+Standard is the default.
 `ModelSlots` keeps the offering’s choice beside its levels and reasoning, independently of either.
 `spawn_crewmate.shape.override_speed` or `update_task.crew_speed` overrides only that task; a null update restores the model default.
 The override may change on unfinished work and applies to subsequent requests without interrupting an in-flight request.
 
-`ServedModels.speeds` reads the account’s advertised `service_tiers` independently of the model-list safety rail.
+An offer's availability is `list` or `replies`.
+Under `list` (Codex), `ServedModels.speeds` reads the account’s advertised `service_tiers` independently of the model-list safety rail.
 Missing metadata, a failed read or metadata at least 24 hours old grants no faster speed.
-The board offers the union of fresh supporting accounts, retaining an unavailable saved choice; execution checks only the actual account and model on the computer running the work.
+The board offers the union of fresh supporting accounts, retaining an unavailable saved choice.
+Under `replies` (Grok), the provider lists no tiers, so every model of the provider offers the faster speeds, and each reply names the tier it served.
+The computer running the work keeps the tier the last reply to a faster request served for each account and model (`ServedModels.servedSpeed`), fresh for 24 hours, and the Models panel says which speed the provider last served there, newest across accounts.
+Execution checks only the actual account and model on the computer running the work.
 A request that cannot use the saved speed uses Standard on that same account and model and explains why in the feed and the task’s Activity.
 Requested, sent and provider-confirmed speeds are separate facts; an absent provider confirmation is not success evidence.
 
 Only the crewmate preset carries a speed policy, including its compaction and branch summaries.
-The Pi adapter composes the existing payload hook on a per-session runtime facade, because Pi’s simple Codex stream drops a bare `serviceTier` option.
+The Pi adapter composes the existing payload hook on a per-session runtime facade (`src/core/pi/crewSpeed.ts`), because Pi’s simple Codex stream drops a bare `serviceTier` option.
 The first mate and Decisions explicitly request Standard, and sharing an account runtime never shares the crew policy.
-A structured tier refusal before any output may retry once at Standard; a network failure, unknown error or response with output never automatically replays work.
-Accelerated responses retain token counts but omit Pi’s ordinary listed-price estimates, which do not price subscription acceleration.
+A tier refusal before any output retries once at Standard: Codex's is a structured stream error code, and Grok's is an HTTP 4xx whose body names `service_tier`.
+A network failure, any other error or a response with output never automatically replays work.
+Codex's accelerated responses retain token counts but omit Pi’s ordinary listed-price estimates, which do not price subscription acceleration; Grok's keep Pi's estimate, which already doubles the list price for `priority`.
 Provider-reported allowance meters are unchanged.
+`src/core/pi/crewSpeed.test.ts` holds Pi's real Responses client to the tier sent, the confirmation, the one retry and the estimate.
 
 ## Codex instructions
 
@@ -276,7 +305,7 @@ When nothing placed is available, the line says which fallback automatic routing
 The `models.offered` read (`app_state`, `src/core/pi/appReads.ts`) lists those models over `ModelSlots.view()`: key, name, provider, and computer when not this one, narrowed by an optional text to the rows holding each of its words, a hundred rows at most.
 A provider can offer hundreds of models by name, so the list carries the count and the read carries the rows.
 
-Turning the captain's everyday name ("Neon") into a key is the first mate's judgment, never the host's: `override_model_id`'s rule says to pass a key from the list or the read, to read the off models when no placed model fits, and to ask on a card when two names fit equally.
+Turning the captain's everyday name ("Neon") into a key is the first mate's judgment, never the host's: the rule for `override_model_id`, in the first mate's task-settings guide, says to pass a key from the list or the read, to read the off models when no placed model fits, and to ask on a card when two names fit equally.
 The router still matches a named model only by its exact id or key, and a named model never falls back.
 When a task waits for a named model that no computer serves, the `named-model-wait` wake tells the first mate to set the key and start the task without asking when the waiting name is an everyday name that fits one placed model in the model list better than any other, or, when no placed model fits, one off model in the read better than any other, so a placed model wins as it does for `override_model_id`.
 Otherwise, as when the waiting name is itself a model's key, two models fit it equally or none does, the wake asks the captain, as the rule for `override_model_id` does.

@@ -17,6 +17,7 @@ import {
   publishedSystems,
   ROOM_REJECTIONS,
   type WorkSystem,
+  waitRejections,
 } from "@shared/placement";
 import {
   RESOURCE_MAX_AGE_MS,
@@ -105,6 +106,8 @@ export type PlacementCandidate = {
   projectAccess: PlacementFact;
   /** The host whose sign-in this computer lacks for that project (`PlacementFacts.projectSignIn`). */
   projectSignIn?: string;
+  /** Its project read ran out of time before the host answered (`PlacementFacts.projectUnanswered`). */
+  projectUnanswered?: boolean;
   /** Known physical sharing group. No name/address/OS heuristic may supply this. */
   physicalComputerId: string | null;
   resources: ComputerResourceReading;
@@ -178,11 +181,12 @@ export function evaluatePlacement(input: {
    * The decision model's pick among the computers that can run the task
    * (`src/core/placed/computerChoice.ts`). `start` starts there on its own
    * best model even when it is busy, as naming it does; `wait` starts
-   * there once it has room, and waits while it is busy or out of reach.
-   * A pick any other check refuses is no longer possible: the ordinary
-   * rules choose.
+   * there once it has room, and waits while it is busy or out of reach;
+   * `hold` waits whatever its room, since the person's directions keep the
+   * task off every computer now. A start or wait pick any other check
+   * refuses is no longer possible: the ordinary rules choose.
    */
-  pick?: { computerId: string | null; mode: "start" | "wait" };
+  pick?: { computerId: string | null; mode: "start" | "wait" | "hold" };
 }): PlacementDecision {
   const { requirements } = input;
   const groups = new Map<string, PlacementDemand>();
@@ -293,6 +297,19 @@ export function evaluatePlacement(input: {
       candidate.remaining.memoryBytes / requirements.demand.memoryBytes,
     );
   }
+  // A computer kept out only by a project read that ran out of time is
+  // compared for room too, so its wait reads room while room also refuses it
+  // (`waitRejections`); it stays refused, since an unanswered read never
+  // starts a task. No other computer is refused both for project access
+  // unknown and for room.
+  for (const [index, candidate] of evaluations.entries()) {
+    if (!input.candidates[index]?.projectUnanswered || !candidate.remaining) continue;
+    if (candidate.rejections.length !== 1 || candidate.rejections[0] !== "project-unknown")
+      continue;
+    if (candidate.remaining.cpu < requirements.demand.cpu) candidate.rejections.push("cpu-busy");
+    if (candidate.remaining.memoryBytes < requirements.demand.memoryBytes)
+      candidate.rejections.push("memory-busy");
+  }
   const ranked = compatible
     .filter((candidate) => candidate.rejections.length === 0)
     .sort((a, b) => {
@@ -356,9 +373,12 @@ export function pickable(evaluation: Pick<PlacementEvaluation, "rejections">): b
 /** How a pick decides now, from the picked computer's own checks; undefined when it no longer can. */
 function pickOutcome(
   evaluations: readonly PlacementEvaluation[],
-  pick: { computerId: string | null; mode: "start" | "wait" } | undefined,
+  pick: { computerId: string | null; mode: "start" | "wait" | "hold" } | undefined,
 ): "start" | "wait" | undefined {
   if (!pick) return undefined;
+  // A hold never starts anything, even once the computer it names is gone:
+  // the next comparison asks again or reads the answer against what is left.
+  if (pick.mode === "hold") return "wait";
   const row = evaluations.find((candidate) => candidate.computerId === pick.computerId);
   if (!row) return undefined;
   if (pick.mode === "start") return pickable(row) ? "start" : undefined;
@@ -532,7 +552,7 @@ export function signInHold(
   evaluations: readonly PlacementEvaluation[],
 ): { computerId: string | null; host: string } | undefined {
   const room = (reasons: readonly PlacementRejection[]) =>
-    reasons.every((reason) => ROOM_REJECTIONS.includes(reason));
+    waitRejections(reasons).every((reason) => ROOM_REJECTIONS.includes(reason));
   const rows = evaluations.flatMap((row) => {
     const host = candidates.find((each) => each.computerId === row.computerId)?.projectSignIn;
     return row.rejections.length > 0 ? [{ row, host }] : [];

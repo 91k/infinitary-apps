@@ -149,6 +149,27 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:cards:reply": ["not-a-setting", "Conversation, not an app setting"],
   // The captain's unsent picks, words and notes on a card, kept for every window until a press or reply sends them.
   "inf:cards:draft": CARD_CLICKS,
+  // docs/card-links.md: only the person's own Create link or Update link sends any part of a card.
+  "inf:card-links:create": [
+    "consent",
+    "The person's Create link, which publishes a card to whoever has its link; nothing else sends a card",
+  ],
+  "inf:card-links:update": [
+    "consent",
+    "The person's Update link, which publishes a card's new version to whoever has its link",
+  ],
+  "inf:card-links:end": [
+    "destructive",
+    "Ends a shared card's link; the service deletes its copy and the link stops opening",
+  ],
+  "inf:card-link-input:remove": [
+    "destructive",
+    "Removes a viewer's note and its replies from a shared card's page and from the app",
+  ],
+  "inf:card-links:show-decision": [
+    "consent",
+    "The person's choice to tell a shared card's viewers what they decided",
+  ],
   "inf:task:steer": [
     "not-a-setting",
     "The captain's own line in a task's Crewmate tab; conversation, not an app setting",
@@ -355,6 +376,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "consent",
     "The captain's own update-and-restart consent in the update panel; a model cannot grant it",
   ],
+  "inf:update:password-free-off": [
+    "consent",
+    "The captain's own Turn off of updates with no password on the Version row; a model cannot choose it",
+  ],
   "inf:update:later": [
     "consent",
     "The captain's own Update later in the update panel, which lets an update go; a model cannot choose it",
@@ -366,6 +391,14 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:home-update:later": [
     "consent",
     "The captain's own Update later of the first mate's computer from a paired phone or Mac; a model cannot choose it",
+  ],
+  "inf:home-update:check": [
+    "consent",
+    "The captain's own Check for updates of the first mate's computer from another computer, the first step of its Update; a model cannot press it",
+  ],
+  "inf:home-update:channel": [
+    "consent",
+    "The captain's own Update channel choice for the first mate's computer from another computer, which every computer then follows; a model cannot choose it",
   ],
   "inf:browser:sign-ins:automatic": [
     "consent",
@@ -394,6 +427,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "other-computer",
     "A paired phone handing its own usage events to Diagnostics; not an app setting",
   ],
+  "inf:settings:sharing:report": [
+    "other-computer",
+    "A paired phone sending the report the person read and pressed Send on; not an app setting",
+  ],
   "inf:app:first-run:crew-word": ["not-a-setting", "First-run view stamp"],
   "inf:plugins:fetch": ["crew-only", "Panel internal operation"],
   "inf:plugins:invoke": ["crew-only", "Panel internal operation"],
@@ -401,6 +438,14 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
   "inf:plugins:update": [
     "crew-only",
     "The captain's Update panel on a panel whose background work the app refused; it tells the first mate, which starts the update, and nothing is set",
+  ],
+  "inf:settings:runbooks:apply": [
+    "consent",
+    "The captain's Apply of a change to a project runbook they did not merge, at the commit Settings showed: new words reaching the first mate and crew wait for their own click, never a first mate operation",
+  ],
+  "inf:settings:runbooks:remove": [
+    "destructive",
+    "Deletes an added runbook's files and its panels' saved data on the captain's Remove in Settings → Runbooks; the first mate removes one through the runbook installer's remove action",
   ],
   "inf:plugins:remove": [
     "destructive",
@@ -527,6 +572,19 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "other-computer",
     "A computer's administrator policy, told to its home; no one changes it in the app",
   ],
+  "inf:call:start": [
+    "window",
+    "A call through this window's own microphone and speakers, which only the person at it starts",
+  ],
+  "inf:call:audio": ["window", "The person's speech on a call, from this window's microphone"],
+  "inf:call:card": ["window", "The card in front of the person on a call, as this window shows it"],
+  "inf:call:end": ["window", "Hangs up the call this window started"],
+  "inf:settings:live-voice:set": [
+    "consent",
+    "Picks the model a call's speech goes to; only the person's own approval screen and test call keep a pick",
+  ],
+  "inf:live-voice:key:set": ["credential", "Keeps the person's Gemini key in Secrets for calls"],
+  "inf:live-voice:key:remove": ["credential", "Forgets the Gemini key kept for calls"],
 };
 
 /** Field exceptions name state inside a claimed request that no action changes, with their ground. */

@@ -54,8 +54,9 @@ export type SearchKeys = {
  * `web-search` consumer, which the crew's catalog never lists, and spent
  * only through this broker, which sends it to that service's own address
  * alone. Adding the service with its key is the person's consent to that
- * use, as signing in is to a sign-in's, so a search asks nothing; each one
- * is a line in Secrets' Use history. The settings keep only the reference.
+ * use, as signing in is to a sign-in's, so a search asks nothing; Secrets'
+ * Use history lists the newest ones and counts older ones by day
+ * (docs/secrets.md, "History"). The settings keep only the reference.
  */
 export function searchKeys(deps: SearchKeysDeps): SearchKeys {
   deps.keys.registerBroker(searchBroker(deps));

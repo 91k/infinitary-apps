@@ -22,6 +22,7 @@ import { JOB_BOUND_MS } from "../orchestrator/idleLadder";
 import { unnamedBackgroundWork } from "../orchestrator/jobWakes";
 import { crewmateSessionsDir } from "../paths";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
+import { crewmateComputersNote } from "../pi/piResources";
 import type { CrewmateTool } from "../session/tools";
 
 /**
@@ -305,11 +306,18 @@ describe("a task that runs on a computer that runs work", () => {
         current: true,
       },
     ]);
-    const renewal = { from: earlier, changed: ["prompt" as const] };
+    // Only a tool moved: the restart names that, never an update it cannot show.
+    const renewal = {
+      from: earlier,
+      changed: ["prompt" as const],
+      parts: { tools: true as const },
+    };
     const moved = () =>
       home.tasks
         .timeline("t-renew")
-        .filter((event) => event.kind === "note" && event.text === crewmateRenewedNote(renewal));
+        .filter(
+          (event) => event.kind === "note" && event.text === crewmateRenewedNote(renewal).text,
+        );
     expect(moved()).toHaveLength(1);
     expect(moved()[0]?.data).toMatchObject({ conversation: renewal });
 
@@ -317,16 +325,24 @@ describe("a task that runs on a computer that runs work", () => {
     // earlier conversation is saved on that computer, which holds it there.
     const transcript = join(at.folders("t-renew").sessions, `${earlier}.jsonl`);
     expect(readFileSync(transcript, "utf8")).toContain("Fix the footer.");
+    // After the brief, the task's yeses and policies as they stand now (#1523): none recorded.
+    const policies = home.tasks.policiesOf(home.tasks.get("t-renew"));
     const told = crewmateRestartText({
       restart: renewal,
       taskKey: home.tasks.get("t-renew")?.key ?? "",
       brief,
       earlier: transcript,
+      now: { allowed: { allowances: [] }, ...(policies ? { policies } : {}) },
     });
     const asked = claude.served().length;
     await home.supervisor.steer.steerCrewmate("t-renew", "Make it blue too.");
     await expect.poll(() => claude.served().length).toBe(asked + 1);
-    expect(claude.served().at(-1)?.said).toBe(`${told}\n\nMake it blue too.`);
+    // The new conversation has never read the captain's computers, so its first turn carries them.
+    const computers = crewmateComputersNote({
+      here: "Builder",
+      workers: [{ name: "Builder", sameComputer: true }],
+    });
+    expect(claude.served().at(-1)?.said).toBe(`${told}\n\nMake it blue too.\n\n${computers}`);
     await expect.poll(() => home.tasks.get("t-renew")?.activity).toBe("idle");
 
     const completedSessions = home.tasks.archive.sessions("t-renew");
@@ -355,7 +371,9 @@ describe("a task that runs on a computer that runs work", () => {
     expect(
       after.tasks
         .timeline("t-renew")
-        .filter((event) => event.kind === "note" && event.text === crewmateRenewedNote(renewal)),
+        .filter(
+          (event) => event.kind === "note" && event.text === crewmateRenewedNote(renewal).text,
+        ),
     ).toHaveLength(1);
   });
 

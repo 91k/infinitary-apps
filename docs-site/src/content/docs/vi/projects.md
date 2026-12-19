@@ -3,9 +3,9 @@ source:
   start:
     "ffd055e0083c7e6c"
   "#add-a-project":
-    "090669ea089c0625"
+    "c5bba8ab6df7d818"
   "#your-github-gitlab-or-bitbucket-sign-in":
-    "6c6452e7d2e1708f"
+    "8b807317fe0ac828"
   "#several-repositories-in-one-project":
     "32a59e372a5d527f"
   "#move-a-repository-to-another-project":
@@ -17,11 +17,11 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "5d43118fa2735990"
+    "e671258aa3097ca0"
   "#settings-from-a-projects-files":
-    "0a8db2ad1713381e"
+    "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
-    "a5e960276b4c3c6e"
+    "6b0171e915a198d4"
   "#remove-a-project":
     "075fb61057ceb150"
   "#next":
@@ -48,7 +48,8 @@ Bạn có thể thêm một dự án theo hai cách.
 
 Hàng **Thêm dự án** có bốn nút:
 
-1. **Thư mục trên máy tính này** thêm một thư mục bạn đã có.
+1. **Thư mục trên máy tính này** thêm một thư mục bạn đã có trên máy tính nơi thuyền phó của bạn sống.
+   Trên máy tính điều khiển thuyền phó của bạn, nút này nêu tên máy tính đó, chẳng hạn **Thư mục trên Mac mini**, và nhận đường dẫn của thư mục ở đó.
    Nếu thư mục chưa dùng git, Infinitary khởi tạo git ở đó với một commit đầu tiên trống.
 2. **Dự án GitHub**, **Dự án GitLab** hoặc **Dự án Bitbucket** clone một dự án từ nơi lưu trữ dự án.
    Chọn nó từ **Các dự án GitHub của bạn**, dùng **Tìm dự án** để tìm kiếm, hoặc dán liên kết của nó.
@@ -87,12 +88,12 @@ Các thay đổi của một dự án Bitbucket được đề xuất dưới d�
 Phần mô tả của một pull request Bitbucket mang bản mô tả dưới dạng văn bản, còn các ảnh của nó ở lại trên thẻ.
 Một dự án Bitbucket cũng có thể chọn pull request theo lô, và việc gộp của nó tuân theo các chiến lược gộp và hàng chờ gộp mà nhánh chính của nó có trên bitbucket.org.
 Trên một dự án Bitbucket, thủy thủ đoàn của bạn cũng có thể đọc các pipeline của dự án và nhật ký của một bước, đặt một tệp phát hành vào mục Downloads của nó, và được đánh thức khi có bình luận mới trên pull request của nó, như trên GitHub và GitLab; Bitbucket không cho tải xuống các artifact của một pipeline.
-Đăng nhập của bạn ở lại trên máy tính này.
+Đăng nhập của bạn ở lại trên máy tính nơi thuyền phó của bạn sống.
 
 Nếu một lần đăng nhập ngừng hoạt động, một thẻ sẽ yêu cầu bạn đăng nhập lại.
 Công việc cần đến nó sẽ chờ cho đến khi bạn đăng nhập lại.
 
-Trong **Cài đặt → Tích hợp**, mở **Danh tính commit** trên một kết nối GitHub hoặc GitLab để đặt tên và email cho các commit mới của tác vụ.
+Trong **Cài đặt → Tích hợp**, nhấn **Đổi** ở **Commit với tên**, dưới một đăng nhập trong nhóm của một máy tính, để đặt tên và email cho các commit mới của tác vụ trên máy tính đó.
 Chọn **Dùng cài đặt của Git** để giữ mặc định.
 Việc này không thay đổi đăng nhập của bạn hay các commit trước đó.
 
@@ -202,9 +203,9 @@ Phần chi tiết của tác vụ và thẻ gộp của nó ghi tên nhánh đó
 
 - **Pull request**: mỗi thay đổi được đề xuất dưới dạng một pull request trên GitHub, GitLab hoặc Bitbucket.
 - **Pull request theo lô**: các thay đổi bạn đã duyệt được kết hợp vào một pull request theo lô, mỗi thay đổi một commit, và được gộp khi các kiểm tra của nó đạt.
-- **Gộp cục bộ**: thay đổi được gộp vào dự án trên máy tính này, không có pull request.
+- **Gộp cục bộ**: thay đổi được gộp vào dự án trên máy tính nơi thuyền phó của bạn sống, không có pull request.
 
-Một dự án chỉ nằm trên máy tính này chỉ có lựa chọn **Gộp cục bộ**.
+Một dự án chỉ nằm trên máy tính nơi thuyền phó của bạn sống chỉ có lựa chọn **Gộp cục bộ**.
 
 Khi một thay đổi đã sẵn sàng, thủy thủ của nó mang đến cho bạn một thẻ gộp.
 Nút của thẻ cho biết nó làm gì, chẳng hạn **Gộp pull request**, **Gộp nhánh** hoặc **Gộp trong lô tiếp theo**.
@@ -230,7 +231,13 @@ Khi các kiểm tra của dự án bạn viết lại các tệp được sinh r
 Những tệp đó giữ bản của lô, lô viết lại chúng, và phần mô tả của pull request theo lô nêu tên chúng.
 
 **Hỏi trước khi gộp** quyết định ai gộp.
-Tùy chọn này bật với một dự án mới, nên công việc đã hoàn thành sẽ chờ lời của bạn.
+Tuỳ chọn này bật trong dự án mới.
+Khi có đề nghị gộp, mô hình quyết định đối chiếu thẻ và danh sách tệp đã đổi với các chỉ dẫn thường trực của bạn, không đọc nội dung thay đổi.
+Nó cũng đọc hình vẽ rủi ro của thẻ, nên một chỉ dẫn có thể nêu các điểm trong đó, chẳng hạn “gộp mà không hỏi một thay đổi được chấm thấp ở mọi khía cạnh” hoặc “hỏi tôi trước về bất kỳ thay đổi nào bị chấm cao ở Hoàn tác”; một điểm mà thủy thủ bỏ trống không bao giờ được tính là thấp.
+Nếu một chỉ dẫn cho phép thay đổi này, ứng dụng gộp phiên bản được đề nghị và cho biết đã làm theo chỉ dẫn nào.
+Nếu bạn muốn tự quyết định, thẻ sẽ chờ bạn nhấn.
+Nếu không có chỉ dẫn nào quyết định, cài đặt của dự án được áp dụng.
+Khi bạn thêm hoặc đổi một chỉ dẫn trong lúc một lần gộp do chỉ dẫn của bạn chấp thuận vẫn đang chờ, mô hình quyết định đọc lại đúng phiên bản đó: việc gộp tiếp tục nếu vẫn có chỉ dẫn cho phép, nếu không thì chờ bạn, và tác vụ cho biết chỉ dẫn nào đã thay đổi.
 Tắt nó đi, và công việc vượt qua các kiểm tra có thể được gộp mà không hỏi bạn.
 
 **Gộp cần được rà soát** tự bật khi các quy tắc của dự án, hoặc pull request đầu tiên của dự án, cho thấy việc gộp phải chờ một người rà soát, và bạn có thể tự bật hoặc tắt nó.
@@ -254,32 +261,14 @@ Hãy sửa dòng đó và nhấn **Lưu**, hoặc tắt công tắc để bỏ d
 
 ## Cài đặt từ các tệp của dự án {#settings-from-a-projects-files}
 
-Một kho lưu trữ có thể tự đặt **Phạm vi**, **Độ kỹ lưỡng**, **Yêu cầu các kiểm tra pull request** và **Nhánh làm việc** trong `.infinitary/settings.json` trên nhánh mặc định của nó.
-
-```json
-{
-  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
-  "scope": "The website and its blog.",
-  "rigor": "reviewed",
-  "requireChecks": true,
-  "workingBranch": "staging"
-}
-```
-
-`rigor` là `quick`, `standard` hoặc `reviewed`, tương ứng với **Nhanh**, **Mặc định** hoặc **Cẩn thận**.
-`workingBranch` nêu tên nhánh mà công việc mới đi vào, như **Nhánh làm việc** vẫn làm; bản thân tệp vẫn được đọc từ nhánh mặc định.
-
-- Một cài đặt mà tệp nêu ra sẽ hiển thị trên trang của dự án trong **Cài đặt → Dự án** cùng với tệp và phiên bản mà nó lấy từ đó, và chỉ thay đổi được trong tệp.
-- Một cài đặt mà tệp bỏ qua vẫn do bạn thay đổi trong Cài đặt, và việc gỡ một cài đặt khỏi tệp sẽ đưa lại giá trị mà Cài đặt đã giữ.
-- Trong một dự án gồm nhiều kho lưu trữ, mỗi tệp chỉ đặt cho kho lưu trữ của chính nó.
-- Một thay đổi do chính bạn gộp có hiệu lực khi nó đã ở trên nhánh mặc định.
-  Nếu nó đến nhánh mặc định từ nhánh làm việc trong một commit gộp duy nhất, nó sẽ chờ **Áp dụng**.
-  Mọi thay đổi khác sẽ chờ trên trang của kho lưu trữ với **Trước**, **Sau** và **Áp dụng**.
-- Nhãn, **Nơi chuyển các thay đổi**, **Hỏi trước khi gộp**, **Thẻ quyết định** và giới hạn chi phí vẫn nằm trong Cài đặt.
+Một kho lưu trữ có thể tự đặt **Phạm vi**, **Độ kỹ lưỡng**, **Yêu cầu các kiểm tra pull request** và **Nhánh làm việc** trong `.infinitary/settings.json` trên nhánh mặc định của nó, để mọi người làm việc trên đó cùng dùng chung.
+Một cài đặt mà tệp nêu ra sẽ hiển thị trên trang của dự án cùng với tệp và phiên bản mà nó lấy từ đó, và chỉ thay đổi được trong tệp.
+Một thay đổi không do Infinitary gộp sẽ chờ **Áp dụng** trên trang của dự án.
+Xem [Tệp của dự án](/vi/project-files/) để biết từng cài đặt, một ví dụ và những gì vẫn ở trong Cài đặt.
 
 ## Các tài khoản mà một dự án dùng {#the-accounts-a-project-uses}
 
-Khi một tài khoản bị giới hạn bằng **Dùng cho**, trang của một dự án trong **Cài đặt → Dự án** sẽ hiển thị dòng **Tài khoản**: các tài khoản mà công việc của dự án có thể chạy trên đó, trên máy tính này và trên các máy tính khác của bạn.
+Khi một tài khoản bị giới hạn bằng **Dùng cho**, trang của một dự án trong **Cài đặt → Dự án** sẽ hiển thị dòng **Tài khoản**: các tài khoản mà công việc của dự án có thể chạy trên đó, trên máy tính nơi thuyền phó của bạn sống và trên các máy tính khác của bạn.
 Để thay đổi, hãy mở menu của tài khoản trong **Cài đặt → Trí tuệ** và chọn **Dùng cho**; xem [Chọn tài khoản nào làm việc gì](/vi/subscriptions-and-quota/#choose-which-account-does-what).
 Nếu không tài khoản nào được phép chạy dự án, công việc của dự án sẽ chờ cho đến khi có một tài khoản được phép.
 

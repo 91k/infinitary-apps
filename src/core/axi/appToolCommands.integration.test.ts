@@ -3,6 +3,12 @@ import { writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { decode } from "@toon-format/toon";
 import { describe, expect, it, vi } from "vitest";
+import {
+  bashQuote,
+  generateForSchema,
+  mulberry32,
+  serializeAppToolCall,
+} from "../../../tests/helpers/generatedCalls";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
 import { openInMemoryDatabase } from "../storage/db";
@@ -16,7 +22,6 @@ import {
   appToolAxi,
   type BridgeToolSpec,
   collectFieldDescriptions,
-  fieldToFlag,
   fieldToKebab,
   type JsonSchema,
   parseAppToolParams,
@@ -42,156 +47,6 @@ const BRIDGED_SPECS: readonly BridgeToolSpec[] = CREWMATE_TOOLS.filter((tool) =>
   description: tool.description,
   parameters: tool.parameters as unknown as JsonSchema,
 }));
-
-/** Deterministic Mulberry32 PRNG for Layer 1 fixed-seed property checks. */
-function mulberry32(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-function pick<T>(rng: () => number, items: readonly T[]): T {
-  return items[Math.floor(rng() * items.length)] as T;
-}
-
-const STRING_POOL = [
-  "simple-value",
-  "two words with spaces",
-  "quoted \"double\" and 'single' text",
-  "--leading-dash-flag",
-  "--help",
-  "@handle-with-at",
-  "R&D | a < b > c",
-  "path\\with\\backslashes",
-  "line one\nline two",
-  "unicode: café 日本語",
-  "$HOME `whoami` $(id)",
-  "true",
-  "false",
-  "",
-];
-
-/** Generates a schema-valid value for any TypeBox JSON Schema shape using `rng`. */
-function generateForSchema(schema: JsonSchema, rng: () => number, depth = 0): unknown {
-  if (Object.hasOwn(schema, "const")) return schema.const;
-  if (Array.isArray(schema.enum) && schema.enum.length > 0) return pick(rng, schema.enum);
-  if (Array.isArray(schema.anyOf) && schema.anyOf.length > 0) {
-    const member = pick(rng, schema.anyOf as JsonSchema[]);
-    return generateForSchema(member, rng, depth + 1);
-  }
-  if (Array.isArray(schema.oneOf) && schema.oneOf.length > 0) {
-    const member = pick(rng, schema.oneOf as JsonSchema[]);
-    return generateForSchema(member, rng, depth + 1);
-  }
-
-  const type = schema.type;
-  if (type === "boolean") return rng() < 0.5;
-  if (type === "integer") {
-    const min = typeof schema.minimum === "number" ? schema.minimum : -10;
-    const max = typeof schema.maximum === "number" ? schema.maximum : 100;
-    return Math.floor(min + rng() * (max - min + 1));
-  }
-  if (type === "number") {
-    const min = typeof schema.minimum === "number" ? schema.minimum : 0;
-    const max = typeof schema.maximum === "number" ? schema.maximum : 100;
-    return Math.round((min + rng() * (max - min)) * 100) / 100;
-  }
-  if (type === "string") {
-    return pick(rng, STRING_POOL);
-  }
-  if (type === "array") {
-    const items = (schema.items ?? { type: "string" }) as JsonSchema;
-    const count = depth > 2 ? 0 : Math.floor(rng() * 3);
-    const out: unknown[] = [];
-    for (let i = 0; i < count; i++) out.push(generateForSchema(items, rng, depth + 1));
-    return out;
-  }
-  if (type === "object") {
-    const props = (schema.properties ?? {}) as Record<string, JsonSchema>;
-    const required = new Set(Array.isArray(schema.required) ? (schema.required as string[]) : []);
-    const keys = Object.keys(props);
-    if (keys.length === 0) {
-      // Free-form object (e.g. `validation`, `result`, `args`, `effect`).
-      return { kind: pick(rng, ["a", "b"]), count: Math.floor(rng() * 10) };
-    }
-    const out: Record<string, unknown> = {};
-    for (const key of keys) {
-      if (required.has(key) || (depth < 3 && rng() < 0.45)) {
-        out[key] = generateForSchema(props[key] as JsonSchema, rng, depth + 1);
-      }
-    }
-    return out;
-  }
-  // `Type.Any()` / empty schema: return a JSON-safe scalar or object.
-  return pick(rng, [{ kind: "manual", label: "Done" }, "value", 42, true]);
-}
-
-/**
- * Serializes a parameter object for `tool` into CLI `argv` tokens for
- * round-trip testing, writing each boolean in a form `rng` picks: bare or
- * `--no-<flag>`, or its value after a space or `=`.
- */
-function serializeAppToolCall(
-  tool: BridgeToolSpec,
-  params: Record<string, unknown>,
-  rng: () => number,
-): string[] {
-  const props = (tool.parameters.properties ?? {}) as Record<string, JsonSchema>;
-  const argv: string[] = [];
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined) continue;
-    const schema = props[key];
-    if (!schema) continue;
-    const flag = fieldToFlag(key);
-    const kebab = fieldToKebab(key);
-    if (schema.type === "boolean") {
-      const forms =
-        value === true
-          ? [[flag], [flag, "true"], [`${flag}=true`]]
-          : [[`--no-${kebab}`], [flag, "false"], [`${flag}=false`]];
-      argv.push(...pick(rng, forms));
-      continue;
-    }
-    if (schema.type === "string") {
-      const str = String(value);
-      if (str.startsWith("--")) argv.push(`${flag}=${str}`);
-      else argv.push(flag, str);
-      continue;
-    }
-    if (schema.type === "integer" || schema.type === "number") {
-      argv.push(flag, String(value));
-      continue;
-    }
-    if (
-      schema.type === "array" &&
-      schema.items &&
-      typeof schema.items === "object" &&
-      ["string", "integer", "number", "boolean"].includes(String((schema.items as JsonSchema).type))
-    ) {
-      const list = Array.isArray(value) ? value : [];
-      if (list.length === 0) {
-        argv.push(`${flag}-json`, "[]");
-      } else {
-        for (const item of list) {
-          const str = String(item);
-          if (str.startsWith("--")) argv.push(`${flag}=${str}`);
-          else argv.push(flag, str);
-        }
-      }
-      continue;
-    }
-    argv.push(flag, JSON.stringify(value));
-  }
-  return argv;
-}
-
-function bashQuote(arg: string): string {
-  return `'${arg.replace(/'/g, "'\\''")}'`;
-}
 
 /**
  * Windows PowerShell 5.1 Legacy `NeedQuotes` serialization (matches
@@ -301,9 +156,9 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
   /**
    * Layer 1 help-sentence check: every sentence of every tool's description
    * and every field description (top-level and nested) appears word for word
-   * in its command's help.
+   * in its verb's whole help (`--help --full`).
    */
-  it("carries every sentence of every tool description and every field description verbatim in command help", async () => {
+  it("carries every sentence of every tool description and every field description verbatim in a verb's --full help", async () => {
     const neverConnect = async (): Promise<AppToolConnection> => {
       throw new Error("help must not connect");
     };
@@ -314,19 +169,12 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
       const { command, verb } = mapping;
       const cmdSpecs = BRIDGED_SPECS.filter((s) => appCommandForTool(s.name)?.command === command);
 
-      const top = await runCli(command, cmdSpecs, ["--help"], neverConnect);
-      expect(top.exitCode, `${command} --help`).toBe(0);
-      const topDecoded = decode(top.stdout) as {
-        commands?: Array<{ command: string; description: string }>;
-      };
-      const topEntry = topDecoded.commands?.find((c) => c.command === verb);
-      expect(topEntry?.description, `${command} --help ${verb}`).toBe(spec.description);
-
-      const verbHelp = await runCli(command, cmdSpecs, [verb, "--help"], neverConnect);
-      expect(verbHelp.exitCode, `${command} ${verb} --help`).toBe(0);
+      const verbHelp = await runCli(command, cmdSpecs, [verb, "--help", "--full"], neverConnect);
+      expect(verbHelp.exitCode, `${command} ${verb} --help --full`).toBe(0);
       const verbDecoded = decode(verbHelp.stdout) as {
         description?: string;
-        flags?: Record<string, { description?: string }>;
+        required?: Array<{ description?: string }>;
+        optional?: Array<{ description?: string }>;
         fields?: Array<{ path: string; description: string }>;
       };
       expect(verbDecoded.description, `${command} ${verb} description`).toBe(spec.description);
@@ -364,11 +212,17 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
    * one of the two `--input` forms in turn).
    * INF-9707's evaluation saw `--side-effect true` and inline `--input` JSON
    * refused.
+   * Rule (INF-9709 part command-templates): every small object a bridged
+   * tool takes, written as one flag per field (`--check-back-minutes`), parses
+   * to exactly the object its JSON form gives; a separately seeded generator
+   * writes each such object that way, so the cases above stay as they were.
    */
   it("round-trips 220 fixed-seed schema-generated calls across all 22 tools as flags, inline --input and both, through bash and PowerShell quoting", () => {
     const rng = mulberry32(0x9584_0001);
+    const flatRng = mulberry32(0x9709_0001);
     const CASES_PER_TOOL = 10;
     let totalChecked = 0;
+    let flatObjects = 0;
 
     for (const spec of BRIDGED_SPECS) {
       const mapping = appCommandForTool(spec.name);
@@ -393,6 +247,36 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
           "",
         );
 
+      // A small object's flag per field is registered with help naming `<field>.<member>`, so
+      // the call is written from the verb's own flags, not from a second copy of the rule.
+      const flatCall = (params: Record<string, unknown>) => {
+        const rest: Record<string, unknown> = {};
+        const argv: string[] = [];
+        for (const [key, value] of Object.entries(params)) {
+          const members =
+            value && typeof value === "object" && !Array.isArray(value)
+              ? Object.entries(value)
+              : [];
+          const flags = members.map(
+            ([member, item]) => [`--${fieldToKebab(key)}-${fieldToKebab(member)}`, item] as const,
+          );
+          const flat =
+            flags.length > 0 &&
+            flags.every(([flag]) => verbCmd.flagHelp?.[flag]?.startsWith(`${key}.`) === true);
+          if (!flat) {
+            rest[key] = value;
+            continue;
+          }
+          flatObjects++;
+          for (const [flag, item] of flags) {
+            const text = String(item);
+            if (typeof item === "boolean" || text.startsWith("--")) argv.push(`${flag}=${text}`);
+            else argv.push(flag, text);
+          }
+        }
+        return [...serializeAppToolCall(spec, rest, flatRng), ...argv];
+      };
+
       for (let i = 0; i < CASES_PER_TOOL; i++) {
         const generated = generateForSchema(spec.parameters, rng) as Record<string, unknown>;
         const keys = Object.keys(generated);
@@ -404,6 +288,8 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
           input: ["--input", JSON.stringify(generated)],
           both: ["--input", JSON.stringify(inInput), ...serializeAppToolCall(spec, asFlags, rng)],
         };
+
+        expect(parse(flatCall(generated)), `flat ${spec.name}#${i}`).toEqual(generated);
 
         for (const [index, [form, argv]] of Object.entries(forms).entries()) {
           const at = `${form} ${spec.name}#${i}`;
@@ -441,6 +327,7 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
       }
     }
     expect(totalChecked).toBe(BRIDGED_SPECS.length * CASES_PER_TOOL);
+    expect(flatObjects).toBeGreaterThan(0);
   });
 
   it("supports --input file.json, --<flag>-file, @file.json, --no-<bool>, and exits 2 naming the field on malformed input", async () => {
@@ -599,7 +486,7 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
     expect(broken.stdout).toContain("inline, @file or a file path");
   });
 
-  it("attributes bridged command+verb bash calls to their tool in repetition tracking and transcript view", () => {
+  it("attributes bridged command+verb bash calls to their tool in repetition tracking and transcript view", async () => {
     expect(bridgedToolFromShellCommand("infinitary-forge-axi read --path /repos/o/r")).toEqual({
       command: "infinitary-forge-axi",
       verb: "read",
@@ -647,16 +534,16 @@ describe("schema-driven AXI bridge (INF-9584 part 1, Layer 1)", () => {
     const db = openInMemoryDatabase();
     const tasks = new TaskService({ db });
     seedTask(tasks, { id: "bridge-rep-task", title: "Test", status: "running" });
-    const completion = new SessionCompletionStore(join(dir, "comp.db"));
+    const completion = await SessionCompletionStore.open(join(dir, "comp.db"));
     const rep = new TaskRepetitionStore(db);
     const notices: Array<{ toolName: string; count: number }> = [];
     try {
-      completion.activate(sessionFile, 0);
-      completion.scan(sessionFile, (event) => {
+      await completion.activate(sessionFile, 0);
+      await completion.scan(sessionFile, (event) => {
         rep.consume("bridge-rep-task", event, (notice) => notices.push(notice));
       });
     } finally {
-      completion.close();
+      await completion.close();
       db.close();
     }
     expect(notices).toEqual([

@@ -84,8 +84,9 @@ export function roomOf(windows: readonly QuotaWindowView[]): SensedRoom {
 
 /**
  * The reading a provider's spent-allowance refusal is held against, for a
- * cut-off that names no reset. xAI's 402 and Antigravity's `refusal` report
- * that shape; Claude's refusal without a reset stays unheld, as it is.
+ * cut-off that names no reset. xAI's 402 and the protocol's `refusal` stop,
+ * which the Antigravity program does not send, report that shape; Claude's
+ * refusal without a reset stays unheld, as it is.
  */
 export function heldAgainst(
   cutOff: CutOff,
@@ -160,7 +161,7 @@ export type SpentAllowanceSeams = {
 
 /**
  * Record a typed cut-off a session observed. A spent allowance that names no
- * reset (xAI's 402 or Antigravity's `refusal`) is held until the reset of the
+ * reset (xAI's 402 or an Antigravity `refusal` stop) is held until the reset of the
  * limiting window of the account's latest reading, and that window reads 0%
  * left until then, the way a Claude refusal is laid over its meter - otherwise
  * the hold alone would not keep this Mac's routing away. With no reset to hold
@@ -173,6 +174,13 @@ export function recordCutOff(
   cutOff: CutOff,
   now: number,
 ): void {
+  if (cutOff.class === "no_headroom" && cutOff.model && cutOff.limit !== undefined) {
+    // A spent model-group limit (Antigravity's usage report, read when the
+    // turn failed) holds that model alone, whatever room the account's other
+    // groups have: no account-wide window bounds it.
+    if (cutOff.resetsAt !== undefined) seams.hold(accountId, cutOff);
+    return;
+  }
   const spent = heldAgainst(cutOff, seams.providerOf(accountId), seams.latest(), accountId, now);
   const held = spentAllowanceHold(
     cutOff,

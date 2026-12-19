@@ -207,6 +207,9 @@ public struct PhoneChoice: Decodable, Sendable, Equatable, Identifiable {
     public let value: String
     public let label: String
     public var id: String { value }
+
+    /// A choice the app words itself, such as one saved on this device only.
+    public init(value: String, label: String) { self.value = value; self.label = label }
 }
 
 /// Settings → Usage as the script answers it.
@@ -353,6 +356,16 @@ public struct PhoneRunbooksPage: Decodable, Sendable, Equatable {
         public let description: String
         public let enabled: Bool
         public let error: String?
+        /// A project's runbook: the repository and commit it comes from.
+        public let from: String?
+        /// A project's runbook: what waits on the person, each its own line.
+        public let notes: [String]?
+        /// A project's runbook: the change waiting for Apply, at the commit shown.
+        public let apply: Apply?
+    }
+    public struct Apply: Decodable, Sendable, Equatable {
+        public let commit: String
+        public let label: String
     }
     public struct Group: Decodable, Sendable, Equatable, Identifiable {
         public let id: String

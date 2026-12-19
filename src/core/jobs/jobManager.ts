@@ -15,6 +15,7 @@ import type { JobRowStore } from "../session/conversationRules";
 import type { TaskShell } from "../session/session";
 import type { AppDatabase } from "../storage/db";
 import { JobStore } from "../storage/jobStore";
+import { asTaskProgram } from "../taskPrograms";
 import { isExecutable } from "../userBin";
 import { atUtilityQos } from "../utilityQos";
 
@@ -261,7 +262,8 @@ export class JobManager {
     // The command itself is bash's, word for word, so its errors quote it.
     // Windows has no /bin/sh: Git Bash joins the output there, then becomes
     // its own bash, and with none to run in the command answers at once.
-    const windows = (this.options.platform ?? hostPlatform()) === "win32";
+    const platform = this.options.platform ?? hostPlatform();
+    const windows = platform === "win32";
     const gitBash = windows ? (this.options.windowsBash ?? windowsBash)() : undefined;
     if (windows && !gitBash) {
       return Promise.resolve({ kind: "done", exitCode: 127, output: NO_GIT_BASH });
@@ -282,8 +284,14 @@ export class JobManager {
     if (!bash) return Promise.resolve({ kind: "done", exitCode: 127, output: NO_BASH });
     const sh = gitBash ?? "/bin/sh";
     const shell = ["-c", 'exec "$@" 2>&1', "sh", bash, "-c", input.command];
-    const command =
+    const qos =
       this.options.belowUi === false ? { file: sh, args: shell } : atUtilityQos(sh, shell);
+    // On Linux the system's out-of-memory killer picks it before the app, and it
+    // runs in its task's group under the crew's ceiling (../taskPrograms.ts).
+    const command = asTaskProgram(qos.file, qos.args, platform, {
+      owner: input.ownerId,
+      label: input.command,
+    });
     const child = spawn(command.file, command.args, {
       cwd: input.cwd,
       env,
@@ -303,7 +311,10 @@ export class JobManager {
       // Detached, the shell leads a group numbered after it, which a program
       // it starts in the background stays in after the shell ends. On
       // Windows the shell leads a job instead, numbered after it the same way.
-      const started = windows ? windowsJobs.lead(child.pid) : undefined;
+      // Inside the crew job, under the crew's memory ceiling (../placed/windowsCrew.ts).
+      const started = windows
+        ? windowsJobs.lead(child.pid, undefined, { owner: input.ownerId, label: input.command })
+        : undefined;
       const shellEnded = !windows
         ? this.options.shellGroups?.add(child.pid, input.ownerId)
         : started
@@ -416,6 +427,14 @@ export class JobManager {
   /** How many background commands run here now, whoever owns them: a restart stops each. */
   runningCount(): number {
     return this.jobs.size;
+  }
+
+  /** Each task with background commands running here now, by its id, and how many it runs. */
+  runningByOwner(): Map<string, number> {
+    const owners = new Map<string, number>();
+    for (const job of this.jobs.values())
+      owners.set(job.ownerId, (owners.get(job.ownerId) ?? 0) + 1);
+    return owners;
   }
 
   hasRunningJobs(ownerId: string): boolean {

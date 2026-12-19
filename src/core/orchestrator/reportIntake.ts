@@ -21,9 +21,9 @@ import {
 import { fencedListReminder } from "@shared/outsideData";
 import { keptRecoveryWaySchema, workWaitSchema } from "@shared/recovery";
 import { deliveryFor } from "@shared/repos";
-import { type PlanItem, planOf, readPlanItems } from "@shared/taskPlan";
+import { type PlanItem, planCounts, planOf, readPlanItems } from "@shared/taskPlan";
 import type { CrewStop } from "@shared/tasks";
-import { taskTitleRefusal } from "@shared/taskTitle";
+import { savedShortTitle, shortTitleRefusal, taskTitleRefusal } from "@shared/taskTitle";
 import { cutText } from "@shared/textCut";
 import { parseWithZodRefusal } from "@shared/zodRefusal";
 import { appTool } from "../axi/appToolWords";
@@ -45,6 +45,7 @@ import type { ReportDeclaration } from "../tasks/taskTurns";
 import { crewmateAnswerAsk } from "./answerDelivery";
 import type { AskEnding } from "./askEnding";
 import { cardEmitter, crewmateCardId } from "./cardEmit";
+import { lineWriterWords } from "./cardMutationText";
 import type { CardService } from "./cardService";
 import { checkedOutHead, otherCheckedOutBranch } from "./checkedOutHead";
 import type { TaskRuntime } from "./crewRuntime";
@@ -126,6 +127,10 @@ export class ReportIntake {
     // The title is the crewmate's words: past its room it is refused, never cut.
     const titleRefused = taskTitleRefusal(title);
     if (titleRefused) throw new Error(`Nothing was filed. ${titleRefused}`);
+    const shortTitle = savedShortTitle(input.shortTitle);
+    const shortRefused = shortTitle ? shortTitleRefusal(shortTitle) : undefined;
+    // i18n-exempt: served to the crewmate's tool, never shown to a person
+    if (shortRefused) throw new Error(`Nothing was filed. ${shortRefused}`);
     if (!goal) throw new Error("goal is required: one sentence saying what done looks like.");
     if (!why) throw new Error("why is required: what you found that makes this follow-up needed.");
     const personal = this.host.isPersonalTask(task.id);
@@ -144,6 +149,7 @@ export class ReportIntake {
       id: randomUUID().slice(0, 8),
       originId: origin.id,
       title,
+      ...(shortTitle ? { shortTitle } : {}),
       goal: keptGoal,
       why: keptWhy,
       prompt: renderFollowupBrief(
@@ -658,8 +664,9 @@ export class ReportIntake {
    * A response a card line carries (docs/card-threads.md, "Shared cards"):
    * its request is live, a request about a card names this card's current
    * lifecycle, and an answer names the captain message the request is
-   * about. An identity already saved is refused: a correction is a new one.
-   * Nothing is written here; a refusal changes nothing.
+   * about while no other line answers it; a refusal for that names the line
+   * that does. An identity already saved is refused: a correction is a new
+   * one. Nothing is written here; a refusal changes nothing.
    */
   checkCardResponse(
     response: CrewResponse,
@@ -683,10 +690,17 @@ export class ReportIntake {
       throw new Error(
         `request ${request.id} is about card ${request.card.id} in lifecycle ${request.card.lifecycle}; answer it there.`,
       );
-    if (parsed.status === "answered" && card.messageId !== request.card.messageId)
+    if (parsed.status === "answered" && card.messageId !== request.card.messageId) {
+      // A line naming a message another line already answers is kept as a
+      // comment, so it reaches here naming none; asking it to name the
+      // message would send it round again.
+      const answer = this.options.cardStore.answerTo(card.id, request.card.messageId);
       throw new Error(
-        `request ${request.id} asks about the captain's message ${request.card.messageId}; name it in answers_message.`,
+        answer
+          ? `request ${request.id} asks about the captain's message ${request.card.messageId}, which message ${answer.id} from ${lineWriterWords(answer)} already answers, so a line now is a comment and carries no answered response for it. Reply without response to add your line as a comment, and send this response in ${appTool("report")}'s responses.`
+          : `request ${request.id} asks about the captain's message ${request.card.messageId}; name it in answers_message.`,
       );
+    }
   }
 
   /**
@@ -1077,7 +1091,13 @@ export class ReportIntake {
       items,
     );
     this.host.noteTaskActivity(task);
-    if (items) return "Noted on your task's timeline, with your plan.";
+    if (items) {
+      const { done, total, current } = planCounts(items);
+      // i18n-exempt: an answer served to the crewmate's model, never shown to a person
+      return current
+        ? `Noted on your task's timeline, with your plan: ${done} of ${total} · ${current.label}. When ${current.label} finishes, send the whole list again in the same message as your next call.`
+        : "Noted on your task's timeline, with your plan.";
+    }
     // i18n-exempt: an answer served to the crewmate's model, never shown to a person
     return saved
       ? `Noted on your task's timeline; your ${savedPlanText(saved, this.options.now?.() ?? Date.now())}. If an item has moved, send the whole list with your next note.`

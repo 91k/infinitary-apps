@@ -198,6 +198,34 @@ struct PhoneRecordRulesTests {
         #expect(newer.lanes.map(\.lane) == PhoneTaskTime.Lane.allCases)
     }
 
+    /// INF-14767: why a start could not begin is the computer's own words, as its Activity line for the same failure
+    /// is, so the record's bar names the computer the phone shows where the reason says this computer. The board's row
+    /// and the record's own read both decode with that computer's name (`PhoneWords.decoder`).
+    @Test func theBarNamesTheComputerWhereWhyItCouldNotStartSaysThisComputer() throws {
+        let url = try #require(Bundle.module.url(forResource: "PhoneTaskRecord.generated", withExtension: "json", subdirectory: "Fixtures"))
+        let recorded = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let cases = try #require(recorded["cases"] as? [[String: Any]])
+        let row = try #require(cases.first { $0["name"] as? String == "could not start" }?["row"] as? [String: Any])
+        let missing = { (on: String) in
+            "Mac Studio cannot get INF-10918's work: its starting ref refs/infinitary/kept/525d77ca is missing on \(on)."
+        }
+        let sent = try JSONSerialization.data(withJSONObject: row.merging(["startNotice": ["reason": missing("this computer")]]) { $1 })
+        let task = try PhoneWords.decoder(home: "MacBook Pro").decode(PhoneTask.self, from: sent)
+        #expect(PhoneRecord.startNotice(task) == "Could not start. \(missing("MacBook Pro"))")
+    }
+
+    /// INF-14793: a failed or interrupted task's newest problem is the computer's own words, so where it says this
+    /// computer the record's attention names the computer the phone shows, as a window on another computer does.
+    @Test func theAttentionNamesTheComputerWhereTheNewestProblemSaysThisComputer() throws {
+        let url = try #require(Bundle.module.url(forResource: "PhoneTaskRecord.generated", withExtension: "json", subdirectory: "Fixtures"))
+        let recorded = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let cases = try #require(recorded["cases"] as? [[String: Any]])
+        let row = try #require(cases.first { $0["name"] as? String == "interrupted" }?["row"] as? [String: Any])
+        let sent = try JSONSerialization.data(withJSONObject: row.merging(["problem": "Something it needed is missing on this computer."]) { $1 })
+        let task = try PhoneWords.decoder(home: "MacBook Pro").decode(PhoneTask.self, from: sent)
+        #expect(PhoneRecord.attention(task, now: 0)?.guidance == "Something it needed is missing on MacBook Pro.")
+    }
+
     /// INF-4578 piece 2: a request card stays up while the captain holds its page on the computer, so its strip on the
     /// phone reads who is driving again when the Mac notes the take, though the crewmate's turn has not moved. Before,
     /// it followed the turn alone and kept saying the browser was paused for the captain's help while he held it.

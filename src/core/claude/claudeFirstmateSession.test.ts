@@ -585,7 +585,11 @@ describe("the Claude seat's attachment", () => {
     });
     const session = await s.factory(spec({ resume: { backend: "claude", sessionId: recorded } }));
     expect(session.sessionId).not.toBe(recorded);
-    expect(session.takeRenewal()).toEqual({ from: recorded, changed: ["prompt"] });
+    expect(session.takeRenewal()).toEqual({
+      from: recorded,
+      changed: ["prompt"],
+      parts: { tools: true },
+    });
     await session.prompt("hello");
     expect(s.harness().options.resume).toBeUndefined();
     expect(s.harness().options.sessionId).toBe(session.sessionId);
@@ -884,6 +888,46 @@ describe("the Claude seat's turns", () => {
       { type: "turn_end", taskId: "firstmate", usage: spent(10, 5) },
     ]);
     session.dispose();
+  });
+
+  // A first mate card names the serving model and accepted effort, not the next turn's preference.
+  it("reads the session fallback for a card and keeps the previous effort when the client refuses a change", async () => {
+    const s = seat({ onInput: answering() });
+    const session = await s.factory(spec());
+    try {
+      session.setThinkingLevel("medium");
+      await session.prompt("Which project holds the plan?");
+      s.harness().query.applyFlagSettings = async () => {
+        throw new Error("Effort unavailable");
+      };
+      session.setThinkingLevel("high");
+      await session.prompt("Show the plan.");
+      const fallback = {
+        type: "system",
+        subtype: "model_refusal_fallback",
+        trigger: "refusal",
+        direction: "retry",
+        original_model: MODEL,
+        fallback_model: "claude-sonnet-5-5",
+        scope: "session",
+      };
+      const served = new Promise<void>((resolve) =>
+        session.subscribe((event) => {
+          if (event.type === "model_served" && event.model.id === fallback.fallback_model)
+            resolve();
+        }),
+      );
+      s.harness().emit(fallback);
+      await served;
+      s.harness().emit({ ...fallback, scope: "local", fallback_model: "claude-haiku-4-5" });
+      await session.prompt("Read the card.");
+      expect(session.writingModel?.()).toEqual({
+        model: "Claude Sonnet 5.5",
+        modelEffort: "medium",
+      });
+    } finally {
+      session.dispose();
+    }
   });
 
   it("raises its effort for a captain turn, per turn, only when it changes", async () => {

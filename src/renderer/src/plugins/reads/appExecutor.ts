@@ -2,7 +2,7 @@ import { computerPresenceOf } from "@shared/devices";
 import type { FeedLine } from "@shared/feed";
 import { currentLanguage } from "@shared/i18n/current";
 import { wordedLine } from "@shared/i18n/said";
-import { wordedActivity } from "@shared/i18n/wordedActivity";
+import { wordedActivity, wordedCardEndings } from "@shared/i18n/wordedActivity";
 import type { CorePushChannel } from "@shared/ipc";
 import type { PanelFeedLine } from "@shared/personal/contracts";
 import { panelQuotaSnapshot, type QuotaSnapshotView } from "@shared/quota";
@@ -18,7 +18,7 @@ import {
 import { presentBoard, presentProjects, presentTask } from "@shared/taskWaiting";
 import { useShellStore } from "../../app/store";
 import { type ReadApi, ReadExecutor } from "./executor";
-import { onResync } from "./resync";
+import { onResync, onRetryFailed } from "./resync";
 import { sharedSubscription } from "./sharedPush";
 
 const boardPushes = sharedSubscription(
@@ -78,6 +78,8 @@ const PUSHES: Record<Exclude<CorePushChannel, "inf:event">, ReadApi["onPush"]> =
   // (docs/task-browser.md, "The view"): no read names it; the browser view
   // subscribes directly.
   "inf:browser:frame": (_channel, listener) => window.infinitary.browser.onFrame(listener),
+  // A call's speech goes to the window that started it (docs/live-voice.md): no read names it.
+  "inf:call:live": (_channel, listener) => window.infinitary.voice.onCall(listener),
   // The app's own panels a phone draws (docs/view.md, "The app's own panels
   // on the phone"): a window draws them from its own build, so none hears it.
   "inf:plugins:app-panels": () => () => {},
@@ -111,6 +113,10 @@ const PUSHES: Record<Exclude<CorePushChannel, "inf:event">, ReadApi["onPush"]> =
   "inf:settings:dictation": (_channel, listener) =>
     window.infinitary.settings.onDictation(listener),
   "inf:sharing": (_channel, listener) => window.infinitary.settings.onSharing(listener),
+  // Cards shared as links: no read names it; Settings and the Share panel subscribe directly.
+  "inf:card-links": (_channel, listener) => window.infinitary.cardLinks.onChange(listener),
+  // Counts of votes and notes from cards' links: no read names it; the card corner subscribes directly.
+  "inf:card-link-input": (_channel, listener) => window.infinitary.cardLinks.onInput(listener),
   // The release notes the app showed: no read names it; the shell store subscribes directly.
   "inf:release-notes": (_channel, listener) => window.infinitary.releaseNotes.onChange(listener),
   // The sign-ins where projects live (git integration PR 1.2): the Projects
@@ -271,7 +277,8 @@ export function firstmateReadApi(): ReadApi {
         else presentedFeed = lines;
         return lines;
       }
-      if (name === "tasks.detail") return presentTask(wordedActivity(value as TaskDetail), cards);
+      if (name === "tasks.detail")
+        return presentTask(wordedCardEndings(wordedActivity(value as TaskDetail)), cards);
       if (name === "tasks.search") rememberFound(value as TaskView[]);
       if (name === "projects.list" && board) {
         return presentProjects(value as ProjectView[], projectBoard(board).tasks);
@@ -291,6 +298,7 @@ export function firstmateReadApi(): ReadApi {
     onEvent: (listener) => window.infinitary.events.on(listener),
     onPush: (channel, listener) => PUSHES[channel](channel, listener),
     onResync,
+    onRetryFailed,
   };
 }
 

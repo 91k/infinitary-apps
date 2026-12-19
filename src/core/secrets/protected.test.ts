@@ -83,6 +83,8 @@ const presentPerson: FreshAuthentication = {
 const environment = () =>
   hostEnv({
     INFINITARY_AXI_CHANNEL: "/Users/captain/Library/Application Support/infinitary/axi/task.key",
+    // Set where hostEnv finds the app's git tree; named here so every computer reads one.
+    INFINITARY_GIT_DIR: "/Applications/Infinitary.app/Contents/Resources/git",
     AWS_SECRET_ACCESS_KEY: "inherited-invented-aws-key",
   });
 
@@ -326,9 +328,11 @@ describe("protected Secrets owner", () => {
     const names = readFileSync(join(cwd, "received-names"), "utf8").trim().split("\n");
     expect(names).toContain("STAGING_DEPLOY_TOKEN");
     expect(names).toContain("PATH");
+    // Of the app's own variables only its git folder reaches the run, so the
+    // app's git works there (INF-7917's plan, part 1); never the task channel.
     expect(
       names.filter((name) => name.startsWith("INFINITARY_") || name.startsWith("GIT_")),
-    ).toEqual([]);
+    ).toEqual(["INFINITARY_GIT_DIR"]);
     expect(names).not.toContain("AWS_SECRET_ACCESS_KEY");
 
     expect(readdirSync(join(dir, "runs"))).toEqual([]);
@@ -635,6 +639,9 @@ describe("protected Secrets owner", () => {
       program: realpathSync("/bin/sh"),
       files: [join(cwd, "scripts", "deploy-staging.sh")],
       folder: cwd,
+      privateCopy: true,
+      // INF-7917's plan, part 1: the check names each part that runs from a copy.
+      copies: ["files"],
     });
     // Each failed check is named; an unknown secret and a hidden one answer alike.
     const failed = await Promise.all([
@@ -661,6 +668,28 @@ describe("protected Secrets owner", () => {
     expect(backend.history()).toEqual([]);
   });
 
+  // Intent: INF-7917's approved plan, part 1: check and inject refuse
+  // Infinitary's own task commands, such as the load wrapper, with the typed
+  // problem `task-command`, and inject raises no card for one.
+  it("refuses a run naming Infinitary's own task commands, in check and inject alike", async () => {
+    const cwd = project();
+    const axiBin = join(realpathSync(scratchDir("secrets-app-")), "axi-bin");
+    mkdirSync(axiBin);
+    const wrapper = join(axiBin, "infinitary-load-axi");
+    writeFileSync(wrapper, '#!/bin/sh\nexec "$@"\n');
+    chmodSync(wrapper, 0o755);
+    const { backend, requests } = await owner({ commandFolders: () => [axiBin] });
+    const heavy = {
+      ...deploy(cwd),
+      argv: [wrapper, "run", "--", "/bin/sh", "scripts/deploy-staging.sh"],
+    };
+    expect(await requests.check(heavy)).toEqual({ problem: "task-command" });
+    expect((await requests.inject(heavy)).state).toBe("unavailable");
+    expect(requests.receipts().filter((receipt) => receipt.state === "waiting")).toEqual([]);
+    expect(backend.history()).toEqual([]);
+    expect(existsSync(join(cwd, "runs.log"))).toBe(false);
+  });
+
   it("answers an unknown reference, a hidden one and a mapping onto a base variable alike", async () => {
     const cwd = project();
     const { backend, requests } = await owner();
@@ -678,6 +707,154 @@ describe("protected Secrets owner", () => {
       "unavailable",
     ]);
     expect(existsSync(join(cwd, "runs.log"))).toBe(false);
+  });
+});
+
+// Intent: INF-7917's approved plan, part 2 - a failed run's receipt and Use
+// history carry a reason from a closed list that Infinitary works out from
+// strings it made itself, never the run's output (docs/secrets.md, "Why a run
+// failed"). Each script below is the shape a lab run met: #1516's script that
+// runs a file beside it and its wrapper passed as a file argument, the npm
+// launcher's require beside it, #505's helper, #589's abort and a task
+// command called inside a run.
+describe("a failed run's reason", () => {
+  /** A line each script prints to both outputs; no answer may hold it. */
+  const MARKER = "private-output-line-4b1f";
+
+  async function failedRun(
+    scripts: Record<string, string>,
+    argv: string[],
+    options: { environment?: () => NodeJS.ProcessEnv } = {},
+  ) {
+    const cwd = project();
+    for (const [name, text] of Object.entries(scripts)) {
+      writeFileSync(join(cwd, "scripts", name), text);
+      chmodSync(join(cwd, "scripts", name), 0o755);
+    }
+    const { backend, requests } = await owner(
+      options.environment ? { environment: options.environment } : {},
+    );
+    const receipt = await requests.inject({ ...deploy(cwd), argv });
+    expect(receipt.state).toBe("waiting");
+    const proof = await approveLocally(backend, requests, receipt.request);
+    await requests.approve(receipt.request, proof);
+    const status = requests.status(receipt.request);
+    const answers = JSON.stringify([requests.receipts(), backend.history()]);
+    expect(answers).not.toContain(MARKER);
+    expect(leaks(answers)).toBe(false);
+    return { status, history: backend.history() };
+  }
+
+  const prints = `echo "${MARKER} $STAGING_DEPLOY_TOKEN"; echo "${MARKER}" >&2`;
+
+  it("names a file the script needed beside it when its copy left it out (#1516)", async () => {
+    const { status, history } = await failedRun(
+      {
+        "run-sibling.sh": `#!/bin/bash\n${prints}\n"$(dirname "$0")/tool"\n`,
+        tool: "#!/bin/sh\nexit 0\n",
+      },
+      ["scripts/run-sibling.sh"],
+    );
+    expect(status).toMatchObject({
+      state: "completed",
+      exitCode: 127,
+      failure: { reason: "missing-beside" },
+    });
+    expect(history).toMatchObject([{ exitCode: 127, failure: { reason: "missing-beside" } }]);
+  });
+
+  it("names a file argument's read-only copy run as a program, exit 126 (#1516)", async () => {
+    const { status } = await failedRun(
+      {
+        "run-wrapper.sh": `#!/bin/bash\n${prints}\n"$1"\n`,
+        "wrapper.sh": "#!/bin/sh\nexit 0\n",
+      },
+      ["scripts/run-wrapper.sh", "scripts/wrapper.sh"],
+    );
+    expect(status).toMatchObject({ exitCode: 126, failure: { reason: "read-only-copy" } });
+  });
+
+  it("says only that it failed in its copy when the error names a copy that is there (npm's launcher)", async () => {
+    const { status } = await failedRun(
+      {
+        "npm-cli.js": `#!/usr/bin/env node\nconsole.log("${MARKER}");\nrequire("../lib/cli.js");\n`,
+      },
+      ["scripts/npm-cli.js"],
+    );
+    expect(status).toMatchObject({ exitCode: 1, failure: { reason: "names-copy" } });
+  });
+
+  it("names a helper a script run by /bin/sh sources beside it as missing (#505)", async () => {
+    const { status } = await failedRun(
+      {
+        "release.sh": `${prints}\n. "$(dirname "$0")/lib.sh"\n`,
+        "lib.sh": "helper() { :; }\n",
+      },
+      ["/bin/sh", "scripts/release.sh"],
+    );
+    // The shell's own exit code for a failed `.` differs between shells.
+    expect(status).toMatchObject({ state: "completed", failure: { reason: "missing-beside" } });
+    expect(status?.exitCode).not.toBe(0);
+  });
+
+  it("names a task command the run called, which has no channel inside it", async () => {
+    const launcher = resolve("resources/axi-bin/infinitary-task-axi");
+    const { status } = await failedRun(
+      { "report.sh": `#!/bin/sh\n${prints}\n"${launcher}" report --text done\n` },
+      ["scripts/report.sh"],
+    );
+    expect(status).toMatchObject({ exitCode: 1, failure: { reason: "task-command" } });
+  });
+
+  it("names the signal that stopped it and leaves the state unknown (#589)", async () => {
+    const { status, history } = await failedRun(
+      { "abort.sh": `#!/bin/sh\n${prints}\nkill -ABRT $$\n` },
+      ["scripts/abort.sh"],
+    );
+    expect(status).toMatchObject({
+      state: "unknown",
+      failure: { reason: "signal", signal: "SIGABRT" },
+    });
+    expect(history).toMatchObject([{ state: "unknown", failure: { reason: "signal" } }]);
+  });
+
+  it("ends unavailable with the system's code when the program cannot start", async () => {
+    // A file no user can change runs in place; one without a run permission never starts.
+    const { status, history } = await failedRun({}, ["/etc/hosts"]);
+    expect(status).toMatchObject({
+      state: "unavailable",
+      failure: { reason: "not-started", code: "EACCES" },
+    });
+    expect(history).toMatchObject([
+      { state: "unavailable", failure: { reason: "not-started", code: "EACCES" } },
+    ]);
+  });
+
+  it("reads a copy whose name holds a space whole, as there (#1516's script names)", async () => {
+    const { status } = await failedRun(
+      { "run tests.sh": `#!/bin/sh\n${prints}\nno_such_command_4b1f\n` },
+      ["scripts/run tests.sh"],
+    );
+    expect(status).toMatchObject({ exitCode: 127, failure: { reason: "names-copy" } });
+  });
+
+  it("names a missing file beside the copy whose name begins with the copy's name", async () => {
+    const { status } = await failedRun(
+      {
+        deploy: `#!/bin/sh\n${prints}\n. "$(dirname "$0")/deploy.conf"\n`,
+        "deploy.conf": "TARGET=staging\n",
+      },
+      ["scripts/deploy"],
+    );
+    expect(status).toMatchObject({ state: "completed", failure: { reason: "missing-beside" } });
+  });
+
+  it("gives no reason when nothing Infinitary made is named", async () => {
+    const { status } = await failedRun(
+      { "fails.sh": `#!/bin/sh\n${prints}\necho "no such file: /tmp/elsewhere" >&2\nexit 3\n` },
+      ["scripts/fails.sh"],
+    );
+    expect(status).toEqual({ request: expect.any(String), state: "completed", exitCode: 3 });
   });
 });
 

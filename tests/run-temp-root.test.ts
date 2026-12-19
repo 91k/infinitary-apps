@@ -5,8 +5,10 @@ import { basename, dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { hostEnv } from "../src/core/hostEnv";
 import { findFolderHolders } from "../src/core/placed/folderHolders";
+import { stopWithWorker, workerWatcher } from "./e2e/workerApps";
 import { CHROMIUM_TEMP } from "./helpers/browserChromiumTemp";
 import { withoutLoadLine } from "./helpers/noLoadLine";
+import { leakReport } from "./helpers/runTempRoot";
 import { scratchDir } from "./helpers/scratchDirs";
 
 /**
@@ -304,6 +306,58 @@ describe("the run's private temp root", () => {
     }
   }, 120_000);
 
+  // A Linux unit run whose tests all passed failed on "MainThread (pid 4192): gone", a
+  // program that ended on its own as the stop reached it. A journey run's "sleep (pid
+  // 14851): ended" was still running, as a program the kill or neither ended is.
+  it("fails a run for each program the stop found running, and for none that had already ended", () => {
+    const gone = { pid: 4192, name: "MainThread", outcome: "gone" } as const;
+    const report = leakReport("unit", {
+      entries: [],
+      programs: [
+        gone,
+        { pid: 14851, name: "sleep", outcome: "ended" },
+        { pid: 14852, name: "node", outcome: "killed" },
+        { pid: 14853, name: "node", outcome: "survived" },
+      ],
+      unreadable: [],
+    });
+
+    expect(report).toBe(
+      [
+        "The unit run left 3 program(s) behind. Stop and await each child before its test finishes:",
+        "  sleep (pid 14851): ended",
+        "  node (pid 14852): killed",
+        "  node (pid 14853): survived",
+      ].join("\n"),
+    );
+    expect(leakReport("unit", { entries: [], programs: [gone], unreadable: [] })).toBe("");
+  });
+
+  // That program was the journey launcher's watcher: tests/e2e-provider-addresses.bounded.test.ts
+  // launches from inside a scratch checkout, and the watcher lives until its worker exits,
+  // which Vitest waits for only after the run's teardown has scanned.
+  it.skipIf(process.platform === "win32")(
+    "keeps the launcher's worker watcher out of a folder the test launched from",
+    async () => {
+      const checkout = scratchDir("infinitary-watcher-checkout-");
+      const here = process.cwd();
+      process.chdir(checkout);
+      try {
+        stopWithWorker(join(checkout, "no-app"));
+      } finally {
+        process.chdir(here);
+      }
+
+      const pid = workerWatcher()?.pid;
+      expect(pid !== undefined && process.kill(pid, 0)).toBe(true);
+      expect(await findFolderHolders([checkout], { protectDescendants: false })).toEqual({
+        status: "checked",
+        holders: [],
+      });
+    },
+    120_000,
+  );
+
   it("sweeps a root a killed run left, and never one whose run is still going", () => {
     const shared = scratchDir("infinitary-shared-tmp-");
     const exited = spawnSync(process.execPath, ["-e", ""]);
@@ -345,6 +399,19 @@ describe("shared-code process-state guard", () => {
     },
     120_000,
   );
+
+  // INF-13412: a shared unit file that loaded electron-builder's icon converter
+  // left source-map-support's stack formatter in its worker, and a later file's
+  // statement census named a compiled line; the guard fails the file that loads it.
+  it("refuses a file that replaces the worker's stack formatter", () => {
+    const run = runFixture(
+      scratchDir("infinitary-shared-code-"),
+      { INFINITARY_FIXTURE_STATE_LEAK: "stack" },
+      sharedConfig,
+    );
+    expect(run.status).toBe(1);
+    expect(run.output).toContain("Error.prepareStackTrace");
+  }, 120_000);
 
   // A crew computer's shell already holds the value the Claude SDK writes on import
   // (INF-9787, fix 8): the guard still refuses the write there, as it does on CI.

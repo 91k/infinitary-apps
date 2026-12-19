@@ -1,5 +1,4 @@
 import InfinitaryKit
-import PhotosUI
 import SwiftUI
 
 /// What the card pane does on a press: secret fields, choosing, replying, notes, putting aside and connecting the host.
@@ -139,7 +138,7 @@ extension PhoneCardPane {
     /// A live note's own button (INF-2794): the computer decides whether it closes the task (Done) or reads the note (Got it).
     func pressNote() {
         deckBridge?.flushBeforeTap?()
-        let label = card.value["noteDone"]["label"].text ?? PhoneMessages.phoneCardsChooseFallback()
+        let label = card.noteDone?.label ?? PhoneMessages.phoneCardsChooseFallback()
         perform {
             pending = Self.noteDoneID
             defer { pending = nil }
@@ -305,7 +304,7 @@ extension PhoneCardPane {
             PhoneSwipeCardState(
                 canChange: session.canChange,
                 changing: host.changing,
-                revealed: host.revealed,
+                revealed: footReady,
                 showsBack: showsBack,
                 requiredUnanswered: unanswered,
                 carryHolds: carry.holds,

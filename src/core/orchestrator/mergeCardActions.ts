@@ -1,9 +1,17 @@
-import { type Card, mergeEffectOf } from "@shared/cards";
+import { createHash } from "node:crypto";
+import { type Card, MERGE_ANYWAY_ACTION, mergeEffectOf } from "@shared/cards";
 import { readyPresentation } from "@shared/changePresentation";
-import { currentCheckStatus, failedBatch } from "@shared/checkSnapshot";
+import { everyFailureDiagnosed } from "@shared/checkRepair";
+import { currentCheckStatus, everyFailureOnMain, failedBatch } from "@shared/checkSnapshot";
 import { hasChangeRequests, sameRequestLink } from "@shared/forge";
 import { changePageUrl } from "@shared/forgeKinds";
-import { choiceWords, type HoldOverride, overridePasses, overrideWords } from "@shared/holds";
+import {
+  type BranchCheckTarget,
+  choiceWords,
+  type HoldOverride,
+  overridePasses,
+  overrideWords,
+} from "@shared/holds";
 import { storyAtOrigin } from "@shared/presentationDestination";
 import { offersReviewDraft } from "@shared/pullReview";
 import { opensPullRequest } from "@shared/repos";
@@ -12,7 +20,9 @@ import { MERGE_WORDS, mergeWordsFor, REVIEW_CAREFULLY_WORDS } from "@shared/voca
 import { currentChange } from "../storage/changeProjection";
 import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { TaskService } from "../tasks/taskService";
+import { branchCheckTarget, currentChecksPassed } from "./branchCheckException";
 import type { CardActionUndone } from "./captainWakes";
+import { namedFailedChecks } from "./checkVerdicts";
 import type { CrewCore } from "./crewCore";
 import { approvableOffer, matchesOfferDestination, taskPull } from "./mergeAuthorization";
 import { publicationRepo } from "./publicationRepo";
@@ -20,6 +30,16 @@ import { offeredDraftReview, offeredPullReview } from "./pullReviews";
 import { readerWroteCard } from "./readerData";
 import type { MergeBehind } from "./settleCardFacts";
 import { mergesInOwnBatch } from "./workShape";
+
+type CheckExceptionTarget =
+  | { head: string; prNumber: number; prUrl: string }
+  | { branchChecks: BranchCheckTarget };
+
+/** A refresh can change the failures at the same commit while a phone still shows the earlier button. */
+function exceptionAction(target: CheckExceptionTarget): string {
+  if (!("branchChecks" in target)) return MERGE_ANYWAY_ACTION;
+  return `${MERGE_ANYWAY_ACTION}-${createHash("sha256").update(JSON.stringify(target.branchChecks)).digest("base64url")}`;
+}
 
 /**
  * The merge card's part of the captain's card actions (`CardActions`, which
@@ -47,8 +67,9 @@ export class MergeCardActions {
    * unless its click is kept to the pull request it showed (INF-2746).
    * Approval follows the code, never the story's words (INF-3623): a card
    * with a story is behind after another commit - the newest story's
-   * version, or the pull request's own newer one; a newer story at the
-   * version it showed only asks for a redraw.
+   * version, the pull request's own newer one, or a local-only change's
+   * newer committed tip (#483); a newer story at the version it showed
+   * only asks for a redraw.
    */
   mergeBehind(
     card: Card,
@@ -140,9 +161,24 @@ export class MergeCardActions {
           published: `${ledger?.published?.revision ?? "-"}:${ledger?.publication?.state ?? "-"}`,
         }
       : {};
+    // A local-only change is never pushed: its version is the working copy's
+    // committed tip, read after each crewmate turn (#483). A reading taken
+    // before the card offered its version says nothing about that card.
+    const local =
+      !elsewhere &&
+      current.number === undefined &&
+      this.core.facts.taskDelivery(associated.id) === "local-only";
+    const tip = local ? delivery?.localTip : undefined;
+    if (tip && tip.at >= offered.at && tip.head !== offered.headSha)
+      return { why: "committed", ...shown, current: tip.head, ...revision };
     if (story && (!offered?.presentationRevision || pushed || offered.headSha !== newest?.head)) {
       const now = pushed ? read : newest?.head;
-      return { why: "pushed", ...shown, ...(now ? { current: now } : {}), ...revision };
+      return {
+        why: local ? "committed" : "pushed",
+        ...shown,
+        ...(now ? { current: now } : {}),
+        ...revision,
+      };
     }
     if (newest && offered?.presentationRevision && newest.revision > offered.presentationRevision)
       return { why: "story", ...shown, current: newest.head, ...revision };
@@ -227,43 +263,34 @@ export class MergeCardActions {
       return offeredDraftReview(record.delivery)?.signInMaySkip
         ? MERGE_WORDS["merge-pr"]
         : MERGE_WORDS.sendForReview;
-    if (
-      record.delivery?.headSha === head &&
-      overridePasses(
-        record.delivery,
-        "checks",
-        head,
-        record.delivery?.prNumber === undefined ? undefined : (record.delivery.prUrl ?? null),
-      )
-    )
-      return passed;
+    if (record.delivery?.headSha === head && currentChecksPassed(record, repo)) return passed;
     const ci = currentCheckStatus(record.delivery);
     if (ci === "red") return MERGE_WORDS.afterFixing;
     return ci === "pending" ? MERGE_WORDS.whenChecksPass : passed;
   }
 
   /**
-   * Whether a completion card offers Merge anyway beside its merge
-   * (INF-1137 friction 6): on an offer a click would approve, while the
-   * pull request is still at the card's version and its checks failed,
-   * and the captain's override does not already pass them.
-   * It goes when the checks no longer fail or a new version comes. Never
-   * beside a failed batch check of a change that merges in a batch: no
-   * checks override passes a batch, so it could do nothing a fix does not
-   * (INF-3208).
+   * The exception action for the offered pull request or batch branch, absent when its
+   * failures no longer need consent. A batch's own checks never belong to this offer.
    */
-  mergeAnyway(card: Card): boolean {
-    return this.checkExceptionTarget(card) !== undefined;
+  mergeAnyway(card: Card): string | undefined {
+    const target = this.checkExceptionTarget(card);
+    return target && exceptionAction(target);
   }
 
-  checkExceptionTarget(card: Card): { head: string; prNumber: number; prUrl: string } | undefined {
+  exceptionFromClick(card: Card, actionId: string): CheckExceptionTarget | undefined {
+    const target = this.checkExceptionTarget(card);
+    return target && exceptionAction(target) === actionId ? target : undefined;
+  }
+
+  private checkExceptionTarget(card: Card): CheckExceptionTarget | undefined {
     const record = card.taskId ? this.core.options.tasks.get(card.taskId) : undefined;
     if (!record?.delivery) return undefined;
     const offered = record.delivery.completionOffers?.find(
       (item) => item.cardId === card.id && item.offerId === card.offerId,
     );
     const destination = offered?.destination;
-    if (!offered || !destination || offered.prNumber === undefined) return undefined;
+    if (!offered || !destination) return undefined;
     const repo = this.core.options.repos.get(destination.repoId);
     const changes = this.core.options.tasks.changesFor(record.id);
     const pull = taskPull(record, changes, offered.prNumber, destination);
@@ -281,6 +308,16 @@ export class MergeCardActions {
     const { headSha: head } = offer.baseline;
     const { host, owner, name } = offer;
     const prNumber = offered.prNumber;
+    if (prNumber === undefined) {
+      const branchChecks = branchCheckTarget(record, repo, head, destination.branch);
+      if (!branchChecks) return undefined;
+      const named = new Set(namedFailedChecks(record.delivery));
+      return branchChecks.failed.every((check) => named.has(check)) &&
+        (everyFailureDiagnosed(record.delivery) || everyFailureOnMain(record.delivery)) &&
+        !overridePasses(record.delivery, "checks", head, branchChecks)
+        ? { branchChecks }
+        : undefined;
+    }
     const prUrl = changePageUrl(repo.host.kind, host, `${owner}/${name}`, prNumber);
     const saved = changes.find(
       (item) =>
@@ -454,7 +491,7 @@ export class MergeCardActions {
    */
   passChecksFromCard(
     card: Card,
-    target: { head: string; prNumber: number; prUrl: string },
+    target: CheckExceptionTarget,
     label: string,
     written?: string,
   ): void {

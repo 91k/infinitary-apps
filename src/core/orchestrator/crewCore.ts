@@ -1,5 +1,6 @@
 import type { ServedWakeOrigin } from "@shared/servedFrame";
 import type { EffectiveTaskPolicies, TaskPolicyEdits } from "@shared/taskPolicies";
+import type { HoursEnd } from "../placed/hoursEnd";
 import type { CrewPrograms, ProgramRunner } from "../program/programRunner";
 import type { JobEnds } from "../session/conversationRules";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -82,6 +83,7 @@ export type CrewCore = {
   readonly integrationAsks: IntegrationAsks;
   readonly ladder: IdleLadder;
   readonly moves: TaskMoves;
+  readonly hoursEnd: HoursEnd | undefined;
   readonly overrides: CaptainOverrides;
   readonly placement: TaskPlacement;
   readonly postures: WorkPostures;
@@ -94,6 +96,8 @@ export type CrewCore = {
 
   /** A rule's notes as a file, once the Scheduler is bound (docs/automation.md, "A rule's notes"). */
   ruleNotes(): RuleNotes | undefined;
+  /** Make the rule of each step filed waiting for its declared outside event (`HoldRules.watchDeclaredSteps`). */
+  watchDeclaredSteps(): void;
   /** Whether a task's events skip supervision: a review task itself. */
   bypassesSupervision(taskId: string): boolean;
   /** An emitter withdraws its own card (close_card). */

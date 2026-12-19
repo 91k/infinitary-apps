@@ -9,19 +9,19 @@ source:
   "#a-mac-copy-from-homebrew":
     "c6ad36d0920072a7"
   "#linux":
-    "5bc654e57e7df6da"
+    "e0ce30057f1435ea"
   "#windows":
     "87eab9a58ad7fddf"
   "#stable-or-alpha":
     "0f0cd436ad84740e"
   "#your-other-computers-and-your-phone":
-    "20a1ca0ffe3a0b5e"
+    "e3ab4e6eccfaba41"
   "#remove-infinitary":
-    "6e29f8f528dc984c"
+    "6659f0c5d2ba7679"
   "#what-deletes-your-saved-work":
     "349e8a9a01aed78c"
   "#reset-infinitary":
-    "a7ac295a17a2ec48"
+    "bf371e77913486ab"
 title: Atualizar e remover o Infinitary
 description: Como cada tipo de instalação recebe uma nova versão estável e como remover o Infinitary mantendo seu trabalho salvo.
 ---
@@ -80,6 +80,10 @@ O Homebrew fecha o Infinitary enquanto o substitui, então abra o Infinitary de 
 
 - **Ubuntu, Debian, Fedora e openSUSE**, a partir do pacote .deb ou .rpm: aperte **Instalar**.
   O Infinitary baixa a nova versão, verifica-a, salva o trabalho da sua tripulação e pede sua senha, depois inicia de novo.
+  Para ele parar de pedir sua senha, marque uma vez **A partir de agora, instalar atualizações sem senha** ao lado de **Instalar**.
+  Sua senha é pedida só essa vez, e as próximas atualizações são instaladas sem senha, também a partir de outro computador e em um computador que você adicionou.
+  Em um computador sem tela, execute uma vez em um terminal lá a linha que Ajustes → **Geral** mostra em **Versão**, com **Copiar linha**.
+  **Desativar** em **Versão** volta a pedir a senha a partir da próxima atualização, e remover o Infinitary remove a permissão.
 - **Um AppImage**: aperte **Instalar**.
   O Infinitary substitui o arquivo AppImage pela nova versão e inicia de novo, sem senha.
   Ele precisa poder alterar a pasta em que o AppImage está.
@@ -110,29 +114,35 @@ Um computador que você adicionou é atualizado a partir do computador onde fica
 Quando ele se conecta em uma versão mais antiga, recebe sozinho a versão desse computador.
 O trabalho em andamento dele é salvo primeiro e continua depois.
 Quando ele não consegue se atualizar sozinho, por exemplo porque a atualização pede uma senha lá, um cartão pergunta a você.
+Um computador Ubuntu ou Fedora cujas atualizações são instaladas sem senha, como em Linux acima, se atualiza sozinho.
 Até ele ser atualizado, uma tarefa que precisa da versão mais nova lá espera: ela continua aberta, a Atividade diz uma vez que ela espera a atualização desse computador, e ela continua sozinha assim que ele for atualizado.
 Em Ajustes → **Dispositivos**, um computador em outra versão mostra **Igualar** na linha dele.
-Aperte para levar esse computador à versão deste computador, seja ela mais nova ou mais antiga.
+Aperte para levar esse computador à versão do computador onde seu imediato mora, seja ela mais nova ou mais antiga.
 
 O app aberto em um computador que controla o seu imediato segue a mesma versão.
 Quando ele é mais antigo, obtém essa versão sozinho e reinicia nela quando ninguém o estiver usando lá.
 A linha dele em Ajustes → **Dispositivos** diz até onde ele chegou, e **Atualizar app** obtém a versão na hora.
 As palavras digitadas lá e ainda não enviadas seguram o reinício até serem enviadas ou apagadas.
 Uma cópia do Homebrew executa a atualização do Homebrew assim que o Homebrew oferece essa versão, e um AppImage substitui o próprio arquivo.
+Em um PC com Windows, o trabalho mantém a própria cópia do Infinitary, separada do app instalado, desde a primeira atualização; depois, o app nesse PC executa o instalador, e esse trabalho continua rodando.
 Quando esse app não consegue se atualizar sozinho, como uma cópia de um pacote .deb ou .rpm, que pede uma senha, a linha dele e um cartão dizem o que fazer lá.
 
-De um computador que controla o seu imediato, você também pode atualizar o computador onde fica o seu imediato.
-Ajustes → **Geral** tem uma linha para o Infinitary nesse computador.
-Quando esse computador tiver uma atualização pronta, aperte **Atualizar** seguido do nome dele.
-O Infinitary pergunta primeiro: ele nomeia o trabalho em andamento que termina antes do reinício e diz que alguém precisa estar nesse computador se a nova versão não iniciar.
+Em um computador que controla o seu imediato, as atualizações começam no computador onde fica o seu imediato, já que todos os outros computadores seguem depois a versão dele.
+No fim de Ajustes → **Geral**, a área de atualização começa com a linha desse computador, marcada **Imediato**: a versão dele, em que pé está a atualização e quando ele verificou pela última vez.
+**Verificar atualizações** ao lado verifica agora para esse computador, assim como **Verificar atualizações** na busca de comandos, **Verificar Atualizações…** no menu Infinitary e o botão redondo no canto superior direito.
+Quando ele tiver uma atualização pronta, aperte **Atualizar** seguido do nome dele.
+O Infinitary verifica mais uma vez e então pergunta primeiro: ele nomeia a versão, os computadores que o seguem, o trabalho em andamento que termina antes do reinício e diz que alguém precisa estar nesse computador se a nova versão não iniciar.
 Enquanto esse trabalho é salvo, **Atualizar mais tarde** deixa a atualização para depois.
-Seu celular também pode iniciar essa atualização, depois de perguntar a você primeiro.
+Abaixo dela, uma linha para cada um dos seus outros computadores mostra a versão dele e até onde ele já seguiu; o computador em que você está é marcado **Este computador**, e um computador que precisa de você lá oferece **Abrir Dispositivos**.
+No computador em que você está, **Canal de atualização** define o canal do computador onde fica o seu imediato, que todos os outros computadores seguem.
+O computador em que você está nunca oferece nem instala uma versão mais nova que a do computador onde fica o seu imediato.
+Seu celular também pode verificar essa atualização e iniciá-la, depois de perguntar a você primeiro.
 Veja [Seus outros computadores](/pt-br/your-other-computers/) e [iPhone e iPad](/pt-br/iphone-and-ipad/).
 
 ## Remover o Infinitary {#remove-infinitary}
 
 Remover o app deixa seu trabalho salvo no lugar, então instalar o Infinitary de novo retoma de onde você parou.
-Se este computador roda trabalho para outro, aperte **Sair** em Ajustes → **Dispositivos** primeiro.
+Se o computador de onde você o remove roda trabalho para outro, aperte **Sair** em Ajustes → **Dispositivos** primeiro.
 
 - **Uma cópia para Mac da página de downloads**: feche o Infinitary e mova-o de Aplicativos para o Lixo.
 - **Uma cópia para Mac do Homebrew**: execute `brew uninstall --cask infinitary` no Terminal.
@@ -158,8 +168,8 @@ Veja [Um computador aparece duas vezes](/pt-br/troubleshooting/#a-computer-is-li
 
 ## Redefinir o Infinitary {#reset-infinitary}
 
-**Redefinir o Infinitary**, uma linha em Ajustes → **Geral**, deixa o Infinitary neste computador como estava logo depois de instalado, e mantém o app.
-Ele apaga tudo o que o Infinitary guarda neste computador, incluindo tarefas, logins, Segredos, ajustes e dispositivos pareados.
+**Redefinir o Infinitary**, uma linha em Ajustes → **Geral**, deixa o Infinitary no computador que você está usando como estava logo depois de instalado, e mantém o app.
+Ele apaga tudo o que o Infinitary guarda nesse computador, incluindo tarefas, logins, Segredos, ajustes e dispositivos pareados.
 Os projetos nas suas próprias pastas mantêm todos os arquivos e commits.
 Para apagar só as tarefas, use **Excluir dados das tarefas**, a linha acima dela.
 

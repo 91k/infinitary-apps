@@ -14,6 +14,7 @@ import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { WakeOpenReview } from "./reportWakes";
 import { type ReviewBriefFacts, reviewBriefParts } from "./reviewBrief";
 import { storeFilesTree } from "./reviewCarry";
+import { readsBuilder } from "./reviewCopy";
 import { type ReviewRead, renderReviewHandoff, reviewRead } from "./reviewHandoff";
 import type { Reviews } from "./reviews";
 import { innerFactsOf } from "./wakes";
@@ -92,8 +93,7 @@ export class ReviewReads {
 
   /** The builder a review task reads: its parent, the one stored join. */
   reviewBuilderOf(record: PlacementRecord | undefined): TaskRecord | undefined {
-    if (record?.shape?.kind !== "review" || isHostAssessment(record.shape) || !record.parentId)
-      return undefined;
+    if (!readsBuilder(record) || !record?.parentId) return undefined;
     return this.host.options.tasks.get(record.parentId);
   }
 
@@ -161,10 +161,11 @@ export class ReviewReads {
       if (review.deviceId) {
         await this.host.options.machines?.prepare(review.deviceId, review.id, review.repoId, base);
       } else {
+        const copy = review.workspaceState === "present" ? review.worktreeDir : undefined;
         task.workspace = await this.host.options.workspace.createTaskWorktree(
           review.id,
           review.repoDir,
-          base,
+          copy ? { ...base, copy } : base,
           undefined,
           review.branch || undefined,
         );

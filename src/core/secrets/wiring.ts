@@ -14,6 +14,7 @@ import { type SecretBringEnded, SecretBrings } from "./bring";
 import { secretChangeLine } from "./fromAWindow";
 import { ProtectedSecrets } from "./protected";
 import type { WorkingCopy } from "./recipient";
+import type { SecretUseConsent } from "./requesters";
 import type { EndedUseReceipt } from "./requests";
 import { SecretsSettings } from "./settings";
 
@@ -51,13 +52,14 @@ export function placedCopyOf(
 type SecretsSupervisor = {
   cards: {
     get(id: string): Card | undefined;
+    values(): Iterable<Card>;
     hostCards: {
       raiseHostCard(card: Omit<Card, "author" | "priority" | "status" | "createdAt">): void;
       withdrawHostCard(id: string, reason: string): void;
     };
   };
   steer: {
-    secretsUseStarted(task: string, request: string): void;
+    secretsUseStarted(task: string, request: string, consent?: SecretUseConsent): void;
     secretsUseEnded(task: string, receipt: EndedUseReceipt, restarted?: boolean): void;
     secretsAskEnded(task: string | null, ended: SecretAskEnded): void;
     secretsBringEnded(task: string, ended: SecretBringEnded): void;
@@ -114,6 +116,8 @@ export function startSecrets(options: {
   worktreesDir: string;
   /** A task's working copy on a computer that runs work, as that computer's roster names it. */
   placedCopyFolder?: (computer: string, task: string) => string | undefined;
+  /** Infinitary's own command folders here (`appCommandFolders`), which a crew use may never run. */
+  commandFolders?: readonly string[];
   beforeUse: () => Promise<void>;
   supervisor: SecretsSupervisor;
   tasks: Pick<TaskService, "get" | "onChange" | "listedTasks">;
@@ -150,11 +154,15 @@ export function startSecrets(options: {
               ...(options.approves ? { approves: options.approves } : {}),
               placedCopy: (task, computer) =>
                 placedCopyOf(tasks.get(task), computer, options.placedCopyFolder?.(computer, task)),
+              ...(options.commandFolders
+                ? { commandFolders: () => options.commandFolders ?? [] }
+                : {}),
               initialize,
             }),
           ...(host.unlock ? { unlock: host.unlock } : {}),
           ...(host.keyringPassword ? { keyringPassword: host.keyringPassword } : {}),
           ...(host.screen ? { screen: host.screen } : {}),
+          ...(host.desktop ? { desktop: host.desktop } : {}),
           ...(host.recovery ? { recovery: host.recovery } : {}),
           ...(host.clipboard ? { clipboard: host.clipboard } : {}),
         }
@@ -163,7 +171,7 @@ export function startSecrets(options: {
     raise: (card) => hostCards.raiseHostCard(card),
     openCard: (id) => supervisor.cards.get(id),
     withdraw: (id, reason) => hostCards.withdrawHostCard(id, reason),
-    started: (task, request) => supervisor.steer.secretsUseStarted(task, request),
+    started: (task, request, consent) => supervisor.steer.secretsUseStarted(task, request, consent),
     settled: (task, receipt, restarted) =>
       supervisor.steer.secretsUseEnded(task, receipt, restarted),
     ...(host ? { asksFile: join(userData, "secret-asks.json") } : {}),
@@ -210,6 +218,10 @@ export function startSecrets(options: {
       }
     }
   });
+  // A use's or a device setup's card an earlier run left up answers nothing now.
+  secrets.endEarlierCards(
+    [...supervisor.cards.values()].filter((card) => card.author === "host").map((card) => card.id),
+  );
   void secrets.resumeAsks(); // An ask that waited through a restart comes back with a new pass.
   void secrets.resumeUses(); // A use a restart ended is told to its requester now.
   secretBrings.resume(); // A bring that waited through a restart ends, and its asker hears so.

@@ -1,7 +1,18 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
-import { access, chmod, copyFile, lstat, mkdir, open, realpath, rm, stat } from "node:fs/promises";
+import {
+  access,
+  chmod,
+  copyFile,
+  lstat,
+  mkdir,
+  open,
+  readdir,
+  realpath,
+  rm,
+  stat,
+} from "node:fs/promises";
 import {
   basename,
   delimiter,
@@ -16,16 +27,28 @@ import {
   sep,
   win32,
 } from "node:path";
+import type { SecretUseFailure } from "@shared/secretUseFailure";
 import { hostPlatform } from "../platform";
 import { windowsGit } from "../windowsGit";
 import { readRunOutput, type SourceOutput } from "./bringOutput";
 import { canonical, sha256 } from "./custody";
+import {
+  errorTail,
+  failureOf,
+  presentHere,
+  type RunCopies,
+  type StartCode,
+  startCode,
+} from "./useFailure";
 
 /**
  * The only names a recipient keeps from the host environment (docs/secrets.md,
  * "The recipient"). Everything else - the task channel, the app's git sign-in
  * helper, the crewmate's own variables - is dropped, and a mapping onto one of
- * these names is refused rather than overwritten.
+ * these names is refused rather than overwritten. `INFINITARY_GIT_DIR` names
+ * the app's git tree for its `git` launcher (`scripts/git-launcher.c`), which
+ * is first on the search path: without it that launcher steps aside, finds
+ * itself again and exits 127.
  */
 export const RECIPIENT_VARIABLES = [
   "PATH",
@@ -39,6 +62,7 @@ export const RECIPIENT_VARIABLES = [
   "TZ",
   "TMPDIR",
   "TERM",
+  "INFINITARY_GIT_DIR",
 ] as const;
 
 /**
@@ -172,10 +196,22 @@ export type RecipientFacts = {
 /**
  * Which check a recipient failed, as a typed fact the crew's pre-check names
  * (docs/secrets.md, "The crew's pre-check"): the working folder, a variable a
- * recipient keeps from the host, the program, or the interpreter a script's
- * `#!` line names. Never a path or a value.
+ * recipient keeps from the host, the program, the interpreter a script's
+ * `#!` line names, or one of Infinitary's own task commands named as the
+ * program, its interpreter or a file argument (`task-command`). Never a path
+ * or a value.
  */
-export type RecipientRefusal = { refused: "folder" | "variable" | "program" | "interpreter" };
+export type RecipientRefusal = {
+  refused: "folder" | "variable" | "program" | "interpreter" | "task-command";
+};
+
+/**
+ * Which parts of a run start from a private copy (docs/secrets.md, "The
+ * crew's pre-check"): a native program or interpreter, a script, and file
+ * arguments. A copied script or program runs without the files beside it, and
+ * a file argument's copy is read-only.
+ */
+export type CopiedSlot = "program" | "interpreter" | "script" | "files";
 
 /**
  * The working copy the app made for the asking task, and the repository it
@@ -184,7 +220,44 @@ export type RecipientRefusal = { refused: "folder" | "variable" | "program" | "i
  */
 export type WorkingCopy = { root: string; project: string };
 
-export type LaunchResult = { exitCode: number } | { signal: string } | "changed" | "undeliverable";
+/**
+ * Whether a run of these facts starts its script or a file argument from a
+ * private copy, whose folder is removed when the use ends, so a file saved
+ * beside one is lost (docs/secrets.md, "Files a run saves"). A program alone,
+ * with no script or file argument, has no such place of its own to save to. A
+ * run bound in place carries the same facts, so the caller rules that out.
+ */
+export function runsFromPrivateCopy(facts: RecipientFacts): boolean {
+  return facts.inputs.length > 0 || (facts.interpreter !== undefined && facts.executable.copied);
+}
+
+/**
+ * Which parts of a run start from private copies, read from its bound facts
+ * alone, so a computer that runs work and the home name them alike. A run
+ * bound in place carries the same facts, so the caller rules that out.
+ */
+export function copiedSlots(facts: RecipientFacts): CopiedSlot[] {
+  const slots: CopiedSlot[] = [];
+  if (facts.executable.copied) slots.push(facts.interpreter ? "script" : "program");
+  if (facts.interpreter?.copied) slots.push("interpreter");
+  if (facts.inputs.length > 0) slots.push("files");
+  return slots;
+}
+
+/**
+ * How a launched program ended. `filesRemoved` is how many files it left in
+ * the run's private folder, which goes when the use ends: a number only, never
+ * a name or content, and absent when it left none or they could not be read.
+ * `failure` is why a run that failed did, from the closed list (`failureOf`),
+ * worked out before the folder goes; `notStarted` is a start the system
+ * refused, so nothing ran.
+ */
+export type LaunchResult =
+  | { exitCode: number; filesRemoved?: number; failure?: SecretUseFailure }
+  | { signal: string; filesRemoved?: number; failure?: SecretUseFailure }
+  | { notStarted: StartCode }
+  | "changed"
+  | "undeliverable";
 
 export type PreparedRecipient = {
   facts: RecipientFacts;
@@ -201,6 +274,14 @@ export type PreparedRecipient = {
    * the folder-bound key a decision saved before named, so it keeps matching.
    */
   operations: string[];
+  /** `operation` names the project (`operationKeys`), so a saved Always allow follows it. */
+  follows?: true;
+  /**
+   * The program or interpreter paths that run where they are although this
+   * user could change them: a native program, checked again right before it
+   * starts. Shown beside the facts, never one of them.
+   */
+  checkedAgain?: string[];
   /** Recheck every bound digest and the working folder. */
   check(): Promise<boolean>;
   /**
@@ -222,7 +303,10 @@ export type PreparedRecipient = {
  * interpreter and every argument naming a regular file are bound by digest.
  * Each one this user could change - by writing it or any folder above it - is
  * copied into this run's private folder and runs from there; one it cannot
- * change runs in place and is hashed again right before it starts. A script's
+ * change runs in place and is hashed again right before it starts. A native
+ * program or interpreter (`nativeProgram`) runs in place and is hashed again
+ * too, whoever could change it, since it needs the libraries beside it, as a
+ * Windows program does (the captain's choice on INF-7917's plan). A script's
  * interpreter is started directly with the script's copy, so neither the
  * script's `#!` line nor the search path is read again at launch. A shell is
  * never asked to evaluate a command string the request did not name as a
@@ -235,9 +319,20 @@ export type PreparedRecipient = {
  * file arguments run where they are, unchecked at launch, so a script's own
  * imports work. Its facts and operation key are the same as the exact run's,
  * so every saved decision meets it as it meets that run.
+ *
+ * `commands` are the real paths of Infinitary's own command folders
+ * (`axi-bin`, `load-bin`): a program, interpreter or file argument inside one
+ * is refused (`task-command`), since those commands reach their task only
+ * from its own shell, which a recipient never is.
  */
 export async function prepareRecipient(
-  input: { argv: string[]; cwd: string; env: Record<string, string>; place?: WorkingCopy },
+  input: {
+    argv: string[];
+    cwd: string;
+    env: Record<string, string>;
+    place?: WorkingCopy;
+    commands?: readonly string[];
+  },
   runDir: string,
   searchPath: string,
   capture?: { limitMs: number; authorized(): boolean; receive(output: SourceOutput): void },
@@ -264,6 +359,8 @@ export async function prepareRecipient(
     ? await regularFile(resolve(cwd, program))
     : await onSearchPath(program, lookup, windows);
   if (!source) return { refused: "program" };
+  const own = await commandFolders(input.commands ?? []);
+  if (insideAny(source, own)) return { refused: "task-command" };
   if (
     capture &&
     !(await access(source, constants.X_OK).then(
@@ -277,10 +374,20 @@ export async function prepareRecipient(
   await mkdir(join(runDir, "out"), { recursive: true, mode: 0o700 });
   /** Where each bound file runs from, and the digest it must still have there. */
   const runs = new Map<string, { path: string; sha256: string }>();
+  const checkedAgain: string[] = [];
+  // A Windows or native program needs the libraries beside it, so it runs where
+  // it is and is hashed again right before it starts (docs/secrets.md, "The recipient").
+  const runsInPlace = async (from: string): Promise<boolean> => {
+    const mutable = await changeable(from);
+    if (!mutable) return true;
+    if ((windows && windowsProgram(from)) || (await nativeProgram(from, platform))) {
+      checkedAgain.push(from);
+      return true;
+    }
+    return false;
+  };
   const bind = async (slot: string, from: string, mode: number): Promise<Bound> => {
-    // A Windows program needs the libraries beside it, so it runs where it is
-    // and is hashed again right before it starts (docs/secrets.md, "The recipient").
-    if ((windows && windowsProgram(from)) || !(await changeable(from))) {
+    if (await runsInPlace(from)) {
       const bound = { path: from, sha256: await digestFile(from) };
       runs.set(slot, bound);
       return { ...bound, copied: false };
@@ -297,10 +404,11 @@ export async function prepareRecipient(
   };
 
   // In place, a script is read where it is; only its interpreter is bound.
+  // Its facts say what an exact run of it would, so both meet one decision.
   const placed = async (from: string): Promise<Bound> => ({
     path: from,
     sha256: await digestFile(from),
-    copied: !((windows && windowsProgram(from)) || !(await changeable(from))),
+    copied: !(await runsInPlace(from)),
   });
   const scripted =
     inPlace && !capture && (await scriptInterpreter(source, lookup, windows)) !== undefined;
@@ -308,6 +416,7 @@ export async function prepareRecipient(
   const programPath = runs.get("program")?.path ?? source;
   const shebang = await scriptInterpreter(programPath, lookup, windows);
   if (shebang === "unbound") return { refused: "interpreter" };
+  if (shebang && insideAny(shebang.path, own)) return { refused: "task-command" };
   // Windows starts only a program directly: anything else needs a `#!` line naming one.
   if (windows && !shebang && !windowsProgram(source)) return { refused: "program" };
   const interpreter = shebang
@@ -326,6 +435,7 @@ export async function prepareRecipient(
       launchArgs.push(arg);
       continue;
     }
+    if (insideAny(file, own)) return { refused: "task-command" };
     // A bring cannot snapshot a file that might hold source values.
     if (capture) return { refused: "program" };
     if (inPlace) {
@@ -364,6 +474,29 @@ export async function prepareRecipient(
       }
     : { path: programPath, args: launchArgs, argv0: program };
 
+  /**
+   * The run's own copies by the paths it was started with and by their real
+   * paths, since a program may name either in its errors (Node names its
+   * script by its real path).
+   */
+  const runCopies = async (): Promise<RunCopies> => {
+    const real = await realpath(runDir).catch(() => runDir);
+    const both = (path: string) =>
+      real === runDir ? [path] : [path, join(real, relative(runDir, path))];
+    const slotFolders = (["program", "interpreter"] as const)
+      .filter((slot) => runs.get(slot)?.path.startsWith(join(runDir, "inputs", slot)))
+      .flatMap((slot) => both(join(runDir, "inputs", slot)));
+    const copiedInputs = inputs
+      .map((file) => runs.get(String(file.index))?.path)
+      .filter((path): path is string => path !== undefined)
+      .flatMap(both);
+    const copiedSlots = (["program", "interpreter"] as const)
+      .map((slot) => runs.get(slot)?.path)
+      .filter((path): path is string => path?.startsWith(join(runDir, "inputs")) === true)
+      .flatMap(both);
+    return { slotFolders, inputs: copiedInputs, copies: [...copiedSlots, ...copiedInputs] };
+  };
+
   const check = async (): Promise<boolean> => {
     try {
       if ((await realpath(input.cwd)) !== cwd) return false;
@@ -379,11 +512,14 @@ export async function prepareRecipient(
   const keys = operationKeys(
     facts,
     input.place && root ? { ...input.place, root, named: input.place.root } : undefined,
+    undefined,
+    checkedAgain,
   );
 
   return {
     facts,
     ...keys,
+    checkedAgain,
     check,
     launch: async (values, base, authorized, launched) => {
       const env = recipientBase(base, platform, gitRoot);
@@ -413,28 +549,61 @@ export async function prepareRecipient(
           ? { exitCode: output.failed.exitCode }
           : { signal: output.failed.signal ?? "unknown" };
       }
-      const stdout = await open(join(runDir, "out", "stdout"), "w", 0o600);
+      // Readable too: the reason is read back through the handles the run
+      // wrote, never by their paths, which the run could replace.
+      const stdout = await open(join(runDir, "out", "stdout"), "w+", 0o600);
       try {
-        const stderr = await open(join(runDir, "out", "stderr"), "w", 0o600);
+        const stderr = await open(join(runDir, "out", "stderr"), "w+", 0o600);
         try {
           // Finish every awaited launch check before the owner's synchronous
           // authorization check. No await separates that decision from spawn.
           if (!(await check()) || !authorized()) return "changed";
-          return await new Promise<LaunchResult>((settle, fail) => {
-            const child = spawn(command.path, command.args, {
-              argv0: command.argv0,
-              cwd,
-              env,
-              stdio: ["ignore", stdout.fd, stderr.fd],
-              // The installed app has no console: a console program opens none.
-              windowsHide: true,
+          const ended = await new Promise<
+            { exitCode: number } | { signal: string } | { notStarted: unknown }
+          >((settle, fail) => {
+            let started = false;
+            let child: ReturnType<typeof spawn>;
+            try {
+              child = spawn(command.path, command.args, {
+                argv0: command.argv0,
+                cwd,
+                env,
+                stdio: ["ignore", stdout.fd, stderr.fd],
+                // The installed app has no console: a console program opens none.
+                windowsHide: true,
+              });
+            } catch (error) {
+              // Node throws a refused start, such as ENOEXEC, for every code
+              // outside the few it reports as an error event: nothing ran.
+              settle({ notStarted: error });
+              return;
+            }
+            // Before its start event the system refused the start: nothing ran.
+            child.once("error", (error) => (started ? fail(error) : settle({ notStarted: error })));
+            child.once("spawn", () => {
+              started = true;
+              launched?.();
             });
-            child.once("error", fail);
-            child.once("spawn", () => launched?.());
             child.once("exit", (code, signal) =>
               settle(code !== null ? { exitCode: code } : { signal: signal ?? "unknown" }),
             );
           });
+          if ("notStarted" in ended) return { notStarted: startCode(ended.notStarted) };
+          // Read before the folder goes: the output's ends and the files beside the copies.
+          // A read that fails leaves the run with no reason, never without its end.
+          const failure = await (async () =>
+            failureOf(
+              ended,
+              { errors: await errorTail(stderr), output: await errorTail(stdout) },
+              await runCopies(),
+              presentHere,
+            ))().catch(() => undefined);
+          const filesRemoved = await filesLeft(runDir, runs.values()).catch(() => 0);
+          return {
+            ...ended,
+            ...(filesRemoved > 0 ? { filesRemoved } : {}),
+            ...(failure ? { failure } : {}),
+          };
         } finally {
           await stderr.close();
         }
@@ -446,6 +615,28 @@ export async function prepareRecipient(
       await rm(runDir, { recursive: true, force: true });
     },
   };
+}
+
+/**
+ * How many files a run left in its private folder: every entry but its own
+ * output files and the copies it was given. A copy the run changed counts,
+ * since that change goes with the folder. A link counts as one file and is
+ * never followed, as removal follows none.
+ */
+async function filesLeft(
+  runDir: string,
+  copies: Iterable<{ path: string; sha256: string }>,
+): Promise<number> {
+  const given = new Map([...copies].map(({ path, sha256 }) => [path, sha256]));
+  const output = new Set(["stdout", "stderr"].map((name) => join(runDir, "out", name)));
+  let left = 0;
+  for (const entry of await readdir(runDir, { recursive: true, withFileTypes: true })) {
+    const path = join(entry.parentPath, entry.name);
+    if (entry.isDirectory() || output.has(path)) continue;
+    const digest = given.get(path);
+    if (digest === undefined || !entry.isFile() || (await digestFile(path)) !== digest) left += 1;
+  }
+  return left;
 }
 
 /**
@@ -463,12 +654,55 @@ export function operationKeys(
   facts: RecipientFacts,
   place?: WorkingCopy & { named: string },
   rules: Pick<PlatformPath, "isAbsolute" | "relative" | "sep"> = { isAbsolute, relative, sep },
-): { operation: string; operations: string[] } {
-  const bound = sha256(canonical(facts));
-  const placed = placedOperation(facts, place, rules);
-  return placed
-    ? { operation: placed, operations: [placed, bound] }
-    : { operation: bound, operations: [bound] };
+  checkedAgain: readonly string[] = [],
+): { operation: string; operations: string[]; follows?: true } {
+  const keys = (one: RecipientFacts) => {
+    const bound = sha256(canonical(one));
+    const placed = placedOperation(one, place, rules);
+    return placed ? [placed, bound] : [bound];
+  };
+  const [operation = "", ...rest] = keys(facts);
+  return {
+    operation,
+    operations: withEarlier([operation, ...rest], facts, checkedAgain, keys),
+    // Only a project key leads a second key of the run's own.
+    ...(rest.length > 0 ? { follows: true as const } : {}),
+  };
+}
+
+/**
+ * The run's keys, then the keys an earlier version gave the same run when it
+ * copied a program or interpreter that now runs in place (a native program,
+ * `nativeProgram`), so a saved Never or Always allow keeps meeting it. The
+ * file, its digest and every other fact are the same; only where it starts
+ * moved. `checkedAgain` names those files, as the recipient that bound the
+ * run found them (`PreparedRecipient.checkedAgain`): a file the person
+ * cannot change, or a Windows program, always ran in place and has no such
+ * decision to meet.
+ */
+function withEarlier(
+  keys: string[],
+  facts: RecipientFacts,
+  checkedAgain: readonly string[],
+  of: (facts: RecipientFacts) => string[],
+): string[] {
+  const earlier = copiedBefore(facts, checkedAgain);
+  return earlier ? [...keys, ...of(earlier).filter((key) => !keys.includes(key))] : keys;
+}
+
+/** The facts with each program or interpreter in `checkedAgain` read as copied; none when nothing changes. */
+function copiedBefore(
+  facts: RecipientFacts,
+  checkedAgain: readonly string[],
+): RecipientFacts | undefined {
+  const flip = <T extends Bound>(file: T): T =>
+    file.copied || !checkedAgain.includes(file.path) || windowsProgram(file.path)
+      ? file
+      : { ...file, copied: true };
+  const executable = flip(facts.executable);
+  const interpreter = facts.interpreter ? flip(facts.interpreter) : undefined;
+  if (executable === facts.executable && interpreter === facts.interpreter) return undefined;
+  return { ...facts, executable, ...(interpreter ? { interpreter } : {}) };
 }
 
 /**
@@ -477,7 +711,7 @@ export function operationKeys(
  * The same key on every computer, so an identical placed run meets one
  * decision wherever it runs (INF-10598's plan, part 2, the captain's answer).
  */
-function placedOperation(
+export function placedOperation(
   facts: RecipientFacts,
   place: (WorkingCopy & { named: string }) | undefined,
   rules: Pick<PlatformPath, "isAbsolute" | "relative" | "sep">,
@@ -526,6 +760,50 @@ export function recipientBase(
   }
   if (windows && gitRoot) env.PATH = gitBashSearchPath(env.PATH ?? "", gitRoot);
   return env;
+}
+
+/** The real paths of the command folders that exist; a missing one names nothing. */
+async function commandFolders(folders: readonly string[]): Promise<string[]> {
+  const real: string[] = [];
+  for (const folder of folders) {
+    const found = await realpath(folder).catch(() => undefined);
+    if (found) real.push(found);
+  }
+  return real;
+}
+
+/** Whether a real path lies inside one of these real folders. */
+function insideAny(path: string, folders: readonly string[]): boolean {
+  return folders.some((folder) => {
+    const rel = relative(folder, path);
+    return rel !== "" && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+  });
+}
+
+/** The first bytes of a native program: Mach-O (thin either way round, or universal) and ELF. */
+const MACH_O = [0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xcafebabe, 0xbebafeca];
+const ELF = 0x7f454c46;
+
+/**
+ * Whether a file is a native program for this system, read from its first
+ * bytes as a script's `#!` line is: a Mach-O on a Mac, an ELF on Linux. A
+ * Windows program is told by its extension instead (`windowsProgram`).
+ */
+export async function nativeProgram(
+  path: string,
+  platform: NodeJS.Platform = hostPlatform(),
+): Promise<boolean> {
+  if (platform !== "darwin" && platform !== "linux") return false;
+  const handle = await open(path, "r");
+  try {
+    const head = Buffer.alloc(4);
+    const { bytesRead } = await handle.read(head, 0, 4, 0);
+    if (bytesRead < 4) return false;
+    const magic = head.readUInt32BE(0);
+    return platform === "darwin" ? MACH_O.includes(magic) : magic === ELF;
+  } finally {
+    await handle.close();
+  }
 }
 
 export async function regularFile(path: string): Promise<string | undefined> {
@@ -650,16 +928,24 @@ export function elsewhereOperations(
   computer: string,
   facts: RecipientFacts,
   place?: WorkingCopy,
-): { operation: string; operations: string[] } {
-  const there = sha256(canonical({ computer, facts }));
-  const placed = place
-    ? placedOperation(
-        facts,
-        { ...place, named: place.root },
-        WINDOWS_ROOT.test(place.root) ? win32 : posix,
-      )
-    : undefined;
-  return placed
-    ? { operation: placed, operations: [placed, there] }
-    : { operation: there, operations: [there] };
+  checkedAgain: readonly string[] = [],
+): { operation: string; operations: string[]; follows?: true } {
+  const keys = (one: RecipientFacts) => {
+    const there = sha256(canonical({ computer, facts: one }));
+    const placed = place
+      ? placedOperation(
+          one,
+          { ...place, named: place.root },
+          WINDOWS_ROOT.test(place.root) ? win32 : posix,
+        )
+      : undefined;
+    return placed ? [placed, there] : [there];
+  };
+  const [operation = "", ...rest] = keys(facts);
+  return {
+    operation,
+    operations: withEarlier([operation, ...rest], facts, checkedAgain, keys),
+    // Only a project key leads a second key of the run's own.
+    ...(rest.length > 0 ? { follows: true as const } : {}),
+  };
 }

@@ -16,6 +16,14 @@ type State = {
   noticeOpen: boolean;
   /** This window's pressed install is running. */
   installing: boolean;
+  /**
+   * "From now on, install updates with no password" is ticked beside Install
+   * (docs/linux-packages.md, "Updates with no password"): the next install
+   * from this window asks the password once to allow the package's updater.
+   */
+  allowPasswordFree: boolean;
+  /** What the last Turn off of updates with no password answered, when it did not finish. */
+  passwordFreeProblem: string | null;
 };
 export const useUpdateState = create<State>(() => ({
   status: null,
@@ -26,6 +34,8 @@ export const useUpdateState = create<State>(() => ({
   later: null,
   noticeOpen: false,
   installing: false,
+  allowPasswordFree: false,
+  passwordFreeProblem: null,
 }));
 export function setUpdateNoticeOpen(next: boolean | ((open: boolean) => boolean)): void {
   useUpdateState.setState((state) => ({
@@ -142,7 +152,12 @@ export async function installOfferedUpdate(): Promise<void> {
     void refreshUpdateStatus();
   }, 250);
   try {
-    const result = await window.infinitary.update.install();
+    // The tick goes with an install only while it still asks for a password.
+    const { allowPasswordFree, status } = useUpdateState.getState();
+    const allow = allowPasswordFree && status?.passwordFree?.on === false;
+    const result = await window.infinitary.update.install(
+      allow ? { allowPasswordFree: true } : undefined,
+    );
     if (own === subscription && !result.ok)
       useUpdateState.setState(result.later ? { later: UPDATE_LATER } : { problem: result.problem });
   } catch {
@@ -196,4 +211,22 @@ export function followAskedUpdate(): void {
       }
     });
   }, 500);
+}
+
+/** Turn off beside "Updates install with no password": Install asks for the password again. */
+export async function turnOffPasswordFree(): Promise<void> {
+  useUpdateState.setState({ passwordFreeProblem: null });
+  try {
+    const status = await window.infinitary.update.passwordFreeOff();
+    useUpdateState.setState({ status, allowPasswordFree: false });
+  } catch (caught) {
+    useUpdateState.setState({
+      // Electron names the request before the core's own words.
+      passwordFreeProblem: (caught instanceof Error ? caught.message : String(caught)).replace(
+        /^Error invoking remote method '[^']*': (Error: )?/,
+        "",
+      ),
+    });
+    await refreshUpdateStatus();
+  }
 }

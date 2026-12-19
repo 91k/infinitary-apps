@@ -5,10 +5,11 @@ import { isOfferedAntigravityModel, type OfferedModel } from "./acpReading";
 
 /**
  * Infinitary's shipped Antigravity catalog (docs/model-lists.md): what an
- * Antigravity account serves until a session or the offer check has named
- * the models the program offers this sign-in, and again whenever that list
- * is not in hand. Gemini models only (INF-3776, kept by INF-7957): Google's
- * ACP page offers its other models only to the editors it lists. The program names a model by its family in its model
+ * Antigravity account serves until a session, the sign-in or the offer check
+ * has named the models the program offers this sign-in, and again whenever
+ * that list is not in hand. Only a Gemini model is shipped: which other models a
+ * sign-in gets, such as Claude's on a paid Google AI plan, only the program's
+ * own answer says. The program names a model by its family in its model
  * choice and sets the thinking level apart, so ids carry no level.
  *
  * The program asks Google which models a sign-in may use, whatever its own
@@ -33,38 +34,76 @@ export function antigravityAvailableModels(): { provider: string; id: string; na
 }
 
 /**
- * The thinking levels an Antigravity crewmate opens at: the program offers
- * Low, Medium and High as its own choice beside the model, and the session
- * picks among what it offers when it opens (`openingThinking`).
+ * An Antigravity model's thinking menu until the program has named the
+ * levels it offers that model (`AntigravityOffers.capabilities`): Low,
+ * Medium and High, which a session opening on it clips to what it offers.
  */
 export function antigravityReasoningCapabilities(): ReasoningCapabilities {
   return { levels: ["low", "medium", "high"] };
 }
 
 /**
- * The models the program last offered each account, Gemini only. A session
- * hands them over when its conversation opens, as does the background offer
- * check, which opens a session with no prompt (`AntigravityHome.checkOffers`),
- * so the list is the program's own answer on that sign-in
+ * The models the program last offered each account, every one but its
+ * Orchestrator pairings (`isOfferedAntigravityModel`), and the thinking
+ * levels it named for each model (docs/antigravity-client.md, "Thinking
+ * levels"). A session hands them over when its conversation opens, as do the sign-in and the
+ * background offer check, which open a session with no prompt
+ * (`AntigravityAuthBackend.login`, `AntigravityHome.checkOffers`), so the
+ * list is the program's own answer on that sign-in
  * (docs/antigravity-client.md, "The model list").
  */
 export class AntigravityOffers {
   private readonly offered = new Map<string, ServedModel[]>();
   private readonly heard = new Map<string, number>();
+  private readonly levels = new Map<string, Map<string, ReasoningCapabilities>>();
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** Keeps what a session saw; true when it changed what the account offers. */
-  note(accountId: string, models: readonly OfferedModel[]): boolean {
-    const gemini = models
+  /**
+   * Keeps what a session or check saw, with any thinking menus it read by
+   * model id; true when it changed what the account offers or a menu.
+   */
+  note(
+    accountId: string,
+    models: readonly OfferedModel[],
+    levels: ReadonlyMap<string, ReasoningCapabilities> = new Map(),
+  ): boolean {
+    const kept = models
       .filter(isOfferedAntigravityModel)
       .map((model) => ({ id: model.id, name: model.name }));
-    if (gemini.length === 0) return false;
+    if (kept.length === 0) return false;
+    let changed = false;
+    for (const [modelId, capabilities] of levels) {
+      if (this.noteLevels(accountId, modelId, capabilities)) changed = true;
+    }
     this.heard.set(accountId, this.now());
     const before = this.offered.get(accountId);
-    if (before && sameModels(before, gemini)) return false;
-    this.offered.set(accountId, gemini);
+    if (before && sameModels(before, kept)) return changed;
+    this.offered.set(accountId, kept);
     return true;
+  }
+
+  /**
+   * Keeps the thinking menu the program named for one of the account's
+   * models; true when it changed that model's menu.
+   */
+  noteLevels(accountId: string, modelId: string, capabilities: ReasoningCapabilities): boolean {
+    const byModel = this.levels.get(accountId) ?? new Map<string, ReasoningCapabilities>();
+    this.levels.set(accountId, byModel);
+    const before = byModel.get(modelId);
+    if (before && sameCapabilities(before, capabilities)) return false;
+    byModel.set(modelId, capabilities);
+    return true;
+  }
+
+  /** A model's thinking menu as the program last named it, else the shipped one. */
+  capabilities(accountId: string, modelId: string): ReasoningCapabilities {
+    return this.levels.get(accountId)?.get(modelId) ?? antigravityReasoningCapabilities();
+  }
+
+  /** The models the program last offered the account; none before it named any. */
+  models(accountId: string): readonly ServedModel[] {
+    return this.offered.get(accountId) ?? [];
   }
 
   /** When the program last named this account's offers, changed or not. */
@@ -79,6 +118,10 @@ export class AntigravityOffers {
       return models ? { status: "ok", models: [...models] } : { status: "skipped" };
     };
   }
+}
+
+function sameCapabilities(a: ReasoningCapabilities, b: ReasoningCapabilities): boolean {
+  return a.fixed === b.fixed && a.levels.join() === b.levels.join();
 }
 
 function sameModels(a: readonly ServedModel[], b: readonly ServedModel[]): boolean {

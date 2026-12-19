@@ -11,6 +11,7 @@ import { CLAUDE_HAIKU_CATALOG_VERSION, type ClaudeModelRow } from "../claude/cla
 import { acquireSessionLease, resetStoreLeasesForTest } from "../claude/claudeStoreLease";
 import type { Computer } from "../computers/computers";
 import { absentKeychain } from "../host";
+import { servedStartersFile } from "../models/servedStarters";
 import { ActivityStore } from "../storage/activityStore";
 import { openInMemoryDatabase } from "../storage/db";
 import { limitingResetOf } from "./catalog";
@@ -80,6 +81,11 @@ async function heldHome(
   let onSettled = () => {};
   const store = createOwnAccounts({
     paths: { accountsDir: join(dir, "accounts") },
+    servedStarters: {
+      store: () => servedStartersFile(join(dir, "served-starters.json")),
+      url: undefined,
+      starters: false,
+    },
     store: {
       backends: [claude],
       packaged: false,
@@ -232,6 +238,11 @@ describe("the names a Claude sign-in goes by in the published views", () => {
     };
     const store = createOwnAccounts({
       paths: { accountsDir: join(dir, "accounts") },
+      servedStarters: {
+        store: () => servedStartersFile(join(dir, "served-starters.json")),
+        url: undefined,
+        starters: false,
+      },
       store: {
         backends: [claude],
         packaged: false,
@@ -348,6 +359,41 @@ it("serves an absolute local reset only for spent accounts with a future reset (
   );
   now.mockReturnValue(READ_AT + 120_000);
   expect(served()).toBe(beforeMidnight);
+});
+
+it("serves each model group's room for an account whose every limit names its models (INF-11388 review)", () => {
+  const snapshot: QuotaSnapshotView = {
+    fetchedAt: READ_AT,
+    generatedAt: new Date(READ_AT).toISOString(),
+    providers: [
+      {
+        provider: "google-antigravity",
+        label: "Antigravity",
+        status: "ok",
+        stale: false,
+        windows: [
+          {
+            id: "model:gemini:7d",
+            label: "Weekly",
+            windowSeconds: 604_800,
+            percentRemaining: 98,
+            resetsAtMs: WEEKLY_RESET,
+          },
+          {
+            id: "model:claude+gpt:7d",
+            label: "Weekly",
+            windowSeconds: 604_800,
+            percentRemaining: 0,
+            resetsAtMs: OPUS_RESET,
+          },
+        ],
+      },
+    ],
+  };
+  using _now = vi.spyOn(Date, "now").mockReturnValue(READ_AT);
+  expect(quotaContextLine(snapshot, undefined, "America/Los_Angeles")).toBe(
+    "google-antigravity gemini models 98%, claude+gpt models 0% (resets Sun, Dec 13, 1:00 PM PST)",
+  );
 });
 
 it("bounded check: no exhausted scope announces a reset before a later exhausted bound (approved quota reset plan)", () => {

@@ -35,6 +35,11 @@ export class CaptainInput {
   async input(taskId: string, input: TaskBrowserInput): Promise<TaskBrowserInputResult> {
     const browser = this.core.browsers.get(taskId);
     if (browser?.control !== "captain") return NOT_YOURS;
+    if (input.kind === "dialog") return this.core.dialogs.answer(browser, input);
+    // A page with a dialog open takes no input until it closes; another page may still be picked.
+    if (browser.dialog && input.kind !== "page") {
+      return { ok: false, text: m.cardBrowserDialogFirst() };
+    }
     try {
       if (input.kind === "page") {
         const entry = browser.pages[input.page - 1];
@@ -73,7 +78,7 @@ export class CaptainInput {
     typed: string,
   ): Promise<TaskBrowserInputResult> {
     await this.core.readSites(taskId);
-    const read = captainAddress(typed, (host) => this.core.listed(host));
+    const read = captainAddress(typed, (host) => this.core.listed(host), this.core.rules());
     if (!read.ok) return { ok: false, text: addressRefusalWords(read) };
     // Reading the list waited: the captain may have handed the page back meanwhile.
     if (browser.control !== "captain") return NOT_YOURS;
@@ -90,6 +95,9 @@ export class CaptainInput {
       read.upgraded &&
       browser.control === "captain"
     ) {
+      // The organization removed Open over http: the words say so, and nothing offers it.
+      if (this.core.rules().httpLocked)
+        return { ok: false, text: m.cardBrowserAddressHttpLocked({ site: read.url.host }) };
       return { ok: false, text: m.cardBrowserAddressNoHttps({ site: read.url.host }), http: true };
     }
     return { ok: true };
@@ -107,7 +115,7 @@ export class CaptainInput {
     typed: string,
   ): Promise<TaskBrowserInputResult> {
     await this.core.readSites(taskId);
-    const read = captainHttp(typed, (host) => this.core.listed(host));
+    const read = captainHttp(typed, (host) => this.core.listed(host), this.core.rules());
     if (!read.ok) return { ok: false, text: addressRefusalWords(read) };
     if (browser.control !== "captain") return NOT_YOURS;
     if (read.origin) browser.insecure.add(read.origin);

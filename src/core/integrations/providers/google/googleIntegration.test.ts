@@ -209,7 +209,10 @@ describe("Google as an integration", () => {
         ],
       }),
     ]);
-    expect(view.addable).toEqual([]);
+    // Google stays offered for another account (INF-14501's plan, part 2), whose own client is not set up yet.
+    expect(view.addable).toEqual([
+      { kind: "google", name: "Google", client: { kept: false, runClient: true } },
+    ]);
     // Nothing is pasted, so the row has no key fields.
     expect(view.integrations[0]?.secrets).toBeUndefined();
 
@@ -906,7 +909,7 @@ describe("Google as an integration", () => {
   });
 
   it("keeps a request on the Google account it was asked for through a renewal and a new sign-in, never on another account (INF-947)", async () => {
-    const { google, clock, tasks, integrations } = await signedIn();
+    const { google, clock, tasks, integrations, dir } = await signedIn();
     const id = google.deliver(ARRIVING);
     const crew = integrations.forTask("task-1");
     const label = async () => {
@@ -939,11 +942,14 @@ describe("Google as an integration", () => {
     expect((await integrations.sendAsk("task-1", renewed)).outcome).toEqual({ kind: "ran" });
     expect(modified()).toHaveLength(1);
 
-    // Signed in as someone else under the same row, the request is not theirs to send.
+    // Signed in as someone else under the same row, the request is not theirs to send. Signing in
+    // again as a different account now offers a row of its own (INF-14501's plan, part 2), so
+    // another account's sign-in reaches the row's id as an earlier build saved it.
     const asked = await label();
-    google.knobs.account = "ada.park.studio@gmail.com";
-    await integrations.signIn("google", NOTICE_ACCEPTED);
-    allowIntegrationReads(integrations);
+    const store = new GoogleSignInStore(dir);
+    const saved = store.read();
+    if (!saved) throw new Error("the row's sign-in must be saved");
+    store.write({ ...saved, account: "ada.park.studio@gmail.com" });
     expect(integrations.view().integrations[0]).toMatchObject({
       id: "google",
       account: "ada.park.studio@gmail.com",
@@ -1154,7 +1160,12 @@ describe("Google's sign-in kept in Secrets", () => {
       now: () => Date.UTC(2026, 9, 22, 16),
       changed: () => {},
     });
-    await expect(binding.signIn?.(new AbortController().signal, () => true)).rejects.toThrow(
+    const signIn = binding.signIn?.(
+      new AbortController().signal,
+      () => true,
+      new AbortController().signal,
+    );
+    await expect(signIn).rejects.toThrow(
       "Google keeps its sign-in in Secrets, which this computer does not offer.",
     );
     expect(google.revoked).toHaveLength(1);

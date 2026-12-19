@@ -1,4 +1,4 @@
-import { folderRefreshWords } from "@shared/folderRefresh";
+import { type FetchFailure, folderRefreshWords, type StatusFailure } from "@shared/folderRefresh";
 import type { InPlaceFacts, InPlacePull } from "@shared/routingPolicy";
 import { appTool } from "../axi/appToolWords";
 
@@ -40,6 +40,12 @@ export function renderFolderRepairBrief(
     `- Merged version: ${facts.reach ?? "not known"}`,
     `- ${branch} where the project lives, as last read: ${facts.remote ?? "not read"}`,
     `- Why it was not brought up to date: ${folderRefreshWords(facts.cause)}`,
+    // i18n-exempt: served to the repair's crewmate
+    ...(facts.fetch ? [`- How the fetch failed: ${fetchFailureWords(facts.fetch)}`] : []),
+    // i18n-exempt: served to the repair's crewmate
+    ...(facts.status
+      ? [`- How reading the folder failed: ${statusFailureWords(facts.status)}`]
+      : []),
   ];
   if (facts.cause === "missing") {
     const workdir = facts.workdir
@@ -93,6 +99,31 @@ export function renderFolderRepairBrief(
     "If you can tell, say what put the folder in that state.",
     `Once ${facts.branch ? `the folder is clean, on ${branch}` : "origin's HEAD names the default branch and the folder is clean, on that branch"} and at or past the merged version, report what you did in a few sentences. Infinitary sees the folder up to date and closes this task itself; show a card only when you must ask the captain.`,
   ].join("\n");
+}
+
+/**
+ * How a folder's fetch failed, for the repair's crewmate (INF-14571): its
+ * kind, and git's own line when it said one.
+ */
+export function fetchFailureWords(fetch: FetchFailure): string {
+  // i18n-exempt: served to the repair's crewmate, in its brief and the update it is told
+  const how = {
+    timeout: "it ran past the app's time limit and was stopped",
+    "ref-update":
+      "git fetched but could not write the folder's copy of the branch, as when a lock file or another fetch holds it",
+    transport:
+      "git fetched nothing: it could not reach where the project lives, the sign-in was refused, the branch is not there, or the download broke",
+    other: "git failed in another way",
+  }[fetch.kind];
+  return fetch.said ? `${how}; git said: ${fetch.said}` : how;
+}
+
+/** How git status failed on the folder, for the repair's crewmate (INF-14995). */
+export function statusFailureWords(status: StatusFailure): string {
+  // i18n-exempt: served to the repair's crewmate, in its brief and the update it is told
+  return status.said
+    ? `git status failed; git said: ${status.said}`
+    : "git status failed and said nothing";
 }
 
 /** What found the folder, opening the repair brief's account (INF-572). */

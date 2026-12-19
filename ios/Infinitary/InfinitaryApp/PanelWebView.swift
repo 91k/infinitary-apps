@@ -40,6 +40,8 @@ import SwiftUI
     /// stops and its copy goes with this page.
     let files = PhoneCardFileOpening()
     private let session: ReadOnlySession
+    /// The name of the computer the panel's page runs on, which a file still on its way names.
+    var computer: String { session.mac.name }
     private let library: (String) async throws(PhonePanelFailure) -> PhonePanelLibrary
     /// One of the app's own panels' files by id and version, kept on the device (`PhonePanelsModel.appFiles`).
     private let appFiles: (String, String) async throws(PhonePanelFailure) -> PhonePanelFiles
@@ -90,7 +92,13 @@ import SwiftUI
         configuration.setURLSchemeHandler(assets, forURLScheme: "app-frame")
         // Through a weak proxy: WebKit keeps its handler, so the host itself would keep its own page alive after the column lets it go.
         configuration.userContentController.addScriptMessageHandler(PanelHostHandler(self), contentWorld: .page, name: "panelHost")
-        let view = PanelPageView(frame: .zero, configuration: configuration)
+        if card != nil {
+            // INF-6926: a card's text box is revealed in the card's own scroller, with a margin under the whole box.
+            configuration.userContentController.addUserScript(CardFocus.script)
+            configuration.userContentController.add(CardFocusReader(), contentWorld: CardFocus.world, name: CardFocus.handler)
+        }
+        let view = PhoneTypingWebView(frame: .zero, configuration: configuration)
+        view.revealsTyping = card != nil
         view.onTyping = { [weak self] typing in self?.typing = typing }
         view.allowsLinkPreview = false
         view.navigationDelegate = self; view.uiDelegate = self
@@ -203,6 +211,9 @@ import SwiftUI
     func close() {
         loading?.cancel(); loading = nil
         view?.configuration.userContentController.removeScriptMessageHandler(forName: "panelHost", contentWorld: .page)
+        if card != nil {
+            view?.configuration.userContentController.removeScriptMessageHandler(forName: CardFocus.handler, contentWorld: CardFocus.world)
+        }
         assets?.cancel(); assets = nil
         view?.stopLoading(); view?.navigationDelegate = nil; view?.uiDelegate = nil; view = nil
         // What a self-deciding panel said stays through a remount, as the desktop keeps it until the panel leaves.
@@ -474,33 +485,6 @@ import SwiftUI
         case "woff2": "font/woff2"
         default: "application/octet-stream"
         }
-    }
-}
-
-/// A panel's page that says when a field in it holds the software keyboard, read as the keyboard comes and goes, as a
-/// card's body does (`CardBodyView`).
-final class PanelPageView: WKWebView {
-    var onTyping: ((Bool) -> Void)?
-    private var typing = false
-    private var keyboardWatch: [NSObjectProtocol] = []
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        keyboardWatch.forEach(NotificationCenter.default.removeObserver)
-        keyboardWatch = []
-        guard window != nil else { readTyping(hides: true); return }
-        for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillChangeFrameNotification,
-                     UIResponder.keyboardWillHideNotification] {
-            let hides = name == UIResponder.keyboardWillHideNotification
-            keyboardWatch.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.readTyping(hides: hides) }
-            })
-        }
-    }
-    private func readTyping(hides: Bool) {
-        let now = !hides && window != nil && phoneFirstResponder() != nil
-        guard now != typing else { return }
-        typing = now
-        onTyping?(now)
     }
 }
 

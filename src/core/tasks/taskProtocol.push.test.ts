@@ -221,7 +221,8 @@ describe("the task protocol (task-system P3)", () => {
       { kind: "progress", text: "halfway", feed: false, key: "NIA-1" },
       {
         kind: "failed",
-        text: "Problem: could not reach the provider - try again",
+        // INF-14931: a failure the honest retry did not take tells the first mate.
+        text: "Problem: could not reach the provider - your first mate is told",
         feed: true,
         key: "NIA-1",
       },
@@ -278,7 +279,7 @@ describe("the task protocol (task-system P3)", () => {
     expect(lines).toContain("Merged");
     expect(lines).toContain("Stopped");
     // The feed says what a failure means; the raw error stays on the record.
-    expect(lines).toContain("Failed: something went wrong - try again");
+    expect(lines).toContain("Failed: something went wrong - your first mate is told");
     expect(tasks.timeline("c").find((event) => event.kind === "failed")?.text).toBe("failed: boom");
     // The first mate's drop reads as its own sentence (INF-547: "Dropped: …",
     // the same sentence as its note).
@@ -620,8 +621,10 @@ describe("a board pushed from nothing", () => {
   // from nothing a page per turn, pushed once its last page is in, equals a
   // fresh read of the record, whatever one write lands between two of its
   // turns. The bound: one to five rows, a page of two, each write below on
-  // the first or the last row, after each turn.
-  it("pushes the board a fresh read gives, whatever one write lands between its turns", async () => {
+  // the first or the last row, after each turn. Split by the write, so each
+  // test's 43 cases, each on a fresh record, stay within a fifth of the unit
+  // cohort's 5 s limit, the headroom its budget rule asks (docs/test-cohorts.md).
+  describe("pushes the board a fresh read gives, whatever one write lands between its turns", () => {
     const writes: [string, (f: ReturnType<typeof turnByTurn>, target: string) => void][] = [
       [
         "a task created",
@@ -657,39 +660,42 @@ describe("a board pushed from nothing", () => {
     ];
     // The fixture pushes on a timer of no delay, so the timer after it has fired it.
     const pushed = () => new Promise((resolve) => setTimeout(resolve, 0));
-    let cases = 0;
-    for (let size = 1; size <= 5; size += 1) {
-      const ids = Array.from({ length: size }, (_, at) => `draft-${at}`);
-      for (const target of new Set([ids[0] as string, ids.at(-1) as string])) {
-        for (const [what, write] of writes) {
-          for (let after = 0; ; after += 1) {
-            const f = turnByTurn({ boardPage: 2 });
-            try {
-              for (const id of ids) {
-                f.tasks.create({ id, title: `Draft ${id}`, prompt: "Draft it", repoId: "r1" });
-                f.tick();
+    for (const [what, write] of writes)
+      it(what, async () => {
+        let cases = 0;
+        for (let size = 1; size <= 5; size += 1) {
+          const ids = Array.from({ length: size }, (_, at) => `draft-${at}`);
+          for (const target of new Set([ids[0] as string, ids.at(-1) as string])) {
+            for (let after = 0; ; after += 1) {
+              const f = turnByTurn({ boardPage: 2 });
+              try {
+                for (const id of ids) {
+                  f.tasks.create({ id, title: `Draft ${id}`, prompt: "Draft it", repoId: "r1" });
+                  f.tick();
+                }
+                await pushed();
+                for (let turn = 0; turn < after && f.turns.length > 0; turn += 1) f.next();
+                if (f.turns.length === 0) break;
+                write(f, target);
+                while (f.turns.length > 0) f.next();
+                await pushed();
+                expect(
+                  f.boards(),
+                  `${size} rows, ${what} on ${target} after turn ${after}`,
+                ).toEqual([f.fresh()]);
+                cases += 1;
+              } finally {
+                f.protocol.dispose();
+                f.db.close();
               }
-              await pushed();
-              for (let turn = 0; turn < after && f.turns.length > 0; turn += 1) f.next();
-              if (f.turns.length === 0) break;
-              write(f, target);
-              while (f.turns.length > 0) f.next();
-              await pushed();
-              expect(f.boards(), `${size} rows, ${what} on ${target} after turn ${after}`).toEqual([
-                f.fresh(),
-              ]);
-              cases += 1;
-            } finally {
-              f.protocol.dispose();
-              f.db.close();
             }
           }
         }
-      }
-    }
-    // Five writes after each turn of each board: three turns for one or two
-    // rows (one target for one row), five for three or four, seven for five.
-    expect(cases).toBe(5 * (3 + 2 * 3 + 2 * 5 + 2 * 5 + 2 * 7));
+        // The write after each turn of each board: three turns for one or two
+        // rows (one target for one row), five for three or four, seven for
+        // five; 215 cases over the five writes.
+        expect(cases).toBe(3 + 2 * 3 + 2 * 5 + 2 * 5 + 2 * 7);
+      });
   });
 
   it("starts again when the rows vanish wholesale between the parts", async () => {

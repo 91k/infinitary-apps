@@ -4,10 +4,14 @@ import { describe, expect, it } from "vitest";
 import {
   SAMPLE_ADDRESS,
   SAMPLE_APPROVAL,
+  SAMPLE_HOOKS,
+  SAMPLE_INSTALL_SOURCES,
+  SAMPLE_MCP,
   SAMPLE_REMOTE_KINDS,
   SAMPLE_SIGNING_KEY,
   SAMPLE_SWITCHES,
   SAMPLE_VALUES,
+  SAMPLE_WINDOWS_HOOKS,
   SAMPLES,
 } from "../../../tests/fixtures/policySamples";
 import {
@@ -17,6 +21,7 @@ import {
   strictestOf,
 } from "../../shared/managedPolicy";
 import { allowedRemoteKinds, REMOTE_KINDS } from "../../shared/remoteAccess";
+import { organizationRuns } from "../hooks/organizationHooks";
 import {
   addressNamedBy,
   POLICY_REGISTRY_KEY,
@@ -33,10 +38,15 @@ import {
 // version applies. The harness controls part of the same plan adds the
 // approval mode and review rule keys to every sample, so each is read here
 // as the guide's "Approval modes and automatic review" shows it. The Mac profile is read with the Mac's own plutil in
-// policySamples.plist.integration.test.ts.
+// policySamples.plist.integration.test.ts. The organization-hooks part's
+// follow-up adds `hooks` and `allowManagedHooksOnly` to every sample, as the
+// guide's "Run your organization's hooks" shows them.
+// The MCP and skill keys' admin guide part adds the loopback and skill
+// switches to every sample, and the MCP server lists and the places to add
+// runbooks and panels from apart from the rest, as the guide shows them.
 
 describe("the policy file samples", () => {
-  it("read as a policy folder: the switches and approval keys from managed-policy.json, the address and the remote access list from its drop-ins", async () => {
+  it("read as a policy folder: the switches and approval keys from managed-policy.json, the hooks, the places to add from, the MCP server lists, the address and the remote access list from its drop-ins", async () => {
     const { sources, addresses } = await readLocalPolicy({ folders: [SAMPLES] }, systemPolicyIo());
     expect(sources).toEqual([
       {
@@ -44,6 +54,30 @@ describe("the policy file samples", () => {
         location: join(SAMPLES, "managed-policy.json"),
         state: "read",
         values: SAMPLE_VALUES,
+        unknownKeys: [],
+        unknownValues: [],
+      },
+      {
+        kind: "drop-in",
+        location: join(SAMPLES, "managed-policy.d", "hooks.json"),
+        state: "read",
+        values: SAMPLE_HOOKS,
+        unknownKeys: [],
+        unknownValues: [],
+      },
+      {
+        kind: "drop-in",
+        location: join(SAMPLES, "managed-policy.d", "install-sources.json"),
+        state: "read",
+        values: SAMPLE_INSTALL_SOURCES,
+        unknownKeys: [],
+        unknownValues: [],
+      },
+      {
+        kind: "drop-in",
+        location: join(SAMPLES, "managed-policy.d", "mcp-servers.json"),
+        state: "read",
+        values: SAMPLE_MCP,
         unknownKeys: [],
         unknownValues: [],
       },
@@ -127,7 +161,8 @@ const childrenNamed = (element: XmlElement, name: string) =>
 const childNamed = (element: XmlElement, name: string) => childrenNamed(element, name)[0];
 
 const ADMX = xmlTree(readFileSync(join(SAMPLES, "Infinitary.admx"), "utf8"));
-const ADML = xmlTree(readFileSync(join(SAMPLES, "en-US", "Infinitary.adml"), "utf8"));
+const ADML_TEXT = readFileSync(join(SAMPLES, "en-US", "Infinitary.adml"), "utf8");
+const ADML = xmlTree(ADML_TEXT);
 const POLICIES = childrenNamed(childNamed(ADMX, "policies") as XmlElement, "policy");
 
 /** One registry value a policy writes: its key under the hive, name, type and data. */
@@ -240,9 +275,21 @@ function regAnswer(hive: string, writes: RegistryWrite[]): string {
 }
 
 /**
+ * The hooks example the Hooks policy's explanation gives, the one line of
+ * JSON text an administrator copies into its field.
+ */
+function hooksExample(): string {
+  const explain = ADML_TEXT.match(/<string id="Hooks_Explain">([\s\S]*?)<\/string>/)?.[1] ?? "";
+  const lines = explain.split("\n").filter((line) => line.startsWith("{"));
+  if (lines.length !== 1) throw new Error("the Hooks explanation gives one example line");
+  return decodeEntities(lines[0] as string);
+}
+
+/**
  * What an administrator types into each field, as the guide's samples give
  * it: the sample address and key, the kinds to allow, the allowed modes one
- * a line, and each review list's rules one a line.
+ * a line, each review list's rules one a line, the hooks example, each
+ * MCP entry's JSON text one a line, and the places to add from one a line.
  */
 const TYPED: Record<string, string | string[]> = {
   PolicyAddress_Address: SAMPLE_ADDRESS.address,
@@ -254,6 +301,10 @@ const TYPED: Record<string, string | string[]> = {
   AutoReview_Allow: SAMPLE_APPROVAL.autoReview.allow,
   AutoReview_SoftDeny: SAMPLE_APPROVAL.autoReview.soft_deny,
   AutoReview_HardDeny: SAMPLE_APPROVAL.autoReview.hard_deny,
+  Hooks_Json: hooksExample(),
+  AllowedMcpServers_Entries: SAMPLE_MCP.allowedMcpServers,
+  DeniedMcpTools_Entries: SAMPLE_MCP.deniedMcpTools,
+  AllowedInstallSources_Entries: SAMPLE_INSTALL_SOURCES.allowedInstallSources,
 };
 
 describe("the Windows policy templates", () => {
@@ -280,7 +331,14 @@ describe("the Windows policy templates", () => {
         kind,
         location,
         state: "read",
-        values: { ...SAMPLE_VALUES, allowRemoteAccess: SAMPLE_REMOTE_KINDS },
+        values: {
+          ...SAMPLE_VALUES,
+          allowRemoteAccess: SAMPLE_REMOTE_KINDS,
+          ...SAMPLE_MCP,
+          ...SAMPLE_INSTALL_SOURCES,
+          hooks: SAMPLE_WINDOWS_HOOKS,
+          allowManagedHooksOnly: true,
+        },
         unknownKeys: [],
         unknownValues: [],
       });
@@ -306,7 +364,9 @@ describe("the Windows policy templates", () => {
     expect(source.state).toBe("read");
     expect(source.unknownKeys).toEqual([]);
     expect(source.values).toEqual(
-      Object.fromEntries(Object.keys(SAMPLE_SWITCHES).map((key) => [key, false])),
+      Object.fromEntries(
+        [...Object.keys(SAMPLE_SWITCHES), "allowManagedHooksOnly"].map((key) => [key, false]),
+      ),
     );
     // The captain's answer on what Disabled means for the remote allow list
     // (review R17): Disabled limits nothing, as Not configured does, and only
@@ -345,7 +405,14 @@ describe("the Windows policy templates", () => {
     const keys = [...new Set(named)];
     expect(keys.filter((key) => !known.includes(key as string))).toEqual([]);
     expect(keys.sort()).toEqual(
-      [...Object.keys(SAMPLE_VALUES), "allowRemoteAccess", ...POLICY_LOCAL_KEYS].sort(),
+      [
+        ...Object.keys(SAMPLE_VALUES),
+        "allowRemoteAccess",
+        ...Object.keys(SAMPLE_HOOKS),
+        ...Object.keys(SAMPLE_MCP),
+        ...Object.keys(SAMPLE_INSTALL_SOURCES),
+        ...POLICY_LOCAL_KEYS,
+      ].sort(),
     );
   });
 
@@ -384,5 +451,25 @@ describe("the Windows policy templates", () => {
         : [];
       expect(labels, policy.attributes.name).toEqual(fields);
     }
+  });
+});
+
+// A sample's hook must be one the gate runs as written once its program is
+// installed: one written any other way stops every crew action it covers
+// (docs/hooks.md, "An organization's hooks"), so an administrator who keeps
+// the sample's shape and swaps only the program's path is never stopped.
+describe("the samples' organization hooks", () => {
+  it.each([
+    ["the policy file and the Mac profile", SAMPLE_HOOKS.hooks],
+    ["the Windows template's example", SAMPLE_WINDOWS_HOOKS],
+  ])("in %s run as written, before every shell command", (_sample, hooks) => {
+    expect(
+      organizationRuns(hooks).map(({ event, matcher, refuse, timeout }) => ({
+        event,
+        matcher,
+        refuse,
+        timeout,
+      })),
+    ).toEqual([{ event: "PreToolUse", matcher: "Bash", refuse: undefined, timeout: 30 }]);
   });
 });

@@ -4,6 +4,7 @@ import {
   calculateCost,
   type Usage,
 } from "@earendil-works/pi-ai";
+import type { PictureFormat } from "../image/pictureFiles";
 import type { SessionImage } from "../session/session";
 import {
   type HostedCapture,
@@ -54,6 +55,8 @@ export type ImageRequest = {
   references: SessionImage[];
   size: ImageSize;
   background: ImageBackground;
+  /** The format the picture is saved as, which the service is asked for. */
+  format: PictureFormat;
 };
 
 /**
@@ -71,7 +74,7 @@ export type ImageFailure =
   | "failed";
 
 export type ImageOutcome = {
-  /** The picture as base64 PNG, when one came back whole. */
+  /** The picture as base64, when one came back whole. */
   picture?: string;
   failure?: ImageFailure;
   /** What the picture session's requests spent, summed, in Pi's terms. */
@@ -80,12 +83,12 @@ export type ImageOutcome = {
 
 /**
  * The picture session's request body: the hosted image tool as its one
- * tool, which it must call, a PNG at the asked size and background, and
- * nothing stored with the provider.
+ * tool, which it must call, a picture in the asked format at the asked size
+ * and background, and nothing stored with the provider.
  */
 export function imagePayload(
   body: unknown,
-  request: Pick<ImageRequest, "size" | "background">,
+  request: Pick<ImageRequest, "size" | "background" | "format">,
 ): unknown {
   const typed = record(body);
   if (!typed) return body;
@@ -95,7 +98,7 @@ export function imagePayload(
       {
         type: "image_generation",
         model: CODEX_IMAGE_MODEL,
-        output_format: "png",
+        output_format: request.format === "png" ? "png" : "jpeg",
         background: request.background,
         size: request.size,
       },
@@ -235,8 +238,8 @@ export class ImageCapture implements HostedCapture {
   }
 }
 
-/** The picture session's request body for one request: `imagePayload` at its size and background. */
-function imageRuntimePayload(request: Pick<ImageRequest, "size" | "background">) {
+/** The picture session's request body for one request: `imagePayload` at its size, background and format. */
+function imageRuntimePayload(request: Pick<ImageRequest, "size" | "background" | "format">) {
   return (body: unknown) => imagePayload(body, request);
 }
 

@@ -17,14 +17,14 @@ import {
 } from "../character/crew/crewSignal";
 import { requestCharacterEmote } from "../character/emoteSignal";
 import { stageNow } from "../character/stageClock";
-import { changesOff, changesOffWords, isView } from "../devices/viewWords";
+import { changesOff, changesOffWords, isView, linkCameBack } from "../devices/viewWords";
 import {
   beginPointing,
   offersSettingsSection,
   settingsPlaceState,
 } from "../plugins/point/settingsPlace";
 import { appReadExecutor, readBoardWithoutClosed } from "../plugins/reads/appExecutor";
-import { resyncReads } from "../plugins/reads/resync";
+import { resyncReads, retryFailedReads } from "../plugins/reads/resync";
 import type { AccountArrival } from "../settings/accountArrival";
 import { detectVoiceSupport } from "../voice/voiceInput";
 import { recognizerPlace } from "../voice/whisperClient";
@@ -120,6 +120,12 @@ type ShellCore = {
   initialized: boolean;
   /** Boot cards are present without an entrance; later shown surfaces may reveal. */
   cardsSnapshotLoaded: boolean;
+  /**
+   * The window's last read of the cards failed, so `cardsSnapshotLoaded`
+   * waits on a read nothing else would ask: the next return to reach asks it
+   * again (applyThisMac), as sightings wait on a loaded stack (useSeenReport).
+   */
+  cardsReadFailed: boolean;
   bootCardId: string | null;
   /**
    * Settings section to select when opening Settings (the restore card
@@ -235,6 +241,11 @@ type ShellCore = {
    */
   secretsCrewOff: boolean;
   /**
+   * Whether calls with the first mate are offered here (`inf:call:shown`,
+   * docs/live-voice.md, "Where calls are offered"). False until read.
+   */
+  callsShown: boolean;
+  /**
    * Reads the stage again from the Mac this one controls, after a gap it
    * could not replay (that Mac restarted, or this one was away too long),
    * settling once the cards, their threads, the board, the release notes,
@@ -311,6 +322,14 @@ function readSecretsShown(): void {
     .catch(() => {});
 }
 
+/** Whether calls are offered (`inf:call:shown`); unanswered, the last known stays. */
+function readCallsShown(): void {
+  void window.infinitary.voice
+    .callShown()
+    .then(({ shown }) => useShellStore.setState({ callsShown: shown }))
+    .catch(() => {});
+}
+
 /**
  * The reads the window asks once and otherwise follows by push: a read
  * refused while the link was down is asked again when it comes back
@@ -327,10 +346,30 @@ function readBrowserPolicy(): void {
     .catch(() => {});
 }
 
+/**
+ * Reads the cards and sets what `loaded` gives once they are applied, and
+ * resolves to whether they were read. A read that fails is remembered (`cardsReadFailed`) rather than only swallowed, as
+ * `cardsSnapshotLoaded` would otherwise stay false until the next catch-up.
+ */
+function loadCards(
+  get: ShellGet,
+  set: (partial: Partial<ShellState>) => void,
+  loaded: () => Partial<ShellState>,
+): Promise<boolean> {
+  return readCardsAgain(get, () => set({ ...loaded(), cardsReadFailed: false })).then(
+    () => true,
+    () => {
+      set({ cardsReadFailed: true });
+      return false;
+    },
+  );
+}
+
 function readOnceAgain(): void {
   void readReleaseNotes();
   readDevicesShown();
   readSecretsShown();
+  readCallsShown();
   readBrowserPolicy();
 }
 
@@ -388,6 +427,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   stripPage: null,
   initialized: false,
   cardsSnapshotLoaded: false,
+  cardsReadFailed: false,
   bootCardId: null,
   settingsSection: null,
   settingsItem: null,
@@ -409,6 +449,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
   firstMateTakeOver: null,
   firstMateRefused: null,
   secretsShown: false,
+  callsShown: false,
   secretsCrewOff: false,
   applyThisMac: (thisMac) => {
     const before = get().thisMac;
@@ -451,24 +492,23 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     )
       void get().resync();
     // The link came back, here or to the Mac this one controls: what the
-    // window asked once is asked again, as a refused read is never retried.
-    if (
-      (thisMac.role === "home" &&
-        before?.role === "home" &&
-        (thisMac.linkBack ?? 0) > (before.linkBack ?? 0)) ||
-      (isView(thisMac) &&
-        thisMac.contact === "in-reach" &&
-        !(isView(before) && before.contact === "in-reach"))
-    ) {
+    // window asked once, and each read it follows whose last run failed, is
+    // asked again, as nothing else retries a refused read.
+    // A view's return within the link's grace, or one the welcome replayed,
+    // keeps `contact` in reach and says itself only by `linkBack`, which
+    // linkCameBack counts too.
+    const linkBack = linkCameBack(before, thisMac);
+    if (linkBack) {
       readOnceAgain();
+      retryFailedReads();
       set((s) => ({ linkReturns: s.linkReturns + 1 }));
     }
+    if (linkBack && get().cardsReadFailed)
+      void loadCards(get, set, () => ({ cardsSnapshotLoaded: true }));
   },
   resync: async () => {
     set({ cardsSnapshotLoaded: false });
-    const reads: Promise<unknown>[] = [
-      readCardsAgain(get, () => set({ cardsSnapshotLoaded: true })).catch(() => {}),
-    ];
+    const reads: Promise<unknown>[] = [loadCards(get, set, () => ({ cardsSnapshotLoaded: true }))];
     for (const cardId of Object.keys(get().threads))
       reads.push(
         window.infinitary.cards
@@ -511,6 +551,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     readDevicesShown();
     // Asked once too: a build keeps protected storage or not for as long as it runs.
     readSecretsShown();
+    readCallsShown();
     window.infinitary.policy?.onChange(setBrowserPolicy);
     readBrowserPolicy();
     window.infinitary.cards.onCards((cards) => get().applyCards(cards));
@@ -529,10 +570,11 @@ export const useShellStore = create<ShellState>()((set, get) => ({
     window.infinitary.events.on((event) => get().applyEvent(event));
     // Unanswered (a Mac this one controls is out of reach): the stage stays
     // as it is, and reads again when that Mac is back (resync).
-    void readCardsAgain(get, () =>
-      set({ cardsSnapshotLoaded: true, bootCardId: shownEntry(get())?.id ?? null }),
-    )
-      .then(() => openNotifiedCard(get))
+    void loadCards(get, set, () => ({
+      cardsSnapshotLoaded: true,
+      bootCardId: shownEntry(get())?.id ?? null,
+    }))
+      .then((read) => (read ? openNotifiedCard(get) : undefined))
       .catch(() => {});
     // The crew orbit's roster at boot (a side channel, never shell state).
     void readBoard();
@@ -750,6 +792,7 @@ export const useShellStore = create<ShellState>()((set, get) => ({
           you: event.text,
           reply: null,
           ...(event.through ? { through: event.through } : {}),
+          ...(event.spoken ? { spoken: true as const } : {}),
           ...(event.askId !== undefined ? { askId: event.askId } : {}),
           ...(event.sentAt !== undefined ? { sentAt: event.sentAt } : {}),
           ...(event.files && event.words !== undefined

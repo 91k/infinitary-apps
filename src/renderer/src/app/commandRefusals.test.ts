@@ -51,6 +51,7 @@ const HOME: RefusalState = {
   devicesShown: true,
   secretsShown: true,
   secretsCrewOff: false,
+  callsShown: true,
   pendingCardActions: {},
   lastTurn: { you: "Is it done?", reply: { text: "Not yet." } },
 };
@@ -278,6 +279,17 @@ describe("why a window command cannot run now", () => {
     );
   });
 
+  // The captain, on the desktop call: "let's gate this to alpha builds for now".
+  it("refuses a call in a build that offers none, and still ends one that is on", () => {
+    const stable = { ...HOME, callsShown: false };
+    for (const id of ["call.toggle", "call.mute"] as const) {
+      expect(commandRefusal(id, stable, CLEAR), id).toBe("Calls are not in this build");
+      expect(commandRefusal(id, stable, { ...CLEAR, onCall: true }), id).toBeNull();
+    }
+    expect(commandRefusal("call.toggle", HOME, CLEAR)).toBeNull();
+    expect(commandRefusal("call.mute", HOME, CLEAR)).toBe("No call is on");
+  });
+
   // INF-7715's plan, the captain's pick "turn off the crew's part and say why":
   // the keyboard's Move from another tool stays off with the button's reason.
   it("refuses Move from another tool where this computer cannot confirm the person", () => {
@@ -321,6 +333,14 @@ describe("why a window command cannot run now", () => {
       "No update is available",
     );
     expect(commandRefusal("updates.home", HOME, CLEAR)).toBe("No update is available");
+  });
+
+  // INF-14651's plan: these commands act on the first mate's computer, so their refusal names it.
+  it("says the first mate's computer is out of reach where its update cannot be checked or shown", () => {
+    const away = { ...CLEAR, checksUpdates: false, updateAvailable: false, updateAway: "Mac mini" };
+    for (const command of ["updates.check", "updates.show"] as const)
+      expect(commandRefusal(command, HOME, away)).toBe("Mac mini is out of reach");
+    expect(commandRefusal("updates.show", HOME, CLEAR)).toBe("No update is available");
   });
 
   it("INF-1879: the new Done control preserves the existing recording focus guard", () => {

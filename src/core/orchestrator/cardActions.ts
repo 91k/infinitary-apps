@@ -36,10 +36,11 @@ import { SECRET_ASK_CARD_WORDS, SECRET_USE_CARD, secretRowsProblem } from "@shar
 import type { TaskBrowserHandle } from "@shared/taskBrowser";
 import { ACTION_VALUE_MAX_BYTES } from "../../shared/plugins/bridge";
 import { askedFromAView, askingViewLists } from "../askedFromAView";
-import { THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
+import { askedFromTheCommand, THROUGH_THE_COMMAND, throughNow } from "../askedFromTheCommand";
 import { keepFiles, keepImages } from "../attachments";
 import { browserPolicyResult, isOpenBrowser } from "../browser/browserPolicy";
 import type { BrowserReturned, BrowserSlotFree, PageUnanswered } from "../browser/taskBrowsers";
+import { CARD_DRAFTS_CHANGE } from "../connection/cardCompatibility";
 import type { CaptainInputPlace } from "../devices/captainPlaces";
 import type { IntegrationAskTaken } from "../integrations";
 import { type MessageFile, withKeptFiles, withPastedFiles } from "../overflow";
@@ -121,6 +122,7 @@ export class CardChoiceUnavailableError extends Error {
 function mergeBehindRefusal(behind: MergeBehind | undefined): string {
   if (behind?.why === "earlier") return m.mergeRefusedEarlier();
   if (behind?.why === "unpushed") return m.mergeRefusedUnpushed();
+  if (behind?.why === "committed") return m.mergeRefusedCommitted();
   if (behind?.why === "other")
     return "Another pull request became this task's current change after this card went up, so I did not merge. The card now says so.";
   const version = behind?.current ? `, ${behind.current.slice(0, 7)},` : "";
@@ -172,7 +174,7 @@ export class CardActions {
   ): CardThread {
     const reply: Exclude<typeof payload, string> =
       typeof payload === "string" ? { text: payload } : payload;
-    return this.replyToCard(
+    const thread = this.replyToCard(
       cardId,
       reply.text ?? "",
       reply.images,
@@ -184,6 +186,12 @@ export class CardActions {
       projectFilter,
       reply.attachedFiles,
     );
+    // A window or the phone sends its card field whole and empties it. The
+    // captain's command sends words typed elsewhere, and a view that keeps no
+    // drafts sent a field of its own, so the field the draft keeps stays.
+    if (!askedFromTheCommand() && (!askedFromAView() || askingViewLists(CARD_DRAFTS_CHANGE)))
+      this.core.options.emptyCardField?.(thread.cardId);
+    return thread;
   }
 
   /**
@@ -632,7 +640,7 @@ export class CardActions {
     }
     const exception =
       chosen.passes === "checks" && source === "chrome"
-        ? this.merges.checkExceptionTarget(card)
+        ? this.merges.exceptionFromClick(card, actionId)
         : undefined;
     if (chosen.passes === "checks" && source === "chrome" && !exception)
       throw new CardChoiceUnavailableError("action-changed");
@@ -1136,6 +1144,8 @@ export class CardActions {
         if (effect.integration) {
           // Integration asks can only be answered on the app's own card.
           if (card.author !== "host") return {};
+          // A kept github_write's standing yes (docs/forge.md, "A write that asks").
+          const standing = effect.standing;
           if (takenCard)
             void this.writeAsks.answerIntegrationCard(
               card.id,
@@ -1145,6 +1155,9 @@ export class CardActions {
               takenCard,
               answers,
               effect.pick,
+              standing
+                ? (sent) => this.standingYes(card, choice, taskId, standing, sent)
+                : undefined,
             );
           return {};
         }

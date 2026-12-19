@@ -17,7 +17,7 @@ import { parseAccountKey } from "../placed/placedAccounts";
 import { sameModel } from "../placed/placedSpecs";
 import { runbooksUnder, sessionPolicy } from "../policy/sessionPolicy";
 import { crewRunbookText, crewServing } from "../runbooks/runbooks";
-import { summaryCompaction } from "../session/compaction";
+import { compactionNow, SESSION_COMPACTION, summaryCompaction } from "../session/compaction";
 import {
   type ConversationFacts,
   conversationWorking,
@@ -33,6 +33,7 @@ import {
   type SessionFactory,
   type SessionSpec,
 } from "../session/session";
+import { mergingClose } from "../storage/changeProjection";
 import { INBOX_ATTEMPT_MAX, type InboxRow } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
@@ -46,6 +47,7 @@ import type { InterruptSource, MoveTarget, TaskRuntime } from "./crewRuntime";
 import {
   type CrewmateRestart,
   type CrewmateSpec,
+  crewmateCopiesFiles,
   crewmateProcedureFor,
   crewmateRenewedNote,
   crewmateResumeToken,
@@ -58,6 +60,7 @@ import { notePersonalRead } from "./personalRead";
 import { premiumWaitAt } from "./premiumHold";
 import { keptOn, reopenedOn } from "./reopenedOn";
 import { noteOpenedAt, openOnLane } from "./repairConversations";
+import { foldStandingWords, restartStanding, rowsWithStanding } from "./restartStanding";
 import { restBuilder } from "./restingBuilder";
 import { describeStatus } from "./settleService";
 import { ModelWaitError, NotAcceptedError, OpenedNothingError } from "./taskMoves";
@@ -88,11 +91,20 @@ function distinctFrom(token: string | undefined, from: string): boolean {
 
 /**
  * How long a Claude crewmate waits with nothing running before its client
- * process lets go (`letGoIdleClients`). Over 14 days of crewmate waits
- * between turns (median 5.3 minutes), 5 minutes let go of 84% of the
- * waiting time, and the provider's cache outlasts it.
+ * process lets go (`letGoIdleClients`). Each waiting client holds about
+ * 150 MB, which matters most when several finished crewmates wait at once;
+ * most waits between turns outlast a minute, so the next message usually
+ * waits for a client start, and the provider's hour-long cache outlasts
+ * the wait.
  */
-export const IDLE_CLIENT_MS = 5 * 60 * 1000;
+export const IDLE_CLIENT_MS = 60 * 1000;
+
+/**
+ * How often the idle-client job asks (`CrewWatch.startWatchdog`): a client
+ * goes at most this long after `IDLE_CLIENT_MS`. A whole number of the
+ * rest clock's steps (`REST_STEP_MS`), which wakes the process anyway.
+ */
+export const IDLE_CLIENT_LOOK_MS = 15 * 1000;
 
 export class CrewSessions {
   /** Each task's conversation opening here now (`resumeTask`), which a plain resume joins. */
@@ -209,7 +221,7 @@ export class CrewSessions {
     if (this.core.options.runbooks) {
       const served = this.core.options.runbooks.crew(
         this.core.briefs.runbookFacts(task.id, briefed.procedure, binding.backend),
-        crewServing(policy),
+        crewServing(policy, this.core.options.computerPolicyOf?.(task.id)),
       );
       servedRunbooks = runbooksUnder(served.served, policy);
       Object.assign(briefed, {
@@ -238,6 +250,8 @@ export class CrewSessions {
     }
     const approvalMode = openUnderApproval(this.core, task, crewmate.machineId)?.mode;
     const served = approvalMode ? { ...briefed, approvalMode } : briefed;
+    // Its computers paragraph rides its turns, which name the files command only where it has it.
+    task.copiesFiles = crewmateCopiesFiles(served);
     const spec = this.core.options.sessionSpec
       ? this.core.options.sessionSpec(served, binding)
       : crewmateSessionSpec(this.core.options.paths, served, binding);
@@ -261,7 +275,11 @@ export class CrewSessions {
     spec.personalResources = !spec.fenced && !policy.disablePersonalResources && optedIn;
     if (policy.disableClaudePluginSkills) spec.noClaudePluginSkills = true;
     const summaryPoint = this.core.options.summaryPoint;
-    if (summaryPoint) spec.compaction = () => summaryCompaction(summaryPoint());
+    if (summaryPoint) {
+      // Automatic stays the spec's own rule, read from what it was served.
+      const automatic = compactionNow(spec.compaction) ?? SESSION_COMPACTION;
+      spec.compaction = () => summaryCompaction(summaryPoint(), automatic);
+    }
     const crewApproval = this.core.options.crewApproval;
     if (crewApproval)
       spec.approval = () =>
@@ -359,9 +377,17 @@ export class CrewSessions {
   ): void {
     const renewal = session.takeRenewal();
     if (renewal) {
-      this.core.options.tasks.note(task.id, crewmateRenewedNote(renewal), {
+      const line = crewmateRenewedNote(renewal);
+      this.core.options.tasks.note(task.id, line.text, {
         news: false,
-        data: { conversation: { from: renewal.from, changed: [...renewal.changed] } },
+        data: {
+          ...(line.said ? { said: line.said } : {}),
+          conversation: {
+            from: renewal.from,
+            changed: [...renewal.changed],
+            ...(renewal.parts ? { parts: { ...renewal.parts } } : {}),
+          },
+        },
       });
     } else if (unopenable) {
       this.core.options.tasks.note(
@@ -463,6 +489,7 @@ export class CrewSessions {
       taskKey: task.key || task.id,
       ...(saved ? { saved } : {}),
       ...this.savedPlan(task.id),
+      ...this.foldStanding(task.id, told),
     });
   }
 
@@ -493,7 +520,17 @@ export class CrewSessions {
       taskKey: record.key || taskId,
       ...(saved ? { saved } : {}),
       ...this.savedPlan(taskId),
+      ...this.foldStanding(taskId, told),
     });
+  }
+
+  /** The list a fold line serves after it (`foldStandingWords`), read now. */
+  private foldStanding(taskId: string, told: "folded" | "maybe"): { allowed?: string } {
+    const allowed = foldStandingWords(
+      told,
+      restartStanding(this.core.options.tasks, this.core.options.tasks.get(taskId)),
+    );
+    return allowed ? { allowed } : {};
   }
 
   /** The task's saved plan for its fold line, when it has one. */
@@ -567,6 +604,23 @@ export class CrewSessions {
   }
 
   /**
+   * `rows` as the turn composed now serves them: each restart's row with the
+   * task's list and policies read at this moment (`restartStanding`), so the
+   * conversation that replaced the earlier one reads them after its brief.
+   * The copies are never written back.
+   */
+  withStandingNow<Row extends Pick<InboxRow, "facts">>(
+    taskId: string,
+    rows: readonly Row[],
+  ): Row[] {
+    if (!rows.some((row) => row.facts?.kind === "conversation-restart")) return [...rows];
+    return rowsWithStanding(
+      rows,
+      restartStanding(this.core.options.tasks, this.core.options.tasks.get(taskId)),
+    );
+  }
+
+  /**
    * A renewed conversation's reason still waiting on the lane, claimed for
    * the turn about to start so it rides that turn and a clean end acks it.
    */
@@ -577,7 +631,7 @@ export class CrewSessions {
       .filter((row) => row.facts?.kind === "conversation-restart" && !claimed.has(row.id));
     if (leading.length === 0) return [];
     this.core.options.inbox.markDelivered(leading.map((row) => row.id));
-    return leading;
+    return this.withStandingNow(taskId, leading);
   }
 
   async cleanupFailedSpawn(task: TaskRuntime): Promise<void> {
@@ -701,6 +755,7 @@ export class CrewSessions {
             from: movedFrom,
             changed: "computer",
             to: this.core.moves.computerName(this.core.moves.computerOf(record)),
+            ...(moved?.joined ? { joined: true as const } : {}),
             ...(moved?.away
               ? {
                   leftBehind: {
@@ -1370,12 +1425,14 @@ export class CrewSessions {
       // After the purge and straight to the Firstmate: the task is closed,
       // so a triage wake would be set aside unread (WI-2), and a terminal
       // failure is the captain's to hear.
+      const merged = mergingClose(this.core.options.tasks.get(task.id)?.closedReason);
       this.core.hooks().notifyOp(
         {
           facts: {
             kind: "task-failed",
             task: { id: task.id, title: task.title },
             error: capWithOverflow(error ?? "unknown error", "task-failed"),
+            ...(merged ? { merged: true as const } : {}),
           },
         },
         "agent",

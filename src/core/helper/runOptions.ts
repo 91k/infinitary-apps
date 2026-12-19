@@ -10,6 +10,7 @@ import type { SystemPackageKind } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
 import type { HomeLinkOptions, HomeLinkState } from "../devices/homeLink";
 import type { MoveDeps } from "../folderMove/move";
+import type { HomeAtLogin } from "../homeMove/arriving";
 import type { ReachDial } from "../homeMove/reach";
 import type { FreeBytes } from "../homeMove/space";
 import type { HostCapabilities, HostChildSpawner, HostKeychain, HostNotifications } from "../host";
@@ -17,11 +18,13 @@ import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import type { DiskDiscovery } from "../placed/diskVolumes";
 import type { LoadLine } from "../placed/loadLine";
 import type { ShellGroups } from "../placed/shellGroups";
+import type { AwakePort } from "../placed/stayAwake";
 import type { ManagedPolicyOwner } from "../policy/managedPolicy";
 import type { SessionFactories } from "../session/session";
 import type { StandbyLockHost } from "../standby/lock";
 import type { ClientTailscaleDialer } from "../tailscale/clientDialer";
 import type { LeftBehindHere } from "../tasks/leftBehind";
+import type { RootUpdater } from "../update/rootUpdater";
 import type { createOrgTelemetry } from "../usageReport/createOrgTelemetry";
 import type { ComputerAccounts } from "./accounts";
 import type { BackgroundContext } from "./background";
@@ -64,12 +67,13 @@ export type StartHelperOptions = {
   /** Whether it runs from a packaged app; the dev and test endpoint overrides are read only off one. */
   packaged?: boolean;
   /**
-   * The app's own git helper (`resources/git-askpass`), which every child
-   * it starts is given to answer a host with this computer's own sign-in.
+   * The app's own git credential helper (`resources/git-credential-infinitary`),
+   * which every child it starts names for this computer's git endpoint, so
+   * its git reaches a host with this computer's own sign-in (`openGitRoute`).
    * A test that starts no git leaves it out, and the process's git is left
    * as it is.
    */
-  gitAskpass?: string;
+  gitHelper?: string;
   /**
    * The app's own automatic fseventsd restart program on a Mac, which turning
    * the job on copies for root and every reading compares root's copy with.
@@ -77,6 +81,11 @@ export type StartHelperOptions = {
    * Mac as one built before the feature and offers no opt-in.
    */
   fseventsdHelper?: string;
+  /**
+   * Infinitary's own command folders here (`appCommandFolders`), which a
+   * protected run may never name (docs/secrets.md, "The crew's pre-check").
+   */
+  commandFolders?: string[];
   /**
    * This Mac's saved passwords, where Claude Code keeps its login: a Claude
    * sign-in looks there for the login already here, and its allowance is
@@ -90,6 +99,8 @@ export type StartHelperOptions = {
   typefaceProbe?: TypefaceProbe;
   /** Host memory observations, independent of accounts and conversations. */
   resourceMemory?: (gate?: ResourceMemoryGate) => Promise<ResourceMemory | null>;
+  /** Whether someone uses this computer now; undefined where it cannot tell. */
+  someoneUsing?: () => boolean | undefined;
   /**
    * This computer's browser engine and command process, which its tasks'
    * own browsers run on (docs/task-browser.md, "On another computer");
@@ -159,9 +170,14 @@ export type StartHelperOptions = {
   /**
    * Opens the WebSocket to the home: by default where the grant dials now,
    * read again on every dial (`homeDialOptions`), then every other address
-   * it keeps, then `findHome`, unless a test stands in its own.
+   * it keeps, then `findHome`, unless a test stands in its own. `signal`
+   * ends a dial still under way, as when the connection closes.
    */
-  dial?: (grant: DeviceGrant, reached: (at: string) => void) => Promise<WebSocket>;
+  dial?: (
+    grant: DeviceGrant,
+    reached: (at: string) => void,
+    signal?: AbortSignal,
+  ) => Promise<WebSocket>;
   /**
    * The addresses heard announcing Infinitary on the local network, the
    * dial's last way to the home (docs/helper.md, "Finding the home again"):
@@ -232,6 +248,11 @@ export type StartHelperOptions = {
    * and its own confirmation of the person; absent, it keeps no secrets.
    */
   standbyLock?: StandbyLockHost;
+  /**
+   * This computer's own way to stay awake while work runs there
+   * (docs/helper.md, "Staying awake while it works"); absent, it never holds.
+   */
+  awake?: AwakePort;
   /** Where notes about the work go; the folder's own `work.log` unless a test stands in its own. */
   log?: (line: string) => void;
   /**
@@ -261,6 +282,13 @@ export type StartHelperOptions = {
   /** The program that runs the package install's root step; this system's `sudo` unless a test stands in its own. */
   sudo?: string;
   /**
+   * The deb's or rpm's own updater (docs/linux-packages.md, "Updates with no
+   * password"): where this account may run it with no password, the hello
+   * says no system package and the update order runs it. A packaged deb or
+   * rpm run reads the system's unless a test stands in its own.
+   */
+  rootUpdater?: RootUpdater;
+  /**
    * The program a download here checks its publisher with (`downloadHere`):
    * this Mac's own codesign unless a development run or a test stands in
    * its own.
@@ -270,6 +298,12 @@ export type StartHelperOptions = {
   downloadIdleSeconds?: number;
   /** How long a copy an update kept has to reach the home before it goes back; the update's wait unless a test says. */
   trialSeconds?: number;
+  /**
+   * The installed package's program a kept AppImage goes back to when it
+   * loses its sandbox (`giveWayBackToPackage`); the Linux packages' own
+   * unless a test says.
+   */
+  packageProgram?: string;
   /**
    * How the one-time move runs here when the home sends an app that keeps
    * its work in another folder (`updateHere`); this computer's own unless a
@@ -296,6 +330,8 @@ export type StartHelperOptions = {
    * started; a computer that cannot start one takes no move.
    */
   startHome?: () => Promise<boolean>;
+  /** Start at login for that first mate, which a move sets as the captain chose; absent where nothing starts one. */
+  homeAtLogin?: HomeAtLogin;
   /** Where a first mate here would answer; this computer's own offered addresses unless a test says. */
   homeAddresses?: () => string[];
   /** This user's home folder, where a moved first mate's projects and Claude conversations land; the real one unless a test says. */

@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { type ProcessResources, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
+import { RESOURCE_READ_TIMEOUT_MS } from "@shared/resourceReadTimeout";
+import type { ProcessResources } from "@shared/resources";
 import { hostEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
 import { readProcTable } from "./linuxProcesses";
@@ -20,6 +21,13 @@ export type ProcessReading = {
    * group's own identity, whichever program holds the leader's number now.
    */
   groupStarted?: string;
+  /**
+   * On Windows, each larger job the app keeps that holds the program too,
+   * from the innermost out, by its leader and the birth the app kept for that
+   * leader: a job the app makes for a program already in a job is made inside
+   * it, as a heavy run's is inside its crewmate shell's, and no program leaves either.
+   */
+  outerGroups?: { group: number; started: string }[];
   started: string;
   /** Wall-clock birth, at the stamp's whole-second precision or finer; absent when unreadable. */
   bornMs?: number;
@@ -252,7 +260,16 @@ export type ProcessPass = {
   beganWall: number;
   /** Linux only: each readable program's working folder, read in the same pass. */
   folders?: Map<number, string>;
+  /** Linux only: each program's name as `stat` lists it, cut at 15 characters. */
+  names?: Map<number, string>;
 };
+
+/** The program's name from its /proc/PID/stat: the text between the first `(` and the last `)`. */
+export function linuxProcessName(stat: string): string | undefined {
+  const start = stat.indexOf("(");
+  const end = stat.lastIndexOf(")");
+  return start >= 0 && end > start ? stat.slice(start + 1, end) : undefined;
+}
 
 async function linuxPass(): Promise<ProcessPass> {
   const pageSize = await linuxConfigValue("PAGESIZE");
@@ -270,11 +287,14 @@ async function linuxPass(): Promise<ProcessPass> {
       : undefined;
   const rows: ProcessReading[] = [];
   const folders = new Map<number, string>();
+  const names = new Map<number, string>();
   for (const [name, stat, statm, cwd] of table.entries) {
     const row = linuxProcess(Number(name), stat, statm, pageSize, ticks, bootMs);
     if (!row) continue;
     rows.push(row);
     if (cwd) folders.set(row.pid, cwd.replace(/ \(deleted\)$/, ""));
+    const program = linuxProcessName(stat);
+    if (program) names.set(row.pid, program);
   }
   return {
     rows: rows.length ? rows : null,
@@ -282,6 +302,7 @@ async function linuxPass(): Promise<ProcessPass> {
     ended: table.ended,
     beganWall: table.beganWall,
     folders,
+    names,
   };
 }
 
@@ -319,6 +340,7 @@ const passes = new SharedPass<ProcessPass>(onePass, (pass) => ({
   ...pass,
   rows: pass.rows?.map((row) => ({ ...row })) ?? null,
   ...(pass.folders ? { folders: new Map(pass.folders) } : {}),
+  ...(pass.names ? { names: new Map(pass.names) } : {}),
 }));
 
 /**

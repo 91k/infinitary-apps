@@ -158,6 +158,8 @@ export const cutOffSchema = z.object({
   resetsAt: z.number().optional(),
   /** The model a refusal for usage credits held, where the plan's allowance did not (`docs/quota.md`, "A hold on one model"). */
   model: z.string().min(1).optional(),
+  /** The model group whose own spent limit holds `model`, as the provider names it (`model-hold-limits.md`). */
+  limit: z.string().min(1).optional(),
 });
 
 /**
@@ -208,6 +210,13 @@ export const turnFailedSchema = z.object({
    * from a backend that reports prose only, and on an older side.
    */
   refused: z.object({ category: z.string().optional() }).optional(),
+  /**
+   * The server's own reason for a request it refused, as a custom
+   * connection's guarded transport kept it: one cleaned line, cut, never a
+   * secret (docs/custom-api.md, "P1: guarded transport"). It rides beside
+   * `error`, never in it. Absent from every other backend, and on an older side.
+   */
+  serverReason: z.string().optional(),
   /**
    * A Claude Code policy left the client in neither permission bypass nor
    * auto mode, so a crewmate's commands and edits would each wait for a yes
@@ -651,6 +660,8 @@ export const fmEventSchema = z.discriminatedUnion("type", [
     text: z.string(),
     /** Sent from the captain's own command, `infinitary-axi`, not the window. */
     through: throughSchema.optional(),
+    /** Spoken on a call with the first mate (docs/live-voice.md), not typed. */
+    spoken: z.literal(true).optional(),
     /** The message's id, which a take back names (src/shared/lastTurn.ts). Absent from an older core. */
     askId: z.string().optional(),
     /** When the core accepted the message, in ms since the epoch. Absent from an older core. */

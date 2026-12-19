@@ -45,8 +45,11 @@
     "resources/runbooks/*/panel/**/*.ts",
     "resources/runbooks/*/panel/**/*.tsx",
     "src/shared/**/*.ts",
+    // The page a shared card's link opens (docs/card-links.md).
+    "src/share-page/**/*.ts",
     "tests/fixtures/cardAnnotations.ts",
     "tests/fixtures/crewmateTabFiles.ts",
+    "tests/fixtures/waitingPictures.ts",
     "tests/fixtures/oversized-card/**/*.ts",
     // The key table with lists that the Settings rows test draws.
     "tests/fixtures/policyListRules.ts",
@@ -68,6 +71,8 @@
     "tests/helpers/architectureMap.ts",
     // The seeded generator a panel's property test draws its cases from.
     "tests/helpers/seededRandom.ts",
+    // The 280-tool stand-in's tool names, which the group rules' browser test draws.
+    "tests/helpers/trackerTools.ts",
     // The window API and the shell's installed keys, which the browser layer
     // runs in its page as the preload and main run them.
     "src/preload/api.ts",

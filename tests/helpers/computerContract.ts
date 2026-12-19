@@ -349,6 +349,9 @@ export function computerContract(
           providerId: CLAUDE_PROVIDER_ID,
           label: views.find((row) => row.id === id)?.label,
           enabled: true,
+          // Both stand-in accounts are Claude subscription sign-ins; a Grok
+          // picture is gated on this kind (docs/image-generation.md).
+          kind: "subscription_oauth",
           // The stand-in's login is the Terminal's (`binding` `default-login`).
           onTerminalLogin: true,
           onAccess: false,

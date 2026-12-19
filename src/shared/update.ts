@@ -40,7 +40,17 @@ export type UpdateLetGo = z.infer<typeof updateLetGoSchema>;
  * How an install is asked. `now` comes only from a view from before the
  * save's limit cut what still ran, and is read as a plain install.
  */
-export const updateInstallOptionsSchema = z.strictObject({ now: z.literal(true).optional() });
+export const updateInstallOptionsSchema = z.strictObject({
+  now: z.literal(true).optional(),
+  /**
+   * The person ticked "From now on, install updates with no password" beside
+   * Install on this computer's own Version row (`linux-password-free-updates.md`):
+   * the system asks the password once to allow Infinitary's own updater,
+   * then this install and every later one runs it with none. Only this
+   * computer's own window sends it; a view's install never does.
+   */
+  allowPasswordFree: z.literal(true).optional(),
+});
 export type UpdateInstallOptions = z.infer<typeof updateInstallOptionsSchema>;
 
 export const updateStatusSchema = z.object({
@@ -69,6 +79,14 @@ export const updateStatusSchema = z.object({
       restarts: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * A deb or rpm whose package ships Infinitary's own updater
+   * (docs/linux-packages.md, "Updates with no password";
+   * `linux-password-free-updates.md`): `on` when this account may run it
+   * with no password now, and `line`, the one command that allows it at
+   * the computer, with no screen too. Absent for every other copy.
+   */
+  passwordFree: z.object({ on: z.boolean(), line: z.string() }).optional(),
   /** The local app owns a persistent choice, independently of the installed version. */
   channelChoice: z.boolean().optional(),
   phase: z.enum(["idle", "checking", "downloading", "installing", "ready", "error"]).optional(),

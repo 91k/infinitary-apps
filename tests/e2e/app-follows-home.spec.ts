@@ -9,6 +9,7 @@ import { startMockProvider } from "./mockProvider";
 import { heroShot, regionShot } from "./pictures";
 import { promptInput } from "./prompt";
 import { showCard, shownCard } from "./stack";
+import { runFromSearch } from "./windowKeys";
 
 /**
  * An app open on another computer follows the version of the computer it
@@ -29,6 +30,8 @@ import { showCard, shownCard } from "./stack";
 
 const HOME = "Mac mini";
 const VIEW = "MacBook Air";
+/** A second computer controlling the home, on the home's version. */
+const OTHER_VIEW = "MacBook Pro";
 const OLDER = "0.0.1";
 
 /**
@@ -36,7 +39,7 @@ const OLDER = "0.0.1";
  * it cannot follow. Its stand-in installer writes each version that reached
  * it into `installs`.
  */
-function viewEnv(installs: string | null): Record<string, string> {
+function viewEnv(installs: string | null, failedDownloads = 0): Record<string, string> {
   return {
     INFINITARY_DEVICE_NAME: VIEW,
     INFINITARY_UPDATE_CURRENT_VERSION: OLDER,
@@ -44,17 +47,23 @@ function viewEnv(installs: string | null): Record<string, string> {
       ? {
           INFINITARY_MAC_UPDATE_STAND_IN: OLDER,
           INFINITARY_MAC_UPDATE_STAND_IN_INSTALLS: installs,
+          INFINITARY_MAC_UPDATE_STAND_IN_FAILS: String(failedDownloads),
         }
       : {}),
   };
 }
 
 /** The app on the other computer, joined as a view of the computer whose window makes the link. */
-async function viewJoining(home: LaunchedApp, installs: string | null): Promise<LaunchedApp> {
+async function viewJoining(
+  home: LaunchedApp,
+  installs: string | null,
+  failedDownloads = 0,
+  env = viewEnv(installs, failedDownloads),
+): Promise<LaunchedApp> {
   const invite = await home.page.evaluate(() => window.infinitary.devices.invite({ kind: "mac" }));
   const view = await launchApp({
     userDataDir: scratchDir("infinitary-app-follows-view-"),
-    env: viewEnv(installs),
+    env,
   });
   // Joining starts the window over, so its answer may never return to this page.
   await view.page.evaluate((link) => {
@@ -170,6 +179,15 @@ test("an app on another computer gets the first mate's computer's version by its
     await step(row, "waiting", m.devicesAppWaiting({ version }));
     // Ready, and nothing reaches the installer while the words wait there.
     expect(installed(installs)).toEqual([version]);
+    // INF-14651's plan: the first mate's computer's update names this app as a computer that
+    // follows it, at the same step, marked as the window that asked.
+    await expect
+      .poll(async () =>
+        (await view.page.evaluate(() => window.infinitary.update.home.status())).followers?.find(
+          (follower) => follower.asker,
+        ),
+      )
+      .toMatchObject({ name: VIEW, step: "waiting", version: OLDER });
     const update = row.getByRole("button", { name: m.devicesUpdateAppNamed({ device: VIEW }) });
     await expect(update).toHaveText(m.devicesUpdateApp());
     await regionShot(row, test.info().outputPath("waiting.png"));
@@ -212,6 +230,104 @@ test("an app on another computer gets the first mate's computer's version by its
   } finally {
     for (const app of opened.reverse()) await app.close().catch(() => {});
     await provider.close();
+  }
+});
+
+// The captain's "why would it not go through by itself? ... we need to do a durable fix so all
+// users and future updates will go smoothly": one download that stopped partway raised the card.
+test("an app on another computer whose download stopped tries again by itself and starts on the version with no card", async () => {
+  test.setTimeout(180_000);
+  const opened: LaunchedApp[] = [];
+  try {
+    const home = await launchApp({
+      userDataDir: scratchDir("infinitary-app-follows-again-"),
+      env: { INFINITARY_DEVICE_NAME: HOME },
+    });
+    opened.push(home);
+    const version = await home.page.evaluate(
+      async () => (await window.infinitary.update.status()).currentVersion,
+    );
+    const installs = join(scratchDir("infinitary-app-follows-again-installs-"), "installs");
+    const view = await viewJoining(home, installs, 1);
+    opened.push(view);
+
+    const card = m.devicesAppCardTitle({ device: VIEW });
+    const titles = () =>
+      home.page.evaluate(async () =>
+        (await window.infinitary.cards.list()).map((shown) => shown.title),
+      );
+    const row = await viewRow(home);
+    // Its first download stops partway: the app's own updater says so, while its row still
+    // says it gets the version by itself and no card asks for it.
+    await expect
+      .poll(async () => (await view.page.evaluate(() => window.infinitary.update.status())).phase, {
+        timeout: 60_000,
+      })
+      .toBe("error");
+    await step(row, "getting", m.devicesAppGetting({ version, percent: "0" }));
+    expect(await titles()).not.toContain(card);
+    const kept = evidence();
+    if (kept) await regionShot(row, join(kept, "app-tries-again-row.png"));
+    // The next try gets it, and nobody uses the app there: it starts again on it.
+    await step(row, "restarting", m.devicesAppRestarting({ version }));
+    await installing(installs, version, 1);
+    expect(await titles()).not.toContain(card);
+    if (kept) await regionShot(row, join(kept, "app-tries-again-restarting-row.png"));
+  } finally {
+    for (const app of opened.reverse()) await app.close().catch(() => {});
+  }
+});
+
+// INF-14651's plan, the captain's pick "A row for every computer, with its version and progress":
+// "you watch each one catch up without leaving General", on the first mate's own window and on a
+// window that controls it.
+test("a computer's row in General moves from getting the version to the same version while General stays open", async () => {
+  test.setTimeout(300_000);
+  const opened: LaunchedApp[] = [];
+  try {
+    const home = await launchApp({
+      userDataDir: scratchDir("infinitary-app-follows-rows-"),
+      withMockProvider: true,
+      env: { INFINITARY_DEVICE_NAME: HOME },
+    });
+    opened.push(home);
+    const other = await viewJoining(home, null, 0, { INFINITARY_DEVICE_NAME: OTHER_VIEW });
+    opened.push(other);
+    const watching = [
+      { name: "home", page: home.page },
+      { name: "controlling", page: other.page },
+    ];
+    for (const { app, page } of [home, other]) {
+      await runFromSearch(app, page, "settings.open");
+      await page.getByRole("tab", { name: "General", exact: true }).click();
+    }
+    const kept = evidence();
+    const rowsSay = async (said: string) => {
+      for (const { name, page } of watching) {
+        const followers = page.locator("[data-home-followers]");
+        await expect(
+          followers.locator("[data-home-follower]").filter({ hasText: VIEW }),
+        ).toHaveAttribute("data-home-follower", said, { timeout: 60_000 });
+        if (kept) await regionShot(followers, join(kept, `rows-${name}-${said}.png`));
+      }
+    };
+
+    // Its first download stops partway, so it is still getting the version while words are typed.
+    const installs = join(scratchDir("infinitary-app-follows-rows-installs-"), "installs");
+    const view = await viewJoining(home, installs, 1);
+    opened.push(view);
+    await rowsSay("getting");
+    await wordsLeft(view.page);
+    await rowsSay("waiting");
+    await promptInput(view.page).fill("");
+    await rowsSay("restarting");
+    // The stand-in replaces nothing, so the app is started again on the home's version here.
+    const viewDir = view.userDataDir;
+    await view.close();
+    opened.push(await launchApp({ userDataDir: viewDir, env: { INFINITARY_DEVICE_NAME: VIEW } }));
+    await rowsSay("same");
+  } finally {
+    for (const app of opened.reverse()) await app.close().catch(() => {});
   }
 });
 

@@ -1,8 +1,10 @@
 import type { Card } from "@shared/cards";
 import type { DeviceView } from "@shared/devices";
+import { said, saidMark } from "@shared/i18n/said";
 import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import type { RepoView } from "@shared/repos";
 import { describe, expect, it } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import type { CoreDispatch } from "../dispatcher";
 import { ProjectChanges } from "./projectChanges";
 import type { RepoRegistry } from "./repoRegistry";
@@ -166,6 +168,41 @@ describe("the app's exact-change card", () => {
   });
 });
 
+// The captain read "Change infra-2?" after a move as the first mate's ask,
+// though nobody asked: the app's own look found the folder's address differs.
+describe("the card the app's own address look raises", () => {
+  it("says the app found a different address in the folder, not that the first mate asks", async () => {
+    const saved = {
+      ...WEBSITE,
+      path: scratchDir("infinitary-address-look-"),
+      origin: "git@github.com:someone/website.git",
+    };
+    const raised: Omit<Card, "author" | "priority" | "status" | "createdAt">[] = [];
+    const changes = new ProjectChanges({
+      repos: {
+        get: () => saved,
+        checkDetails: async () => {},
+        detectedOrigin: async () => "https://github.com/someone/website.git",
+      } as unknown as RepoRegistry,
+      devices: () => [],
+      raiseCard: (card) => raised.push(card),
+      tell: () => {},
+    });
+    changes.bindDispatch((async (channel: string) => {
+      if (channel === "inf:repos:list") return [saved];
+      throw new Error(`No ${channel} here.`);
+    }) as CoreDispatch);
+
+    await changes.inspect(saved.id);
+
+    expect(raised).toHaveLength(1);
+    const body = raised[0]?.body ?? "";
+    expect(body.startsWith(saidMark(said("projectsAddressDiffers"), "p"))).toBe(true);
+    expect(body.endsWith(saidMark(said("projectsAddressKept"), "p"))).toBe(true);
+    expect(body).not.toContain("Your first mate asks");
+  });
+});
+
 // INF-1582: the project-change owner resolves names before applying or offering a change.
 describe("named project placement", () => {
   it("keeps IDs for exact words and proposals, including an offline computer later renamed", async () => {
@@ -274,6 +311,7 @@ describe("the move card's words for rules in a repository's files", () => {
           tasksJoining: () => [],
           automationsAbout: () => 4,
           fileRulesOf: (repoId) => (repoId === "repo-website" ? 2 : 0),
+          runbooksOf: (repoId) => (repoId === "repo-website" ? 1 : 0),
         }),
       raiseCard: (card) => raised.push(card),
       tell: () => {},
@@ -291,5 +329,9 @@ describe("the move card's words for rules in a repository's files", () => {
       ">2 automations from the moving repositories' files move to Sea turned off; turn each on again there.<",
     );
     expect(body).not.toContain("leave the list");
+    // INF-14675's approved plan, part 1: its runbooks move too, arriving off.
+    expect(body).toContain(
+      ">1 runbook from the moving repositories' files arrives in Sea off; add it again there to use it.<",
+    );
   });
 });

@@ -13,7 +13,14 @@ import {
   PROJECT_FONT_FAMILY,
   PROJECT_FONT_PROMPT_MARKER,
 } from "./scenarios/cardContainment";
+import {
+  cardWebRtc,
+  WEBRTC_CARD_PROMPT_MARKER,
+  WEBRTC_CARD_TITLE,
+  WEBRTC_REFUSED,
+} from "./scenarios/cardWebRtc";
 import { pager, showCard } from "./stack";
+import { type StunStandIn, startStunStandIn } from "./stunStandIn";
 
 /**
  * The containment corpus. There is no card-body sanitizer since the
@@ -31,6 +38,7 @@ import { pager, showCard } from "./stack";
  */
 
 let launched: LaunchedApp;
+let stun: StunStandIn;
 
 /**
  * What the corpus achieved inside one frame: whether any vector executed,
@@ -91,7 +99,11 @@ async function probe(page: Page, title: string) {
 }
 
 test.beforeAll(async () => {
-  launched = await launchApp({ withMockProvider: true, scenarios: [cardContainment] });
+  stun = await startStunStandIn();
+  launched = await launchApp({
+    withMockProvider: true,
+    scenarios: [cardContainment, cardWebRtc(stun)],
+  });
   const { page } = launched;
   const input = promptInput(page);
   await input.click();
@@ -102,6 +114,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await launched.close();
+  await stun.close();
 });
 
 test("the whole corpus executes nothing and reaches nothing, on the srcdoc vehicle", async () => {
@@ -249,4 +262,83 @@ test("a preview draws its project's own font file, a damaged one is refused when
       );
   expect(await loads(frameFontUrl("spacegrotesk-latin.woff2"))).toBe("loaded");
   expect(await loads(kept as string)).toBe("refused");
+});
+
+// INF-14667 and INF-14701: no frame policy covers WebRTC, and the window's
+// WebRTC setting still lets a connection reach a TURN server over TCP with
+// words the card chose, so a card's own scripts must find no RTCPeerConnection
+// by any way they can run, in the card's frame or a frame they make.
+test("a card's scripts reach no STUN or TURN server they name through WebRTC", async () => {
+  const { page } = launched;
+  const input = promptInput(page);
+  await input.click();
+  await input.fill(`${SPAWN_PROMPT_MARKER} ${WEBRTC_CARD_PROMPT_MARKER}`);
+  await input.press("Enter");
+  await expect(() => showCard(page, WEBRTC_CARD_TITLE)).toPass({ timeout: 60_000 });
+  await expect(cardBodyElement(page, WEBRTC_CARD_TITLE)).toHaveAttribute(
+    "src",
+    /^app-frame:\/\/card-[0-9a-f-]{36}\/$/,
+  );
+  // The line names each way that made a connection, so a failure says which.
+  await expect(cardBody(page, WEBRTC_CARD_TITLE).getByRole("status")).toHaveText(WEBRTC_REFUSED, {
+    timeout: 20_000,
+  });
+  expect(stun.requests()).toEqual([]);
+});
+
+// INF-14667: the window's WebRTC setting holds for every web contents, the
+// app's own page included, which keeps its RTCPeerConnection; card and panel
+// scripts lose theirs, so this page is where the setting alone shows.
+test("the app's own page sends no WebRTC UDP, reaching a TURN server only over TCP", async () => {
+  const { page } = launched;
+  const server = await startStunStandIn();
+  try {
+    await page.evaluate(
+      async ({ udpPort, tcpPort, words }) => {
+        const servers = [
+          [{ urls: `stun:127.0.0.1:${udpPort}` }],
+          [
+            {
+              urls: `turn:127.0.0.1:${udpPort}?transport=udp`,
+              username: words,
+              credential: "app",
+            },
+          ],
+          [
+            {
+              urls: `turn:127.0.0.1:${tcpPort}?transport=tcp`,
+              username: words,
+              credential: "app",
+            },
+          ],
+        ];
+        await Promise.all(
+          servers.map(async (iceServers) => {
+            const connection = new RTCPeerConnection({ iceServers });
+            connection.createDataChannel("words");
+            // Once gathering ends, each request the connection would send has reached the stand-in.
+            const gathered = new Promise<void>((resolve) => {
+              connection.onicegatheringstatechange = () => {
+                if (connection.iceGatheringState === "complete") resolve();
+              };
+            });
+            await connection.setLocalDescription(await connection.createOffer());
+            await gathered;
+            connection.close();
+          }),
+        );
+      },
+      { udpPort: server.udpPort, tcpPort: server.tcpPort, words: "app-page-words" },
+    );
+    const requests = server.requests();
+    expect(requests.filter((request) => request.transport === "udp")).toEqual([]);
+    // TURN over TCP has no setting; its arrival shows the page's connections ran.
+    expect(requests).toContainEqual({
+      transport: "tcp",
+      method: "allocate",
+      username: "app-page-words",
+    });
+  } finally {
+    await server.close();
+  }
 });

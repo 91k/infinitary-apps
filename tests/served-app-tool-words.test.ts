@@ -195,7 +195,6 @@ async function collectCrewmateSurfaces(): Promise<Surface[]> {
           runtime,
           "/tmp/evidence",
           "/tmp/card-bodies",
-          "America/Los_Angeles (UTC-08:00)",
           true,
           kind,
           "/tmp/temp",
@@ -399,6 +398,14 @@ async function collectCrewmateSurfaces(): Promise<Surface[]> {
   surfaces.push({
     name: "idleNoteNudgeText",
     text: idleNoteNudgeText({ id: "note-1", title: "Note" }, false, true),
+  });
+  surfaces.push({
+    name: "idleNoteNudgeText(stop)",
+    text: idleNoteNudgeText({ id: "note-1", title: "Note" }, false, false, {
+      on: "checks",
+      head: "a".repeat(40),
+      red: ["build"],
+    }),
   });
   surfaces.push({
     name: "renderAnswerShapeSection(retrieval)",

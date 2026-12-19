@@ -4,9 +4,7 @@ import { settingFrom } from "@shared/envSettings";
 import { branchComparePage, forgePlace, GITHUB_COM, isGitHubEnterpriseCloud } from "@shared/forge";
 import { notSignedInText } from "@shared/forges";
 import type { PullReviewer } from "@shared/pullReview";
-import type { NamingRule } from "../../../../shared/runbooks";
 import { requestAbort } from "../../../session/requestLimit";
-import { requireNamed } from "../../../workspace/naming";
 import {
   type ApiProject,
   type ForgeApi,
@@ -36,6 +34,8 @@ import {
   isSignInForgeFailure,
   type MergeAnswer,
   type TeamQueueLeftovers,
+  type WhichChange,
+  whichOf,
 } from "../../forge";
 import { waysUnderRules } from "../../mergeWays";
 import { GitHubAttachments, githubStoryDestination } from "./attachments";
@@ -70,6 +70,8 @@ const API_VERSION = "2022-11-28";
 const ASYNC_MERGE_API_VERSION = "2026-03-10";
 /** How long the app waits before each read of an asynchronous merge's result; after the last it calls the result unknown. */
 const ASYNC_MERGE_READ_DELAYS_MS = [250, 500, 1000, 2000, 3000, 4000];
+/** How long the app waits before each further read of the repository's activity for a rebase merge GitHub has not listed yet. */
+const ACTIVITY_READ_DELAYS_MS = [250, 500, 1000];
 /** The most pages of a branch's rules a reading follows (100 a page). */
 const MAX_RULE_PAGES = 5;
 
@@ -111,8 +113,6 @@ export function githubGraphqlUrl(apiBase: string): string {
 }
 
 export type GitHubForgeOptions = {
-  /** The active naming runbook's rule, read at each use; absent or null, no naming runbook is on. */
-  namingRule?: () => NamingRule | null;
   /** The person's GitHub sign-in, read at call time; undefined = not signed in. */
   token: () => Promise<string | undefined>;
   /**
@@ -159,6 +159,9 @@ type AsyncMergeJson = {
   details?: { uuid?: string; message?: string; sha?: string };
 };
 
+/** One entry of a repository's activity (`GET .../activity`), the fields a rebase merge's start reads. */
+type ActivityJson = { before?: unknown; after?: unknown; activity_type?: unknown } | null;
+
 /**
  * The most check pages a reading follows (100 per page). A suite past that
  * is not read as complete: one pending item stands for the rest, so a
@@ -203,7 +206,7 @@ export class GitHubForge implements Forge {
       place: this.place,
       defaultPerPage: GITHUB_DEFAULT_PER_PAGE,
       route: (method, raw, bodyBytes) => parseApiRequest(method, raw, this.apiProject(), bodyBytes),
-      nextPath: (link) => nextPagePath(link, this.base, this.apiProject()),
+      nextPath: (link, from) => nextPagePath(link, this.base, this.apiProject(), from),
       call: (method, path, body) => this.apiCall(method, path, body),
       releaseUpload: (raw, filename) => this.uploads.releaseUploadRoute(raw, filename),
       upload: (route, file) => this.uploads.uploadRelease(route, file),
@@ -529,17 +532,24 @@ export class GitHubForge implements Forge {
       throw changeWriteError(answer.status, "replacing the description", answer.body);
   }
 
-  async changeFor(branch: string): Promise<ForgeChange | null> {
+  async changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
     const head = encodeURIComponent(
       `${this.location.source?.fullName.split("/")[0] ?? this.owner()}:${branch}`,
     );
+    const onto = which && "base" in which ? `&base=${encodeURIComponent(which.base)}` : "";
+    // A known number is looked for among all of the branch's open ones, one for each base.
+    const length = which && "number" in which ? 100 : 1;
     const pulls = (await this.request(
       "GET",
-      `${this.repoPath()}/pulls?head=${head}&state=open&per_page=1`,
+      `${this.repoPath()}/pulls?head=${head}${onto}&state=open&per_page=${length}`,
     )) as PullJson[];
-    const pull = this.location.source
-      ? pulls.find((item) => item.head.repo?.full_name === this.location.source?.fullName)
-      : pulls[0];
+    const pull = whichOf(
+      this.location.source
+        ? pulls.filter((item) => item.head.repo?.full_name === this.location.source?.fullName)
+        : pulls,
+      which,
+      (item) => ({ number: item.number, base: item.base?.ref }),
+    );
     return pull ? changeOf(pull, branch) : null;
   }
 
@@ -611,8 +621,21 @@ export class GitHubForge implements Forge {
    * neither. A GitHub that does not know the call (an Enterprise Server
    * before it) answers 404, or 400 for the API version the call is
    * documented at, before anything is sent on, and gets the direct merge.
+   * A rebase merge's answer also names where the branch stood before it
+   * (`rebaseStart`).
    */
   async putIn(
+    change: ForgeChange,
+    headSha: string,
+    way: MergeWay | undefined,
+  ): Promise<MergeAnswer> {
+    const answer = await this.merge(change, headSha, way);
+    if (way !== "rebase" || !answer.sha) return answer;
+    return { ...answer, ...(await this.rebaseStart(answer.sha)) };
+  }
+
+  /** The merge `putIn` sends, as GitHub answers it. */
+  private async merge(
     change: ForgeChange,
     headSha: string,
     way: MergeWay | undefined,
@@ -635,11 +658,7 @@ export class GitHubForge implements Forge {
       ...(way === "rebase"
         ? {}
         : {
-            commit_title: requireNamed(
-              change.title ?? "",
-              "pull request title",
-              this.options.namingRule?.() ?? null,
-            ),
+            commit_title: change.squashSubject ?? change.title ?? "",
             commit_message: change.squashMessage ?? change.body ?? "",
           }),
     };
@@ -676,6 +695,39 @@ export class GitHubForge implements Forge {
       "transient",
       `${this.place} had not finished merging ${this.label(change)} when the app stopped reading`,
     );
+  }
+
+  /**
+   * Where the branch stood before a rebase merge GitHub just made, from
+   * GitHub's own record of it in the repository's activity: the `pr_merge`
+   * entry whose new commit is `sha`. A rebase merge writes each of the pull
+   * request's commits again and GitHub's answer names only the last, so
+   * this start is what lets project files count every commit it landed
+   * (docs/project-files.md, "Which text runs"). A merge queue's entry is
+   * never taken, since it can carry other pull requests' commits. The merge
+   * already went in, so a read that fails, or a listing that still lacks it
+   * after the last wait, leaves the start out rather than failing the merge;
+   * the merge's last commit then counts alone.
+   */
+  private async rebaseStart(sha: string): Promise<Pick<MergeAnswer, "from">> {
+    for (const delay of [0, ...ACTIVITY_READ_DELAYS_MS]) {
+      if (delay) await (this.options.sleep ?? sleep)(delay);
+      let listed: unknown;
+      try {
+        listed = await this.request("GET", `${this.repoPath()}/activity?activity_type=pr_merge`);
+      } catch {
+        return {};
+      }
+      if (!Array.isArray(listed)) return {};
+      const entry = (listed as ActivityJson[]).find(
+        (one) => one?.activity_type === "pr_merge" && one.after === sha,
+      );
+      if (entry)
+        return typeof entry.before === "string" && isFullCommitId(entry.before)
+          ? { from: entry.before }
+          : {};
+    }
+    return {};
   }
 
   /** The direct merge (`PUT .../merge`), for a GitHub without the asynchronous one. */
@@ -855,7 +907,7 @@ export class GitHubForge implements Forge {
     return { ...changeOf(pull, change.branch), draft: false };
   }
 
-  async pull(number: number): Promise<ForgePull> {
+  async pull(number: number, options?: { description: true }): Promise<ForgePull> {
     const pull = (await this.request("GET", `${this.repoPath()}/pulls/${number}`)) as PullStateJson;
     const merged = pull.merged === true;
     const headRepo = pull.head.repo?.full_name;
@@ -886,6 +938,7 @@ export class GitHubForge implements Forge {
       base: pull.base.ref,
       ...(pull.head.ref ? { branch: pull.head.ref } : {}),
       ...(pull.title ? { title: pull.title } : {}),
+      ...(options?.description ? { description: pull.body ?? "" } : {}),
       ...(headRepo ? { headRepo } : {}),
       ...(pull.head.repo?.id !== undefined ? { headRepoId: pull.head.repo.id } : {}),
       readiness,
@@ -1123,11 +1176,7 @@ export class GitHubForge implements Forge {
         merge_method: "squash",
         merge_action: "direct_merge",
         bypass_rules: true,
-        commit_title: requireNamed(
-          change.title ?? "",
-          "pull request title",
-          this.options.namingRule?.() ?? null,
-        ),
+        commit_title: change.squashSubject ?? change.title ?? "",
         commit_message: change.squashMessage ?? change.body ?? "",
       },
     );
@@ -1483,9 +1532,11 @@ function changeOf(pull: PullJson, branch: string): ForgeChange {
 
 /**
  * GitHub's `mergeable_state` in the seam's terms. `clean`, `unstable` (a
- * check that is not required failed - the app's own all-checks rule
- * decides that) and `has_hooks` may merge only once GitHub has computed
- * `mergeable`; a state the app does not know reads `computing`.
+ * check failed that GitHub does not hold this sign-in to: one no rule
+ * requires, or a required one under a rule set the sign-in is exempt from -
+ * the app's own all-checks rule decides either) and `has_hooks` may merge
+ * only once GitHub has computed `mergeable`; a state the app does not know
+ * reads `computing`.
  */
 function readinessOf(pull: PullStateJson): ForgeReadiness {
   if (pull.draft === true || pull.mergeable_state === "draft") return "draft";

@@ -3,7 +3,7 @@ import type { ServerResponse } from "node:http";
 import { join } from "node:path";
 import { crc32, deflateSync } from "node:zlib";
 import { HOME_CAPABILITIES, PROTOCOL_VERSION } from "@shared/ipc";
-import { CODEX_PROVIDER_ID } from "@shared/providers";
+import { CODEX_PROVIDER_ID, GROK_PROVIDER_ID } from "@shared/providers";
 import type {
   PlacedEventRecord,
   PlacedSpec,
@@ -36,6 +36,7 @@ import {
   writeAnthropicToolUse,
 } from "./anthropicDialect";
 import { claimedPort } from "./claimedPort";
+import { keepCrewGroupsOff } from "./crewGroupsOff";
 import { piStubRuntime } from "./piStubRuntime";
 import { scratchDir } from "./scratchDirs";
 import { scriptedClaudeCleanup } from "./scriptedClaudeContract";
@@ -270,6 +271,7 @@ const runs: HelperRun[] = [];
  * closed, every pairing disposed and the scripted Claude client cleaned up.
  */
 export function sessionHostHooks(): void {
+  keepCrewGroupsOff();
   beforeAll(async () => {
     api = await startStubApi(() => true);
     runtime = await piStubRuntime(api.url, { provider: PROVIDER, id: MODEL }, [OTHER_MODEL]);
@@ -340,6 +342,8 @@ export async function placed(
     images?: SessionHostOptions["images"];
     /** The runtime a binding to one of its Codex accounts gets, in place of the stub model's. */
     codex?: ModelRuntime;
+    /** The runtime a binding to one of its Grok accounts gets, in place of the stub model's. */
+    grok?: ModelRuntime;
     /** The computer's own administrator policy (`SessionHostOptions.policy`). */
     policy?: SessionHostOptions["policy"];
   } = {},
@@ -450,7 +454,13 @@ export async function placed(
                     ...(binding.accountId ? { accountId: binding.accountId } : {}),
                     runtime: options.codex,
                   }
-                : { backend: "pi", runtime },
+                : binding.provider === GROK_PROVIDER_ID && options.grok
+                  ? {
+                      backend: "pi",
+                      ...(binding.accountId ? { accountId: binding.accountId } : {}),
+                      runtime: options.grok,
+                    }
+                  : { backend: "pi", runtime },
           ...(options.mediaProbe ? { mediaProbe: options.mediaProbe } : {}),
           ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
           ...(options.tools ? { tools: options.tools } : {}),

@@ -1,7 +1,7 @@
 import type { CrewCounts, FmEvent } from "@shared/events";
 import type { WorkPosture } from "@shared/workPosture";
 import type { TaskRecord } from "../storage/taskRecords";
-import { type TaskProtocol, taskChangeTriggers } from "./taskProtocol";
+import { presentationForPass, type TaskProtocol, taskChangeTriggers } from "./taskProtocol";
 import type { TaskService } from "./taskService";
 
 /**
@@ -11,20 +11,23 @@ import type { TaskService } from "./taskService";
  * wait longer than nearly every turn that asks lets that turn, and the
  * messages queued behind it, finish first. The wait runs from the first ask
  * and does not restart at later ones, so a steady stream of asks still gets
- * a pass this often. It delays only the crew counts and rows a write moved
- * indirectly: the written row's own posture goes out with its write.
+ * a pass this often. It delays only the crew counts, rows a write moved
+ * indirectly, and the live facts a card or load change moved: the written
+ * row's own posture goes out with its write, and a card's facts on its row
+ * with the board update that change sets off.
  */
 export const PRESENTATION_WAIT_MS = 250;
 
 /**
- * The presentation pass (INF-683, INF-1073): a task write, a crew change or
- * a host clock asks for it, and `PRESENTATION_WAIT_MS` after the first ask,
- * in an event-loop turn of its own, it reads each live row's posture and
- * place once (`TaskProtocol.refreshPresentation`), republishes the rows whose
- * board row or last change lacks what it read, and announces the crew counts
- * from the same readings. Asks before
- * it runs share it: writes that land in separate callbacks or turns, as the
- * check watch's readings answered together do, are read once, not once each.
+ * The presentation pass (INF-683, INF-1073): a task write, a crew change, a
+ * card or load change (`presentationForPass`) or a host clock asks for it,
+ * and `PRESENTATION_WAIT_MS` after the first ask, in an event-loop turn of
+ * its own, it reads each live row's posture and place once
+ * (`TaskProtocol.refreshPresentation`), republishes the rows whose board row
+ * or last change lacks what it read, and announces the crew counts from the
+ * same readings. Asks before it runs share it: writes that land in separate
+ * callbacks or turns, as the check watch's readings answered together do,
+ * are read once, not once each.
  *
  * The pass's own effects ask for nothing: its republish write changes no
  * posture (`TaskChange.republish`), and its own counts event is not a crew
@@ -58,7 +61,8 @@ export class WorkPresentation {
     },
   ) {
     this.detach = options.tasks.onChange((change) => {
-      if (change.taskIds.length > 0 && !change.republish) {
+      // A card or load change's board update leaves the live rows to this pass.
+      if ((change.taskIds.length > 0 && !change.republish) || presentationForPass(change)) {
         this.noteTriggers(taskChangeTriggers(change));
         this.schedule();
       }

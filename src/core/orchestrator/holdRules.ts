@@ -3,6 +3,7 @@ import { cutText } from "@shared/textCut";
 import type { ScheduleRecord, ScheduleSpec } from "../storage/scheduleStore";
 import type { AppUpdateWait, TaskRecord } from "../storage/taskRecords";
 import { eventStartWait, gateAfterEventWait, waitingStep } from "../tasks/queueWait";
+import { isSideEffectWait } from "../tasks/sideEffectMoment";
 import type { TaskService } from "../tasks/taskService";
 
 /** The event a hold ends sooner on, as a put-off's event names it (`PutOffUntil`). */
@@ -36,7 +37,8 @@ export type HoldRuleScheduler = {
     options: { task: string },
   ): ScheduleRecord;
   cancel(id: string): boolean;
-  checkEvent(spec: ScheduleSpec): unknown;
+  /** `project`, when given, is the one the connection's Use on must list (`Scheduler.checkEvent`). */
+  checkEvent(spec: ScheduleSpec, project?: string | null): unknown;
   /** The rules that end a hold: one task's, or every task's. */
   linked(taskId?: string): ScheduleRecord[];
   /** Once the rule's first look answered: whether it holds its place in its event. */
@@ -204,15 +206,38 @@ export class HoldRules {
     // An unstarted part waiting for its outside event watches for the event named, with no time.
     const part = this.host.tasks.get(taskId);
     if (hold.onEvent && part && eventStartWait(part)) {
-      const refusal = this.eventRefusal(hold.onEvent);
+      const refusal = this.eventRefusal(hold.onEvent, part.projectId ?? null);
       return refusal
         ? { ok: false, text: refusal }
         : this.watchStart(taskId, hold.onEvent, hold.reason);
     }
+    // An unstarted side-effect task names its outside event the same way, as its moment
+    // (docs/task-graph.md, "A side-effect task"); so does unstarted work blocked by any task
+    // but a step before update_task marks it one, since that mark asks for the moment first.
+    if (
+      hold.onEvent &&
+      part?.status === "open" &&
+      part.startedAt === null &&
+      !part.delivery?.captainAction &&
+      !part.gate &&
+      (part.shape?.side_effect || this.host.tasks.graph.waitingOn(part.id).some(isSideEffectWait))
+    ) {
+      const refusal = this.eventRefusal(hold.onEvent, part.projectId ?? null);
+      if (refusal) return { ok: false, text: refusal };
+      const why = cutText(hold.reason.trim(), 120);
+      // i18n-exempt: an English timeline note, as a hold's own lines are
+      this.host.tasks.placement.setGate(
+        taskId,
+        { kind: "at-time", reason: why },
+        `Its start waits for ${why}`,
+      );
+      return this.watchStart(taskId, hold.onEvent, hold.reason);
+    }
     // A step for the captain takes the same wait, which holds its card
     // instead of a start (docs/required-actions.md, "A step's waits").
     if (hold.onEvent && part && waitingStep(part)) {
-      const refusal = this.eventRefusal(hold.onEvent) ?? stepHoldRefusal(hold.reason);
+      const refusal =
+        this.eventRefusal(hold.onEvent, part.projectId ?? null) ?? stepHoldRefusal(hold.reason);
       if (refusal) return { ok: false, text: refusal };
       this.awaitEvent(part, hold.reason);
       return this.watchStart(taskId, hold.onEvent, hold.reason);
@@ -221,7 +246,7 @@ export class HoldRules {
     if (until === undefined)
       return {
         ok: false,
-        text: "hold.until takes an ISO time, such as 2026-11-20T09:00:00-08:00; only an unstarted part or a step for the captain waiting for its outside event holds on on_event alone.",
+        text: "hold.until takes an ISO time, such as 2026-11-20T09:00:00-08:00; only an unstarted part waiting for its outside event, unstarted work blocked by work, such as a side-effect task, or a step for the captain holds on on_event alone.",
       };
     const waited = hold.onUpdate ? this.updateWait(taskId, hold.onUpdate.version) : undefined;
     if (waited && "refusal" in waited) return { ok: false, text: waited.refusal };
@@ -237,7 +262,8 @@ export class HoldRules {
     if (refusal) return { ok: false, text: refusal };
     const spec = eventSpec(hold.onEvent);
     try {
-      rules.checkEvent(spec);
+      // The rule's look reads the task's project, so a Use on that leaves it out is refused here in its own words.
+      rules.checkEvent(spec, this.host.tasks.get(taskId)?.projectId ?? null);
     } catch (caught) {
       return { ok: false, text: caught instanceof Error ? caught.message : String(caught) };
     }
@@ -356,12 +382,14 @@ export class HoldRules {
   /**
    * Why Automation cannot watch for an event, checked as a rule's event is,
    * or undefined: a plan card's part that waits for it is refused with this.
+   * `project` is the waiting task's; left out while no task is filed, when
+   * the rule's own look reads Use on and a refusal there counts as a failed look.
    */
-  eventRefusal(event: HoldEvent): string | undefined {
+  eventRefusal(event: HoldEvent, project?: string | null): string | undefined {
     // i18n-exempt: a card refusal served to the planner, not shown to a person
     if (!this.rules) return "Automation is not running, so nothing could watch for it.";
     try {
-      this.rules.checkEvent(eventSpec(event));
+      this.rules.checkEvent(eventSpec(event), project);
       return undefined;
     } catch (caught) {
       return caught instanceof Error ? caught.message : String(caught);
@@ -427,6 +455,23 @@ export class HoldRules {
       // i18n-exempt: a tool answer served to the first mate, not shown to a person
       text: `${step ? `${name}'s card shows` : `${name} starts`} once ${event.event} from ${event.integration} comes (${reason}) and its other waits clear.`,
     };
+  }
+
+  /**
+   * Each step filed waiting for its declared outside event whose rule is not
+   * made yet (`TaskDeliveries.fileStepWait`): a merge card's or the first
+   * mate's step is filed inside the merge's or the card's write, so the
+   * ready sweep makes its rule after that write commits. A rule made already
+   * names itself on the gate, so this makes each one once.
+   */
+  watchDeclaredSteps(): void {
+    if (!this.rules) return;
+    for (const task of this.host.tasks.listOpen()) {
+      if (task.gate?.kind !== "at-time" || task.gate.until !== undefined || task.gate.ref) continue;
+      if (!waitingStep(task)) continue;
+      const declared = this.plannedEvent(task);
+      if (declared) this.watchStart(task.id, declared);
+    }
   }
 
   /**

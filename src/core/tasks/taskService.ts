@@ -20,7 +20,7 @@ import {
 } from "@shared/taskPolicies";
 import type { DropEffects } from "@shared/tasks";
 import type { TaskTime } from "@shared/taskTime";
-import { savedTaskTitle } from "@shared/taskTitle";
+import { savedShortTitle, savedTaskTitle, shortTitleRefusal } from "@shared/taskTitle";
 import type { RepetitionNotice, ToolObservation } from "@shared/toolCompletion";
 import type { BriefPart, SpawnIntent } from "../orchestrator/intentBrief";
 import { isHostRaisedShape } from "../storage/changeStore";
@@ -41,6 +41,7 @@ import type {
   TaskRetentionFields,
   TaskStartPolicy,
   TaskStatus,
+  TreeCounts,
 } from "../storage/taskRecords";
 import {
   REFERENCE_SHAPE_FIELDS,
@@ -236,6 +237,12 @@ export type UpdateTaskPatch = {
    */
   runsOn?: { ask: string | null; words: string };
   title?: string;
+  /**
+   * A new short title; empty clears it. A new title without one clears the
+   * saved one too, as it named the old title (docs/task-record.md, "A
+   * task's short title").
+   */
+  shortTitle?: string;
   goal?: string | null;
   priority?: number;
   startPolicy?: TaskStartPolicy;
@@ -247,6 +254,8 @@ export type CreateTaskInput = {
   id: string;
   kind?: TaskKind;
   title: string;
+  /** Its author's short title, already let through `shortTitleRefusal`. */
+  shortTitle?: string | null;
   prompt: string;
   goal?: string | null;
   intent?: SpawnIntent | null;
@@ -386,6 +395,11 @@ export class TaskService {
     enqueue: (notice: RepetitionNotice) => void,
   ): void {
     new TaskRepetitionStore(this.writer.db).consume(id, event, enqueue);
+  }
+
+  /** A stream's completions before `sequence` were lost on their way here (`TaskRepetitionStore.resume`). */
+  resumeObservations(id: string, stream: string, sequence: number): void {
+    new TaskRepetitionStore(this.writer.db).resume(id, stream, sequence);
   }
 
   /** Publish derived host facts without rewriting activity or its idle clock. */
@@ -564,6 +578,11 @@ export class TaskService {
     return this.writer.store.countActiveByDevice();
   }
 
+  /** Where each running crewmate turn runs: a device id, or null on this computer (`TaskRecords.workingDevices`). */
+  workingDevices(): (string | null)[] {
+    return this.writer.store.workingDevices();
+  }
+
   /** How many active independent reviews each computer holds, counted without composing task records. */
   activeReviewCountsByDevice(): Map<string, number> {
     return this.writer.store.countActiveReviewsByDevice();
@@ -677,6 +696,11 @@ export class TaskService {
   /** How many children each of these parents has, and how many of them closed. */
   childCounts(parentIds: readonly string[]): Map<string, PartCounts> {
     return this.writer.store.childCounts(parentIds);
+  }
+
+  /** Every task under each of these parents at any depth, for a parent whose parts have parts. */
+  treeCounts(parentIds: readonly string[]): Map<string, TreeCounts> {
+    return this.writer.store.treeCounts(parentIds);
   }
 
   timeline(id: string): TaskEvent[] {
@@ -938,6 +962,7 @@ export class TaskService {
         // The last guard (docs/task-record.md, "A task's title"): a title
         // past its room that reaches the row is the host's own.
         title: savedTaskTitle(input.title),
+        shortTitle: savedRoomyShortTitle(input.shortTitle),
         goal: input.goal ?? input.intent?.goal ?? null,
         intent: input.intent ?? null,
         prompt: input.prompt,
@@ -1416,4 +1441,14 @@ export class TaskService {
     }
     return this.projects.scratch();
   }
+}
+
+/**
+ * The last guard on a short title (docs/task-record.md, "A task's short
+ * title"): its authors refuse one past its room, so one that reaches the row
+ * anyway is saved as none rather than cut.
+ */
+export function savedRoomyShortTitle(shortTitle: string | null | undefined): string | null {
+  const saved = savedShortTitle(shortTitle);
+  return saved && !shortTitleRefusal(saved) ? saved : null;
 }

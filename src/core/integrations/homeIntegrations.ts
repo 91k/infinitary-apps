@@ -2,6 +2,11 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { settingFrom } from "@shared/envSettings";
 import { SERVER_INTEGRATION_KINDS } from "@shared/forgeKinds";
+import type { IntegrationPlacesView } from "@shared/integrations";
+import type { EffectivePolicy } from "@shared/managedPolicy";
+import type { McpPolicy } from "@shared/mcpPolicy";
+import type { ComputerPort } from "../computers/computers";
+import { contractChange } from "../connection/contractChanges";
 import type { CoreEventSink } from "../events";
 import type { ForgeSignIns } from "../forge";
 import type { HostCapabilities } from "../host";
@@ -15,11 +20,13 @@ import type { ManagedPolicyOwner } from "../policy/managedPolicy";
 import type { SignInReturnTo } from "../signInReturns";
 import type { StandIns } from "../standIns";
 import { FIRSTMATE_USAGE_TASK_ID } from "../storage/usageStore";
+import { sameWorkAllowances } from "../tasks/alreadyAllowed";
 import type { TaskService } from "../tasks/taskService";
 import { atUtilityQos } from "../utilityQos";
 import type { IntegrationCaller } from "./binding";
 import { INFINITARY_COMMAND } from "./commandWords";
 import type { InsideJobModels } from "./insideJob";
+import { keptWriteHand } from "./keptWriteHand";
 import { OutsideReads } from "./outsideReads";
 import { PanelAsks } from "./panelAsks";
 import { forgeHostIntegration } from "./providers/forgeHosts";
@@ -31,7 +38,7 @@ import { mcpIntegration } from "./providers/mcp/mcpIntegration";
 import { standInIntegration } from "./providers/standIn";
 import type { IntegrationKeys } from "./secrets";
 import { IntegrationsService } from "./service";
-import type { IntegrationCallAudit } from "./serviceTypes";
+import type { CrewModeReach, IntegrationCallAudit } from "./serviceTypes";
 import { IntegrationSettingsStore } from "./store";
 
 /**
@@ -58,6 +65,9 @@ export type HomeIntegrations = {
 /** What an integration's ask and a saved attachment reach of the crew. */
 export type IntegrationsCrew = Pick<CrewSupervisor, "integrationAsks" | "sessions">;
 
+/** A kept github_write asks on the app's approval card with a reason (`github-write-reason.md`). */
+const GITHUB_WRITE_REASON = contractChange("github-write-reason");
+
 export function startHomeIntegrations(options: {
   host: Pick<HostCapabilities, "app" | "openExternal" | "openSignInPage">;
   paths: Pick<AppPaths, "integrationsDir" | "userData">;
@@ -68,7 +78,10 @@ export function startHomeIntegrations(options: {
   /** Secrets, where a sign-in keeps its key (docs/integrations.md, "Keys"). */
   keys: IntegrationKeys;
   gateway: GithubGatewayService;
-  tasks: Pick<TaskService, "delivery" | "get" | "listLive" | "note">;
+  tasks: Pick<
+    TaskService,
+    "delivery" | "get" | "byKey" | "graph" | "capture" | "listLive" | "note"
+  >;
   /** The decision models, built after the integrations and read only once a call would ask (INF-7339 piece 6). */
   decisions: () => InsideJobModels;
   /** A panel holds words from outside no longer than their kind does. */
@@ -76,19 +89,45 @@ export function startHomeIntegrations(options: {
   /** The crew, built after the integrations and read only once an ask comes. */
   crew: () => IntegrationsCrew;
   /** The delete of words from outside, built after the integrations (`IntegrationsServiceOptions.deleteOutside`). */
-  deleteOutside: () => Promise<unknown>;
+  deleteOutside: (label: string) => Promise<unknown>;
   /** This computer's administrator policy (docs/managed-policy.md): MCP servers run here, on the home. */
-  policy: Pick<ManagedPolicyOwner, "current" | "subscribe">;
+  policy: {
+    home: Pick<ManagedPolicyOwner, "current" | "subscribe">;
+    /**
+     * The effective policy of work on a computer, null naming the home: the
+     * strictest of the home's and that computer's (`taskPolicy`), which a
+     * task's integration calls follow.
+     */
+    on: (deviceId: string | null) => EffectivePolicy;
+  };
   now: () => number;
   emit: CoreEventSink;
+  /** Where heard directions can let a write go, for Settings (`directionYeses`). */
+  directionYeses?: () => NonNullable<IntegrationPlacesView["directions"]>;
+  /** The computer port, read late because it starts after the integrations. */
+  port: () => ComputerPort;
   /** The home's sender of the organization's audit events (`OrgTelemetry.audit`, docs/audit-stream.md). */
   audit?: (owner: string, call: IntegrationCallAudit) => void;
+  /** The crew's mode and the action gate's reviewer, which the one consent check reads. */
+  crewMode?: CrewModeReach;
 }): HomeIntegrations {
   const { host, paths, standIns, forgeSignIns, gateway: githubGateway, tasks, now } = options;
+  // The administrator's MCP limits (docs/managed-policy.md, "MCP servers"):
+  // a task's call follows its task's policy, everything else the home's own.
+  const mcpPolicy = (caller?: IntegrationCaller): McpPolicy => {
+    const effective = options.policy.on(
+      caller?.kind === "task" ? (tasks.get(caller.taskId)?.deviceId ?? null) : null,
+    );
+    return {
+      allowedMcpServers: effective.allowedMcpServers,
+      deniedMcpTools: effective.deniedMcpTools,
+    };
+  };
   // Google signs in as the person's own client; a packaged run names none, so
   // a sign-in made with Infinitary's retired client cannot renew.
   const google = googleSetup({ packaged: host.app.packaged });
   const slackReach = host.app.packaged ? undefined : settingFrom(process.env, "SLACK_URL")?.trim();
+  const xReach = host.app.packaged ? undefined : settingFrom(process.env, "X_URL")?.trim();
   // A binding's own change reaches the service once it exists.
   let integrationsChanged: () => void = () => {};
   const outsideReads = new OutsideReads(paths.integrationsDir);
@@ -123,6 +162,7 @@ export function startHomeIntegrations(options: {
         now,
         changed: () => integrationsChanged(),
         version: host.app.version,
+        mcpPolicy,
       })
     : undefined;
   const mcpBinding = mcpIntegration({
@@ -139,11 +179,16 @@ export function startHomeIntegrations(options: {
       await (host.openSignInPage ? host.openSignInPage(url, to) : host.openExternal(url));
     },
     now,
-    restrictLoopback: () => options.policy.current().effective.restrictLoopbackMcp === true,
+    restrictLoopback: () => options.policy.home.current().effective.restrictLoopbackMcp === true,
+    mcpPolicy,
     // An unpackaged run may name a stand-in Slack, reached in Slack's place.
     ...(slackReach ? { slackReach } : {}),
+    ...(xReach ? { xReach } : {}),
   });
-  options.policy.subscribe(() => void mcpBinding.policyChanged());
+  options.policy.home.subscribe(() => {
+    void mcpBinding.policyChanged();
+    integrationsChanged();
+  });
   const integrationSettings = new IntegrationSettingsStore(paths.integrationsDir);
   // The inbox's switch is its connection's pause (INF-1567): off, its door refuses.
   integrationInbox.pausedThrough(() => integrationSettings.read()[INBOX_ID]?.paused === true);
@@ -183,6 +228,7 @@ export function startHomeIntegrations(options: {
       ...(standIns.integrationDir ? [standInIntegration({ dir: standIns.integrationDir })] : []),
     ],
     store: integrationSettings,
+    mcpPolicy,
     // The first mate's calls are its own, a task's its task's, and a panel's by the panel's key.
     ...(options.audit
       ? {
@@ -216,24 +262,27 @@ export function startHomeIntegrations(options: {
         tasks.delivery.recordWriteAskOutcome(taskId, askId, outcome),
       // Allow for the rest of this task lives on the task's record (INF-2993).
       allow: (taskId, allowance) => tasks.delivery.allowIntegration(taskId, allowance),
-      allowances: (taskId) => tasks.delivery.integrationAllowances(taskId),
+      // Read across the tasks doing the same work (INF-8232 part 3).
+      allowances: (taskId) => sameWorkAllowances(tasks, taskId),
       // A close drops them, as it drops the task's yeses.
       declines: (taskId) => tasks.get(taskId)?.delivery?.integrationDeclines ?? [],
     },
     reads: outsideReads,
     // A panel holds words from outside no longer than their kind does.
     panelReads: (panel, label, at) => options.panelOutside.noted(panel, label, at),
-    // A saved Gmail attachment lands in the calling task's hand-over folder, wherever it runs.
+    // A file a call saves (a Gmail attachment, an MCP tool's picture) lands in the calling task's hand-over folder, wherever it runs.
     files: {
       refusal: (taskId) => options.crew().sessions.outsideFileRefusal(taskId),
       save: (taskId, name, bytes) => options.crew().sessions.saveOutsideFile(taskId, name, bytes),
     },
+    // Use on reads a task's project (docs/integrations.md, "Use on").
+    projectOf: (taskId) => tasks.get(taskId)?.projectId ?? null,
     // An unsafe data reader's calls follow its own rule (docs/agents-reach.md).
     readers: {
       is: (taskId) => tasks.get(taskId)?.shape?.unsafe_data_reader === true,
       holds: (taskId, what) => tasks.delivery.markReaderHolds(taskId, what),
     },
-    deleteOutside: () => options.deleteOutside(),
+    deleteOutside: (label) => options.deleteOutside(label),
     // A decision model may place a call inside a job the captain allowed (INF-7339 piece 6).
     jobs: {
       models: () => options.decisions(),
@@ -242,7 +291,7 @@ export function startHomeIntegrations(options: {
     // Settings lists each open task's yeses by task (INF-7339 piece 2).
     openAllowances: () =>
       tasks.listLive().flatMap((record) => {
-        const allowances = record.delivery?.integrationAllowances ?? [];
+        const allowances = sameWorkAllowances(tasks, record.id);
         return allowances.length
           ? [
               {
@@ -254,11 +303,21 @@ export function startHomeIntegrations(options: {
             ]
           : [];
       }),
+    ...(options.directionYeses ? { directionYeses: options.directionYeses } : {}),
+    ...(options.crewMode ? { crew: options.crewMode } : {}),
     now,
     push: (view) => options.emit("inf:integrations", view),
     ruleChanged: () => options.crew().integrationAsks.redrawQuestions(),
   });
   integrationsChanged = () => integrations.changed();
+  githubGateway.handKeptWritesTo(
+    keptWriteHand(integrations, (taskId) =>
+      options
+        .port()
+        .at(tasks.get(taskId)?.deviceId ?? null)
+        .supports(GITHUB_WRITE_REASON),
+    ),
+  );
   return {
     integrations,
     inbox: integrationInbox,

@@ -625,6 +625,16 @@ describe("crew tools", () => {
       "Task ab12's model claude-fable-5-2 needs usage credits that are used up",
     );
     expect(held).not.toContain("account is not answering");
+    // A model held for its group's own spent limit names the group (#982).
+    const group = await answer({
+      kind: "account",
+      model: "claude-opus-5-5",
+      limit: "Claude and GPT models",
+    });
+    expect(group).toContain(
+      "Task ab12's model claude-opus-5-5 is in its provider's Claude and GPT models group, whose own limit is used up",
+    );
+    expect(group).not.toContain("usage credits");
     expect(await answer({ kind: "out-of-reach" })).toContain("out of reach");
     expect(await answer({ kind: "update" })).toContain("being updated");
     expect(await answer({ kind: "move" })).toContain("moving to another computer");
@@ -936,9 +946,11 @@ describe("spawn_crewmate's groups (contract v4.12, primitives P7)", () => {
     return tools.find((tool) => tool.name === "spawn_crewmate")?.parameters as Schema;
   };
 
-  it("serves nineteen top-level parameters, the two groups one level deep", () => {
+  it("serves twenty-one top-level parameters, the two groups one level deep", () => {
     const properties = spawnSchema().properties ?? {};
-    expect(Object.keys(properties)).toHaveLength(19);
+    expect(Object.keys(properties)).toHaveLength(21);
+    expect(properties.short_title?.type).toBe("string");
+    expect(properties.direction?.type).toBe("string");
     expect(Object.keys(properties.shape?.properties ?? {})).toEqual([
       "ongoing",
       "intelligence",
@@ -964,6 +976,7 @@ describe("spawn_crewmate's groups (contract v4.12, primitives P7)", () => {
       "after_task",
       "when_quota_resets",
       "at_time",
+      "reason",
     ]);
     // Since v4.13 every field's rule rides its group's own description, the
     // level a Claude seat's client serves, and no field keeps one of its own.

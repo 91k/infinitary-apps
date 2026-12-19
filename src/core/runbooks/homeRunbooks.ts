@@ -6,6 +6,7 @@ import type { HostCapabilities } from "../host";
 import type { AppPaths } from "../paths";
 import { PluginRecords } from "../plugins/pluginRecords";
 import type { ManagedPolicyOwner } from "../policy/managedPolicy";
+import { ProjectRunbooks } from "../projectFiles/projectRunbooks";
 import type { StartTimings } from "../startTimings";
 import type { AppDatabase } from "../storage/db";
 import { SettingsStore } from "../storage/settingsStore";
@@ -36,15 +37,11 @@ export async function startHomeRunbooks({
   startTimings: Pick<StartTimings, "mark">;
 }) {
   const settings = new SettingsStore(db, desktopConventions(host.app.platform).dictationKey);
-  const pluginRecords = new PluginRecords(db);
+  const pluginRecords = new PluginRecords(db, Date.now, () => policy.current());
   const runbooks = new Runbooks(
     join(runbookSource, "resources/runbooks"),
     settings,
-    () =>
-      pluginRecords
-        .installed()
-        .filter((record) => record.kind === "runbook")
-        .map((record) => join(paths.pluginsDir, record.id)),
+    () => pluginRecords.installedDirs("runbook", paths.pluginsDir),
     join(paths.personalWorkspaceDir, "runbooks"),
     // Batched pull requests stay offered while a project still uses them (docs/runbooks.md, "Built-ins").
     (offer) =>
@@ -56,16 +53,35 @@ export async function startHomeRunbooks({
         : [],
     () => !policy.current().effective.disablePersonalResources,
     () => policy.current().effective.runbooks,
+    (computer) => pluginRecords.blocked(computer),
   );
+  // Runbooks from a project's own folder (docs/runbooks.md, "From a project"); the project files' reader reads them.
+  const projectRunbooks = new ProjectRunbooks({
+    root: join(paths.userData, "project-runbooks"),
+    repository: (repoId) => {
+      const repo = repos.get(repoId);
+      return repo && repo.kind !== "personal"
+        ? { id: repo.id, name: repo.name, path: repo.path }
+        : undefined;
+    },
+    projectOf: (repoId) => {
+      const project = repos.projectOf(repoId);
+      return project && { id: project.id, name: project.name };
+    },
+    now: Date.now,
+  });
+  projectRunbooks.bindBuiltins(
+    runbooks.builtins().map(({ id, name }) => ({ id, name })),
+    (id) => runbooks.projectMayReplace(id),
+  );
+  runbooks.bindProjects(projectRunbooks, () => !policy.current().effective.disableRepositorySkills);
   policy.subscribe(() => runbooks.policyChanged());
   startTimings.mark("settings-runbooks");
-  const namingRule = () => runbooks.naming();
   const repos = new RepoRegistry(db, paths.fleetDir, {
     settings,
     appDataDir: paths.userData,
     knownHosts,
     readSshHosts: readSshHostNames,
-    namingRule,
     batchesOffered: () => runbooks.offers().has(BATCHED_PULL_REQUESTS_OFFER),
   });
   // Before the forges below stamp the projects already here.
@@ -85,7 +101,7 @@ export async function startHomeRunbooks({
     settings,
     pluginRecords,
     runbooks,
-    namingRule,
+    projectRunbooks,
     repos,
     fseventsdWatched: () => fseventsdWatched,
   };

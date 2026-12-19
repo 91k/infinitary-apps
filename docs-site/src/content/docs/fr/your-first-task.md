@@ -11,7 +11,7 @@ source:
   "#4-the-merge-card":
     "e2cebaa298c2fa5b"
   "#5-merge-it":
-    "6f767099af980a34"
+    "4535876858be7b50"
   "#6-after-the-merge":
     "77229c584df7e6f0"
   "#merging-without-asking":
@@ -79,7 +79,7 @@ Voir [Cartes et décisions](/fr/cards-and-decisions/) pour en savoir plus sur la
 Lisez la carte, puis choisissez :
 
 - **Fusionner la demande de tirage** fusionne le changement là où votre projet est hébergé.
-  Pour un projet conservé sur cet ordinateur, le bouton indique **Fusionner la branche**.
+  Pour un projet conservé uniquement sur l’ordinateur où vit votre second, le bouton indique **Fusionner la branche**.
 - **Revoir minutieusement**, sur une demande de tirage, demande d’abord une revue indépendante.
   Une nouvelle carte de fusion revient une fois la revue réussie.
 - **Abandonner** écarte le travail.
@@ -88,6 +88,9 @@ Si les vérifications sont encore en cours, le bouton indique **Fusionner une fo
 Cliquez dessus, et Infinitary fusionne dès qu’elles réussissent.
 Si les vérifications ont échoué, le bouton indique **Fusionner après correction des erreurs**.
 Cliquez dessus, et Infinitary fusionne une fois les erreurs corrigées et les vérifications réussies.
+
+Pour un changement destiné à un lot, **Fusionner quand même** vous permet d’accepter les vérifications en échec indiquées sur la carte pour cette seule version de la branche.
+Le lot exécute toujours ses propres vérifications.
 
 Pour demander plutôt un changement, tapez dans le champ de la carte, qui indique « quelque chose à ajouter ? », et appuyez sur **Discuter**.
 L’équipier répond dans un fil à côté de la carte, et met la carte à jour quand il a terminé.

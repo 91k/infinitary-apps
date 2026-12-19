@@ -34,7 +34,7 @@ import {
 import { GENERATE_IMAGE_TOOL } from "./generateImageTool";
 import { READER_INTEGRATIONS_TOOL, READER_USE_INTEGRATION_TOOL } from "./integrationTools";
 import { capturePanelToolFor, LINT_PANEL_TOOL, placePanelToolFor } from "./panelTools";
-import { TASKS_QUERY_TOOL } from "./taskTools";
+import { SHORT_TITLE_DESCRIPTION, TASKS_QUERY_TOOL } from "./taskTools";
 import { keepValidationEvidence } from "./validationEvidence";
 import { WEB_READ_TOOL } from "./webReadTool";
 import { WEB_SEARCH_TOOL } from "./webSearchTool";
@@ -149,6 +149,7 @@ export function fileFollowupToolDescription(mode?: AppToolWordsMode): string {
   return [
     "Record a defect or safety risk you discovered outside your task, instead of doing it:",
     "a bug you can show on the current main line, or a credible risk to the person's data, accounts, signing material or merges.",
+    "Also file deferred coverage when a test your change adds needs unbuilt work and no task owns it; this is not a main-line test failure.",
     "Not for an optional improvement (a refactor, extra assurance, a nicer wording): that is one line in your report, and the first mate decides whether the captain sees it.",
     "Not for work your own change needs to be finished, or documents it makes stale: those are yours.",
     `Search ${appTool("tasks", mode)} first (text, project); if matched, report its key instead.`,
@@ -176,6 +177,7 @@ export function fileFollowupToolFor(mode?: AppToolWordsMode) {
     description: fileFollowupToolDescription(mode),
     parameters: Type.Object({
       title: Type.String({ description: "Short sentence-case title (max 64 chars)" }),
+      short_title: Type.Optional(Type.String({ description: SHORT_TITLE_DESCRIPTION })),
       goal: Type.String({ description: "One sentence: what done looks like" }),
       why: Type.String({
         description:
@@ -217,6 +219,7 @@ export function fileFollowupToolFor(mode?: AppToolWordsMode) {
           [
             {
               title: params.title,
+              ...(params.short_title !== undefined ? { shortTitle: params.short_title } : {}),
               goal: params.goal,
               why: params.why,
               ...(params.blocks_me ? { blocksMe: true } : {}),
@@ -249,6 +252,7 @@ export const START_PROGRAM_TOOL = crewmateTool({
   description: START_PROGRAM_TOOL_DESCRIPTION,
   parameters: Type.Object({
     title: Type.Optional(Type.String()),
+    short_title: Type.Optional(Type.String({ description: SHORT_TITLE_DESCRIPTION })),
     goal: Type.Optional(Type.String()),
     script: Type.Optional(Type.String()),
     // The script's args: a JSON object, as its shapes read them (args.rounds, args.goal).
@@ -265,6 +269,7 @@ export const START_PROGRAM_TOOL = crewmateTool({
         [
           {
             ...(params.title !== undefined ? { title: params.title } : {}),
+            ...(params.short_title !== undefined ? { shortTitle: params.short_title } : {}),
             ...(params.goal !== undefined ? { goal: params.goal } : {}),
             ...(params.script !== undefined ? { script: params.script } : {}),
             ...(params.args !== undefined ? { args: params.args } : {}),
@@ -387,7 +392,7 @@ export function reportToolFor(mode?: AppToolWordsMode) {
       ),
       finished: Type.Optional(
         Type.Boolean({
-          description: `True after the captain acknowledges your outcome and nothing remains; the first mate is woken to close it. ${ORDINARY_NOTE_READ_ACK} Aside is not acknowledgement; saved answers await Done: use waiting_on_captain.`,
+          description: `True after the captain's click (Got it, Done, a choice or a merge) or words saying the work is over end your outcome and nothing remains; the first mate is woken to close it. Their thanks or acknowledgement in a reply alone ends nothing. ${ORDINARY_NOTE_READ_ACK} Aside is not acknowledgement; saved answers await Done: use waiting_on_captain.`,
         }),
       ),
       responses: Type.Optional(

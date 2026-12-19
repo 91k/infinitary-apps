@@ -3,6 +3,7 @@
   "refuseACardCoversTheProjects": "Una tarjeta tapa los proyectos",
   "refuseARecordingIsRunning": "Hay una grabación en curso",
   "refuseBrowserTabCannotBeFound": "La pestaña Navegador muestra una imagen de una página, así que sus palabras no se pueden buscar",
+  "refuseCallsAreNotInThisBuild": "Las llamadas no están en esta compilación",
   "refuseCardIsComingUp": "La tarjeta aún está apareciendo",
   "refuseCloseTheOpenDialogFirst": "Primero cierra el cuadro de diálogo abierto",
   "refuseCommandSearchIsOpen": "La búsqueda de comandos está abierta",
@@ -12,6 +13,7 @@
   "refuseFirstMateCannotControl": "Este ordenador no puede controlarlo",
   "refuseFirstMateShownNow": "Ya se muestra",
   "refuseInfinitaryCouldNotConfirmHowThisCopy": "Infinitary no pudo confirmar cómo se instaló esta copia",
+  "refuseNoCallIsOn": "No hay ninguna llamada en curso",
   "refuseNoCardIsShown": "No se muestra ninguna tarjeta",
   "refuseNoCardIsShownOrPutAside": "No se muestra ni está apartada ninguna tarjeta",
   "refuseNoCardThreadIsReadAboveIts": "Ningún hilo de tarjeta está leído por encima de su último mensaje",
@@ -49,6 +51,7 @@
   "refuseTheseAreTheLastProjects": "Estos son los últimos proyectos",
   "refuseThisCardAsksNoQuestions": "Esta tarjeta no hace preguntas",
   "refuseThisCardCannotBeFound": "Las palabras se buscan en una tarjeta, una tarjeta anterior o el registro de una tarea",
+  "refuseThisCardCannotBeShared": "Esta tarjeta no se puede compartir",
   "refuseThisCardHasNoBodyToSelect": "Esta tarjeta no tiene un cuerpo donde seleccionar palabras",
   "refuseThisCardHasNoButtons": "Esta tarjeta no tiene botones",
   "refuseThisCardHasNoChangeLinks": "Esta tarjeta no tiene enlaces de cambios",
@@ -62,5 +65,6 @@
   "refuseThisCardIsPlayingNoSound": "Esta tarjeta no está reproduciendo ningún sonido",
   "refuseThisCardIsWorking": "Esta tarjeta está trabajando",
   "refuseThisCardTakesNoReply": "Esta tarjeta no admite respuesta",
+  "refuseThisCardWasNeverShared": "Esta tarjeta nunca se compartió como enlace",
   "refuseThisIsTheOnlyCard": "Esta es la única tarjeta"
 }

@@ -19,10 +19,14 @@ import {
   type WorkUpdateAnswer,
 } from "@shared/workUpdate";
 import type { HomeLinkState } from "../devices/homeLink";
+import { hostEnv } from "../hostEnv";
+import type { ManagedPolicyOwner } from "../policy/managedPolicy";
+import { createRootUpdater } from "../update/rootUpdater";
 import { readInstalled } from "./background";
 import type { homePlace } from "./homePlace";
 import { canKeepPackageCopy } from "./packageCopy";
 import { installPackageHere, packageKindHere } from "./packageInstall";
+import { packageSelfUpdate } from "./packageSelfUpdate";
 import type { StartHelperOptions } from "./runOptions";
 import { buildSourceHere, type SourceBuilt } from "./sourceBuild";
 import {
@@ -35,6 +39,9 @@ import {
 } from "./update";
 import { packageRollbackWatcher, recoverPackageTrial } from "./updateTrial";
 import { helperWords } from "./words";
+
+/** How long a hello reuses this package computer's answer on keeping a copy of its own. */
+const HELLO_COPY_ANSWER_MS = 60 * 60_000;
 
 /**
  * The work mode's self-maintenance orders — updates, downloads, restarts,
@@ -55,6 +62,7 @@ export function startHelperUpdates({
   remoteSignal,
   stopped,
   endAfterAnswer,
+  policy,
 }: {
   options: Pick<
     StartHelperOptions,
@@ -71,6 +79,8 @@ export function startHelperUpdates({
     | "sourceBuild"
     | "sudo"
     | "systemPackage"
+    | "rootUpdater"
+    | "appVersion"
   >;
   dataDir: string;
   log: (line: string) => void;
@@ -83,6 +93,8 @@ export function startHelperUpdates({
   remoteSignal: () => AbortSignal;
   stopped: () => boolean;
   endAfterAnswer: (how: "updated" | "restarted") => void;
+  /** This computer's administrator policy, read whole before the link starts. */
+  policy: () => Promise<ManagedPolicyOwner>;
 }) {
   const packageKind = (): SystemPackageKind | null =>
     options.packageKind !== undefined
@@ -90,6 +102,20 @@ export function startHelperUpdates({
       : options.packaged
         ? packageKindHere(process.resourcesPath)
         : null;
+  // The package's own updater.
+  const kind = packageKind();
+  const selfUpdate = packageSelfUpdate({
+    rootUpdater:
+      options.rootUpdater ??
+      (options.packaged && (kind === "deb" || kind === "rpm")
+        ? createRootUpdater({ env: () => hostEnv() })
+        : undefined),
+    dataDir,
+    appVersion: options.appVersion,
+    packaged: !!options.packaged,
+    homeApp: () => linkState().homeAppVersion,
+    policy,
+  });
   const canKeepCopy = async () => {
     const installed = readInstalled(dataDir);
     return Boolean(
@@ -97,8 +123,19 @@ export function startHelperUpdates({
         installed.service &&
         options.background &&
         packageKind() &&
-        (await canKeepPackageCopy(options.background.context, installed.service)),
+        (await canKeepPackageCopy(options.background.context, installed.service, log)),
     );
+  };
+  // A hello goes before every dial, every few seconds while the home is out
+  // of reach, and each ask starts a unit the user's journal records, so a
+  // hello reuses an answer younger than an hour. The home's own check before
+  // it sends a copy, and an update order, ask afresh.
+  let helloAnswer: { at: number; keeps: Promise<boolean> } | undefined;
+  const helloCanKeepCopy = () => {
+    const now = (options.now ?? Date.now)();
+    if (!helloAnswer || now - helloAnswer.at >= HELLO_COPY_ANSWER_MS)
+      helloAnswer = { at: now, keeps: canKeepCopy() };
+    return helloAnswer.keeps;
   };
   const packageBackground = options.background?.context;
   let checkingRollback: Promise<void> | undefined;
@@ -148,6 +185,15 @@ export function startHelperUpdates({
     if (stopped()) throw new Error("This computer is stopping.");
     if (building) throw new Error("This computer is building its home's source.");
     progress = { received: 0, state: "updating" };
+    // Where its package's own updater runs with no password, it installs the
+    // home's version here, and the package's service starts the new program.
+    if (!updating && (await selfUpdate.updatesItself()))
+      updating = selfUpdate.install().then(async () => ({
+        restarts: await canRestart(
+          { background: options.background ?? null },
+          readInstalled(dataDir).service,
+        ),
+      }));
     updating ??= (
       options.update ??
       ((grant) =>
@@ -385,6 +431,8 @@ export function startHelperUpdates({
     checkingRollback,
     packageKind,
     canKeepCopy,
+    helloCanKeepCopy,
+    updatesItself: selfUpdate.updatesItself,
     systemPackage: () =>
       options.systemPackage ??
       runsSystemPackage({

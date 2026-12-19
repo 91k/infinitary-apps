@@ -7,11 +7,13 @@ source:
   "#web-searches-your-crew-makes":
     "656d04118487165f"
   "#pictures-your-crew-makes":
-    "d33101af9b6d6953"
+    "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
+  "#whether-card-links-are-open":
+    "103701228aecdfc3"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
@@ -19,17 +21,21 @@ source:
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
     "50cb335e9e7c664b"
+  "#calls-with-your-first-mate":
+    "0006a0d4f69ac57c"
   "#diagnostics-the-one-switch-that-sends-to-us":
-    "725af5d6bf7195e8"
+    "485c88a310d6adaf"
   "#feedback-you-send":
     "76ea584a5bb6d80a"
+  "#a-report-you-send-from-your-phone":
+    "8b92bca7ddb2db0f"
   "#secrets":
     "26a4b6c8e6cbe564"
 title: Was deinen Computer verlässt
@@ -61,7 +67,7 @@ Siehe [Websuche](/de/subscriptions-and-quota/#web-search).
 
 ## Bilder, die deine Crew erstellt {#pictures-your-crew-makes}
 
-Wenn ein Crewmitglied ein Bild erstellt, gehen sein Prompt und die Referenzbilder, die es nennt, über deinen Codex-Tarif an OpenAI, und das Bild kommt zurück.
+Wenn ein Crewmitglied ein Bild erstellt, gehen sein Prompt und die Referenzbilder, die es nennt, über deinen Codex-Tarif an OpenAI oder über dein Grok-Abo an xAI, und das Bild kommt zurück.
 Nichts anderes aus deinem Projekt geht mit.
 Schalte **Bilderzeugung** in den Einstellungen → **Intelligenz** aus, und nichts geht raus.
 Siehe [Bilderzeugung](/de/subscriptions-and-quota/#image-generation).
@@ -70,7 +76,7 @@ Siehe [Bilderzeugung](/de/subscriptions-and-quota/#image-generation).
 
 Ein Crewmitglied arbeitet in einer Arbeitskopie deines Projekts auf deinem Computer.
 Wenn eine Aufgabe als Pull Request angeboten wird, wird ihr Branch dorthin gepusht, wo dein Projekt liegt, etwa GitHub, GitLab oder Bitbucket, und der Pull Request wird dort geöffnet.
-Ein Projekt, das auf diesem Computer bleibt, bleibt nur auf diesem Computer.
+Ein Projekt, das nur auf dem Computer bleibt, auf dem dein erster Offizier lebt, bleibt dort.
 
 Wenn ein Crewmitglied eine Arbeitskopie vorbereitet oder seine Aufgabe erledigt, kann es holen, was dein Projekt braucht, so wie du es von Hand tun würdest.
 
@@ -83,6 +89,11 @@ Einstellungen → **Geräte** sagt, wie sie ihn finden.
 Eine Anmeldung, die du für einen anderen Computer eintippst, geht einmal an diesen Computer.
 Der Computer, auf dem dein erster Offizier lebt, behält keine Kopie.
 Siehe [Deine anderen Computer](/de/your-other-computers/).
+
+## Ob Kartenlinks offen sind {#whether-card-links-are-open}
+
+Das Menü **⋯** einer Karte kann unseren Teilen-Dienst fragen, ob er Kartenlinks annimmt, und trägt dabei nichts von der Karte.
+Es fragt nie, solange die Richtlinie `disableCardSharing` eines Administrators gilt; siehe [Infinitary in deiner Organisation verwalten](/de/manage-in-your-organization/).
 
 ## Integrationen, die du verbindest {#integrations-you-connect}
 
@@ -125,7 +136,7 @@ Einstellungen → **Allgemein** nennt diesen Ort unter **Von deiner Organisation
 
 Eine Berichtsverbindung, die du in Einstellungen → **Intelligenz** hinzufügst, schickt die Nutzung deiner Crew an das Überwachungs- oder Tracing-Werkzeug, das du nennst, etwa Grafana, Datadog oder Langfuse, sobald du sie speicherst.
 Sie schickt dieselben Einträge: Zeiten, Modelle, Tokens und geschätzte Kosten, ob dein erster Offizier oder ein Crewmitglied die Arbeit getan hat und die Art der Arbeit, nie Aufgabentitel oder Projektnamen.
-Jeder Eintrag trägt außerdem die E-Mail-Adresse deiner Claude-Code-Anmeldung, wenn dieser Computer eine hat, damit das Werkzeug deine Arbeit pro Person zählen kann.
+Jeder Eintrag trägt außerdem die E-Mail-Adresse deiner Claude-Code-Anmeldung, wenn der Computer, auf dem dein erster Offizier lebt, eine hat, damit das Werkzeug deine Arbeit pro Person zählen kann.
 Deine Worte gehen nur mit, wenn du **Auch Prompts und Antworten senden** einschaltest: die Prompts deiner Crew, ihre Antworten und das, was sie ihren Werkzeugen gibt, wobei Schlüssel und Passwörter, die Infinitary erkennt, vorher verborgen werden.
 Die Berichtseinrichtung einer Firma bekommt deine Worte nie.
 Sie schickt alle zehn Minuten und noch einmal, wenn du die App beendest.
@@ -138,8 +149,8 @@ Auf einem Computer, den deine Organisation verwaltet, kann ihr Administrator das
 
 Auf einem Computer, den deine Organisation verwaltet, kann ihr Administrator die Richtlinie von einer eigenen Adresse bereitstellen.
 Infinitary fragt diese Adresse dann beim Start nach der Richtlinie und danach so oft, wie der Administrator es festgelegt hat, standardmäßig stündlich.
-Die Anfrage enthält die Version der App und nichts über dich, diesen Computer oder deine Arbeit.
-Infinitary wendet nur eine Richtlinie an, die mit einem Schlüssel signiert ist, den der Administrator auf diesem Computer festgelegt hat, und behält die zuletzt angewendete, damit sie auch gilt, solange die Adresse nicht erreichbar ist.
+Die Anfrage enthält die Version der App und nichts über dich, den Computer oder deine Arbeit.
+Infinitary wendet nur eine Richtlinie an, die mit einem Schlüssel signiert ist, den der Administrator auf dem Computer festgelegt hat, und behält die zuletzt angewendete, damit sie auch gilt, solange die Adresse nicht erreichbar ist.
 Einstellungen → **Allgemein** nennt die Adresse unter **Von deiner Organisation festgelegt**, mit dem Zeitpunkt ihrer letzten Antwort.
 Administratoren richten sie so ein, wie [Infinitary in deiner Organisation verwalten](/de/manage-in-your-organization/#serve-the-policy-from-your-own-address) es beschreibt.
 
@@ -158,10 +169,20 @@ Siehe [Infinitary aktualisieren und entfernen](/de/update-and-remove/).
 Das Diktat verwandelt deine Stimme auf deinem Computer in Worte.
 Bei der ersten Nutzung fragt es, bevor es einmalig sein Sprachmodell herunterlädt.
 
+## Anrufe mit deinem ersten Offizier {#calls-with-your-first-mate}
+
+Ein Anruf ist das einzige Mal, dass deine Stimme deinen Computer verlässt.
+Während ein Anruf läuft, den du gestartet hast, gehen das, was du sagst, Titel, Text und Auswahlmöglichkeiten der Karte vor dir sowie die gesprochenen Antworten deines ersten Offiziers mit deiner eigenen Anmeldung oder deinem Schlüssel an das Live-Sprachmodell, das du gewählt hast: an xAI für Grok Voice, an Google für Gemini, an OpenAI für GPT-Live und GPT-Realtime, an Amazon für Nova Sonic oder an OpenRouter, das sie an xAI weitergibt.
+Beim Wählen eines Modells läuft außerdem ein kurzer Testanruf, der feste Worte sendet, nicht deine Stimme.
+Nichts wird gesendet, bevor du den Bestätigungsbildschirm dieses Anbieters unter Einstellungen → **Intelligenz** → **Modelle** → **Live-Sprache** akzeptiert hast.
+Ein Anruf von deinem Telefon oder Tablet sendet deine Stimme über dieselbe Verbindung wie seine übrige Arbeit an deinen Computer ([Deine anderen Computer und dein Telefon](#your-other-computers-and-your-phone)), und dein Computer gibt sie weiter.
+Infinitary bewahrt die gehörten und gesprochenen Worte als Text auf deinem Computer auf, den Ton aber nie.
+Ein Gemini-Schlüssel bleibt in [Geheimnisse](/de/secrets/) auf deinem Computer, und Infinitary sendet ihn nur an Google, um dessen Live-Modelle aufzulisten und jeden Anruf zu öffnen.
+
 ## Diagnose, der eine Schalter, der etwas an uns sendet {#diagnostics-the-one-switch-that-sends-to-us}
 
 Einstellungen → **Allgemein** → **Teilen** hat den Schalter **Diagnose**.
-Er ist der einzige Schalter, der etwas an uns sendet; das Einzige, was uns ohne ihn erreicht, ist der Hinweis zum ersten Tag und ersten Monat bei der Suche nach Updates oben, den **Teilen** ebenfalls beschreibt.
+Er ist der einzige Schalter, der etwas an uns sendet; ohne ihn erreichen uns nur der Hinweis zum ersten Tag und ersten Monat bei der Suche nach Updates oben, den **Teilen** ebenfalls beschreibt, die Frage des Kartenmenüs, ob Kartenlinks offen sind (siehe oben), und eine Meldung, die du von deinem Telefon sendest (siehe unten).
 Er ist eingeschaltet, solange du ihn nicht ausschaltest, und nichts in der App hängt von ihm ab.
 
 Beim ersten Start sagt ein Hinweis unter dem Nachrichtenfeld, was er sendet, mit **Ausschalten** und **OK**.
@@ -197,6 +218,23 @@ Dein Klick auf **Feedback absenden** veröffentlicht es, öffentlich, unter dein
 - Vor deinem Klick geht eines an GitHub: eine Suche nach ähnlichen Issues, deren Worte dieselbe Prüfung durchlaufen.
 
 Siehe [Hilfe bekommen](/de/get-help/#send-feedback-from-the-app).
+
+## Eine Meldung, die du von deinem Telefon sendest {#a-report-you-send-from-your-phone}
+
+Auf einem iPhone, iPad oder Android-Telefon teilt **Melden** Infinitary Labs mit, dass ein Modell etwas Anstößiges oder Schädliches geschrieben hat.
+Du findest es in der oberen Leiste einer Karte und in dem Menü, das ein langes Drücken auf eine Antwort deines ersten Offiziers öffnet.
+Bevor du **Meldung senden** drückst, listet das Fenster genau auf, was gesendet wird:
+
+- der Grund, den du wählst: beleidigend oder hasserfüllt, sexuell, gewalttätig oder gefährlich oder etwas anderes,
+- ob es eine Karte oder eine Antwort war und ob dein erster Offizier oder ein Crewmitglied es geschrieben hat,
+- die Art des Modells, das es geschrieben hat, etwa Claude, oder nur, dass es eine eigene Verbindung war,
+- die Art deines Telefons und die Version der App.
+
+Die Worte selbst, deine Arbeit, deine Namen und die Installations-ID gehen nie mit.
+Dein Computer sendet die Meldung einmal, vertraulich, unter einer zufälligen ID, die nur für diese Meldung erstellt wird, was auch immer der Schalter **Diagnose** sagt, denn du hast dich entschieden, sie zu senden.
+Auf einem Computer, den deine Organisation verwaltet, wird bei ausgeschalteter Diagnose nichts gesendet, und das Fenster sagt das.
+Eine gesendete Meldung erscheint in **Was dieser Computer verlassen würde** unter dem, was gesendet wurde.
+Wenn du mehr sagen möchtest, tippe `/feedback`.
 
 ## Geheimnisse {#secrets}
 

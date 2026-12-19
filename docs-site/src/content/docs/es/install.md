@@ -5,9 +5,9 @@ source:
   "#on-a-mac":
     "41e34bebe6aafab9"
   "#on-linux":
-    "fde4398c6d62f791"
+    "a4001792478fe924"
   "#on-windows":
-    "58efc96df0345ded"
+    "a0062e6fc6ecb262"
   "#on-iphone-and-ipad":
     "37bf114272f9b390"
   "#what-you-need":
@@ -35,6 +35,10 @@ Para Arch u Omarchy, usa la receta del paquete de Arch; para NixOS, usa la recet
 En otros sistemas Linux x64 o ARM64, descarga la **AppImage**, permite que se ejecute como programa en las propiedades del archivo y luego ábrela.
 Una AppImage no permite que tu computadora confirme que eres tú, así que allí los usos de secretos de tu tripulación solo se pueden permitir desde un teléfono, Mac o PC con Windows que los apruebe; los paquetes .deb, .rpm y Arch te confirman en la propia computadora.
 
+En Linux con systemd, Infinitary ejecuta los programas de tu tripulación en un grupo propio, con menor prioridad de procesador que tu escritorio y bajo un límite de memoria que deja espacio para la app y tu escritorio.
+Cuando sus programas llegan a ese límite, tu computadora los ralentiza y solo detiene uno si eso no basta; el tripulante dueño del programa se entera y decide qué hacer.
+Sin systemd, como en un contenedor, no hay tal límite, y cuando se acaba la memoria tu computadora detiene uno de los programas de tu tripulación antes que Infinitary.
+
 ## En Windows {#on-windows}
 
 Infinitary para Windows es experimental.
@@ -50,6 +54,9 @@ Mantén el Control inteligente de aplicaciones activado y espera la versión fir
 
 El instalador instala Infinitary solo para ti, lo agrega al menú Inicio y lo abre.
 Si tu PC no tiene Git for Windows, Infinitary ofrece instalarlo en su primer inicio, porque tu tripulación lo necesita.
+
+Infinitary mantiene los comandos de tu tripulación bajo un límite de memoria que deja espacio para la app y tu escritorio.
+Cuando un comando pide más memoria por encima de ese límite, Windows se la niega, y el comando puede fallar con un error de falta de memoria en lugar de llenar la memoria de tu PC; el tripulante dueño del comando se entera y decide qué hacer.
 
 ## En iPhone y iPad {#on-iphone-and-ipad}
 

@@ -11,7 +11,7 @@ source:
   "#4-the-merge-card":
     "e2cebaa298c2fa5b"
   "#5-merge-it":
-    "6f767099af980a34"
+    "4535876858be7b50"
   "#6-after-the-merge":
     "77229c584df7e6f0"
   "#merging-without-asking":
@@ -79,7 +79,7 @@ Mehr zum Lesen einer Karte steht unter [Karten und Entscheidungen](/de/cards-and
 Lies die Karte und wähl dann:
 
 - **Pull Request zusammenführen** führt die Änderung dort zusammen, wo dein Projekt liegt.
-  Bei einem Projekt, das auf diesem Computer liegt, heißt die Schaltfläche **Branch zusammenführen**.
+  Bei einem Projekt, das nur auf dem Computer liegt, auf dem dein erster Offizier lebt, heißt die Schaltfläche **Branch zusammenführen**.
 - **Sorgfältig prüfen**, bei einem Pull Request, bittet zuerst um ein unabhängiges Review.
   Sobald das Review bestanden ist, kommt eine neue Karte zum Zusammenführen.
 - **Verwerfen** gibt die Arbeit auf.
@@ -88,6 +88,9 @@ Wenn die Überprüfungen noch laufen, heißt die Schaltfläche **Zusammenführen
 Klick darauf, und Infinitary führt zusammen, sobald sie erfolgreich sind.
 Wenn die Überprüfungen fehlgeschlagen sind, heißt die Schaltfläche **Nach dem Beheben der Fehler zusammenführen**.
 Klick darauf, und Infinitary führt zusammen, sobald die Fehler behoben sind und die Überprüfungen erfolgreich waren.
+
+Soll eine Änderung in ein Bündel aufgenommen werden, kannst du mit **Trotzdem zusammenführen** die auf der Karte genannten fehlgeschlagenen Überprüfungen nur für diese Version des Branches akzeptieren.
+Das Bündel durchläuft weiterhin seine eigenen Überprüfungen.
 
 Um stattdessen eine Änderung zu verlangen, tipp ins Feld der Karte, das „noch etwas hinzuzufügen?“ zeigt, und drück **Chat**.
 Das Crewmitglied antwortet in einem Verlauf neben der Karte und aktualisiert die Karte, wenn es fertig ist.

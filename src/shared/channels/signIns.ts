@@ -37,6 +37,7 @@ import {
   integrationAddHowSchema,
   integrationClientFileSchema,
   integrationConfigureSchema,
+  integrationEffectSchema,
   integrationIdSchema,
   integrationKindSchema,
   integrationMcpAddSchema,
@@ -46,6 +47,7 @@ import {
   integrationSecretValueSchema,
   integrationSignInAttemptSchema,
   integrationSignInConsentSchema,
+  integrationSignInTargetSchema,
   integrationsViewSchema,
 } from "../integrations";
 import { slotSchema } from "../modelSlots";
@@ -508,6 +510,22 @@ export const signInChannels = {
     ]),
     response: integrationsViewSchema,
   },
+  // One press on a connection's group line (docs/integrations.md, "Group
+  // rules"): every action of the effect the place does not mark
+  // destructive, and the standing rule a tool added later takes. A send's
+  // group takes Asks you only.
+  "inf:integrations:group-rule": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      integrationIdSchema,
+      integrationEffectSchema,
+      z.boolean(),
+      z.string().length(64).optional(),
+    ]),
+    response: integrationsViewSchema,
+  },
   // Always allow here's saved places and open tasks' yeses (INF-7339 piece
   // 2), read apart from the integrations view, and the captain's Remove on
   // one place, which answers the list without it.
@@ -564,8 +582,24 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([integrationKindSchema, integrationClientFileSchema]),
+    request: z.tuple([
+      integrationKindSchema,
+      integrationClientFileSchema,
+      integrationSignInTargetSchema.optional(),
+    ]),
     response: integrationsViewSchema,
+  },
+  // The person's answer to a sign-in that came back as another account than
+  // its row (`IntegrationsView.otherAccount`): add it as a row of its own,
+  // answering its id, or let it go.
+  "inf:integrations:other-account": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([integrationKindSchema, z.strictObject({ add: z.boolean() })]),
+    response: z
+      .object({ id: integrationIdSchema.optional(), view: integrationsViewSchema })
+      .strict(),
   },
   "inf:integrations:add": {
     effect: "change",
@@ -599,7 +633,11 @@ export const signInChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([integrationKindSchema, integrationSignInConsentSchema.optional()]),
+    request: z.tuple([
+      integrationKindSchema,
+      integrationSignInConsentSchema.optional(),
+      integrationSignInTargetSchema.optional(),
+    ]),
     response: z.object({ id: integrationIdSchema, view: integrationsViewSchema }).strict(),
   },
   // What the browser brought back to a sign-in's return on the computer the

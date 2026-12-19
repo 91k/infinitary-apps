@@ -559,6 +559,36 @@ describe("a task that runs on a computer that runs work", () => {
     expect(await git(project.home, ["rev-parse", "release/1.2"])).toBe(tip);
   });
 
+  // INF-13480: a move of the home left closed tasks' kept refs behind, and
+  // every start built on one failed saying only that the starting ref could
+  // not be bundled. The error names the ref, whose work it is and that the
+  // ref is missing on the computer where the first mate lives.
+  it("refuses starting work whose kept ref the home lacks, naming the ref and whose work it is", async () => {
+    const project = await gitProject();
+    const at = await world(() => project.forge(Buffer.alloc(0)), {
+      changes: ["placed-project-address"],
+    });
+    const home = at.home();
+    const { repo } = await adoptHere(home.repos, project.home);
+    const saved = seedTask(home.tasks, {
+      id: "t-saved",
+      title: "Draft the patent",
+      status: "cancelled",
+      repoId: repo.id,
+    });
+    model([{ text: "Started on the redraft." }]);
+    await at.start("t-redraft", "Redraft the patent.", repo.id);
+    await expect.poll(() => home.tasks.get("t-redraft")?.activity).toBe("idle");
+
+    const kept = keptRefFor(saved.id);
+    await expect(
+      home.placed.sourceRef(at.deviceId, "t-redraft", repo.id, saved.id, kept),
+    ).rejects.toThrow(
+      `Mac mini cannot get ${saved.key}'s work: its starting ref ${kept} is missing on this computer.`,
+    );
+    expect(await git(at.folders("t-redraft").work, ["for-each-ref", "refs/infinitary/"])).toBe("");
+  });
+
   // Review INF-2546 R2, under the captain's "Fix it in this change" for
   // delivering an independent story from a computer that runs work: a
   // crewmate there that checks out another branch prepares that branch's
@@ -1086,6 +1116,16 @@ describe("a task that runs on a computer that runs work", () => {
     const brought = home.tasks.get("t-landing")?.shape?.home_copy;
     expect(brought?.sha).toBe(tip);
     expect(await read).toMatchObject({ head: tip, at: brought?.at, branch });
+
+    // Issue #755: a later transfer must not overwrite another branch now using the exact name.
+    await git(project.home, ["branch", "-D", branch]);
+    await git(project.home, ["branch", branch, project.main]);
+    writeFileSync(join(there, "footer.html"), "<footer>green</footer>\n");
+    await commit(there, "fix: update the footer");
+    await expect(home.placed.bringBranchHome("t-landing", true)).rejects.toThrow("is taken");
+    expect(await git(project.home, ["rev-parse", `refs/heads/${branch}`])).toBe(project.main);
+    expect(home.tasks.get("t-landing")?.shape?.home_copy).toEqual(brought);
+    expect(await home.placed.homeCopy("t-landing")).toBeUndefined();
   });
 
   it("removes the copy a task left on a computer out of reach once the task closes, its work saved here first", async () => {

@@ -18,9 +18,10 @@ import {
   starterMap,
   starterSlots,
 } from "@shared/modelSlots";
-import { catalogEntry, providerServesRole } from "@shared/providers";
+import { catalogEntry, providerServesRole, speedOfferFor } from "@shared/providers";
 import type { ModelsCatalogView } from "@shared/quota";
 import { servedModelKey } from "@shared/quota";
+import type { Reasoning } from "@shared/reasoning";
 import { levelDefaultReasoning } from "@shared/routingPolicy";
 import { isOfferedAntigravityModel } from "../antigravity/acpReading";
 import { openingReasoning } from "../session/session";
@@ -89,6 +90,8 @@ export type AccountModels = {
     name?: string;
     reasoningCapabilities?: ReasoningCapabilities;
     speeds?: readonly CrewSpeed[];
+    /** What its last reply to a faster crew request served, while fresh (`ServedModels.servedSpeed`). */
+    servedSpeed?: { speed: CrewSpeed; at: number };
   }[];
   /** The computer these models run on, when they are not this Mac's. */
   place?: string;
@@ -104,6 +107,11 @@ export type ModelSlotsOptions = {
    * it answers a lookup the view then asks for every model it lists.
    */
   speeds?: () => (accountId: string, ref: PiModelRef) => readonly CrewSpeed[] | undefined;
+  /** What each of this computer's accounts' model last served a faster crew request, while fresh. */
+  servedSpeed?: (
+    accountId: string,
+    ref: PiModelRef,
+  ) => { speed: CrewSpeed; at: number } | undefined;
   reasoningCapabilities?: (ref: PiModelRef) => ReasoningCapabilities | undefined;
   accounts: () => AccountModels[];
   quotaModels: () => ModelsCatalogView | undefined;
@@ -438,8 +446,8 @@ export class ModelSlots {
     const model = [...this.view().models, ...this.view().byName].find(
       (row) => offeringKey(row) === key,
     );
-    if (model?.provider !== "openai-codex")
-      throw new Error("Crew speed is only available for Codex models.");
+    if (!model || !speedOfferFor(model.provider))
+      throw new Error("This model's provider offers no faster crew speed.");
     if (speed !== "standard" && !model.speeds?.includes(speed))
       throw new Error("No account currently offers that speed. Your saved choice has not changed.");
     const state = this.read();
@@ -511,15 +519,30 @@ export class ModelSlots {
     const listed = this.listedKeysOf(accounts, state);
     const speedsOf = this.options.speeds?.();
     const byKey = new Map<string, SlotModelView>();
+    // The newest served speed per offering, across every account that served it.
+    const servedAt = new Map<string, number>();
     for (const account of accounts) {
       for (const model of account.models) {
         const key = offeringKey(model);
-        const speeds = model.speeds ?? speedsOf?.(account.accountId, model);
+        const offer = speedOfferFor(model.provider);
+        const speeds =
+          offer?.availability === "replies"
+            ? offer.speeds
+            : (model.speeds ?? speedsOf?.(account.accountId, model));
+        const served =
+          offer?.availability === "replies"
+            ? (model.servedSpeed ?? this.options.servedSpeed?.(account.accountId, model))
+            : undefined;
         const previous = byKey.get(key);
         if (previous) {
           if (speeds) previous.speeds = [...new Set([...(previous.speeds ?? []), ...speeds])];
+          if (served && served.at > (servedAt.get(key) ?? -1)) {
+            previous.servedSpeed = served.speed;
+            servedAt.set(key, served.at);
+          }
           continue;
         }
+        if (served) servedAt.set(key, served.at);
         const row = catalog.get(key);
         const capabilities =
           model.reasoningCapabilities ?? this.options.reasoningCapabilities?.(model);
@@ -530,16 +553,9 @@ export class ModelSlots {
                 SLOTS.map((slot) => {
                   const chosen = choices?.[slot];
                   const requested = chosen ?? levelDefaultReasoning(slot);
-                  const effective = !capabilities
-                    ? undefined
-                    : capabilities.fixed
-                      ? { level: capabilities.fixed }
-                      : (openingReasoning(
-                          ["low", "medium", "high", "xhigh", "max"],
-                          capabilities.levels,
-                          requested,
-                          false,
-                        ) ?? { level: "default" });
+                  const effective = capabilities
+                    ? effectiveReasoning(capabilities, requested)
+                    : undefined;
                   return [
                     slot,
                     { ...(chosen ? { chosen } : {}), ...(effective ? { effective } : {}) },
@@ -557,10 +573,11 @@ export class ModelSlots {
           id: model.id,
           label: rowLabel(model, row?.label),
           slots: state.assignments[key] ?? [],
-          ...(model.provider === "openai-codex"
+          ...(offer
             ? {
                 speed: state.speed?.[key] ?? "standard",
                 ...(speeds ? { speeds: [...speeds] } : {}),
+                ...(served ? { servedSpeed: served.speed } : {}),
               }
             : {}),
           ...(capabilities ? { reasoningCapabilities: capabilities } : {}),
@@ -718,4 +735,26 @@ function listedKeysIn(models: readonly PiModelRef[], kept: ReadonlySet<string>):
     for (const id of listedIds(provider, ids, keptIds)) listed.add(offeringKey({ provider, id }));
   }
   return listed;
+}
+
+/**
+ * The reasoning a level's row shows a model running at for the level it
+ * asks for: the model's fixed entry, else the asked level or the nearest
+ * below it the model offers, as a session opening on it sends.
+ */
+export function effectiveReasoning(
+  capabilities: ReasoningCapabilities,
+  requested: ReasoningChoice,
+): Reasoning {
+  if (capabilities.fixed) return { level: capabilities.fixed };
+  return (
+    openingReasoning(
+      ["low", "medium", "high", "xhigh", "max"],
+      capabilities.levels,
+      requested,
+      false,
+    ) ?? {
+      level: "default",
+    }
+  );
 }

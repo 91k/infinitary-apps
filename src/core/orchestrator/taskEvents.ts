@@ -138,12 +138,12 @@ function isTaskEvents(integration: string): boolean {
  * about many rules at once.
  */
 export function integrationEvents(
-  integrations: Pick<IntegrationsService, "listenable" | "reading" | "look">,
+  integrations: Pick<IntegrationsService, "listenable" | "reading" | "look" | "show">,
 ): SchedulerEvents {
   // A hold's rule hands what arrived to its task, whose conversation then holds the words.
   const lookThrough =
     (look: IntegrationsService["look"]): SchedulerEvents["look"] =>
-    (integration, event, cursor, filter, connection, task) =>
+    (integration, event, cursor, filter, connection, task, project) =>
       look(
         integration,
         event,
@@ -151,9 +151,14 @@ export function integrationEvents(
         filter,
         connection,
         task ? { kind: "task", taskId: task } : undefined,
+        project,
       );
   return {
     find: (integration, event) => integrations.listenable(integration, event),
+    refused: (integration) => {
+      const shown = integrations.show(integration);
+      return "refused" in shown && typeof shown.text === "string" ? shown.text : undefined;
+    },
     snapshot: () => {
       const reading = integrations.reading();
       return {
@@ -173,14 +178,20 @@ export function withTaskEvents(
   const own = taskEvents(tasks, tagged);
   const across = (theirs: EventReading | undefined): EventReading => ({
     find: (integration, event) => own.find(integration, event) ?? theirs?.find(integration, event),
-    look: (integration, event, cursor, filter, connection, task) =>
+    look: (integration, event, cursor, filter, connection, task, project) =>
       isTaskEvents(integration)
         ? own.look(integration, event, cursor, filter, connection)
         : theirs
-          ? theirs.look(integration, event, cursor, filter, connection, task)
+          ? theirs.look(integration, event, cursor, filter, connection, task, project)
           : Promise.reject(new Error(`Nothing connected tells "${event}" from "${integration}".`)),
   });
-  return { ...across(others), snapshot: () => across(others?.snapshot?.() ?? others) };
+  return {
+    ...across(others),
+    // A task source's name is always its own, so only another source's name is refused.
+    refused: (integration) =>
+      isTaskEvents(integration) ? undefined : others?.refused?.(integration),
+    snapshot: () => across(others?.snapshot?.() ?? others),
+  };
 }
 
 /**

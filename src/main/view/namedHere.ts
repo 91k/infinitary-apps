@@ -1,9 +1,9 @@
 import { HomeRefusalError } from "@core/devices/homeLink";
-import type { Card, PastCard } from "@shared/cards";
-import { HERE, hereAs, placesAs } from "@shared/deviceNames";
+import { hereAs, hereAt, placesAs } from "@shared/deviceNames";
 import type { FeedLine } from "@shared/feed";
 import { englishOf } from "@shared/i18n/said";
 import type { CoreInvokeChannel } from "@shared/ipc";
+import { namedCard, namedCards } from "@shared/namedCards";
 import {
   speaksAsFirstMatesComputer,
   type TaskActivityLine,
@@ -25,7 +25,7 @@ import type { TimelineContentKind, TimelineReading } from "@shared/timeline";
  *   captain's or a crewmate's words;
  * - in a task's record, each Activity line it marks the same way, each
  *   reading of its timeline the host, its own steering or the first mate
- *   wrote, and its newest problem;
+ *   wrote, its newest problem, and why its start could not begin;
  * - each card it wrote itself (`author: "host"`): its title and body, in
  *   every answer and push a card rides;
  * - a refusal it answers, in the shapes the contract's refusals take: the
@@ -68,11 +68,6 @@ export function namedHereError(caught: unknown, name: () => string): unknown {
   return caught instanceof HomeRefusalError ? new Error(hereAs(caught.message, name())) : caught;
 }
 
-/** The cards a snapshot holds (`inf:cards:list`, the `inf:cards` push), each named as `namedCard`. */
-export function namedCards(cards: unknown, name: () => string): unknown {
-  return Array.isArray(cards) ? cards.map((card) => namedCard(card, name)) : cards;
-}
-
 /**
  * A feed line in the first mate's computer's own words: its fact's places
  * named (`placesAs`) and worded again, then each this computer left in its
@@ -93,60 +88,14 @@ function namedLine(line: FeedLine, name: () => string): FeedLine {
 }
 
 /**
- * A text with each this computer named (`hereAs`), and where each offset of
- * the text moved to, for the spans and marks that point into it.
- */
-function hereAt(text: string, name: string): { text: string; at: (offset: number) => number } {
-  const moves: { end: number; by: number }[] = [];
-  const named = text.replace(new RegExp(`${HERE.This}|${HERE.this}`, "g"), (phrase, offset) => {
-    moves.push({ end: offset + phrase.length, by: name.length - phrase.length });
-    return name;
-  });
-  return {
-    text: named,
-    at: (offset) => moves.reduce((at, move) => (move.end <= offset ? at + move.by : at), offset),
-  };
-}
-
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-/**
- * A card the first mate's computer wrote itself, named: its title and body.
- * The body is markup, so the name goes in escaped, and the change bars'
- * marks (`changes.marks`) move with the words before them. A card someone
- * else wrote, and anything that is not a card, stays.
- */
-function namedCard(card: unknown, name: () => string): unknown {
-  if (!card || typeof card !== "object" || (card as { author?: unknown }).author !== "host")
-    return card;
-  const shown = card as Card | PastCard;
-  const words = name();
-  const body = hereAt(
-    shown.body,
-    words.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char] ?? char),
-  );
-  const changes = "changes" in shown ? shown.changes : undefined;
-  return {
-    ...shown,
-    title: hereAs(shown.title, words),
-    body: body.text,
-    ...(changes ? { changes: { ...changes, marks: changes.marks.map(body.at) } } : {}),
-  };
-}
-
-/**
  * A task's record, named where the first mate's computer speaks for itself:
  * each Activity line it marks (`saidHere`), folded ones included, with the
  * pull request a line links moved with its words; each timeline reading
  * that writer wrote, which the record's Activity draws in place of its line
- * (`namedReading`); and its newest problem (`plainProblem`). The brief, the
- * crewmate's words and the captain's stay as written.
+ * (`namedReading`); its newest problem (`plainProblem`); and why its start
+ * could not begin (`startNotice`), which the host wrote from the same failure
+ * as its own Activity line. The brief, the crewmate's words and the
+ * captain's stay as written.
  */
 function namedDetail(answer: unknown, name: () => string): unknown {
   if (!answer || typeof answer !== "object" || !Array.isArray((answer as TaskDetail).activityLog))
@@ -165,6 +114,9 @@ function namedDetail(answer: unknown, name: () => string): unknown {
       ? { timeline: detail.timeline.map((reading) => namedReading(reading, words)) }
       : {}),
     problem: detail.problem === null ? null : hereAs(detail.problem, words),
+    ...(detail.startNotice
+      ? { startNotice: { ...detail.startNotice, reason: hereAs(detail.startNotice.reason, words) } }
+      : {}),
   };
 }
 

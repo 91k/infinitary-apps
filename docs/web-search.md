@@ -90,7 +90,7 @@ A home that keeps no Secrets offers no service to add.
 Each row has a Remove button, which asks on its row; Remove service drops the row and its switch and forgets the key in Secrets, and Keep service leaves it.
 A key a crash left in Secrets with no service naming it is forgotten when Secrets next opens, unless the saved services cannot be read whole.
 
-A search with a service runs at the home through Secrets' `web-search` broker, which applies the key inside Secrets and sends it only to that service's own address; adding the service was the person's consent, so a search asks nothing, and each one is a line in Secrets' Use history.
+A search with a service runs at the home through Secrets' `web-search` broker, which applies the key inside Secrets and sends it only to that service's own address; adding the service was the person's consent, so a search asks nothing, and Secrets' Use history lists each of the newest ten searches with a service and counts older ones by day (`docs/secrets.md`, "History").
 Each service's request and answers are typed from its API's own documents (`keyedSearch`, `src/core/search/keyedSearch.ts`), asking for five pages:
 
 - **Brave Search**: a GET to `https://api.search.brave.com/res/v1/web/search` with `q` and `count`, the key in `X-Subscription-Token`, pages from `web.results`.

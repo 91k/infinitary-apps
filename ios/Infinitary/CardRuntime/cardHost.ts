@@ -3,6 +3,7 @@ import { cardDataName, cardDataNames, demoSources, isReadableLogSource, logSourc
 import { ACTION_VALUE_MAX_BYTES, frameMessageSchema, frameRequestSchema, type FrameAnswers } from "../../../src/shared/plugins/bridge";
 import { FRAME_SANDBOX, frameCsp } from "../../../src/shared/plugins/containment";
 import { buildFrameDocument, type FrameTheme } from "../../../src/shared/plugins/frameDocument";
+import { guardFrameScripts } from "../../../src/shared/plugins/frameBodyGuard";
 import { isSafeCardHref } from "../../../src/shared/linkify";
 import { taskKeysIn } from "../../../src/shared/taskKeys";
 import { cardBodyHtml, cardBodyMarkup, cardStylesheet, expandedStamp } from "../../../src/renderer/src/cards/prototypeSrcdoc";
@@ -53,6 +54,11 @@ type Input = {
   expanded?: { index: number; state: string };
   /** The device's Text Size as a factor of the Mac's sizes (docs/ios.md, "Text size"); 1 draws them as the Mac does. */
   textScale?: number;
+  /**
+   * Android's WebView can keep stale parts of a page's accessibility tree once the page is built, so this page and the
+   * body each have theirs rebuilt once as the body first reports drawn (docs/android.md, "Home").
+   */
+  rebuildsAccessibility?: boolean;
 } & CardReads;
 /**
  * INF-5531 piece 2: the live reads and views the open card's crewmate declared, which its body's own script may
@@ -81,7 +87,28 @@ const native = (message: unknown) => window.webkit.messageHandlers.cardHost.post
 let frame: HTMLIFrameElement | undefined;
 let documentID: string | undefined;
 let input: Input;
+/**
+ * Where a part's cover left it (`expanded`), handed back before the body first drew. Android draws the card's body
+ * again after a turn or a theme change while the cover stays open, so Done can reach a body whose frame is not ready;
+ * the bridge finds the part, and the part listens for its place, only once the body is in, which its first drawing
+ * comes after.
+ */
+let handedBack: { index: number; state: string } | undefined;
+let bodyDrawn = false;
 let linked: string[] = [];
+/** The body whose first drawing had this page's accessibility tree rebuilt (`rebuildsAccessibility`). */
+let rebuiltFor: string | undefined;
+/**
+ * Any change to aria-hidden makes Chromium drop the element's whole accessibility subtree and build it again from the
+ * document, as the body's bridge does for its own (`rebuildAccessibility` in frameScript.ts); "false" hides nothing,
+ * and the attribute is back as it was before anything draws.
+ */
+function rebuildAccessibility(element: HTMLElement) {
+  const was = element.getAttribute("aria-hidden");
+  element.setAttribute("aria-hidden", "false");
+  if (was === null) element.removeAttribute("aria-hidden");
+  else element.setAttribute("aria-hidden", was);
+}
 /** The factor the body draws at now: the mount's, then each Text Size change since. */
 let scale = 1;
 /** The body's parts as the frame draws them, the card's own body and the map from its offsets to the drawn ones. */
@@ -140,7 +167,7 @@ window.addEventListener("message", (event: MessageEvent) => {
     if (linked.length > 0) send({ type: "tasks", keys: linked });
     // INF-1562: a picture comes over the connection and waits while the computer is out of reach, so the body draws
     // and takes its height without it; WebKit's fonts.ready alone would wait for every picture.
-    send({ type: "initialize", document: documentID, latePictures: true });
+    send({ type: "initialize", document: documentID, latePictures: true, ...(input.rebuildsAccessibility ? { rebuildAccessibility: true } : {}) });
     return;
   }
   if (!documentID || ("document" in message && message.document && message.document !== documentID)) return;
@@ -158,11 +185,20 @@ window.addEventListener("message", (event: MessageEvent) => {
       break;
     }
     case "resize":
+      if (message.initialized && input.rebuildsAccessibility && rebuiltFor !== documentID) {
+        rebuiltFor = documentID;
+        rebuildAccessibility(window.document.documentElement);
+      }
       // The phone owns one scrolling WebView. The iframe grows within it, not a second scroller. A cover's frame fills
       // the cover instead, so its drawn height only says it drew.
       if (input.expanded) { if (message.initialized) void native({ type: "drawn", height: message.height }).catch(() => {}); break; }
       frame.style.height = `${Math.max(48, Math.min(1_000_000, message.height))}px`;
-      if (message.initialized) void native({ type: "drawn", height: message.height }).catch(() => {});
+      if (message.initialized) {
+        void native({ type: "drawn", height: message.height }).catch(() => {});
+        bodyDrawn = true;
+        if (handedBack) send({ type: "expanded", document: documentID, ...handedBack });
+        handedBack = undefined;
+      }
       break;
     case "pong": void native({ type: "pong", seq: message.seq }).catch(() => {}); break;
     case "request": {
@@ -287,13 +323,12 @@ window.phoneCard = {
     notes = { parts: cardNavigationParts(drawn), source: cardBodyHtml(value.body), toRendered, queued: [] };
     pointing = false;
     selectionAsked = false;
-    // DOMParser is inert. Hash the script text the browser actually parses, never an event attribute.
-    const body = cardBodyMarkup(drawn, cardBodyHtml(shown) === shown && !cover ? marks : []).html;
-    const parsed = new DOMParser().parseFromString(body, "text/html");
-    const scripts = Array.from(parsed.querySelectorAll("script:not([src])"), (script) => script.textContent ?? "");
-    const hashes = await native({ type: "hash", scripts }) as string[];
+    // The Mac's card mount (frameMounts.ts): each script the body runs opens with the frame's WebRTC guard, and only
+    // those texts are pinned, never an event attribute or a data block (INF-14701, frameBodyGuard.ts).
+    const body = guardFrameScripts(cardBodyMarkup(drawn, cardBodyHtml(shown) === shown && !cover ? marks : []).html);
+    const hashes = await native({ type: "hash", scripts: body.scripts }) as string[];
     const document = buildFrameDocument({ csp: `${frameCsp(hashes)}; base-uri 'none'; form-action 'none'`,
-      theme: value.theme, style: `${cardStylesheet()}${phoneTextRule(scale)}${phonePressRule()}${phoneThemeRule(value.theme, value.colorTheme)}`, html: body });
+      theme: value.theme, style: `${cardStylesheet()}${phoneTextRule(scale)}${phonePressRule()}${phoneThemeRule(value.theme, value.colorTheme)}`, html: body.html });
     frame = window.document.createElement("iframe");
     frame.title = "Card body";
     frame.setAttribute("sandbox", FRAME_SANDBOX);
@@ -302,7 +337,8 @@ window.phoneCard = {
     // INF-6865: a face's frame grows to its body, so the card's own scroller is the only one. WebKit can keep a frame's
     // inner scroller measured at a stale height after a revision in place (folded sections with marked parts, read at
     // the card's end); that scroller then takes the swipe, slides the words up inside the frame and leaves the choices
-    // out of reach. The frame never scrolled sideways either: a line wider than the card is clipped, as on the Mac.
+    // out of reach. The frame never scrolls sideways either, as on the Mac: a table wider than the card scrolls in its
+    // own box instead (CARD_TABLE_STYLE), and a drag that starts on it is the body's (CardClaims, CardBodyTouches).
     else frame.setAttribute("scrolling", "no");
     // INF-1263 / INF-1651: native code keeps the web view out of reach and out of accessibility until it holds the
     // drawn body's height. Hiding the frame here would stick on iOS 27.0, which never exposes the body again.
@@ -379,7 +415,9 @@ window.phoneCard = {
   push(channel, payload) { reads.push(channel, payload); },
   resync() { reads.resync(); },
   expanded(index, state) {
-    if (documentID && !input.expanded && typeof state === "string") send({ type: "expanded", document: documentID, index, state });
+    if (input.expanded || typeof state !== "string") return;
+    if (bodyDrawn) send({ type: "expanded", document: documentID, index, state });
+    else handedBack = { index, state };
   },
   reveal(value) {
     const note = cardNoteSchema.safeParse(value);

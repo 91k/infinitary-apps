@@ -7,18 +7,17 @@ import { AccountSelectors, SelectionMarks, withheldModelsOf } from "../computers
 import { ownAccountFacts } from "../computers/accountFacts";
 import type { DeviceSignIns } from "../devices/deviceSignIns";
 import type { ServedModels } from "../models/servedModels";
-import { createServedStarters } from "../models/servedStarters";
+import type { ServedStartersReader } from "../models/servedStarters";
 import type { Ticker } from "../orchestrator/ticker";
 import type { AccountVault } from "../pi/accountVault";
 import { createModelCapabilityLookup } from "../pi/modelCapability";
 import type { PiAuthService } from "../pi/piAuth";
 import { piReasoningCapabilities } from "../pi/reasoning";
 import type { QuotaService } from "../quota/quotaService";
-import type { StandIns } from "../standIns";
 import type { DecisionStore } from "../storage/decisionStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import type { AccountSelector, AccountSelectorOptions } from "./accountRouter";
-import { computerBoardModels } from "./computerPool";
+import { computerBoardModels, computerServedSpeed } from "./computerPool";
 import { ModelSlots } from "./modelSlots";
 import type { PlacedWorkScores } from "./placedWork";
 import { Router } from "./router";
@@ -56,7 +55,8 @@ export type HomeRouting = {
 };
 
 export function startHomeRouting(options: {
-  standIns: Pick<StandIns, "startersUrl">;
+  /** The account owner's served starter list reader (`createOwnAccounts`). */
+  servedStarters: ServedStartersReader;
   settings: SettingsStore;
   vault: AccountVault;
   served: ServedModels;
@@ -78,7 +78,8 @@ export function startHomeRouting(options: {
   /** A committed crew decision chose an account that keeps going on credits (`RoutePreview.creditsAt`). */
   onCreditsAt?: (piProviders: string[], deviceId?: string) => void;
 }): HomeRouting {
-  const { standIns, settings, vault, served, auth, quota, placedWork, ledger, ticker } = options;
+  const { servedStarters, settings, vault, served, auth, quota, placedWork, ledger, ticker } =
+    options;
   // The routing pool: account-served models plus base-runtime custom
   // providers (models.json). Provider credentials live only in the vault.
   const availableModels = () => {
@@ -144,6 +145,11 @@ export function startHomeRouting(options: {
         return here || there.length ? [...new Set([...(here ?? []), ...there])] : undefined;
       };
     },
+    servedSpeed: (accountId, ref) => {
+      const here = served.servedSpeed(accountId, ref.id);
+      const there = computerServedSpeed(computerSignIns.view?.() ?? [], ref);
+      return there && there.at > (here?.at ?? -1) ? there : here;
+    },
     reasoningCapabilities: (ref) => {
       if (ref.provider === CLAUDE_PROVIDER_ID) return claudeReasoningCapabilities(ref.id);
       if (ref.provider === ANTIGRAVITY_PROVIDER_ID) return antigravityReasoningCapabilities();
@@ -183,13 +189,7 @@ export function startHomeRouting(options: {
   });
   // The served starter list moves the starting levels with no release
   // (docs/model-lists.md, "The served starter list"): asked at start, then
-  // once a day. A development or end-to-end run may name its own file; a
-  // packaged app never reads that setting.
-  const servedStarters = createServedStarters({
-    settings,
-    ...(standIns.startersUrl ? { url: standIns.startersUrl } : {}),
-    now: ticker.now,
-  });
+  // once a day.
   void servedStarters.refresh();
   ticker.register("served-starters", 60 * 60 * 1000, () => servedStarters.refresh());
   /**

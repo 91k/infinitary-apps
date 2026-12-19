@@ -160,6 +160,7 @@ export function prepareChangeStoryDescription(mode?: AppToolWordsMode): string {
     "layout adjacent needs 2 media per state.",
     "Every After picture or poster carries faults, your answer for its final take to what a person using the view would call wrong: [] when nothing. Faults your change caused are refused (fix, retake, re-answer); before-change/chosen faults stay on the record, never drawn.",
     "One map view may sit beside noPicture when nothing on screen changed (PR shows its After picture).",
+    "squash: {subject, body} sets separate commit text, footers included; omit it to use the title and whatChanged paragraphs.",
     "Public-writing rules apply (write for a stranger); publishable true declares you read it whole once as that stranger and it holds nothing personal or local.",
     AFTER_MERGE_STORY_RULE,
   ].join(" ");
@@ -240,7 +241,7 @@ export function openChangeToolFor(mode?: AppToolWordsMode) {
       recovery: Type.Optional(
         zodParameter<PresentationRecovery>(presentationRecoverySchema, {
           description:
-            "Deliberate recovery only, never an automatic retry: retryOpening after the earlier uncertain opening was read and no open PR exists; retryUploads names the exact uncertain digests after a card disclosed possible orphan uploads and the captain chose another attempt; replaceRegion is the exact edited region shown with the saved story on a card, after the captain chose to republish.",
+            "Deliberate recovery only, never an automatic retry: retryOpening after the earlier uncertain opening was read and no open PR exists; retryUploads names the exact uncertain digests after a card disclosed possible orphan uploads and the captain chose another attempt; replaceRegion is the exact edited region shown with the saved story on a card, after the captain chose to republish. For a squash reconciliation, read the current PR and story, then pass squash: {reading, subject, body} alone with the reading named in the refusal. This changes no public text.",
         }),
       ),
       around: Type.Optional(
@@ -425,7 +426,7 @@ export const CHECK_CHANGE_TOOL = crewmateTool({
         },
         {
           description:
-            "Diagnose after reading the failed step and logs; external attribution needs untouched-main evidence and a separate owner. changedTest says whether your change adds or edits the failed test's code; such a test is never a suspected flake, so suspected-flake needs changedTest false.",
+            "Read the failed step and logs. For baseline-blocked, show the same failure on untouched main and name its separate owner; for a test, show that same test failing there. A test your change adds has no baseline: own-regression. changedTest means you added or edited the failing test; suspected-flake requires false.",
         },
       ),
     ),
@@ -543,7 +544,7 @@ export function readWorkflowToolFor(mode?: AppToolWordsMode) {
       "Read project CI evidence via the app's sign-in. runId alone reads name, state, version, link, attempt and latest-attempt jobs/failures.",
       "A short read watches a running run (up to 3h, 5 runs/task), waking on first failure and completion; end your turn, never sleep or loop (already-read results send no wake).",
       "Over 100 jobs are read; the answer counts omissions.",
-      "jobId reads run/version, steps and numbered log lines from 1-based offset (default 1), up to limit (default 200, max 500) and 20,000 chars (nextOffset continues; lines >2,000 chars clipped; logs >8 MiB refused; offset/limit need jobId).",
+      "jobId reads run/version, steps and numbered log lines from 1-based offset (default 1), up to limit and 20,000 chars (nextOffset continues; lines >2,000 chars clipped; logs >8 MiB refused; offset/limit need jobId).",
       "GitHub runId is an Actions run; GitLab is pipeline/job; Bitbucket is build number and 1-based step.",
       `Find runs via ${appTool("github_read", mode)}: GitHub GET /repos/{owner}/{repo}/actions/runs?head_sha=<full commit id> (untouched main for baseline), GitLab GET /projects/{id}/pipelines?sha=<full commit id>, Bitbucket GET /repositories/{workspace}/{repo_slug}/pipelines?sort=-created_on (match target.commit.hash).`,
       "Bitbucket DC has no runs/logs: read build status links.",
@@ -558,7 +559,15 @@ export function readWorkflowToolFor(mode?: AppToolWordsMode) {
         }),
       ),
       offset: Type.Optional(Type.Integer({ minimum: 1 })),
-      limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 500 })),
+      // The call template shows this as --limit's placeholder (64 characters at most), so a
+      // session sees the cap before its first log read rather than in a refusal.
+      limit: Type.Optional(
+        Type.Integer({
+          minimum: 1,
+          maximum: 500,
+          description: "Log lines per page: 1 to 500, default 200",
+        }),
+      ),
     }),
     bind: ({ onReadWorkflow }) =>
       onReadWorkflow &&
@@ -584,7 +593,12 @@ export function downloadArtifactToolFor(mode?: AppToolWordsMode) {
     ].join(" "),
     parameters: Type.Object({
       runId: Type.Integer({ minimum: 1 }),
-      artifactId: Type.Integer({ minimum: 1 }),
+      // The call template shows this as --artifact-id's placeholder only within 64 characters in
+      // commands words; shown <artifactId> beside [--list], sessions sent 0 to list a run's artifacts.
+      artifactId: Type.Integer({
+        minimum: 1,
+        description: `From ${appTool("github_read", mode)} of run artifacts; list needs it`,
+      }),
       file: Type.Optional(Type.String({ minLength: 1, maxLength: 4096 })),
       list: Type.Optional(Type.Boolean()),
       files: Type.Optional(Type.Array(Type.String({ minLength: 1 }), { minItems: 1 })),
@@ -613,7 +627,7 @@ const BITBUCKET_READ_SCOPE =
   "Bitbucket API after /2.0: /repositories/{workspace}/{repo_slug}/..., with page size pagelen. Bitbucket Data Center: the path after the server's address, /rest/api/latest/projects/{KEY}/repos/{slug}/..., and build statuses under /rest/build-status/latest/commits/{commit}.";
 
 function githubWriteScope(mode?: AppToolWordsMode): string {
-  return `Your project: /repos/{owner}/{repo}/... on GitHub, /projects/<url-encoded group/name>/... on GitLab or /repositories/{workspace}/{repo_slug}/... on Bitbucket (/rest/api/latest/projects/{KEY}/repos/{slug}/... on Bitbucket Data Center). A shipping task sends writes at once, including workflows, other branches, settings and permissions; an answer task sends only run starts and reruns. Merges and default-branch moves or deletion are refused: use ${appTool("check_change", mode)} pull and your merge card. Other writes (another project, account, organization, or a task without a project API) are kept with an ask id. Explain why on an ${appTool("emit_card", mode)} action with {kind: request_write, ask}, beside Not now; the captain's click, or a yes named in allowance where that parameter allows it, sends it once, then you hear the answer.`;
+  return `Your project: /repos/{owner}/{repo}/... on GitHub, /projects/<url-encoded group/name>/... on GitLab or /repositories/{workspace}/{repo_slug}/... on Bitbucket (/rest/api/latest/projects/{KEY}/repos/{slug}/... on Bitbucket Data Center). A shipping task sends writes at once, including workflows, other branches, settings and permissions; an answer task sends only run starts and reruns. Merges and default-branch moves or deletion are refused: use ${appTool("check_change", mode)} pull and your merge card. Other writes (another project, account, organization, or a task without a project API) ask the captain on the app's approval card with your reason, under the same yeses as an integration's write: give reason, emit no card of your own, and hear the answer once. A yes named in allowance where that parameter allows it sends it once with no card. A write the answer says was kept with an ask id waits on an ${appTool("emit_card", mode)} action with {kind: request_write, ask}, beside Not now.`;
 }
 
 export const GITHUB_READ_TOOL = crewmateTool({
@@ -658,7 +672,19 @@ export function githubWriteToolFor(mode?: AppToolWordsMode) {
       allowance: Type.Optional(
         Type.String({
           description:
-            "Only for a write your task would keep, on your own project or through the github.com sign-in: a yes still standing whose words cover it - a heard direction's d: id, an Already allowed card, or standing. It then goes once with no card; the app checks only that the yes stands. Never for an unsafe data reader, an integration, or another project outside the github.com sign-in.",
+            "Only for a write your task would keep, on your own project or through the github.com sign-in: a yes still standing whose words cover it - a heard direction's d: id, an Already allowed card, or standing. It then goes once with no card; the app checks only that the yes stands. A yes the action gate kept lets only its own call run and passes no write. Never for an unsafe data reader, an integration, or another project outside the github.com sign-in.",
+        }),
+      ),
+      reason: Type.Optional(
+        Type.String({
+          description:
+            "Why this write is needed, which the captain reads on the app's approval card. Required for a write that asks; one without it is refused unsent.",
+        }),
+      ),
+      standing: Type.Optional(
+        Type.String({
+          description:
+            "Words in the captain's voice for a project direction that would cover writes like this one: the approval card then offers Yes, and make it standing, which also keeps them. Only for a write on your own project or through the github.com sign-in, on a task with a project. Offer it only when the task record, the rule's notes or your Already allowed list show the captain approved this same kind of write before.",
         }),
       ),
       replaces: Type.Optional(

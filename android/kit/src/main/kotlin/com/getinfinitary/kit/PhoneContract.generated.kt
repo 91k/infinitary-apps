@@ -30,19 +30,32 @@ object PhoneContract {
     const val phonePush = "phone-push"
     const val phonePushWithdraw = "phone-push-withdraw"
     const val phonePushFcm = "phone-push-fcm"
+    const val phoneTailscale = "phone-tailscale"
+    const val homeMoveReachPhone = "home-move-reach-phone"
+    const val homeAddedAddresses = "home-added-addresses"
     const val pushRelay = "https://push.getinfinitary.com/v1/push"
     const val privacyPolicyPage = "https://getinfinitary.com/privacy/"
     const val downloadsPage = "https://getinfinitary.com/downloads/"
     const val appStorePage = "https://apps.apple.com/app/infinitary/id6838484382"
     const val messagesWhileReading = "messages-while-reading"
     const val homeUpdate = "home-update"
+    const val homeUpdateChecks = "home-update-check"
     const val homeUpdateFolded = 17
+    const val homeUpdateSaveMinutes = 2
+    const val connectionPort = 47623
+    const val callsOffered = "calls-offered"
+    const val liveVoiceSources = "live-voice-sources"
+    const val callLive = "inf:call:live"
+    const val callAudioInRate = 16000
+    const val callAudioOutRate = 24000
     const val takeBackMessage = "take-back-message"
     const val ownThemesWorked = "own-themes-worked"
     const val crewGrouping = "crew-grouping"
+    const val crewGroupingNone = "crew-grouping-none"
     const val automationSeveralTimes = "automation-several-times"
     const val automationPreviewRule = "automation-preview-rule"
     const val projectFileRules = "project-file-rules"
+    const val integrationUseOn = "integration-use-on"
     const val sentPictures = "sent-pictures"
     const val sentFiles = "sent-files"
     const val pictureSets = "message-picture-sets"
@@ -53,6 +66,7 @@ object PhoneContract {
     const val planStepsInBody = "plan-steps-in-body"
     const val androidSystem = "android-system"
     const val phoneSceneLevel = "phone-scene-level"
+    const val outputReport = "output-report"
     const val takeBackWindowMs: Double = 60000.0
     const val cards = "inf:cards:list"
     const val feed = "inf:feed:recent"
@@ -153,6 +167,7 @@ enum class PhoneRequest(val raw: String) {
     `integrationRemove`("inf:integrations:remove"),
     `keepClient`("inf:integrations:client"),
     `integrationCheck`("inf:integrations:check"),
+    `otherAccount`("inf:integrations:other-account"),
     `accounts`("inf:accounts:list"),
     `quota`("inf:quota:snapshot"),
     `providers`("inf:auth:providers"),
@@ -173,24 +188,33 @@ enum class PhoneRequest(val raw: String) {
     `projectConfigure`("inf:repos:configure"),
     `runbooks`("inf:settings:runbooks:get"),
     `runbookSet`("inf:settings:runbooks:set"),
+    `runbookApply`("inf:settings:runbooks:apply"),
     `homeUpdate`("inf:home-update:status"),
     `homeUpdateInstall`("inf:home-update:install"),
     `homeUpdateLater`("inf:home-update:later"),
+    `homeUpdateCheck`("inf:home-update:check"),
     `devicesPush`("inf:devices:push"),
     `devicesPhoneTailscale`("inf:devices:phone-tailscale"),
     `takeBack`("inf:conversation:take-back"),
+    `liveVoice`("inf:settings:live-voice"),
+    `callShown`("inf:call:shown"),
+    `callStart`("inf:call:start"),
+    `callAudio`("inf:call:audio"),
+    `callCard`("inf:call:card"),
+    `callEnd`("inf:call:end"),
     `crewGrouping`("inf:settings:crew-grouping:get"),
-    `crewGroupingSet`("inf:settings:crew-grouping:set"),
     `ownThemes`("inf:settings:own-themes:get"),
     `sentPicture`("inf:pictures:sent"),
     `firstRun`("inf:app:first-run"),
     `viewAnswer`("inf:view:answer"),
     `devicesAddedAddressAdd`("inf:devices:added-address:add"),
+    `reportPreview`("inf:settings:sharing:report-preview"),
+    `report`("inf:settings:sharing:report"),
     ;
 
     val changes: Boolean
         get() = when (this) {
-            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `homeUpdateInstall`, `homeUpdateLater`, `devicesPush`, `takeBack`, `crewGroupingSet`, `viewAnswer`, `devicesAddedAddressAdd` -> true
+            `converse`, `run`, `pin`, `steer`, `interrupt`, `secretEnroll`, `secretDecide`, `secretKeep`, `secretBring`, `signIn`, `signInReturn`, `signInCancel`, `integrationRemove`, `keepClient`, `integrationCheck`, `otherAccount`, `automationApply`, `automationState`, `automationPauseAll`, `automationSave`, `projectConfigure`, `runbookSet`, `runbookApply`, `homeUpdateInstall`, `homeUpdateLater`, `homeUpdateCheck`, `devicesPush`, `takeBack`, `callStart`, `callAudio`, `callCard`, `callEnd`, `viewAnswer`, `devicesAddedAddressAdd`, `report` -> true
             else -> false
         }
 
@@ -500,12 +524,13 @@ object PhoneRecordWords {
 }
 
 object PhonePastEnding {
-    /** A past card's ending in words: how it ended, who ended it and the label of the choice, as the Mac's pastEndingWords says it. */
-    fun words(ended: String?, endedBy: String?, label: String?): String {
+    /** A past card's ending in words: how it ended, who ended it and the action and label of the choice, as the Mac's pastEndingWords says it. */
+    fun words(ended: String?, endedBy: String?, label: String?, actionId: String?): String {
         val shown = label ?: PhoneMessages.`pastEndingAnOption`()
         val how = ended ?: "unknown"
         val by = endedBy ?: "captain"
         return when {
+            how == "chose" && actionId == "settled-by-reply" -> PhoneMessages.`pastEndingSettledByReply`()
             how == "chose" && (by == "firstmate") -> PhoneMessages.`pastEndingFirstmateChose`(`label` = shown)
             how == "chose" && (by == "crewmate") -> PhoneMessages.`pastEndingCrewmateChose`(`label` = shown)
             how == "chose" && (by == "host") -> PhoneMessages.`pastEndingChosenAutomatically`(`label` = shown)
@@ -581,14 +606,36 @@ object PhoneDecision {
     /** The exact bytes the home's verifier checks, one binding per line in its order. */
     fun message(home: String, device: String, generation: Int, request: String, digest: String, nonce: String, expires: Long): String =
         listOf(format, "home:${home}", "device:${device}", "generation:${generation}", "request:${request}", "digest:${digest}", "nonce:${nonce}", "expires:${expires}", allow).joinToString("\n")
+
+    /** A shared Secrets card's row box: its answer name is this prefix and the use's request, ticked when it holds `rowValue`. */
+    const val rowField = "inf-secret-allow-"
+    const val rowValue = "allow"
+    /** The first line of one signature over a shared card's ticked rows. */
+    const val rowsFormat = "infinitary-secrets-decision/2"
+    /** What the computer lists beside `rowsFormat` when it reads the same list signed as Allow for this task. */
+    const val taskFormat = "infinitary-secrets-decision/2:allow-task"
+    /** The last line of a list signed as Allow for this task: each use runs and its task holds the allowance. */
+    const val allowTask = "decision:allow-task"
+
+    /** One use a rows signature covers, in the card's order. */
+    data class Use(val request: String, val digest: String, val nonce: String, val expires: Long)
+
+    /** The exact bytes the home's verifier checks for several uses: the head's lines, their count, then each use's lines in order, then `allow`, or `allowTask` with `task`. */
+    fun rowsMessage(home: String, device: String, generation: Int, uses: List<Use>, task: Boolean = false): String =
+        (listOf(rowsFormat, "home:${home}", "device:${device}", "generation:${generation}", "uses:${uses.size}") + uses.flatMap { listOf("request:${it.request}", "digest:${it.digest}", "nonce:${it.nonce}", "expires:${it.expires}") } + (if (task) allowTask else allow)).joinToString("\n")
 }
 
 object PhoneGoogleWords {
     const val signInReturn = "sign-in-return"
+    const val accounts = "google-accounts"
+    /** The first Google account's row id, the one row an older computer has. */
+    const val firstId = "google"
     const val setupPage = "https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp,tasksmcp&clientType=desktop&isAgent=true"
     const val clientFileBytes = 16384
     /** Seconds between the computer's follow-up checks after a check that finds Google refusing (`GOOGLE_FOLLOW_UP_WAITS_MS`). */
     val followUpWaits: List<Double> = listOf(5.0, 15.0, 30.0, 60.0, 120.0)
+    /** Milliseconds a sign-in waits for the browser before the computer ends it (`SIGN_IN_WAIT_MS`). */
+    const val signInWaitMs = 900000L
     const val kind = "google"
     const val name = "Google"
     data class Item(val name: String?, val text: String)

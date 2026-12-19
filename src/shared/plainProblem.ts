@@ -105,6 +105,12 @@ export type TypedFailure = {
   refused?: { category?: string };
   /** A Claude Code policy left the client in neither permission bypass nor auto mode (docs/claude-client.md, "A policy that turns bypass off"). */
   bypassWithheld?: true;
+  /**
+   * The turn failed on the model's context limit (`turn_failed`'s
+   * `contextOverflow`): its crewmate goes on in a new conversation, whatever
+   * words the provider used.
+   */
+  contextOverflow?: true;
 };
 
 const PROVIDER_REFUSED_LINE = "the provider refused the crewmate's request";
@@ -187,6 +193,27 @@ const GIT_RULES: readonly Rule[] = [
   },
 ];
 
+/**
+ * The review refresh's own refusals (`WorkspaceService.createTaskWorktree`),
+ * keyed on the sentences it throws. Each ends the review's turn, which closes
+ * the task and tells the first mate (`CrewSessions.finish`), so none asks the
+ * person to try again.
+ */
+const REVIEW_COPY_RULES: readonly Rule[] = [
+  {
+    test: (error) => /The working copy has edits; nothing was replaced\./.test(error),
+    line: saidPart("feedReviewCopyHasEdits"),
+  },
+  {
+    test: (error) => /The working copy has other commits; nothing was replaced\./.test(error),
+    line: saidPart("feedReviewCopyHasCommits"),
+  },
+  {
+    test: (error) => /The task's branch holds another commit; nothing was replaced\./.test(error),
+    line: saidPart("feedReviewBranchHasCommit"),
+  },
+];
+
 /** The model's context limit, as the first mate's own failure reads it. */
 const CONVERSATION_FULL_LINE = "the conversation grew too long for the model - try again";
 
@@ -200,6 +227,7 @@ const CREW_CONVERSATION_FULL_LINE =
 
 const RULES: readonly Rule[] = [
   ...GIT_RULES,
+  ...REVIEW_COPY_RULES,
   {
     test: (error) => isAuthFailureMessage(error) || error.includes("No signed-in model"),
     line: SIGN_IN_LINE,
@@ -379,8 +407,20 @@ const MODEL_REFUSAL =
  * `plainProblem`'s words.
  */
 export function crewProblem(error: string | undefined, typed?: TypedFailure): string {
+  const line = crewProblemSaid(error, typed);
+  return typeof line === "string" ? line : englishOf(line);
+}
+
+/** `crewProblem`'s line, a catalog line still a fact, for a saved fact to fill a blank with. */
+export function crewProblemSaid(
+  error: string | undefined,
+  typed?: TypedFailure,
+): string | SaidPart {
+  // Many providers word the limit in ways no rule below names (Pi's
+  // `isContextOverflow` reads dozens), and a 400 beside them would read as a refusal.
+  if (typed?.contextOverflow) return CREW_CONVERSATION_FULL_LINE;
   if (typed?.refused && !typed.cutOff && !typed.bypassWithheld) return PROVIDER_REFUSED_LINE;
-  const line = plainProblem(error, typed);
+  const line = plainProblemSaid(error, typed);
   if (line === CONVERSATION_FULL_LINE) return CREW_CONVERSATION_FULL_LINE;
   const raw = error ?? "";
   return line === PLAIN_PROBLEM_FALLBACK &&
@@ -388,6 +428,67 @@ export function crewProblem(error: string | undefined, typed?: TypedFailure): st
     (PROVIDER_REFUSAL.test(raw) || MODEL_REFUSAL.test(raw))
     ? PROVIDER_REFUSED_LINE
     : line;
+}
+
+/** A named line's ask to try again, which nobody is left to do once the retry did not take it. */
+const TRY_AGAIN_ENDING = / - try again(?: shortly)?$/;
+
+/**
+ * The line of a failure the app does not try again on its own, which leaves
+ * nobody anything to try again: a shape no rule names says who hears it
+ * instead. A crewmate's task that closed, or that lives on after a turn the
+ * honest retry did not take, tells the first mate (`CrewSessions.finish`,
+ * `CrewTurns.turnComplete`); a program has no crewmate, and its end goes to
+ * the task waiting on it or to the first mate (`ProgramRunner`), so its
+ * line names neither.
+ */
+export function unretriedProblemSaid(
+  error: string | undefined,
+  typed: TypedFailure | undefined,
+  crewmate: boolean,
+): string | SaidPart {
+  const line = crewProblemSaid(error, typed);
+  if (line === PLAIN_PROBLEM_FALLBACK)
+    return saidPart(crewmate ? "feedProblemFirstMateTold" : "feedProblemUnnamed");
+  // A named line keeps what happened and drops its ask in the same way.
+  if (typeof line !== "string" || !TRY_AGAIN_ENDING.test(line)) return line;
+  const what = line.replace(TRY_AGAIN_ENDING, "");
+  return crewmate ? saidPart("feedProblemNamedFirstMateTold", { problem: what }) : what;
+}
+
+/** The honest retry's outage a failed row recorded (`TaskTurns.recordTurnFailure`'s `retry`). */
+export function failureRetryOf(
+  value: unknown,
+): { failures: number; since: number; stuck?: boolean } | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const { failures, since, stuck } = value as Record<string, unknown>;
+  if (typeof failures !== "number" || typeof since !== "number") return undefined;
+  return { failures, since, ...(stuck === true ? { stuck: true } : {}) };
+}
+
+/**
+ * A crewmate's failed row as a sentence that says what happens next, the
+ * same choice its Activity line makes (`taskFeedLine`): the honest retry's
+ * failure says the app tries again, or that it stopped and the first mate
+ * chooses; any other says who hears it (`unretriedProblemSaid`). The task's
+ * detail and its stall card read it, so neither asks anyone to try again.
+ */
+export function failureProblem(
+  data: Record<string, unknown> | null | undefined,
+  text: string,
+  crewmate: boolean,
+): string {
+  const error = typeof data?.error === "string" ? data.error : text;
+  const typed = typedFailureOf(data ?? {});
+  const retry = failureRetryOf(data?.retry);
+  if (retry) {
+    const problem = withoutTryAgain(crewProblem(error, typed));
+    return englishOf(
+      saidPart(retry.stuck ? "feedProblemRetryStopped" : "feedProblemRetriedOnItsOwn", { problem }),
+    );
+  }
+  const line = unretriedProblemSaid(error, typed, crewmate);
+  return typeof line === "string" ? line : englishOf(line);
 }
 
 /**
@@ -403,10 +504,14 @@ export function isProviderRefusal(error: string | undefined): boolean {
 /**
  * A refusal's words as the stuck count compares them: the provider's
  * per-response request id (Anthropic's `"request_id": "req_..."`) left out,
- * so the same refusal twice reads as the same words.
+ * so the same refusal twice reads as the same words. A server's reason kept
+ * beside the words (`turn_failed`'s `serverReason`) is compared too, so a
+ * custom connection's refusals that share a status but not a cause count
+ * apart.
  */
-export function refusalWords(error: string): string {
-  return error
+export function refusalWords(error: string, serverReason?: string): string {
+  const words = serverReason ? `${error}\n${serverReason}` : error;
+  return words
     .replace(/"request_id"\s*:\s*"[^"]*"/g, '"request_id":""')
     .replace(/\breq_[A-Za-z0-9]+/g, "req_");
 }
@@ -435,11 +540,12 @@ export function turnRefusalWords(
   typed: {
     refused?: { category?: string } | undefined;
     bypassWithheld?: true | undefined;
+    serverReason?: string | undefined;
   },
 ): string | undefined {
   if (typed.bypassWithheld) return "permission_mode:bypass_withheld";
   if (typed.refused) return modelRefusalWords(typed.refused);
-  return isProviderRefusal(error) ? refusalWords(error) : undefined;
+  return isProviderRefusal(error) ? refusalWords(error, typed.serverReason) : undefined;
 }
 
 /**
@@ -450,6 +556,11 @@ export function typedFailureOf(
   data: Record<string, unknown> | null | undefined,
 ): TypedFailure | undefined {
   if (data?.failureSignals !== "typed") return undefined;
+  const typed = typedClassOf(data);
+  return data.contextOverflow === true ? { ...typed, contextOverflow: true } : typed;
+}
+
+function typedClassOf(data: Record<string, unknown>): TypedFailure {
   if (data.bypassWithheld === true) return { bypassWithheld: true };
   const refused = refusedOf(data.refused);
   const cutOff = data.cutOff;

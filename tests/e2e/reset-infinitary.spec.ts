@@ -118,6 +118,7 @@ test("Reset Infinitary keeps everything until the person confirms, then opens fr
   const homeBefore = listing(homeDir);
   let relaunched: Awaited<ReturnType<typeof launchApp>> | undefined;
   let taskWork = "";
+  let taskCopy = "";
   try {
     await test.step("an open task works in a project from the person's own folder", async () => {
       await page.evaluate((path) => window.infinitary.repos.setup({ kind: "adopt", path }), repo);
@@ -134,8 +135,9 @@ test("Reset Infinitary keeps everything until the person confirms, then opens fr
         line.includes(join(userDataDir, "worktrees")),
       );
       expect(copy).toBeDefined();
+      taskCopy = copy as string;
       // The task's own unmerged work: the reset must keep it in the project.
-      const copyDir = (copy as string).slice("worktree ".length);
+      const copyDir = taskCopy.slice("worktree ".length);
       const inCopy = gitIn(copyDir);
       writeFileSync(join(copyDir, "tidy.md"), "tidied\n");
       inCopy("add", "-A");
@@ -188,7 +190,7 @@ test("Reset Infinitary keeps everything until the person confirms, then opens fr
       await expect(resetButton()).toBeFocused();
       expect(await confirmations()).toBe(before + 1);
       untouched();
-      expect(infinitarySettings(repo, userDataDir).copies.length).toBeGreaterThan(0);
+      expect(infinitarySettings(repo, userDataDir).copies).toContain(taskCopy);
     });
 
     await test.step("a confirmed reset quits the app and asks its next start to wipe the folder", async () => {

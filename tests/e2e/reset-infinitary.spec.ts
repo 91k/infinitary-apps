@@ -129,7 +129,10 @@ test("Reset Infinitary keeps everything until the person confirms, then opens fr
       await expect(startedLine(page, await taskKey(page, title))).toBeVisible({
         timeout: 30_000,
       });
-      const [copy] = infinitarySettings(repo, userDataDir).copies;
+      // On a Mac the data folder also holds the clean checkout copies are cloned from.
+      const copy = infinitarySettings(repo, userDataDir).copies.find((line) =>
+        line.includes(join(userDataDir, "worktrees")),
+      );
       expect(copy).toBeDefined();
       // The task's own unmerged work: the reset must keep it in the project.
       const copyDir = (copy as string).slice("worktree ".length);

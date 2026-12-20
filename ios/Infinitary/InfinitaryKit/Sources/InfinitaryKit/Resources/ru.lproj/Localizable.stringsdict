@@ -4074,13 +4074,13 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Разрешать %1$ld показанное в Infinitary использование Секретов сейчас и при каждом новом запросе.</string>
+      <string>Разрешить %1$ld показанное в Infinitary использование Секретов сейчас и задать его секретам «Всегда разрешено» для любой программы.</string>
       <key>few</key>
-      <string>Разрешать %1$ld показанных в Infinitary использования Секретов сейчас и при каждом новом запросе.</string>
+      <string>Разрешить %1$ld показанных в Infinitary использования Секретов сейчас и задать их секретам «Всегда разрешено» для любой программы.</string>
       <key>many</key>
-      <string>Разрешать %1$ld показанных в Infinitary использований Секретов сейчас и при каждом новом запросе.</string>
+      <string>Разрешить %1$ld показанных в Infinitary использований Секретов сейчас и задать их секретам «Всегда разрешено» для любой программы.</string>
       <key>other</key>
-      <string>Разрешать %1$ld показанного в Infinitary использования Секретов сейчас и при каждом новом запросе.</string>
+      <string>Разрешить %1$ld показанного в Infinitary использования Секретов сейчас и задать их секретам «Всегда разрешено» для любой программы.</string>
     </dict>
   </dict>
   <key>secretsRowsConfirmOnce</key>
@@ -5381,6 +5381,26 @@
       <string>Вид %2$@ показывает %1$ld чисел, и пиковый размер экипажа всегда идёт первым. Нажмите на одно из них на изображении, чтобы изменить.</string>
       <key>other</key>
       <string>Вид %2$@ показывает %1$ld числа, и пиковый размер экипажа всегда идёт первым. Нажмите на одно из них на изображении, чтобы изменить.</string>
+    </dict>
+  </dict>
+  <key>shareNotesCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld пометка</string>
+      <key>few</key>
+      <string>%1$ld пометки</string>
+      <key>many</key>
+      <string>%1$ld пометок</string>
+      <key>other</key>
+      <string>%1$ld пометки</string>
     </dict>
   </dict>
   <key>shareNotesTab</key>

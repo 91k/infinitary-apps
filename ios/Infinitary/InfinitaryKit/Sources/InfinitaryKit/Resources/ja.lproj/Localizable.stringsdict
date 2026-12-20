@@ -2856,7 +2856,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>Infinitary に表示された %1$ld 件のシークレットの使い方を、今回も、次に尋ねられたときも許可します。</string>
+      <string>Infinitary に表示された%1$ld件のシークレットの使い方を今回許可し、そのシークレットをどのプログラムにも「常に許可」にします。</string>
     </dict>
   </dict>
   <key>secretsRowsConfirmOnce</key>
@@ -3767,6 +3767,20 @@
       <string>ld</string>
       <key>other</key>
       <string>%2$@には%1$ld個の数値が入り、最大同時稼働が常に先頭です。画像上の数値を押すと変更できます。</string>
+    </dict>
+  </dict>
+  <key>shareNotesCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld件のメモ</string>
     </dict>
   </dict>
   <key>shareNotesTab</key>

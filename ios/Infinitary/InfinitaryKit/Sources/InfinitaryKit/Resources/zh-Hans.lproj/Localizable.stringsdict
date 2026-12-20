@@ -2856,7 +2856,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>现在以及每次再次请求时，都允许 Infinitary 中显示的这 %1$ld 次机密使用。</string>
+      <string>现在允许 Infinitary 中显示的这 %1$ld 次机密使用，并将其机密设为对任何程序“始终允许”。</string>
     </dict>
   </dict>
   <key>secretsRowsConfirmOnce</key>
@@ -3767,6 +3767,20 @@
       <string>ld</string>
       <key>other</key>
       <string>%2$@显示 %1$ld 个数字，峰值船员始终排在首位。在图片上按下一个数字即可更换。</string>
+    </dict>
+  </dict>
+  <key>shareNotesCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 条批注</string>
     </dict>
   </dict>
   <key>shareNotesTab</key>

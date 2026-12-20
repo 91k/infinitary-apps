@@ -3668,11 +3668,11 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Autoriser l’utilisation exacte des Secrets affichée dans Infinitary (%1$ld) maintenant et à chaque nouvelle demande.</string>
+      <string>Autoriser maintenant l’utilisation des Secrets affichée dans Infinitary (%1$ld), et régler ses secrets sur « Toujours autorisée » pour n’importe quel programme.</string>
       <key>many</key>
-      <string>Autoriser les %1$ld utilisations exactes des Secrets affichées dans Infinitary maintenant et à chaque nouvelle demande.</string>
+      <string>Autoriser maintenant les %1$ld utilisations des Secrets affichées dans Infinitary, et régler leurs secrets sur « Toujours autorisée » pour n’importe quel programme.</string>
       <key>other</key>
-      <string>Autoriser les %1$ld utilisations exactes des Secrets affichées dans Infinitary maintenant et à chaque nouvelle demande.</string>
+      <string>Autoriser maintenant les %1$ld utilisations des Secrets affichées dans Infinitary, et régler leurs secrets sur « Toujours autorisée » pour n’importe quel programme.</string>
     </dict>
   </dict>
   <key>secretsRowsConfirmOnce</key>
@@ -4843,6 +4843,24 @@
       <string>%2$@ montre %1$ld chiffres, et le pic d’équipage vient toujours en tête. Appuyez sur l’un d’eux sur l’image pour le changer.</string>
       <key>other</key>
       <string>%2$@ montre %1$ld chiffres, et le pic d’équipage vient toujours en tête. Appuyez sur l’un d’eux sur l’image pour le changer.</string>
+    </dict>
+  </dict>
+  <key>shareNotesCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld note</string>
+      <key>many</key>
+      <string>%1$ld notes</string>
+      <key>other</key>
+      <string>%1$ld notes</string>
     </dict>
   </dict>
   <key>shareNotesTab</key>

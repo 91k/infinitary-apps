@@ -2856,7 +2856,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>Infinitary에 표시된 비밀 정보 사용 %1$ld건을 지금과 다시 요청될 때마다 그대로 허용해요.</string>
+      <string>Infinitary에 표시된 비밀 정보 사용 %1$ld건을 지금 허용하고, 그 비밀 정보를 모든 프로그램에 “항상 허용”으로 설정해요.</string>
     </dict>
   </dict>
   <key>secretsRowsConfirmOnce</key>
@@ -3739,6 +3739,20 @@
       <string>ld</string>
       <key>other</key>
       <string>%2$@에는 숫자 %1$ld개가 들어가고, 최대 동시 선원이 항상 맨 앞에 와요. 이미지에서 숫자를 누르면 바꿀 수 있어요.</string>
+    </dict>
+  </dict>
+  <key>shareNotesCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>메모 %1$ld개</string>
     </dict>
   </dict>
   <key>shareNotesTab</key>

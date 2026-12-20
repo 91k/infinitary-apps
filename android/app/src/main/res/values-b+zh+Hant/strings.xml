@@ -4794,9 +4794,13 @@
     <string name="recordCareCareful">謹慎</string>
     <string name="recordCareDefault">預設</string>
     <string name="recordCareQuick">快速</string>
+    <string name="recordClosedBeforeStart">你在這項任務開始前關閉了它。</string>
     <string name="recordComparedComputers">開始時比較過的電腦</string>
     <string name="recordContinue">繼續</string>
+    <string name="recordCreated">建立了任務「%1$s」</string>
     <string name="recordCrewmateOnModel">%1$s，使用 %2$s</string>
+    <string name="recordCrewmateReplied">船員在「%1$s」下回覆：%2$s</string>
+    <string name="recordCrewmateRepliedUntitled">船員在一張卡片下回覆：%1$s</string>
     <string name="recordDeliveryBatched">批次 pull request</string>
     <string name="recordDeliveryLocalMerge">本機合併</string>
     <string name="recordDeliveryPullRequest">Pull request</string>
@@ -4815,10 +4819,17 @@
     <string name="recordFactResult">成果</string>
     <string name="recordFactRunsOn">執行於</string>
     <string name="recordFactTags">標籤</string>
+    <string name="recordFirstmateReplied">大副在「%1$s」下回覆：%2$s</string>
+    <string name="recordFirstmateRepliedUntitled">大副在一張卡片下回覆：%1$s</string>
     <plurals name="recordFoldedMore">
         <item quantity="other">還有 %1$s 項</item>
     </plurals>
+    <string name="recordFromCommand">%2$s（來自 %1$s）</string>
+    <string name="recordFromCommandStop">%2$s（來自 %1$s）</string>
+    <string name="recordFromPanel">%2$s（來自 %1$s 面板）</string>
     <string name="recordFromTask">來自 %1$s</string>
+    <string name="recordFromVoice">%2$s（%1$s）</string>
+    <string name="recordFromVoiceStop">%2$s（%1$s）</string>
     <string name="recordGoCaptain">你按下開始，准許它開始</string>
     <string name="recordGoFirstmate">你的大副准許它開始</string>
     <string name="recordGoQueued">你把它放入佇列，等待結束後即准許開始</string>
@@ -4846,6 +4857,7 @@
     <string name="recordLabelMore">更多</string>
     <string name="recordLandsCare">謹慎度：%1$s</string>
     <string name="recordLandsMerged">已合併</string>
+    <string name="recordMergedPullRequest">已合併 pull request %1$s。</string>
     <string name="recordMergingAsksFirst">先問過你</string>
     <string name="recordMergingOnItsOwn">自行合併</string>
     <string name="recordModeDirectPr">以 pull request 交付</string>
@@ -4882,7 +4894,11 @@
     <string name="recordMoveCancelling">正在取消移動：%1$s 確認後，它留在 %1$s。在此之前，傳給它的訊息會等待。</string>
     <string name="recordMoveKeepsWorking">在此之前，它會繼續工作。</string>
     <string name="recordMoveMessagesWait">傳給它的訊息會等到它在那裡開啟後再送達。</string>
+    <string name="recordMovedAfterSafeguards">%1$s 的安全機制擋下了一則回覆，已從 %1$s 換到 %2$s。</string>
+    <string name="recordMovedFromTo">已從 %1$s 換到 %2$s。</string>
+    <string name="recordMovedTo">已換到 %1$s。</string>
     <string name="recordOpenKeptEvidence">開啟保存的證據</string>
+    <string name="recordOpenedPullRequest">已開啟 pull request %1$s。</string>
     <plurals name="recordPartsClosedFold">
         <item quantity="other">%1$s 個已關閉的部分</item>
     </plurals>
@@ -4929,7 +4945,12 @@
     <string name="recordPolicyParentTask">上層任務</string>
     <string name="recordPolicyProject">專案設定</string>
     <string name="recordPolicyThisTask">這項任務</string>
+    <string name="recordPushedBranch">已推送分支 %1$s。</string>
     <string name="recordRecordedDetails">記錄的詳細資料</string>
+    <string name="recordReplied">你在「%1$s」下回覆：%2$s</string>
+    <string name="recordRepliedNoWords">你在「%1$s」下回覆了。</string>
+    <string name="recordRepliedNoWordsUntitled">你在一張卡片下回覆了。</string>
+    <string name="recordRepliedUntitled">你在一張卡片下回覆：%1$s</string>
     <string name="recordReviewCarried">此任務沿用 %2$s 在 %1$s 通過的審查：同一個提交。</string>
     <string name="recordReviewCarriedProof">此任務沿用 %2$s 在 %1$s 通過的審查，以及當時接受的證明：同一個提交。</string>
     <string name="recordReviewPassedIn">已在 %1$s 中通過</string>
@@ -4943,6 +4964,10 @@
     <string name="recordSourceGone">這個歷史來源已經無法取得。</string>
     <string name="recordStart">開始</string>
     <string name="recordStartAgain">重新開始</string>
+    <string name="recordStarted">%1$s 已開始。</string>
+    <string name="recordStartedCrewmate">一位船員已開始。</string>
+    <string name="recordStartedCrewmateOn">一位船員已使用 %1$s 開始。</string>
+    <string name="recordStartedOn">%2$s 已使用 %1$s 開始。</string>
     <string name="recordStarting">正在啟動</string>
     <string name="recordSwitchKeep">保留 %1$s</string>
     <string name="recordSwitchNow">立即切換</string>
@@ -4951,6 +4976,8 @@
     <string name="recordTagsEdit">編輯標籤</string>
     <string name="recordTagsFailed">無法儲存你對標籤的變更。</string>
     <string name="recordTagsNone">沒有標籤</string>
+    <string name="recordToldCrewmate">你告訴船員：%1$s</string>
+    <string name="recordToldCrewmateSomething">你對船員說了些什麼。</string>
     <string name="recordTryAgain">再試一次</string>
     <string name="recordUndated">無日期 · %1$s</string>
     <string name="recordUnreadable">無法讀取這份紀錄。</string>
@@ -5096,10 +5123,9 @@
         <item quantity="other">允許 %1$s 分鐘</item>
     </plurals>
     <string name="secretsAllowTask">在此任務中允許</string>
-    <string name="secretsApprovalAllowed">已允許。這次完全相同的執行現在是一項已儲存的決定。</string>
-    <string name="secretsApprovalAlways">完全相同的這次執行，來自任何任務，直到在設定中移除</string>
-    <string name="secretsApprovalAlwaysOn">%1$s 上完全相同的這次執行，來自任何任務，直到在設定中移除</string>
-    <string name="secretsApprovalAlwaysProject">此專案中完全相同的這次執行，在你的任何一台電腦上，來自任何任務，直到在設定中移除</string>
+    <string name="secretsApprovalAllowed">已允許。這次執行的機密現在為「一律允許」。</string>
+    <string name="secretsApprovalAlways">任何程式、任何任務、你的任何電腦，直到你在設定中關閉</string>
+    <string name="secretsApprovalAlwaysCap">「一律允許」適合設有支出上限的金鑰。</string>
     <string name="secretsApprovalAskedApp">由 Infinitary 自己提出，不是某項任務。</string>
     <string name="secretsApprovalCannotConfirm">這台電腦無法確認是你本人，因此不提供允許，也沒有手機、Mac 或 Windows 電腦核准使用機密。在 Linux 上，.deb 或 .rpm 安裝套件會安裝這項確認；AppImage 無法安裝。</string>
     <string name="secretsApprovalCannotConfirmNoPassword">這台電腦無法確認是你本人，因此不提供允許，也沒有手機、Mac 或 Windows 電腦核准使用機密。你的 Windows 帳戶沒有密碼：請在 Windows 設定、帳戶、登入選項中設定一個。</string>
@@ -5107,7 +5133,7 @@
     <string name="secretsApprovalChecked">檢查過的全部內容</string>
     <string name="secretsApprovalComputer">所在電腦</string>
     <string name="secretsApprovalConfirm">每次允許都會要求你的指紋或密碼。</string>
-    <string name="secretsApprovalConfirmAlways">允許 Infinitary 中顯示的這次機密使用，現在以及之後每次再被請求時。</string>
+    <string name="secretsApprovalConfirmAlways">現在允許 Infinitary 中顯示的這次機密使用，並將其機密設為對任何程式「一律允許」。</string>
     <string name="secretsApprovalConfirmElsewhere">這台電腦無法確認是你本人，請在 %1$s 上允許。</string>
     <string name="secretsApprovalConfirmOnce">允許一次 Infinitary 中顯示的這次機密使用。</string>
     <plurals name="secretsApprovalConfirmRead">
@@ -5129,11 +5155,11 @@
     <string name="secretsApprovalNamedOne">機密 %1$s</string>
     <string name="secretsApprovalNamedTwo">機密 %1$s 和 %2$s</string>
     <string name="secretsApprovalNever">允許會核准這次執行，以及船員理由中點名的測試（如有）；從不核准其他任何動作，例如部署或傳送內容。</string>
-    <string name="secretsApprovalNotKept">這次執行已允許，但因為你的決定在執行期間有變，已儲存的決定沒有保留。其他都沒有變。</string>
-    <string name="secretsApprovalNotKeptLate">這次執行已允許，但因為執行過了太久才開始，已儲存的決定沒有保留。</string>
-    <string name="secretsApprovalNotKeptLocked">這次執行已允許，但因為系統的機密儲存區已鎖定，已儲存的決定沒有保留。</string>
-    <string name="secretsApprovalNotKeptUnavailable">這次執行已允許，但因為機密無法存取其受保護的儲存空間，已儲存的決定沒有保留。</string>
-    <string name="secretsApprovalNotKeptUnconfirmed">這次執行已允許，但機密無法確認已儲存的決定是否保留。重新啟動 Infinitary 即可再次使用機密，並查看它是否保留。</string>
+    <string name="secretsApprovalNotKept">這次執行已允許，但因為你的決定在執行期間有變，其機密沒有設為「一律允許」。其他都沒有變。</string>
+    <string name="secretsApprovalNotKeptLate">這次執行已允許，但因為執行過了太久才開始，其機密沒有設為「一律允許」。</string>
+    <string name="secretsApprovalNotKeptLocked">這次執行已允許，但因為系統的機密儲存區已鎖定，其機密沒有設為「一律允許」。</string>
+    <string name="secretsApprovalNotKeptUnavailable">這次執行已允許，但因為機密無法存取其受保護的儲存空間，其機密沒有設為「一律允許」。</string>
+    <string name="secretsApprovalNotKeptUnconfirmed">這次執行已允許，但機密無法確認其機密是否已設為「一律允許」。重新啟動 Infinitary 即可再次使用機密，並查看是否已設好。</string>
     <string name="secretsApprovalOnce">本次執行</string>
     <plurals name="secretsApprovalRead">
         <item quantity="other">在你的電腦上，只重複這次完全相同的讀取，最多 %1$s 次。你可以在設定 → 機密中停止。</item>
@@ -5248,11 +5274,11 @@
     <string name="secretsRecoveryNoWindow">Infinitary 的視窗已關閉，因此沒有開啟檔案選擇器。請開啟視窗後再試一次。沒有任何變更。</string>
     <string name="secretsRecoveryOldWindow">Infinitary 的視窗來自較舊的版本，無法開啟這些檔案選擇器。請結束 Infinitary 並重新開啟，然後再試一次。沒有任何變更。</string>
     <string name="secretsRowsAllow">允許</string>
-    <string name="secretsRowsAlways">完全相同的每個已勾選執行，來自任何任務，直到在設定中移除</string>
+    <string name="secretsRowsAlways">將已勾選執行所列的每項機密設為「一律允許」：任何程式、任何任務、你的任何電腦，直到在設定中關閉</string>
     <string name="secretsRowsAskedBy">任務：%1$s</string>
     <string name="secretsRowsConfirm">用指紋或密碼確認一次，即允許所有已勾選的列。你查看之後才到的使用會再次詢問。</string>
     <plurals name="secretsRowsConfirmAlways">
-        <item quantity="other">現在以及每次再次請求時，都允許 Infinitary 中顯示的這 %1$s 次機密使用。</item>
+        <item quantity="other">現在允許 Infinitary 中顯示的這 %1$s 次機密使用，並將其機密設為對任何程式「一律允許」。</item>
     </plurals>
     <string name="secretsRowsConfirmElsewhere">這台電腦無法確認是你本人，請在 %1$s 上允許：在那裡按一次，允許所有已勾選的列。</string>
     <plurals name="secretsRowsConfirmOnce">
@@ -6980,6 +7006,8 @@
     <string name="settingsPolicyRunbooksMissing">未在這台電腦上安裝：%1$s。</string>
     <string name="settingsPolicyRunbooksOff">保持關閉：%1$s。</string>
     <string name="settingsPolicyRunbooksOn">保持開啟：%1$s。</string>
+    <string name="settingsPolicySecretsWithoutAsking">不必詢問即可使用的機密</string>
+    <string name="settingsPolicySecretsWithoutAskingOff">已關閉。任何機密都不能設為「一律允許」，先前已設的會再次詢問。</string>
     <string name="settingsPolicySourceProfile">設定描述檔</string>
     <string name="settingsPolicySourceProfileUser">你帳號的設定描述檔</string>
     <string name="settingsPolicySourceWindowsMachine">這台電腦的 Windows 原則</string>
@@ -7371,10 +7399,24 @@
     <string name="settingsScreenSections">設定區塊</string>
     <string name="settingsSecretsAdd">新增機密</string>
     <string name="settingsSecretsAddedWithProgram">隨程式一起新增</string>
+    <string name="settingsSecretsAllowedBySetting">依你的設定允許</string>
     <string name="settingsSecretsAllowedForItsTask">已為其任務允許</string>
     <string name="settingsSecretsAllowedForItsTaskOn">已在 %1$s 上為其任務允許</string>
     <string name="settingsSecretsAllowedForTaskRow">%1$s 可在「%2$s」中使用</string>
     <string name="settingsSecretsAllowedForTaskRowOn">%1$s 上的 %2$s 可在「%3$s」中使用</string>
+    <string name="settingsSecretsAlwaysConfirm">將 %1$s 設為「一律允許」，讓船員執行的任何程式都能使用它，不必詢問你。</string>
+    <string name="settingsSecretsAlwaysLabel">船員使用</string>
+    <string name="settingsSecretsAlwaysNote">船員執行的任何程式都能在你的任何電腦上不經卡片使用這把金鑰。接收它的一方可以保留或傳送它。只為在供應商處設有支出上限的金鑰選擇此項。</string>
+    <string name="settingsSecretsAlwaysOffAnswer">每次詢問</string>
+    <string name="settingsSecretsAlwaysOffBody">每次使用都會再次顯示它的卡片，在你允許之前不會執行任何內容。</string>
+    <string name="settingsSecretsAlwaysOffConfirm">將 %1$s 設為每次使用前詢問你。</string>
+    <string name="settingsSecretsAlwaysOffKeep">保持「一律允許」</string>
+    <string name="settingsSecretsAlwaysOffSaved">%1$s 每次使用前會再次詢問你。</string>
+    <string name="settingsSecretsAlwaysOffTitle">在使用 %1$s 前詢問？</string>
+    <string name="settingsSecretsAlwaysOnSaved">%1$s 現在為「一律允許」。</string>
+    <string name="settingsSecretsAlwaysOnlyThere">在 %1$s 上的 Infinitary 中開啟「一律允許」</string>
+    <string name="settingsSecretsAlwaysPolicyOff">你的組織已為機密關閉「一律允許」。</string>
+    <string name="settingsSecretsAlwaysStatus">一律允許 · %1$s</string>
     <string name="settingsSecretsBackupNote">儲存一份加密副本和另外存放的復原金鑰。請把兩者分開保管：同時擁有兩者的人就能讀取儲存的值。金鑰無法重設。</string>
     <string name="settingsSecretsBroughtFrom">從 %1$s 匯入</string>
     <string name="settingsSecretsCancel">取消</string>
@@ -7485,6 +7527,7 @@
     <string name="settingsSecretsRestoreNote">還原會取代儲存的值，並清除已儲存的決定、手機核准和暫時存取權。歷史紀錄會保留，但它絕不會允許任何使用。</string>
     <string name="settingsSecretsRowOfferSays">在其所在列按「複製值」，你的大副所在的電腦確認是你本人後，會把值放到那台電腦的剪貼簿上，並在 %1$s 秒後清除。你在那裡做的事仍由你自己決定。</string>
     <string name="settingsSecretsRowOfferTitle">在機密中開啟 %1$s</string>
+    <string name="settingsSecretsSavedStillAsks">已儲存。因為「一律允許」未獲確認，它每次使用前仍會詢問你。</string>
     <string name="settingsSecretsSaving">儲存中…</string>
     <string name="settingsSecretsSignedInSites">已登入的網站</string>
     <string name="settingsSecretsSitesOnly">%1$s 不保存受保護的機密，所以這裡只顯示已登入的網站。</string>
@@ -8150,11 +8193,10 @@
     <string name="settleMergingChange">正在合併 %1$s</string>
     <string name="settleMergingChangeAfterTurn">等負責的船員做完手邊的事，就合併 %1$s</string>
     <string name="settleProjectAddressChanged">專案位址已變更。請顯示一張新的合併卡片。</string>
-    <string name="shareAddNote">新增筆記</string>
-    <string name="shareAddNoteOnWords">新增筆記</string>
     <string name="shareAddYourName">加上你的名字</string>
     <string name="shareAuthorNote">%1$s（分享了這張卡片）</string>
     <string name="shareCancel">取消</string>
+    <string name="shareCardView">卡片</string>
     <string name="shareClearAnchor">移除</string>
     <string name="shareClearAnchorLabel">讓這則筆記不再指向它</string>
     <string name="shareClose">關閉</string>
@@ -8189,12 +8231,16 @@
     <string name="shareNameLabel">你的名字</string>
     <string name="shareNamePlaceholder">你的名字（選填）</string>
     <string name="shareNameUnchecked">%1$s（名字未經查證）</string>
-    <string name="shareNoNotes">還沒有筆記。選取卡片中的文字或指向某個部分，就能留下筆記。</string>
     <string name="shareNotSent">沒有送出成功。請一分鐘後再試。</string>
     <string name="shareNoteLabel">你的筆記</string>
     <string name="shareNotePlaceholder">你的筆記。所有擁有連結的人都看得到。</string>
+    <string name="shareNotesCollapse">收合筆記</string>
+    <plurals name="shareNotesCount">
+        <item quantity="other">%1$s 則筆記</item>
+    </plurals>
     <string name="shareNotesFull">這張卡片的筆記已達上限。</string>
     <string name="shareNotesHeading">筆記</string>
+    <string name="shareNotesShow">顯示筆記，%1$s</string>
     <plurals name="shareNotesTab">
         <item quantity="other">筆記 · %1$s</item>
     </plurals>
@@ -8204,7 +8250,6 @@
     <string name="sharePicture">圖片</string>
     <string name="sharePlaceIn">所在位置：%1$s</string>
     <string name="sharePointAt">指向</string>
-    <string name="sharePointing">指向中：選擇一個部分</string>
     <string name="sharePost">發布</string>
     <string name="shareQuestionsFull">這張卡片不再接受更多問題的投票。</string>
     <string name="shareReasonCopyright">抄襲他人的作品</string>
@@ -8621,6 +8666,7 @@
     <string name="timelineActorFirstmate">由大副記錄</string>
     <string name="timelineActorUnknown">作者不明</string>
     <string name="timelineBriefRevised">任務說明已修訂。</string>
+    <string name="timelineCardChoiceRecommended">%1$s（建議）</string>
     <string name="timelineCardEffectCompleted">它的效果已完成</string>
     <string name="timelineCardEffectFailed">它的效果失敗了</string>
     <string name="timelineCardEffectQueued">它的效果正在排隊</string>

@@ -519,6 +519,14 @@ Null on every existing row, which never sends a look.
 Dropping the three columns reverses it: no look goes until a new row names its lifetime and start.
 An older build refuses the profile on its migration history ("Before services start").
 
+## A decision question's ledger rows
+
+`usage_events.question` names the decision question a recorded request answered, by its caller's purpose, such as `action-review` (`docs/usage.md`, "What the ledger records").
+Null on every existing row and on every row of a conversation's own requests, so an older question's row reads as the task's conversation, as before.
+`UsageStore.record` is its only writer; no published view reads it.
+Dropping the column reverses it: the quiet look then reads a question asked about the task as the conversation's own request again.
+An older build refuses the profile on its migration history ("Before services start").
+
 ## Grouping the crew animation
 
 Grouping the crew animation (`docs/crew-orbits.md`, "Grouping the crew") is the `crew-grouping` settings row on the computer where the first mate lives, written only while it is By project or No grouping (`project` or `none`), so a profile with nothing chosen needs no migration.
@@ -1296,6 +1304,18 @@ A second migration adds three tables for what came in from a link (`addCardLinkI
 The tables hold strangers' words: no published view, prompt, search or report reads them.
 An older build refuses the profile for the same reason; undoing the migration drops the three tables and removes its history row.
 
+## Secrets set to Always allowed
+
+Secrets' protected authority record (`<userData>/secrets/authority.json`) may carry a top-level `alwaysAllowed`, the references of the secrets set to Always allowed (`docs/secrets.md`, "Always allowed").
+It is absent while no secret is set, so a record saved before reads the same and keeps its digest, and no migration adds it.
+The setting is never written as an Allow rule without an operation, because an older build's record check refuses such a rule and would then answer the whole record as tampered.
+An older build loads a record holding `alwaysAllowed`: its record check reads only the fields it knows, and its digest and MAC cover the whole record as stored, unknown keys included.
+It ignores the list, so every such secret asks before each use there, and its Always allow saves an exact-run Allow as it always did.
+Its next save of the record, such as a card's Always allow, a removed decision or a device enrolled, writes a new revision without the list, so going back to a newer build shows every secret at Asks you again, and the person sets them again; a build that saves nothing keeps the list for a newer build.
+A Secrets journal line that requests a use may carry `bySetting: true`, and the history item read from it carries the same field.
+An older build reads past the key and shows the use as approved by a saved decision, the approval line it carries; its strict history schema refuses a recovery archive or recovered history holding such an item, as for `failure` ("A failed Secrets run's reason"), and a build that knows the field reads them again.
+The format revision stays at 1.
+
 ## A failed Secrets run's reason
 
 A Secrets journal line that ends a use (`completed` or `ended`, `<userData>/secrets/history.jsonl`) may carry an optional `failure`, why the run failed from a closed list (`docs/secrets.md`, "Why a run failed"), and the history item read from it carries the same field.
@@ -1316,3 +1336,10 @@ A captain's reply on such a row (`thread-reply`) may carry an optional `filesCro
 It lives in the same `payload` JSON, so no migration adds it, and a reply saved before it carries none and reads as before, saying its files did not arrive.
 Naming the files removes it (`reviseFiles`); a launch that finds it still there holds the lane and copies them again (`CrewSteer.resumeCrossing`).
 An older build reads past the key and keeps it when it names the files; a later launch of this build then copies them once more and names them again, which changes nothing the crewmate reads.
+
+## A GPT-Live pick saved as 1.1
+
+The Live voice row (`live-voice`) keeps the picked model's ID, and an earlier build offered GPT-Live as `gpt-live-1.1`, which this build no longer lists (`docs/live-voice.md`, "OpenAI").
+`SettingsStore.getLiveVoice` reads such a pick as `gpt-live-1.2`, so its call opens GPT-Live 1.2 and Settings shows it picked and ready, under the approval already saved and with no new test call.
+The read changes nothing saved: the row keeps `gpt-live-1.1` until the person picks a voice again, so an earlier build still finds the pick it offered.
+Once this build writes `gpt-live-1.2`, an earlier build reads that pick as one it does not list and shows the voice as unavailable until the person picks again there.

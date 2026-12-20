@@ -445,6 +445,7 @@ Once the ladder has acted and while the turn is nobody's, `crew_status` carries 
 **Restarts and sleeps.**
 The clock is the saved `idle_since`; a record from before the clock, or one a quit interrupted mid-turn, starts its clock at the first reconcile that sees it.
 A record overdue when the app opens acts at the boot sweep, coalesced with its siblings into one first mate turn (`WAKE_COALESCE_MS`); the rung and count survive, so there is no storm.
+The boot sweep runs on a turn of its own once the timers due as the start finishes have run (`recoverAtBoot`), and the core's start waits for it: with it, the start is one stretch of the main thread that comes near the freeze line on a slow processor (INF-15995, `docs/freeze-recorder.md`).
 
 **A bound on background jobs as proof of life** (the captain's Q9): a running job counts as moving for `JOB_BOUND_MS` (the turn's own two-hour bound) and no longer.
 Past it, one wake names the job's command (`rule:job-bound`), once per job even across a restart (`docs/inbox.md`, "Once per fact"), and the job stops counting, so the ladder climbs from its first rung.
@@ -488,6 +489,7 @@ The host does not parse a free-text "I am waiting on X until Y".
 INF-3846, the captain's ask to find why a workstream paused half way and broke continuity, and to avoid it by design.
 The ladder's rungs read started crewmates; a part of begun work that waits for a start had no reader, so a workstream whose next part was filed on request, or whose started part was parked, stopped with nobody told.
 The check (`NextMove`, `src/core/orchestrator/nextMove.ts`) is the same pass widened to those parts, run at the end of `IdleLadder.reconcileIdle` inside its projection, with no queue, timer or scheduler of its own.
+It runs before the pass writes the idle clocks it started: that write clears what the pass read ahead, so the check after it would read every open part again row by row (INF-15995).
 
 It reads live work that waits for a start: open work on request, and started work in the backlog.
 A delivery step, a review task and a parent whose parts do the work are not read (a task that delivers an answer is read itself, since its parts are never read in its place).

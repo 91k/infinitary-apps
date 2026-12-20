@@ -2310,6 +2310,12 @@
 "integrationsConnectOfferNotNow" = "Pas maintenant";
 "integrationsConnectOfferOpen" = "Ouvrez Intégrations pour vous connecter à %1$@.";
 "integrationsConnectOfferTitle" = "Connecter %1$@";
+"integrationsForgeSignInKeyLabel" = "Connexion %2$@ : %1$@";
+"integrationsForgeSignInReadOperation" = "Lire votre connexion %1$@ dans la mémoire d’Infinitary pour ses propres requêtes et git";
+"integrationsForgeSignInRenewOperation" = "Renouveler votre connexion %1$@ pour que vos projets y continuent de fonctionner";
+"integrationsForgeSignInUseLabel" = "Connexion %1$@";
+"integrationsForgeSignInUseReason" = "Infinitary utilise votre connexion %1$@ pour vos projets là-bas.";
+"integrationsForgeSignInUseResult" = "Un jeton gardé uniquement dans la mémoire d’Infinitary";
 "integrationsForgeSignedIn" = "Connecté à %1$@.";
 "integrationsGoogleAccountGone" = "Ce compte Google n'est plus connecté.";
 "integrationsGoogleAccountTaken" = "%1$@ est déjà connecté. Sur la page de Google, choisissez le compte à ajouter.";
@@ -2469,13 +2475,14 @@
 "integrationsXSetupTitle" = "Connecter X par votre propre app";
 "integrationsXSetupTraining" = "X interdit d'entraîner un modèle de fondation sur ses publications. Ce sur quoi votre fournisseur d'IA s'entraîne dépend de ses propres conditions.";
 "integrationsXSetupWhichApp" = "App X";
-"keptChecks" = "Votre fusion attend : les vérifications n’ont pas toutes réussi. Votre approbation est conservée. Si une correction change le travail, son équipier vous redemande, sauf si la tâche fusionne seule ; sinon la fusion s’exécute quand ses vérifications réussissent.";
-"keptChecksFailed" = "Votre fusion attend une correction : ses vérifications ont échoué. Une correction apporte une nouvelle version avec de nouvelles vérifications : si elle a changé le travail, son équipier vous redemande sur une nouvelle carte, sauf si la tâche fusionne seule ; sinon votre fusion s’exécute dès qu’elles réussissent.";
+"keptChecks" = "Votre fusion attend : les vérifications n’ont pas toutes réussi. Votre approbation est conservée. Si une correction change le travail, son équipier vous redemande, sauf si la tâche fusionne seule ou si l’une de vos directives permanentes la couvre ; sinon la fusion s’exécute quand ses vérifications réussissent.";
+"keptChecksFailed" = "Votre fusion attend une correction : ses vérifications ont échoué. Une correction apporte une nouvelle version avec de nouvelles vérifications : si elle a changé le travail, son équipier vous redemande sur une nouvelle carte, sauf si la tâche fusionne seule ou si l’une de vos directives permanentes la couvre ; sinon votre fusion s’exécute dès qu’elles réussissent.";
 "keptConflict" = "Fusion impossible pour l’instant : elle ne s’accorde pas avec un travail plus récent du projet. Votre fusion est conservée et s’exécutera dès que son équipier l’aura mise à jour et que ses vérifications auront réussi.";
 "keptDraft" = "Fusion impossible pour l’instant : sa demande de tirage est un brouillon. Votre fusion est conservée et s’exécutera dès qu’elle sera prête pour la revue.";
 "keptEndedApprovalApp" = "L’approbation de fusion conservée de l’app";
 "keptEndedApprovalYours" = "Votre approbation de fusion conservée";
 "keptEndedChanged" = "%1$@ a pris fin : %2$@. C’est vous qui décidez sur sa nouvelle carte de fusion.";
+"keptEndedChangedDirections" = "%1$@ a pris fin : %2$@. Sa nouvelle carte de fusion vous demande, sauf si l’une de vos directives permanentes la couvre.";
 "keptEndedChangedSelf" = "%1$@ a pris fin : %2$@. La tâche fusionne seule, donc l’app approuve sa nouvelle carte de fusion une fois ses vérifications réussies.";
 "keptEndedReasonAssessedChanged" = "un autre équipier a constaté que la correction avait changé le travail approuvé";
 "keptEndedReasonAssessedFailed" = "la vérification de la correction par un autre équipier n’a pas abouti";
@@ -2487,7 +2494,7 @@
 "keptHostRemoved" = "Fusion impossible pour l’instant : %1$@ a retiré cette version de la file de fusion de votre projet sans la fusionner. Votre fusion est conservée. Une version corrigée par son équipier retournera dans la file.";
 "keptOpenWork" = "Fusion impossible pour l’instant : %1$@. Votre fusion est conservée et s’exécutera dès que ce travail sera terminé.";
 "keptOpenWorkChecks" = "Fusion impossible pour l’instant : %1$@, et ses vérifications n’ont pas toutes réussi. Votre fusion est conservée et s’exécutera dès que ce travail sera terminé et que ses vérifications auront réussi.";
-"keptOpenWorkChecksFailed" = "Fusion impossible pour l’instant : %1$@, et ses vérifications ont échoué. Votre fusion est conservée. Une correction apporte une nouvelle version avec de nouvelles vérifications : si elle a changé le travail, son équipier vous redemande sur une nouvelle carte, sauf si la tâche fusionne seule ; sinon votre fusion s’exécute dès que ce travail est terminé et que les vérifications réussissent.";
+"keptOpenWorkChecksFailed" = "Fusion impossible pour l’instant : %1$@, et ses vérifications ont échoué. Votre fusion est conservée. Une correction apporte une nouvelle version avec de nouvelles vérifications : si elle a changé le travail, son équipier vous redemande sur une nouvelle carte, sauf si la tâche fusionne seule ou si l’une de vos directives permanentes la couvre ; sinon votre fusion s’exécute dès que ce travail est terminé et que les vérifications réussissent.";
 "keptOpenWorkUnnamed" = "elle attend d’abord la fin d’un autre travail";
 "keptOpenWorkWaits" = "elle attend d’abord la fin de %1$@";
 "keptProtected" = "Fusion impossible pour l’instant : %1$@ la retient pour une revue requise ou une autre règle de la branche principale. Votre fusion est conservée et s’exécutera dès que %1$@ l’autorisera.";
@@ -4617,6 +4624,8 @@
 "secretsPcNotSetUp" = "Ce PC n’approuve pas l’utilisation des secrets. Pour le configurer, activez Approuve l’utilisation des secrets sur sa ligne dans Réglages, Appareils, puis confirmez sur %1$@.";
 "secretsPcSaveOnHome" = "Enregistrez une décision sur %1$@. Ce PC ne peut autoriser que cette fois.";
 "secretsPcSaveOnHomeTask" = "Enregistrez une décision sur %1$@. Ce PC ne peut autoriser que cette fois ou pour cette tâche.";
+"secretsRecoveryNoWindow" = "Aucun sélecteur de fichiers ne s’est ouvert, car la fenêtre d’Infinitary est fermée. Ouvrez-la, puis réessayez. Rien n’a changé.";
+"secretsRecoveryOldWindow" = "La fenêtre d’Infinitary provient d’une version plus ancienne et ne peut pas ouvrir ces sélecteurs de fichiers. Quittez Infinitary, rouvrez-le, puis réessayez. Rien n’a changé.";
 "secretsRowsAllow" = "Autoriser";
 "secretsRowsAlways" = "Chaque exécution cochée exacte, depuis n’importe quelle tâche, jusqu’à ce que vous la retiriez dans les Réglages";
 "secretsRowsAskedBy" = "Tâche : %1$@";

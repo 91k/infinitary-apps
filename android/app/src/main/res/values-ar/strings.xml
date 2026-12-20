@@ -3041,6 +3041,12 @@
     <string name="integrationsConnectOfferNotNow">ليس الآن</string>
     <string name="integrationsConnectOfferOpen">افتح التكاملات لتسجيل الدخول إلى %1$s.</string>
     <string name="integrationsConnectOfferTitle">ربط %1$s</string>
+    <string name="integrationsForgeSignInKeyLabel">تسجيل الدخول إلى %2$s: %1$s</string>
+    <string name="integrationsForgeSignInReadOperation">قراءة تسجيل دخولك إلى %1$s في ذاكرة Infinitary لطلباته الخاصة وgit</string>
+    <string name="integrationsForgeSignInRenewOperation">تجديد تسجيل دخولك إلى %1$s لتستمر مشاريعك هناك في العمل</string>
+    <string name="integrationsForgeSignInUseLabel">تسجيل الدخول إلى %1$s</string>
+    <string name="integrationsForgeSignInUseReason">يستخدم Infinitary تسجيل دخولك إلى %1$s لمشاريعك هناك.</string>
+    <string name="integrationsForgeSignInUseResult">رمز يبقى في ذاكرة Infinitary فقط</string>
     <string name="integrationsForgeSignedIn">تم تسجيل الدخول إلى %1$s.</string>
     <string name="integrationsGoogleAccountGone">لم يعد حساب Google هذا متصلًا.</string>
     <string name="integrationsGoogleAccountTaken">%1$s متصل بالفعل. في صفحة Google، اختر الحساب الذي تريد إضافته.</string>
@@ -3232,13 +3238,14 @@
     <string name="integrationsXSetupTitle">ربط X عبر تطبيق خاص بك</string>
     <string name="integrationsXSetupTraining">يمنع X تدريب نموذج أساسي على منشوراته. أما ما يتدرب عليه مزوّد الذكاء الاصطناعي لديك فتحدده شروط ذلك المزوّد.</string>
     <string name="integrationsXSetupWhichApp">تطبيق X</string>
-    <string name="keptChecks">قرار الدمج ينتظر: لم تنجح كل الفحوصات بعد. موافقتك محفوظة. إذا غيّر إصلاحٌ العمل، يسألك فرد الطاقم مجددًا، إلا إذا كانت المهمة تدمج تلقائيًا؛ وإلا يُنفَّذ الدمج عند نجاح فحوصاته.</string>
-    <string name="keptChecksFailed">قرار الدمج ينتظر إصلاحًا: فشلت فحوصاته. يأتي الإصلاح بنسخة جديدة وفحوصات جديدة: إذا غيّر العمل، يسألك فرد الطاقم مجددًا في بطاقة جديدة، إلا إذا كانت المهمة تدمج تلقائيًا؛ وإلا يُنفَّذ الدمج بعد نجاحها.</string>
+    <string name="keptChecks">قرار الدمج ينتظر: لم تنجح كل الفحوصات بعد. موافقتك محفوظة. إذا غيّر إصلاحٌ العمل، يسألك فرد الطاقم مجددًا، إلا إذا كانت المهمة تدمج تلقائيًا أو شملها أحد توجيهاتك الدائمة؛ وإلا يُنفَّذ الدمج عند نجاح فحوصاته.</string>
+    <string name="keptChecksFailed">قرار الدمج ينتظر إصلاحًا: فشلت فحوصاته. يأتي الإصلاح بنسخة جديدة وفحوصات جديدة: إذا غيّر العمل، يسألك فرد الطاقم مجددًا في بطاقة جديدة، إلا إذا كانت المهمة تدمج تلقائيًا أو شملها أحد توجيهاتك الدائمة؛ وإلا يُنفَّذ الدمج بعد نجاحها.</string>
     <string name="keptConflict">تعذّر الدمج حاليًا: يتعارض مع عمل أحدث في المشروع. قرار الدمج محفوظ، ويُنفَّذ بعد أن يحدّثه فرد الطاقم بآخر التغييرات وتنجح فحوصاته.</string>
     <string name="keptDraft">تعذّر الدمج حاليًا: طلب السحب مسودة. قرار الدمج محفوظ، ويُنفَّذ بعد أن يصبح جاهزًا للمراجعة.</string>
     <string name="keptEndedApprovalApp">موافقة التطبيق المحفوظة على الدمج</string>
     <string name="keptEndedApprovalYours">موافقتك المحفوظة على الدمج</string>
     <string name="keptEndedChanged">انتهت %1$s: %2$s. أنت من يقرر في بطاقة الدمج الجديدة.</string>
+    <string name="keptEndedChangedDirections">انتهت %1$s: %2$s. بطاقة الدمج الجديدة تسألك ما لم يشملها أحد توجيهاتك الدائمة.</string>
     <string name="keptEndedChangedSelf">انتهت %1$s: %2$s. المهمة تدمج تلقائيًا، لذا يوافق التطبيق على بطاقة الدمج الجديدة بعد نجاح فحوصاتها.</string>
     <string name="keptEndedReasonAssessedChanged">وجد فرد آخر من الطاقم أن الإصلاح غيّر العمل الموافَق عليه</string>
     <string name="keptEndedReasonAssessedFailed">لم يكتمل تحقق فرد آخر من الطاقم من الإصلاح</string>
@@ -3250,7 +3257,7 @@
     <string name="keptHostRemoved">تعذّر الدمج حاليًا: أخرج %1$s هذه النسخة من طابور الدمج لمشروعك دون دمجها. قرار الدمج محفوظ. النسخة التي يصلحها فرد الطاقم تدخل الطابور من جديد.</string>
     <string name="keptOpenWork">تعذّر الدمج حاليًا: %1$s. قرار الدمج محفوظ، ويُنفَّذ بعد أن يُغلق ذلك العمل.</string>
     <string name="keptOpenWorkChecks">تعذّر الدمج حاليًا: %1$s، ولم تنجح كل فحوصاته بعد. قرار الدمج محفوظ، ويُنفَّذ بعد أن يُغلق ذلك العمل وتنجح فحوصاته.</string>
-    <string name="keptOpenWorkChecksFailed">تعذّر الدمج حاليًا: %1$s، وفشلت فحوصاته. قرار الدمج محفوظ. يأتي الإصلاح بنسخة جديدة وفحوصات جديدة: إذا غيّر العمل، يسألك فرد الطاقم مجددًا في بطاقة جديدة، إلا إذا كانت المهمة تدمج تلقائيًا؛ وإلا يُنفَّذ الدمج بعد أن يُغلق ذلك العمل وتنجح الفحوصات.</string>
+    <string name="keptOpenWorkChecksFailed">تعذّر الدمج حاليًا: %1$s، وفشلت فحوصاته. قرار الدمج محفوظ. يأتي الإصلاح بنسخة جديدة وفحوصات جديدة: إذا غيّر العمل، يسألك فرد الطاقم مجددًا في بطاقة جديدة، إلا إذا كانت المهمة تدمج تلقائيًا أو شملها أحد توجيهاتك الدائمة؛ وإلا يُنفَّذ الدمج بعد أن يُغلق ذلك العمل وتنجح الفحوصات.</string>
     <plurals name="keptOpenWorkParts">
         <item quantity="zero">أجزاؤها %2$s ما زالت مفتوحة</item>
         <item quantity="one">جزؤها %2$s ما زال مفتوحًا</item>
@@ -6228,6 +6235,8 @@
     <string name="secretsPcNotSetUp">لا يوافق هذا الحاسوب على استخدام الأسرار. لإعداده، شغّل يوافق على استخدام الأسرار في صفّه ضمن الإعدادات، الأجهزة، ثم أكّد ذلك على %1$s.</string>
     <string name="secretsPcSaveOnHome">احفظ قرارًا على %1$s. يستطيع هذا الحاسوب السماح لهذه المرة فقط.</string>
     <string name="secretsPcSaveOnHomeTask">احفظ قرارًا على %1$s. يستطيع هذا الحاسوب السماح لهذه المرة فقط أو لهذه المهمة.</string>
+    <string name="secretsRecoveryNoWindow">لم يُفتح منتقي الملفات لأن نافذة Infinitary مغلقة. افتحها ثم حاول مرة أخرى. لم يتغيّر شيء.</string>
+    <string name="secretsRecoveryOldWindow">نافذة Infinitary من إصدار أقدم ولا يمكنها فتح منتقيات الملفات هذه. أنهِ Infinitary وافتحه من جديد، ثم حاول مرة أخرى. لم يتغيّر شيء.</string>
     <string name="secretsRowsAllow">السماح</string>
     <string name="secretsRowsAlways">كل تشغيل محدد بعينه، من أي مهمة، حتى تزيله من الإعدادات</string>
     <string name="secretsRowsAskedBy">المهمة: %1$s</string>

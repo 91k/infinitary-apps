@@ -2586,6 +2586,12 @@
     <string name="integrationsConnectOfferNotNow">今はしない</string>
     <string name="integrationsConnectOfferOpen">連携を開いて %1$s にサインインしてください。</string>
     <string name="integrationsConnectOfferTitle">%1$s に接続</string>
+    <string name="integrationsForgeSignInKeyLabel">%2$s のサインイン: %1$s</string>
+    <string name="integrationsForgeSignInReadOperation">Infinitary 自身のリクエストと git のために %1$s のサインインを Infinitary のメモリに読み込む</string>
+    <string name="integrationsForgeSignInRenewOperation">%1$s のプロジェクトが動き続けるように %1$s のサインインを更新する</string>
+    <string name="integrationsForgeSignInUseLabel">%1$s のサインイン</string>
+    <string name="integrationsForgeSignInUseReason">Infinitary は %1$s のプロジェクトのために %1$s のサインインを使います。</string>
+    <string name="integrationsForgeSignInUseResult">Infinitary のメモリにだけ置かれるトークン</string>
     <string name="integrationsForgeSignedIn">%1$s にサインインしました。</string>
     <string name="integrationsGoogleAccountGone">その Google アカウントは接続されていません。</string>
     <string name="integrationsGoogleAccountTaken">%1$s はすでに接続されています。Google のページで追加したいアカウントを選んでください。</string>
@@ -2757,13 +2763,14 @@
     <string name="integrationsXSetupTitle">自分のアプリで X を接続</string>
     <string name="integrationsXSetupTraining">X は自社の投稿で基盤モデルを学習させることを禁じています。AI プロバイダーが何を学習に使うかは、そのプロバイダー自身の規約で決まります。</string>
     <string name="integrationsXSetupWhichApp">X アプリ</string>
-    <string name="keptChecks">マージは待機中です：チェックがまだすべて合格していません。承認はそのまま残ります。修正で作業が変わる場合は、タスクが自動でマージするのでなければ担当の乗組員が改めて確認し、そうでなければチェックに合格した時点でマージが実行されます。</string>
-    <string name="keptChecksFailed">マージは修正待ちです：チェックに失敗しました。修正で新しいバージョンができ、チェックもやり直します：作業が変わった場合は、タスクが自動でマージするのでなければ担当の乗組員が新しいカードで改めて確認し、変わらなければチェックに合格した時点でマージが実行されます。</string>
+    <string name="keptChecks">マージは待機中です：チェックがまだすべて合格していません。承認はそのまま残ります。修正で作業が変わる場合は、タスクが自動でマージするか常設の指示のいずれかが該当するのでなければ担当の乗組員が改めて確認し、そうでなければチェックに合格した時点でマージが実行されます。</string>
+    <string name="keptChecksFailed">マージは修正待ちです：チェックに失敗しました。修正で新しいバージョンができ、チェックもやり直します：作業が変わった場合は、タスクが自動でマージするか常設の指示のいずれかが該当するのでなければ担当の乗組員が新しいカードで改めて確認し、変わらなければチェックに合格した時点でマージが実行されます。</string>
     <string name="keptConflict">まだマージできません：プロジェクトの新しい作業と食い違いがあります。マージの承認はそのまま残り、担当の乗組員が最新の状態に更新してチェックに合格したら実行されます。</string>
     <string name="keptDraft">まだマージできません：プルリクエストがドラフトです。マージの承認はそのまま残り、レビューの準備ができたら実行されます。</string>
     <string name="keptEndedApprovalApp">保留中のアプリのマージ承認</string>
     <string name="keptEndedApprovalYours">保留中のあなたのマージ承認</string>
     <string name="keptEndedChanged">%1$sは終了しました：%2$s。新しいマージカードで判断するのはあなたです。</string>
+    <string name="keptEndedChangedDirections">%1$sは終了しました：%2$s。常設の指示のいずれかが該当しない限り、新しいマージカードであなたに確認します。</string>
     <string name="keptEndedChangedSelf">%1$sは終了しました：%2$s。このタスクは自動でマージするので、新しいマージカードはチェックに合格した時点でアプリが承認します。</string>
     <string name="keptEndedReasonAssessedChanged">別の乗組員が、修正で承認済みの作業が変わったと判断しました</string>
     <string name="keptEndedReasonAssessedFailed">別の乗組員による修正の確認が完了しませんでした</string>
@@ -2775,7 +2782,7 @@
     <string name="keptHostRemoved">まだマージできません：%1$s がこのバージョンをマージせずに、プロジェクトのマージキューから外しました。マージの承認はそのまま残ります。担当の乗組員が直したバージョンは、改めてキューに入ります。</string>
     <string name="keptOpenWork">まだマージできません：%1$s。マージの承認はそのまま残り、その作業が終了したら実行されます。</string>
     <string name="keptOpenWorkChecks">まだマージできません：%1$s。チェックもまだすべて合格していません。マージの承認はそのまま残り、その作業が終了してチェックに合格したら実行されます。</string>
-    <string name="keptOpenWorkChecksFailed">まだマージできません：%1$s。チェックにも失敗しました。マージの承認はそのまま残ります。修正で新しいバージョンができ、チェックもやり直します：作業が変わった場合は、タスクが自動でマージするのでなければ担当の乗組員が新しいカードで改めて確認し、変わらなければその作業が終了してチェックに合格した時点でマージが実行されます。</string>
+    <string name="keptOpenWorkChecksFailed">まだマージできません：%1$s。チェックにも失敗しました。マージの承認はそのまま残ります。修正で新しいバージョンができ、チェックもやり直します：作業が変わった場合は、タスクが自動でマージするか常設の指示のいずれかが該当するのでなければ担当の乗組員が新しいカードで改めて確認し、変わらなければその作業が終了してチェックに合格した時点でマージが実行されます。</string>
     <plurals name="keptOpenWorkParts">
         <item quantity="other">パート %2$s がまだ完了していません</item>
     </plurals>
@@ -5223,6 +5230,8 @@
     <string name="secretsPcNotSetUp">この PC はシークレットの使用を承認しません。設定するには、設定、デバイスでこの PC の行にある「シークレットの使用を承認」をオンにし、%1$sで確認してください。</string>
     <string name="secretsPcSaveOnHome">%1$sで決定を保存してください。この PC で許可できるのは今回のみです。</string>
     <string name="secretsPcSaveOnHomeTask">%1$sで決定を保存してください。この PC で許可できるのは今回のみか、このタスクでの許可です。</string>
+    <string name="secretsRecoveryNoWindow">Infinitary のウインドウが閉じているため、ファイル選択画面が開きませんでした。ウインドウを開いてから、もう一度お試しください。何も変更されていません。</string>
+    <string name="secretsRecoveryOldWindow">Infinitary のウインドウが古いバージョンのため、これらのファイル選択画面を開けません。Infinitary を終了して開き直してから、もう一度お試しください。何も変更されていません。</string>
     <string name="secretsRowsAllow">許可</string>
     <string name="secretsRowsAlways">チェックした各実行そのもの。どのタスクからでも、設定で削除するまで</string>
     <string name="secretsRowsAskedBy">タスク: %1$s</string>

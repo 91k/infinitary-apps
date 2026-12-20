@@ -1193,7 +1193,7 @@ A device keeps them and dials there, with no new link or code; one from before t
 The home number lives in `devices/home-number.json` at a home and beside the grant in `joined/` at a device (`src/core/devices/homeNumber.ts`): 1 until the first move, one more at each, said in every welcome.
 A device that heard a higher number refuses a home with a lower one, so a first mate a move left behind is never reached again; the phone keeps it the same way (`PhoneHomeMove`, `ios/Infinitary/InfinitaryKit`).
 The old home sets its own record aside in `moved-away/<move>/`, deleting nothing, keeps the grant, and starts again as a Mac of the new home: a window of it that also runs its work (`ShellHome.homeMoved`, `src/main/shellHome.ts`).
-Its work keeps the sign-ins the first mate had there (below, "The computer it leaves").
+Its work keeps the sign-ins the first mate had there, except code-host sign-ins kept in Secrets, which it asks for again (below, "The computer it leaves").
 Run by a command with no window, the old home's run ends for good and forgets its background (`docs/run.md`).
 On the destination, its window starts again as the home itself, never as a window of the first mate it now keeps (`windowFromWork`, `src/core/helper/fromWindow.ts`).
 
@@ -1217,7 +1217,7 @@ It runs inside the arrive, after the record is placed and before the first mate 
 5. Each started task's conversation reopens on the first mate from its own file, before any turn on its lane (`computer_move` with `joined` and `preparing`, `ComputerMoves.reopenMovedTask`), and its crewmate is told once that its task folders moved (the `work-handed-over` notice), which starts a turn only when one was under way as the work was handed over.
    A conversation that cannot reopen here opens anew on the next look instead, told the same (`restartFrom`).
 6. Runs on choices naming the device name this computer, and its entry, name, switches, reach records and copy go from the record.
-7. The rest of the work folder goes aside in `moved-away/<move>/work/`, deleting nothing, keeping the app copy the first mate starts from, the working copies, what the running service still uses until it ends, and a takeover's ask, answer and copy.
+7. The rest of the work folder goes aside in `moved-away/<move>/work/`, deleting nothing, keeping the app copy the first mate starts from, the working copies, what the running service still uses until it ends, its display's key on Linux among them, which the files command refuses there and would read under `moved-away/` (`docs/files.md`, "What is refused"), and a takeover's ask, answer and copy.
 
 Every change on disk is noted before it is made, as one more line of the move's step log, `hand-over-undo.jsonl` in the move's folder (`HandOverJournal` and `HandOverStepLog`, `src/core/homeMove/handOverJournal.ts`), so a failure before the first mate starts takes all of it back, even after a restart, and the service loads its own work again.
 A hand-over of thousands of tasks notes over a hundred thousand steps, so no step rewrites the ones before it, and `arriving.json` only says that a hand-over began.
@@ -1242,6 +1242,7 @@ Nothing in the app clears `moved-away/`; where a person deleted the clone first,
 ### The computer it leaves
 
 The computer the first mate leaves, by a move or by stepping down after a takeover, starts again as a Mac of the new home that runs its work (above, "Every device follows"), and keeps the sign-ins the first mate had there, since a move never carries them.
+A code-host sign-in the first mate kept in Secrets is the exception: its file moves to the work half, which cannot open the Secrets entry it names, so it reads as needing a sign-in again there, and the entry itself goes with the record to the new home's Secrets, where nothing names it until Reset (`docs/forge.md`, "Where a sign-in is kept").
 Its work run takes them at its start, under its folder's lock and before any sign-in loads (`takeSignInsLeftHere`, `src/core/homeMove/leavingSignIns.ts`), with the same steps as the hand-over above the other way (`src/core/homeMove/handOverSignIns.ts`):
 
 1. Each subscription moves into the work half's accounts keeping its account id and folder; where both hold the same provider and login, the work half's account stays.

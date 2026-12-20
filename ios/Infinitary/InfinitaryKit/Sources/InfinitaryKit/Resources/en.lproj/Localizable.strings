@@ -2310,6 +2310,12 @@
 "integrationsConnectOfferNotNow" = "Not now";
 "integrationsConnectOfferOpen" = "Open Integrations to sign in to %1$@.";
 "integrationsConnectOfferTitle" = "Connect %1$@";
+"integrationsForgeSignInKeyLabel" = "%2$@ sign-in: %1$@";
+"integrationsForgeSignInReadOperation" = "Read your %1$@ sign-in into Infinitary's memory for its own requests and git";
+"integrationsForgeSignInRenewOperation" = "Renew your %1$@ sign-in so your projects there keep working";
+"integrationsForgeSignInUseLabel" = "%1$@ sign-in";
+"integrationsForgeSignInUseReason" = "Infinitary uses your %1$@ sign-in for your projects there.";
+"integrationsForgeSignInUseResult" = "A token kept only in Infinitary's memory";
 "integrationsForgeSignedIn" = "Signed in to %1$@.";
 "integrationsGoogleAccountGone" = "That Google account is no longer connected.";
 "integrationsGoogleAccountTaken" = "%1$@ is already connected. On Google's page, choose the account you want to add.";
@@ -2469,13 +2475,14 @@
 "integrationsXSetupTitle" = "Connect X through an app of your own";
 "integrationsXSetupTraining" = "X forbids training a foundation model on its posts. What your AI provider trains on is decided by that provider's own terms.";
 "integrationsXSetupWhichApp" = "X app";
-"keptChecks" = "Your merge waits: the checks have not all passed. Your approval is kept. If a fix changes the work, its crewmate asks you again, unless the task merges on its own; otherwise the merge runs when its checks pass.";
-"keptChecksFailed" = "Your merge waits for a fix: its checks failed. A fix brings a new version with fresh checks: when it changed the work, its crewmate asks you again on a new card, unless the task merges on its own; otherwise your merge runs once they pass.";
+"keptChecks" = "Your merge waits: the checks have not all passed. Your approval is kept. If a fix changes the work, its crewmate asks you again, unless the task merges on its own or one of your standing directions covers it; otherwise the merge runs when its checks pass.";
+"keptChecksFailed" = "Your merge waits for a fix: its checks failed. A fix brings a new version with fresh checks: when it changed the work, its crewmate asks you again on a new card, unless the task merges on its own or one of your standing directions covers it; otherwise your merge runs once they pass.";
 "keptConflict" = "Cannot merge yet: it conflicts with newer work in the project. Your merge is kept and runs once its crewmate has brought it up to date and its checks pass.";
 "keptDraft" = "Cannot merge yet: its pull request is a draft. Your merge is kept and runs once it is ready for review.";
 "keptEndedApprovalApp" = "The app's kept merge approval";
 "keptEndedApprovalYours" = "Your kept merge approval";
 "keptEndedChanged" = "%1$@ ended: %2$@. You decide on its new merge card.";
+"keptEndedChangedDirections" = "%1$@ ended: %2$@. Its new merge card asks you unless one of your standing directions covers it.";
 "keptEndedChangedSelf" = "%1$@ ended: %2$@. The task merges on its own, so the app approves its new merge card once its checks pass.";
 "keptEndedReasonAssessedChanged" = "another crewmate found that its fix changed the approved work";
 "keptEndedReasonAssessedFailed" = "another crewmate's check of its fix did not finish";
@@ -2487,7 +2494,7 @@
 "keptHostRemoved" = "Cannot merge yet: %1$@ removed this version from your project's merge queue without merging it. Your merge is kept. A fixed version from its crewmate goes to the queue again.";
 "keptOpenWork" = "Cannot merge yet: %1$@. Your merge is kept and runs once that work closes.";
 "keptOpenWorkChecks" = "Cannot merge yet: %1$@, and its checks have not all passed. Your merge is kept and runs once that work closes and its checks pass.";
-"keptOpenWorkChecksFailed" = "Cannot merge yet: %1$@, and its checks failed. Your merge is kept. A fix brings a new version with fresh checks: when it changed the work, its crewmate asks you again on a new card, unless the task merges on its own; otherwise your merge runs once that work closes and the checks pass.";
+"keptOpenWorkChecksFailed" = "Cannot merge yet: %1$@, and its checks failed. Your merge is kept. A fix brings a new version with fresh checks: when it changed the work, its crewmate asks you again on a new card, unless the task merges on its own or one of your standing directions covers it; otherwise your merge runs once that work closes and the checks pass.";
 "keptOpenWorkUnnamed" = "it waits on other work to close first";
 "keptOpenWorkWaits" = "it waits on %1$@ to close first";
 "keptProtected" = "Cannot merge yet: %1$@ holds it for a required review or another rule on the main branch. Your merge is kept and runs once %1$@ allows it.";
@@ -4617,6 +4624,8 @@
 "secretsPcNotSetUp" = "This PC does not approve Secrets uses. To set it up, turn on Approves secret uses on its row in Settings, Devices, then confirm it on %1$@.";
 "secretsPcSaveOnHome" = "Save a decision on %1$@. This PC can allow only this time.";
 "secretsPcSaveOnHomeTask" = "Save a decision on %1$@. This PC can allow only this time or for this task.";
+"secretsRecoveryNoWindow" = "No file picker opened because Infinitary's window is closed. Open it, then try again. Nothing changed.";
+"secretsRecoveryOldWindow" = "Infinitary's window is from an older version and cannot open these file pickers. Quit Infinitary and open it again, then try again. Nothing changed.";
 "secretsRowsAllow" = "Allow";
 "secretsRowsAlways" = "Each ticked run exactly, from any task, until removed in Settings";
 "secretsRowsAskedBy" = "Task: %1$@";

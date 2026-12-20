@@ -2586,6 +2586,12 @@
     <string name="integrationsConnectOfferNotNow">Để sau</string>
     <string name="integrationsConnectOfferOpen">Mở Tích hợp để đăng nhập vào %1$s.</string>
     <string name="integrationsConnectOfferTitle">Kết nối %1$s</string>
+    <string name="integrationsForgeSignInKeyLabel">Đăng nhập %2$s: %1$s</string>
+    <string name="integrationsForgeSignInReadOperation">Đọc đăng nhập %1$s của bạn vào bộ nhớ của Infinitary cho các yêu cầu và git của chính nó</string>
+    <string name="integrationsForgeSignInRenewOperation">Gia hạn đăng nhập %1$s của bạn để các dự án của bạn ở đó tiếp tục hoạt động</string>
+    <string name="integrationsForgeSignInUseLabel">Đăng nhập %1$s</string>
+    <string name="integrationsForgeSignInUseReason">Infinitary dùng đăng nhập %1$s của bạn cho các dự án của bạn ở đó.</string>
+    <string name="integrationsForgeSignInUseResult">Một token chỉ được giữ trong bộ nhớ của Infinitary</string>
     <string name="integrationsForgeSignedIn">Đã đăng nhập vào %1$s.</string>
     <string name="integrationsGoogleAccountGone">Tài khoản Google đó không còn được kết nối.</string>
     <string name="integrationsGoogleAccountTaken">%1$s đã được kết nối. Trên trang của Google, hãy chọn tài khoản bạn muốn thêm.</string>
@@ -2757,13 +2763,14 @@
     <string name="integrationsXSetupTitle">Kết nối X qua ứng dụng của riêng bạn</string>
     <string name="integrationsXSetupTraining">X cấm huấn luyện mô hình nền tảng trên các bài đăng của X. Nhà cung cấp AI của bạn huấn luyện trên dữ liệu nào là do điều khoản riêng của nhà cung cấp đó quyết định.</string>
     <string name="integrationsXSetupWhichApp">Ứng dụng X</string>
-    <string name="keptChecks">Lệnh gộp của bạn đang chờ: các kiểm tra chưa đạt hết. Phê duyệt của bạn được giữ lại. Nếu một bản sửa làm thay đổi công việc, thủy thủ sẽ hỏi lại bạn, trừ khi tác vụ tự động gộp; nếu không, lệnh gộp sẽ chạy khi các kiểm tra đạt.</string>
-    <string name="keptChecksFailed">Lệnh gộp của bạn đang chờ bản sửa: các kiểm tra đã thất bại. Bản sửa sẽ tạo ra phiên bản mới với các kiểm tra mới: nếu công việc thay đổi, thủy thủ sẽ hỏi lại bạn trên một thẻ mới, trừ khi tác vụ tự động gộp; nếu không, lệnh gộp của bạn sẽ chạy ngay khi các kiểm tra đạt.</string>
+    <string name="keptChecks">Lệnh gộp của bạn đang chờ: các kiểm tra chưa đạt hết. Phê duyệt của bạn được giữ lại. Nếu một bản sửa làm thay đổi công việc, thủy thủ sẽ hỏi lại bạn, trừ khi tác vụ tự động gộp hoặc một chỉ dẫn thường trực của bạn áp dụng cho nó; nếu không, lệnh gộp sẽ chạy khi các kiểm tra đạt.</string>
+    <string name="keptChecksFailed">Lệnh gộp của bạn đang chờ bản sửa: các kiểm tra đã thất bại. Bản sửa sẽ tạo ra phiên bản mới với các kiểm tra mới: nếu công việc thay đổi, thủy thủ sẽ hỏi lại bạn trên một thẻ mới, trừ khi tác vụ tự động gộp hoặc một chỉ dẫn thường trực của bạn áp dụng cho nó; nếu không, lệnh gộp của bạn sẽ chạy ngay khi các kiểm tra đạt.</string>
     <string name="keptConflict">Chưa thể gộp: không khớp với công việc mới hơn trong dự án. Lệnh gộp của bạn được giữ lại và sẽ chạy khi thủy thủ đã cập nhật và các kiểm tra đạt.</string>
     <string name="keptDraft">Chưa thể gộp: pull request đang ở trạng thái nháp. Lệnh gộp của bạn được giữ lại và sẽ chạy khi sẵn sàng rà soát.</string>
     <string name="keptEndedApprovalApp">Phê duyệt gộp được giữ lại của ứng dụng</string>
     <string name="keptEndedApprovalYours">Phê duyệt gộp được giữ lại của bạn</string>
     <string name="keptEndedChanged">%1$s đã kết thúc: %2$s. Bạn quyết định trên thẻ gộp mới.</string>
+    <string name="keptEndedChangedDirections">%1$s đã kết thúc: %2$s. Thẻ gộp mới sẽ hỏi bạn, trừ khi một chỉ dẫn thường trực của bạn áp dụng cho nó.</string>
     <string name="keptEndedChangedSelf">%1$s đã kết thúc: %2$s. Tác vụ này tự động gộp, nên ứng dụng phê duyệt thẻ gộp mới khi các kiểm tra đạt.</string>
     <string name="keptEndedReasonAssessedChanged">một thủy thủ khác nhận thấy bản sửa đã thay đổi công việc đã phê duyệt</string>
     <string name="keptEndedReasonAssessedFailed">việc kiểm tra bản sửa của một thủy thủ khác chưa hoàn tất</string>
@@ -2775,7 +2782,7 @@
     <string name="keptHostRemoved">Chưa thể gộp: %1$s đã gỡ phiên bản này khỏi hàng chờ gộp của dự án bạn mà chưa gộp. Lệnh gộp của bạn được giữ lại. Phiên bản đã sửa từ thủy thủ sẽ được đưa lại vào hàng chờ.</string>
     <string name="keptOpenWork">Chưa thể gộp: %1$s. Lệnh gộp của bạn được giữ lại và sẽ chạy khi công việc đó đóng.</string>
     <string name="keptOpenWorkChecks">Chưa thể gộp: %1$s, và các kiểm tra chưa đạt hết. Lệnh gộp của bạn được giữ lại và sẽ chạy khi công việc đó đóng và các kiểm tra đạt.</string>
-    <string name="keptOpenWorkChecksFailed">Chưa thể gộp: %1$s, và các kiểm tra đã thất bại. Lệnh gộp của bạn được giữ lại. Bản sửa sẽ tạo ra phiên bản mới với các kiểm tra mới: nếu công việc thay đổi, thủy thủ sẽ hỏi lại bạn trên một thẻ mới, trừ khi tác vụ tự động gộp; nếu không, lệnh gộp của bạn sẽ chạy khi công việc đó đóng và các kiểm tra đạt.</string>
+    <string name="keptOpenWorkChecksFailed">Chưa thể gộp: %1$s, và các kiểm tra đã thất bại. Lệnh gộp của bạn được giữ lại. Bản sửa sẽ tạo ra phiên bản mới với các kiểm tra mới: nếu công việc thay đổi, thủy thủ sẽ hỏi lại bạn trên một thẻ mới, trừ khi tác vụ tự động gộp hoặc một chỉ dẫn thường trực của bạn áp dụng cho nó; nếu không, lệnh gộp của bạn sẽ chạy khi công việc đó đóng và các kiểm tra đạt.</string>
     <plurals name="keptOpenWorkParts">
         <item quantity="other">phần %2$s của nó vẫn đang mở</item>
     </plurals>
@@ -5223,6 +5230,8 @@
     <string name="secretsPcNotSetUp">Máy tính này không duyệt việc dùng bí mật. Để thiết lập, hãy bật Duyệt việc dùng bí mật ở hàng của nó trong Cài đặt, Thiết bị, rồi xác nhận trên %1$s.</string>
     <string name="secretsPcSaveOnHome">Hãy lưu quyết định trên %1$s. Máy tính này chỉ có thể cho phép lần này.</string>
     <string name="secretsPcSaveOnHomeTask">Hãy lưu quyết định trên %1$s. Máy tính này chỉ có thể cho phép lần này hoặc trong tác vụ này.</string>
+    <string name="secretsRecoveryNoWindow">Không có hộp chọn tệp nào mở ra vì cửa sổ Infinitary đang đóng. Hãy mở nó rồi thử lại. Không có gì thay đổi.</string>
+    <string name="secretsRecoveryOldWindow">Cửa sổ Infinitary thuộc phiên bản cũ hơn và không mở được các hộp chọn tệp này. Hãy thoát Infinitary, mở lại rồi thử lại. Không có gì thay đổi.</string>
     <string name="secretsRowsAllow">Cho phép</string>
     <string name="secretsRowsAlways">Đúng từng lần chạy được chọn, từ bất kỳ tác vụ nào, cho đến khi gỡ bỏ trong Cài đặt</string>
     <string name="secretsRowsAskedBy">Tác vụ: %1$s</string>

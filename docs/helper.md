@@ -17,6 +17,8 @@ A local update, rejoin, restart, removal or home move already under way finishes
   The main entry (`src/main/index.ts`) reads the words after `work` before anything of the app loads (`workCommand`, `src/main/workCommand.ts`) and loads `runWorkMode` (`src/main/work.ts`) instead of the app (`src/main/app.ts`).
   Each is a chunk of its own, so none of the app's modules are evaluated: no window, no core, no single-instance lock.
   When that module loads, before the app is ready, it registers the frame scheme's privileges alone (`src/main/frames/frameScheme.ts`), the same ones the window registers with the shell's other schemes, so a demo recording can play in the hidden window that checks it.
+  A start that throws while it loads, before its command runs - loading that module, making Linux's display or its key in the work folder, keeping the folder private on Windows - ends the work mode with that error on stderr and exit code 1, so the person, the home's command or the background's service manager that started it can start it again.
+  Left to Electron, a rejected entry reaches only the process's uncaught-exception listeners, which log it (`src/main/processErrors.ts`), and the process would run on with nothing on stdout or in its `work.log`.
   It sets its activation policy to `prohibited`, so macOS lists it as background-only, with no Dock icon or menu bar.
   It is still listed under the app's own identity, so where it runs the app a person clicks, as a Mac joined at its window's first launch does ("A Mac that also controls" below), a click on Infinitary in the Dock, Spotlight or Finder, or `open -a`, reaches it instead of starting the app.
   It then opens the window as a home's background command does (`docs/run.md`, "No window"): it hears macOS's reopen (`activate`), puts itself back in the background, and opens the app beside itself as a new copy through macOS's `open -n` (`openWindowOnReopen`, `src/main/runReopen.ts`).
@@ -181,7 +183,7 @@ A computer that cannot start the first mate in the background takes no move.
 
 A computer the first mate leaves runs its work from then on (`docs/devices.md`, "Every device follows").
 At each start, before any sign-in loads, the work mode takes the sign-ins that first mate left in the app's own data folder - its subscriptions with their account ids, its sign-ins to hosts where projects live, its kept browser profiles and signed-in sites - into its own folder, keeping its own where it already holds one, and sets the rest aside (`docs/devices.md`, "The computer it leaves").
-So the computer runs work with the sign-ins it already had, for a move made now or one an earlier version made.
+So the computer runs work with the sign-ins it already had, for a move made now or one an earlier version made, except a code-host sign-in the first mate kept in Secrets, which this computer cannot open and asks for again (`docs/forge.md`, "Where a sign-in is kept").
 
 ## Leaving a home that is gone
 
@@ -1818,6 +1820,12 @@ The sign-ins a first mate kept on this same computer before it moved away become
   Claude’s `mayAsk` is false here because nobody may sit at this screen (below, "Claude's allowance, never asking").
   The same build supplies the Antigravity backend, allowance reader, and background model-offer check; the work computer publishes their results alongside its own account rows.
   They are loaded with the first order about sign-ins, the first conversation, or at start when either store already holds a sign-in, so a computer that signs in to nothing never loads them, and a short-lived GitHub sign-in keeps renewing with nobody asking.
+- **Where its code-host sign-ins are kept.**
+  Each sign-in's token, or its refresh token where it renews, is sealed with AES-256-GCM under one random key this computer's own native store keeps - the Keychain, the Secret Service or Credential Manager, in the standby lock's store under the `forge-sign-ins` slot (`sealedSignInValues`, `src/core/forge/signInValues.ts`) - and the seal sits in the sign-in's file in place of the token, so no plain file holds it.
+  A file an earlier version wrote is sealed at the next start and a sign-in that renews renews once right after; a short-lived access token lives only in memory.
+  A computer with no native store, and a run on an isolated data folder, keep the token in the file as before.
+  On Linux and Windows a program running as the same user that reads the key from the store and the sealed files can still reach a sign-in, as for every Secrets value (`docs/secrets.md`, "Threat model and the accepted boundary"); only a shell fenced off from the store would close that, and crew shells are not fenced today.
+  A sign-in the first mate kept in Secrets on this computer before it moved away cannot be opened here, so it reads as needing a sign-in again (`docs/forge.md`, "Where a sign-in is kept").
 - **The flow runs here, and is drawn at the home.**
   The home asks the orders in `src/shared/signIns.ts`: `inf:sign-ins:list`, `start`, `answer`, `cancel` and `remove`, and for GitHub `forge` and `forge-out`, from `computer-forge-servers` `forge-key` and `forge-browser`, and from `CUSTOM_API_SIGN_INS_SINCE` the `custom-*` orders (`SignInHost`, `src/core/helper/signIns.ts`).
   A custom API connection is typed at the home and kept here: this computer reads the address, fetches the model list, checks each model and saves, so a localhost address is this computer.

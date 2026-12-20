@@ -2677,6 +2677,12 @@
     <string name="integrationsConnectOfferNotNow">Nicht jetzt</string>
     <string name="integrationsConnectOfferOpen">Öffne Integrationen, um dich bei %1$s anzumelden.</string>
     <string name="integrationsConnectOfferTitle">%1$s verbinden</string>
+    <string name="integrationsForgeSignInKeyLabel">%2$s-Anmeldung: %1$s</string>
+    <string name="integrationsForgeSignInReadOperation">Deine %1$s-Anmeldung für Infinitarys eigene Anfragen und Git in seinen Speicher lesen</string>
+    <string name="integrationsForgeSignInRenewOperation">Deine %1$s-Anmeldung erneuern, damit deine Projekte dort weiter funktionieren</string>
+    <string name="integrationsForgeSignInUseLabel">%1$s-Anmeldung</string>
+    <string name="integrationsForgeSignInUseReason">Infinitary nutzt deine %1$s-Anmeldung für deine Projekte dort.</string>
+    <string name="integrationsForgeSignInUseResult">Ein Token, das nur in Infinitarys Speicher bleibt</string>
     <string name="integrationsForgeSignedIn">Bei %1$s angemeldet.</string>
     <string name="integrationsGoogleAccountGone">Dieses Google-Konto ist nicht mehr verbunden.</string>
     <string name="integrationsGoogleAccountTaken">%1$s ist bereits verbunden. Wähle auf der Google-Seite das Konto, das du hinzufügen möchtest.</string>
@@ -2852,13 +2858,14 @@
     <string name="integrationsXSetupTitle">X über eine eigene App verbinden</string>
     <string name="integrationsXSetupTraining">X verbietet, ein Basismodell mit seinen Posts zu trainieren. Womit dein KI-Anbieter trainiert, bestimmen dessen eigene Bedingungen.</string>
     <string name="integrationsXSetupWhichApp">X-App</string>
-    <string name="keptChecks">Dein Zusammenführen wartet: Noch sind nicht alle Überprüfungen erfolgreich. Deine Bestätigung bleibt bestehen. Verändert eine Korrektur die Arbeit, fragt dich sein Crewmitglied erneut, außer die Aufgabe führt selbst zusammen; sonst läuft das Zusammenführen, sobald die Überprüfungen erfolgreich sind.</string>
-    <string name="keptChecksFailed">Dein Zusammenführen wartet auf eine Korrektur: Die Überprüfungen sind fehlgeschlagen. Eine Korrektur bringt eine neue Version mit neuen Überprüfungen: Hat sie die Arbeit verändert, fragt dich sein Crewmitglied auf einer neuen Karte erneut, außer die Aufgabe führt selbst zusammen; sonst läuft dein Zusammenführen, sobald sie erfolgreich sind.</string>
+    <string name="keptChecks">Dein Zusammenführen wartet: Noch sind nicht alle Überprüfungen erfolgreich. Deine Bestätigung bleibt bestehen. Verändert eine Korrektur die Arbeit, fragt dich sein Crewmitglied erneut, außer die Aufgabe führt selbst zusammen oder eine deiner dauerhaften Anweisungen gilt dafür; sonst läuft das Zusammenführen, sobald die Überprüfungen erfolgreich sind.</string>
+    <string name="keptChecksFailed">Dein Zusammenführen wartet auf eine Korrektur: Die Überprüfungen sind fehlgeschlagen. Eine Korrektur bringt eine neue Version mit neuen Überprüfungen: Hat sie die Arbeit verändert, fragt dich sein Crewmitglied auf einer neuen Karte erneut, außer die Aufgabe führt selbst zusammen oder eine deiner dauerhaften Anweisungen gilt dafür; sonst läuft dein Zusammenführen, sobald sie erfolgreich sind.</string>
     <string name="keptConflict">Noch kein Zusammenführen möglich: Es kollidiert mit neuerer Arbeit im Projekt. Dein Zusammenführen bleibt vorgemerkt und läuft, sobald sein Crewmitglied es auf den neuesten Stand gebracht hat und die Überprüfungen erfolgreich sind.</string>
     <string name="keptDraft">Noch kein Zusammenführen möglich: Sein Pull Request ist ein Entwurf. Dein Zusammenführen bleibt vorgemerkt und läuft, sobald er zum Review bereit ist.</string>
     <string name="keptEndedApprovalApp">Die vorgemerkte Bestätigung der App zum Zusammenführen</string>
     <string name="keptEndedApprovalYours">Deine vorgemerkte Bestätigung zum Zusammenführen</string>
     <string name="keptEndedChanged">%1$s ist beendet: %2$s. Du entscheidest auf ihrer neuen Karte zum Zusammenführen.</string>
+    <string name="keptEndedChangedDirections">%1$s ist beendet: %2$s. Ihre neue Karte zum Zusammenführen fragt dich, außer eine deiner dauerhaften Anweisungen gilt dafür.</string>
     <string name="keptEndedChangedSelf">%1$s ist beendet: %2$s. Die Aufgabe führt selbst zusammen, deshalb bestätigt die App ihre neue Karte zum Zusammenführen, sobald ihre Überprüfungen erfolgreich sind.</string>
     <string name="keptEndedReasonAssessedChanged">Ein anderes Crewmitglied hat festgestellt, dass die Korrektur die bestätigte Arbeit verändert hat</string>
     <string name="keptEndedReasonAssessedFailed">Die Prüfung der Korrektur durch ein anderes Crewmitglied wurde nicht fertig</string>
@@ -2870,7 +2877,7 @@
     <string name="keptHostRemoved">Noch kein Zusammenführen möglich: %1$s hat diese Version aus der Warteschlange zum Zusammenführen deines Projekts entfernt, ohne sie zusammenzuführen. Dein Zusammenführen bleibt vorgemerkt. Eine von seinem Crewmitglied korrigierte Version kommt wieder in die Warteschlange.</string>
     <string name="keptOpenWork">Noch kein Zusammenführen möglich: %1$s. Dein Zusammenführen bleibt vorgemerkt und läuft, sobald diese Arbeit abgeschlossen ist.</string>
     <string name="keptOpenWorkChecks">Noch kein Zusammenführen möglich: %1$s, und noch sind nicht alle Überprüfungen erfolgreich. Dein Zusammenführen bleibt vorgemerkt und läuft, sobald diese Arbeit abgeschlossen ist und die Überprüfungen erfolgreich sind.</string>
-    <string name="keptOpenWorkChecksFailed">Noch kein Zusammenführen möglich: %1$s, und die Überprüfungen sind fehlgeschlagen. Dein Zusammenführen bleibt vorgemerkt. Eine Korrektur bringt eine neue Version mit neuen Überprüfungen: Hat sie die Arbeit verändert, fragt dich sein Crewmitglied auf einer neuen Karte erneut, außer die Aufgabe führt selbst zusammen; sonst läuft dein Zusammenführen, sobald diese Arbeit abgeschlossen ist und die Überprüfungen erfolgreich sind.</string>
+    <string name="keptOpenWorkChecksFailed">Noch kein Zusammenführen möglich: %1$s, und die Überprüfungen sind fehlgeschlagen. Dein Zusammenführen bleibt vorgemerkt. Eine Korrektur bringt eine neue Version mit neuen Überprüfungen: Hat sie die Arbeit verändert, fragt dich sein Crewmitglied auf einer neuen Karte erneut, außer die Aufgabe führt selbst zusammen oder eine deiner dauerhaften Anweisungen gilt dafür; sonst läuft dein Zusammenführen, sobald diese Arbeit abgeschlossen ist und die Überprüfungen erfolgreich sind.</string>
     <plurals name="keptOpenWorkParts">
         <item quantity="one">ihr Teil %2$s ist noch offen</item>
         <item quantity="other">ihre Teile %2$s sind noch offen</item>
@@ -5424,6 +5431,8 @@
     <string name="secretsPcNotSetUp">Dieser PC gibt keine Geheimnisse frei. Schalte dazu in seiner Zeile unter Einstellungen, Geräte die Option Gibt Geheimnisse frei ein und bestätige es dann auf %1$s.</string>
     <string name="secretsPcSaveOnHome">Speichere eine Entscheidung auf %1$s. Dieser PC kann nur für dieses Mal erlauben.</string>
     <string name="secretsPcSaveOnHomeTask">Speichere eine Entscheidung auf %1$s. Dieser PC kann nur für dieses Mal oder für diese Aufgabe erlauben.</string>
+    <string name="secretsRecoveryNoWindow">Es hat sich keine Dateiauswahl geöffnet, weil das Fenster von Infinitary geschlossen ist. Öffne es und versuche es dann erneut. Nichts wurde geändert.</string>
+    <string name="secretsRecoveryOldWindow">Das Fenster von Infinitary stammt aus einer älteren Version und kann diese Dateiauswahl nicht öffnen. Beende Infinitary, öffne es erneut und versuche es dann noch einmal. Nichts wurde geändert.</string>
     <string name="secretsRowsAllow">Erlauben</string>
     <string name="secretsRowsAlways">Genau jeder angehakte Lauf, aus jeder Aufgabe, bis du ihn in den Einstellungen entfernst</string>
     <string name="secretsRowsAskedBy">Aufgabe: %1$s</string>

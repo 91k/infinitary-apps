@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
-import { ACTION_NAMES, ACTIONS, type ActionActor, type ActionName } from "@shared/actions";
+import { ACTIONS, type ActionActor, type ActionName } from "@shared/actions";
 import { APP_FOLLOW_ONLY } from "@shared/appFollow";
 import { isCustomApiProvider } from "@shared/customApi";
 import { computerPresenceOf } from "@shared/devices";
@@ -51,7 +51,11 @@ import { appearanceHandlers } from "./dispatcher/appearanceHandlers";
 import { automationHandlers } from "./dispatcher/automationHandlers";
 import { browserHandlers, NO_TASK_BROWSERS } from "./dispatcher/browserHandlers";
 import { cardMediaHandlers } from "./dispatcher/cardMedia";
-import { type CoreHandlers, createCatalogDispatch } from "./dispatcher/catalogDispatch";
+import {
+  type CoreHandlers,
+  catalogLines,
+  createCatalogDispatch,
+} from "./dispatcher/catalogDispatch";
 import { crewGroupingHandlers } from "./dispatcher/crewGroupingHandlers";
 import { integrationHandlers } from "./dispatcher/integrationHandlers";
 import { knowledgeHandlers } from "./dispatcher/knowledgeHandlers";
@@ -113,6 +117,8 @@ export type CoreActor = ActionActor | { kind: "device"; deviceId: string };
 const CREWMATE_TRANSCRIPT_TAILS = contractChange("crewmate-transcript-tails");
 /** A call's voice moving through its window's cards (`call-voice-moves.md`). */
 const CALL_VOICE_MOVES = contractChange("call-voice-moves");
+/** A call's voice pressing a button held for the click, lit in its window (`call-voice-held-presses.md`). */
+const CALL_VOICE_HELD_PRESSES = contractChange("call-voice-held-presses");
 
 /**
  * Remote Login refusals always carry their typed kind and lines; other failures reject.
@@ -1604,6 +1610,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         hear,
         onGone: (listener) => viewer.onGone(listener),
         moves: listsChange(viewer.changes, CALL_VOICE_MOVES),
+        held: listsChange(viewer.changes, CALL_VOICE_HELD_PRESSES),
       });
     }
     if (channel === "inf:call:audio") {
@@ -1700,24 +1707,12 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
   ): Promise<InvokeResponse<C>> {
     // A read an act runs (Check for updates) writes nothing, so it waits
     // behind no Settings write.
-    if (
-      invokeContract[channel].effect !== "change" ||
-      !ACTION_NAMES.some(
-        (name) =>
-          ACTIONS[name].change === channel ||
-          (ACTIONS[name].alwaysTrail && ACTIONS[name].channels?.includes(channel)),
-      )
-    )
+    const lines = catalogLines(channel, actor ?? { kind: "captain" });
+    if (invokeContract[channel].effect !== "change" || lines.length === 0)
       return dispatch(channel, rawArgs, actor);
     // A sign-in waits on a person for minutes, and nothing in line may hold
     // its first step: it runs at once, in no queue (`waitsOnPerson`).
-    if (
-      ACTION_NAMES.every(
-        (name) =>
-          ACTIONS[name].waitsOnPerson ||
-          (ACTIONS[name].change !== channel && !ACTIONS[name].channels?.includes(channel)),
-      )
-    )
+    if (lines.every((name) => ACTIONS[name].waitsOnPerson))
       return dispatch(channel, rawArgs, actor);
     if (channel === "inf:integrations:configure" && Array.isArray(rawArgs)) {
       const [id, patch] = rawArgs as unknown[];

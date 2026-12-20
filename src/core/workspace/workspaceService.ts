@@ -51,6 +51,7 @@ import {
 import { type FolderStartReading, ManagedCheckout } from "./managedCheckout";
 import { clearOtherFormat, type ObjectFormat } from "./objectFormat";
 import { PNPM_NOT_FOUND, type PnpmCommand, pnpmCommand } from "./pnpmCommand";
+import { ProjectFilesHeads } from "./projectFilesHeads";
 import { readBranchHead, readSince } from "./reviewRevision";
 import {
   branchForWorktree,
@@ -70,7 +71,12 @@ import {
   workTips,
   worktreeTree,
 } from "./unmergedWork";
-import { WorktreePool, type WorktreePoolOptions } from "./worktreePool";
+import {
+  copyToTakeBack,
+  dropHandoverMark,
+  WorktreePool,
+  type WorktreePoolOptions,
+} from "./worktreePool";
 import { WorktreeSeeds, type WorktreeSeedsOptions } from "./worktreeSeeds";
 
 const execFileAsync = promisify(execFile);
@@ -311,6 +317,9 @@ export class WorkspaceService {
   private readonly managedCheckout: ManagedCheckout;
   /** One fetch from `origin` at a time per repository (`fetchDefaultBranch`). */
   private readonly fetchQueues = new Map<string, Promise<unknown>>();
+  private readonly projectHeads = new ProjectFilesHeads((repoDir, fetch) =>
+    this.dispatchBase(repoDir, "origin", { fetch, hostDefault: true }),
+  );
 
   constructor(
     private readonly paths: WorkspacePaths,
@@ -752,7 +761,10 @@ export class WorkspaceService {
    * to the new branch, its dependency tree intact - and a new one is added
    * otherwise. Idempotent: a retry reuses an existing matching worktree, or
    * checks out an existing branch without `-b`, so a leftover from a failed
-   * or overlapping start never fails with "branch already exists". `startAt`
+   * or overlapping start never fails with "branch already exists"; a copy a
+   * quit left at the task's own path before its branch switch is switched
+   * now when the switch loses nothing (`copyToTakeBack`), and any other copy
+   * there not on the task's branch is refused. `startAt`
    * can name a seeded dispatch base (`SEEDED_REF`) for projectless work,
    * or an exact review commit. An existing review copy moves only from its
    * previous assigned base, never over other commits or edits, in the folder
@@ -796,11 +808,14 @@ export class WorkspaceService {
       await markTaskBranch(repo, branch, taskId);
       return { taskId, cwd, branch, repoDir: repo };
     }
+    let leftover: WorktreeAcquisition["source"] | null = null;
     if (existsSync(cwd)) {
-      if (at || (await isGitRepo(cwd))) {
+      if (resolve(cwd) === resolve(this.paths.worktreesDir, taskId))
+        leftover = await copyToTakeBack(cwd, repo);
+      if (!leftover && (at || (await isGitRepo(cwd)))) {
         throw new Error(`Worktree path ${cwd} exists but is not on ${branch}; refuse to reuse it.`);
       }
-      await rm(cwd, { recursive: true, force: true });
+      if (!leftover) await rm(cwd, { recursive: true, force: true });
     }
     const existing = await branchExists(repo, branch);
     if (existing && !mayExist)
@@ -825,29 +840,37 @@ export class WorkspaceService {
       const checkout = existing ? [branch] : ["-b", branch, base.sha];
       const add = existing ? [cwd, branch] : ["-b", branch, cwd, base.sha];
       let source: WorktreeAcquisition["source"] = "new";
-      if (this.pool && (await this.pool.acquire(repo, cwd))) {
+      const arrived =
+        leftover ?? (this.pool && (await this.pool.acquire(repo, cwd)) ? "pool" : null);
+      let switched = false;
+      if (arrived) {
         try {
           await git(cwd, ["checkout", "--quiet", ...checkout]);
-          source = "pool";
+          source = arrived;
+          switched = true;
         } catch (caught) {
-          console.warn(`[workspace] a pooled tree could not take ${branch}:`, caught);
+          console.warn(
+            `[workspace] a ${leftover ? "leftover" : "pooled"} tree could not take ${branch}:`,
+            caught,
+          );
           await this.discardDir(cwd);
           await git(repo, ["worktree", "prune"]);
         }
       }
       // A cloned copy is still a new one, as computers that run work report it (`workCopyOrders.ts`).
-      let made = source === "pool";
-      if (!made && base.sha && (await this.seeds?.addDetached(repo, cwd, base.sha))) {
+      let cloned = false;
+      if (!switched && base.sha && (await this.seeds?.addDetached(repo, cwd, base.sha))) {
         try {
           await git(cwd, ["checkout", "--quiet", ...checkout]);
-          made = true;
+          cloned = true;
         } catch (caught) {
           console.warn(`[workspace] a cloned tree could not take ${branch}:`, caught);
           await this.discardDir(cwd);
           await git(repo, ["worktree", "prune"]);
         }
       }
-      if (!made) await git(repo, ["worktree", "add", ...add]);
+      if (switched) await dropHandoverMark(cwd);
+      else if (!cloned) await git(repo, ["worktree", "add", ...add]);
       if (remote) await inheritWorktreeRemotes(repo, cwd, remote);
       await markTaskBranch(repo, branch, taskId);
       return {
@@ -904,8 +927,8 @@ export class WorkspaceService {
    * default branch even while a working branch is set (docs/forge.md, "The
    * working branch").
    */
-  async projectFilesHead(repoDir: string, fetch: boolean): Promise<string> {
-    return (await this.dispatchBase(repoDir, "origin", { fetch, hostDefault: true })).sha;
+  projectFilesHead(repoDir: string, fetch: boolean): Promise<string> {
+    return this.projectHeads.head(repoDir, fetch);
   }
 
   /**
@@ -1027,6 +1050,11 @@ export class WorkspaceService {
   /** The branch work goes into, or "" when the folder is gone or names none. */
   folderDefaultBranch(repoDir: string): Promise<string> {
     return this.managedCheckout.folderDefaultBranch(repoDir);
+  }
+
+  /** The branch the folder has checked out, or "" when it is gone or on none. */
+  folderCheckedOut(repoDir: string): Promise<string> {
+    return this.managedCheckout.folderCheckedOut(repoDir);
   }
 
   /**

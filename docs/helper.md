@@ -60,7 +60,7 @@ Until it is made, Infinitary's work is read where it is, in Firstmate 3000's fol
 | `worktrees/<task>/` | One task's working copy, on the task's branch (below, "Its working copies") |
 | `worktree-pool/`, `worktree-seeds/`, `worktree-trash/` | Warm working copies between tasks, the one clean checkout per project new copies are cloned from on a Mac, and retired ones being deleted, as the home keeps its own |
 | `default-workspace/` | This computer's own local workspace, for a task with no project |
-| `home-arriving/<move>/` | A first mate moving here: its files, which can hold a copy of its home's key, until it starts here, then only the answer to that move (`docs/devices.md`, "Moving the first mate"); a move that never reached the stop leaves its files for the next move, which takes what matches, and they go once a move arrives or is cancelled; a removal takes it |
+| `home-arriving/<move>/` | A first mate moving here: its files, which can hold a copy of its home's key, until it starts here, then only the answer to that move (`docs/devices.md`, "Moving the first mate"); a move that never reached the stop leaves its files for the next move, which takes what matches, and they go once a move arrives or is cancelled; a removal takes it; the files command refuses the sign-ins and keys among its files as it refuses them in the app data folder (`docs/files.md`, "What is refused") |
 | `standby/` | The copy of its home's record the captain asked it to keep, in `copy/`, with where the copy is in the home's stream, a change half applied and the pieces of a full copy, written only by the home's orders and never opened here, and `peers.json`, which other copies it last reached; a removal takes it (`StandbyKeeper`, `StandbyPeers`, `docs/devices.md`, "Keeping a copy on another computer"); the lock it keeps the first mate's secrets sealed with is not here but in this computer's own store under a name of its own, made only once the person confirmed here (`StandbyLockKeeper`, `inf:standby:lock`, "Secrets on a computer that keeps a copy") |
 | `bundles/`, `artifacts/` | A task's branch or kept work waiting for the home to read it, and the pieces of an artifact the home is writing here |
 | `pi-agent/` | Pi's own folder for the conversations held here, never `~/.pi` |
@@ -184,7 +184,7 @@ A computer that cannot start the first mate in the background takes no move.
 
 A computer the first mate leaves runs its work from then on (`docs/devices.md`, "Every device follows").
 At each start, before any sign-in loads, the work mode takes the sign-ins that first mate left in the app's own data folder - its subscriptions with their account ids, its sign-ins to hosts where projects live, its kept browser profiles and signed-in sites - into its own folder, keeping its own where it already holds one, and sets the rest aside (`docs/devices.md`, "The computer it leaves").
-So the computer runs work with the sign-ins it already had, for a move made now or one an earlier version made, except a code-host sign-in the first mate kept in Secrets, which this computer cannot open and asks for again (`docs/forge.md`, "Where a sign-in is kept").
+So the computer runs work with the sign-ins it already had, for a move made now or one an earlier version made; a code-host sign-in the first mate kept in Secrets arrives sealed under this computer's own key (`docs/forge.md`, "Where a sign-in is kept").
 
 ## Leaving a home that is gone
 

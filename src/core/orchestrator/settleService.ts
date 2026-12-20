@@ -196,9 +196,10 @@ export class SettleService {
   }
 
   /**
-   * The decisions hold on a merge the captain did not click (`clickedByCaptain`): an open
-   * question, write request or validation question about the task, a
-   * recorded wait on the captain, or a gate on the task, unless his words
+   * The decisions hold on a merge the captain neither clicked nor said yes to
+   * on a call (`clickedByCaptain`): an open question, write request or
+   * validation question about the task, a recorded wait on the captain, or a
+   * gate on the task, unless his words
    * recorded as an override pass `decisions` at version `at`. Undefined
    * lets the merge through.
    */
@@ -874,8 +875,11 @@ export class SettleService {
     );
     let refreshText = "";
     const repo = record.repoId ? this.host.repos.get(record.repoId) : undefined;
+    // A project with no address has no remote to fetch from: its work merges
+    // in the folder itself, so the folder is left as it is, as the start
+    // check leaves it, and no repair is filed (#1854, #1978).
     if (
-      repo &&
+      repo?.origin &&
       record.repoId &&
       this.host.repos.managesProjectPath(record.repoId, repo.path) &&
       typeof this.host.workspace.refreshManagedCheckout === "function"
@@ -1565,8 +1569,8 @@ export class SettleService {
 }
 
 /**
- * Whether this merge is the captain's own click, which passes the open
- * decisions. A captain-run merge under an approval the app took under
+ * Whether this merge is the captain's own click, or their spoken yes on a
+ * call, which passes the open decisions. A captain-run merge under an approval the app took under
  * autonomy, or one kept from the captain's recorded words, is not: it waits
  * on them as the app's and the first mate's merges do. The guard's own look
  * runs first, so the approval standing here is the one the merge runs under.

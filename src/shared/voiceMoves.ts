@@ -43,11 +43,19 @@ export function isVoiceMove(id: string): id is VoiceMove {
 /**
  * What a call's voice does on the card in front with the same `press` tool
  * (docs/live-voice.md, "Answering the card in front"): pick an option, type
- * into a field or the card's own reply field, press a button, or reply in its
- * thread. The home runs them on the card's draft and its choice, never the
- * window, and only on the card in front of the window holding the call.
+ * into a field or the card's own reply field, press a button, confirm a
+ * button held for the captain's click once they said yes to its read-back
+ * ("Buttons held for the click"), or reply in its thread. The home runs them
+ * on the card's draft and its choice, never the window, and only on the card
+ * in front of the window holding the call.
  */
-export const VOICE_CARD_ACTS = ["card.pick", "card.type", "card.press", "card.reply"] as const;
+export const VOICE_CARD_ACTS = [
+  "card.pick",
+  "card.type",
+  "card.press",
+  "card.confirm",
+  "card.reply",
+] as const;
 
 export type VoiceCardAct = (typeof VOICE_CARD_ACTS)[number];
 
@@ -74,4 +82,13 @@ export const VOICE_MOVE_REFUSALS = {
   waitsOnItsAuthor: (title: string) =>
     // i18n-exempt: served to the call's voice, a model, never shown
     `"${title}" is off the stack, waiting on its author; it comes back once its author answers`,
+  waitsForItsMerge: (title: string) =>
+    // i18n-exempt: served to the call's voice, a model, never shown
+    `"${title}" is off the stack, waiting for its change to merge; it comes back once the change merges`,
+  waitsForATurnEnd: (title: string, writer: "firstmate" | "crewmate" | "author") =>
+    // i18n-exempt: served to the call's voice, a model, never shown
+    `"${title}" is off the stack until ${writer === "firstmate" ? "the first mate's" : writer === "crewmate" ? "its crewmate's" : "its author's"} turn ends; it comes back then`,
+  notBroughtForward: (title: string) =>
+    // i18n-exempt: served to the call's voice, a model, never shown
+    `"${title}" could not be brought forward`,
 } as const;

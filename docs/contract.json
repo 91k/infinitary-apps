@@ -20873,6 +20873,14 @@
                     "unreadableSince": {
                       "type": "string",
                       "maxLength": 64
+                    },
+                    "notAnsweringSince": {
+                      "type": "string",
+                      "maxLength": 64
+                    },
+                    "heldUntil": {
+                      "type": "string",
+                      "maxLength": 64
                     }
                   },
                   "required": [
@@ -107072,6 +107080,14 @@
                 "unreadableSince": {
                   "type": "string",
                   "maxLength": 64
+                },
+                "notAnsweringSince": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "heldUntil": {
+                  "type": "string",
+                  "maxLength": 64
                 }
               },
               "required": [
@@ -190841,6 +190857,14 @@
                   "maxLength": 256
                 },
                 "unreadableSince": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "notAnsweringSince": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "heldUntil": {
                   "type": "string",
                   "maxLength": 64
                 }

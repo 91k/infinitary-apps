@@ -148,6 +148,20 @@ function claudeSessionEnv(base?: NodeJS.ProcessEnv, configDir?: string): NodeJS.
   return env;
 }
 
+/**
+ * The client's switches that write a session's prompt cache for five
+ * minutes instead of one hour, handed only to a one-shot question that asks
+ * for it (`SessionSpec.promptCache`). The installed 2.1.346 honors either;
+ * older clients, such as the SDK's bundled one, know only
+ * `FORCE_PROMPT_CACHING_5M`, so both go. A client that knows neither writes
+ * its own lifetime, as before (docs/claude-client.md, "The prompt cache's
+ * lifetime").
+ */
+export const CLAUDE_FIVE_MINUTE_CACHE_ENV = {
+  CLAUDE_CODE_PROMPT_CACHE_TTL: "5m",
+  FORCE_PROMPT_CACHING_5M: "1",
+} as const;
+
 /** The client's own words a rolling session turns on: the idle signal the settle rule reads. */
 export const CLAUDE_ROLLING_ENV = { CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1" } as const;
 
@@ -291,9 +305,10 @@ function toolServer(
  * serving the app's tools, the full name back for a call
  * of one by its own name (`claudeToolNameHint`), and, while hooks are on
  * beside a staged skill, the gate that refuses a skill declaring hooks
- * (`claudeSkillHooksGate`). The client asks the app's own hooks even with
- * `disableAllHooks`: that switch turns off the hooks settings, plugins and
- * skills declare.
+ * (`claudeSkillHooksGate`), and the session's own summary instructions
+ * before each fold (`claudeSummaryInstructions`). The client asks the app's
+ * own hooks even with `disableAllHooks`: that switch turns off the hooks
+ * settings, plugins and skills declare.
  */
 /**
  * How long the client waits for the gate's callbacks, in seconds: a timer's
@@ -312,6 +327,7 @@ function sessionHooks(
   searchGate?: HookCallback,
   actionGate?: HookCallback,
   afterGate?: HookCallback,
+  summaryInstructions?: string,
 ): Pick<Options, "hooks"> {
   const gates = [
     ...(fence ? [fence] : []),
@@ -329,8 +345,23 @@ function sessionHooks(
     ...(afterGate
       ? { PostToolUse: [{ hooks: [afterGate], timeout: GATE_HOOK_TIMEOUT_SECONDS }] }
       : {}),
+    ...(summaryInstructions
+      ? { PreCompact: [{ hooks: [claudeSummaryInstructions(summaryInstructions)] }] }
+      : {}),
   };
   return Object.keys(hooks).length > 0 ? { hooks } : {};
+}
+
+/**
+ * A fold's own instructions. The client adds a PreCompact hook's
+ * `systemMessage` to the end of its summary prompt, under "Additional
+ * Instructions", on the automatic fold as on `/compact`. Instructions that
+ * only the system prompt carries reach the fold too, but a model folding a
+ * conversation near 300,000 tokens long follows the prompt's own nine
+ * sections instead (docs/claude-client.md, "The first mate's summary").
+ */
+export function claudeSummaryInstructions(instructions: string): HookCallback {
+  return async () => ({ systemMessage: instructions });
 }
 
 /**
@@ -517,6 +548,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
           : undefined,
         attachment.actionGate?.hook,
         attachment.actionGate?.after,
+        spec.summaryInstructions,
       ),
       ...("resume" in attachment.session
         ? { resume: attachment.session.resume }
@@ -544,6 +576,7 @@ export function claudeSessionOptions(input: ClaudeSessionOptionsInput): Options 
       // never an answer-only cap inherited from the shell (INF-1451).
       CLAUDE_CODE_MAX_OUTPUT_TOKENS: undefined,
       ...outputCap,
+      ...(spec.promptCache === "5m" ? CLAUDE_FIVE_MINUTE_CACHE_ENV : {}),
     },
     settings: { ...input.access, ...CLAUDE_COMPACTION_SETTINGS },
     // The person's own Claude configuration is not the app's, but for the

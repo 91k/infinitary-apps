@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "efaed21c967abc09"
+    "defd451ae580806b"
   "#the-mark-beside-each-task":
     "ebf508fa38b04a21"
   "#the-task-board":
@@ -17,7 +17,7 @@ source:
   "#steering-a-crewmate":
     "1d3f51a22bed8474"
   "#rigor":
-    "ef3bd6c097ab587b"
+    "033c3ab27c1f5bdc"
   "#when-a-new-review-runs":
     "6a247cbcabfa7cff"
   "#when-a-live-check-cannot-run":
@@ -25,7 +25,7 @@ source:
   "#which-model-reviews":
     "aafa49e9940f1417"
   "#switch-a-tasks-model":
-    "d0c2bc351801c401"
+    "da013bd4e54bb297"
   "#asking-before-merging":
     "253f96cb080d6559"
   "#a-step-that-waits-on-work":
@@ -57,6 +57,9 @@ Tareas, a la derecha de la ventana, enumera tus tareas según en qué punto est�
 
 Una fila puede agregar una palabra después de su título, como «bloqueada», «retenida», «comprobaciones» o «no pudo iniciarse».
 Una tarea que no pudo iniciarse ofrece **Volver a intentar**.
+Su fila dice por qué.
+Si el ordenador donde se ejecuta no tenía una suscripción con margen, se inicia de nuevo por sí sola cuando una allí tenga margen.
+Una tarea que pediste dejar esperando detrás de otra vuelve a tu primer oficial, que te pregunta por ella, cuando esa otra se cierra.
 
 Haz clic en una fila para abrir la tarea.
 Si una tarjeta de ella te espera, esa tarjeta pasa primero al frente.
@@ -212,6 +215,11 @@ Cada proyecto tiene su propio Cuidado, en Configuración → Proyectos.
 Para una tarea, di con cuánto cuidado hacerla cuando la pidas, como «ten cuidado con esta».
 En una tarjeta de fusión, **Revisar con cuidado** sube esa tarea a Cuidadoso.
 
+Una [directriz permanente](/es/knowledge/) puede fijar el Cuidado a partir del dibujo del riesgo de una tarjeta de fusión, como «un cambio calificado alto en Sensibilidad recibe una revisión cuidadosa» o «un cambio calificado bajo en todo puede ir en Predeterminado».
+El tripulante compara sus propias calificaciones con tus directrices antes de publicar, y tu primer oficial cambia el Cuidado de esa tarea, indicando la directriz.
+Una directriz que baja el Cuidado nunca lo baja en una tarea donde tú pediste ese Cuidado o donde lo fijó otra directriz.
+Una calificación que el tripulante omitió nunca cuenta como baja, y sin una directriz así el dibujo no cambia nada.
+
 ### Cuándo se hace una revisión nueva {#when-a-new-review-runs}
 
 En Cuidadoso, la revisión independiente y la prueba cubren la versión que leyeron.
@@ -255,7 +263,7 @@ Una tarea que ya empezó puede cambiar a otro modelo y seguir donde está.
 Conserva su clave, su rama, su copia de trabajo, su registro y su pull request; solo cambia el modelo que hace el trabajo.
 
 En la pestaña **Info** de la tarea, presiona el valor de **Modelo**, o ejecuta **Cambiar el modelo de la tarea** desde la búsqueda de comandos.
-El menú lista los cuatro niveles de **Dificultad**: Premium, Difícil, Normal y Simple.
+El menú lista los cuatro niveles de **Dificultad**: Bajo demanda, Difícil, Normal y Simple.
 Cada nivel abre al lado una lista:
 
 - **Auto** nombra el modelo que la app elegiría ahora en ese nivel; elígelo para dejar que la app elija.

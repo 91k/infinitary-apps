@@ -39,13 +39,14 @@
     "derive:misses": "node scripts/derive-miss-candidates.ts",
     "derive:duplicates": "node scripts/derive-duplicate-candidates.ts",
     "replay:captain": "node scripts/replay-captain-session.ts",
-    "replay:gate": "node scripts/checks-mode.ts replay-gate && node scripts/replay-captain-session.ts --fixtures tests/fixtures/replay --baseline tests/fixtures/replay/baseline.json --out replay-report.json",
+    "replay:gate": "node scripts/checks-mode.ts replay-gate && node scripts/replay-captain-session.ts --fixtures tests/fixtures/replay --baseline tests/fixtures/replay/baseline.json --commands --out replay-report.json",
     "export:tasks": "node scripts/export-tasks.ts",
     "eval:accounts": "node scripts/evals/account-eval.ts",
     "eval:approval": "node scripts/evals/approval-handoff.ts",
     "check:account-models": "node scripts/check-account-models.ts",
     "measure:sessions": "node scripts/measure-session-footprint.ts",
     "score:action-review": "node scripts/score-action-review.ts",
+    "score:awake": "node scripts/score-awake.ts",
     "score:computers": "node scripts/score-computer-choice.ts",
     "score:inside-job": "node scripts/score-inside-job.ts",
     "score:kinds": "node scripts/score-kind-classifier.ts",
@@ -66,6 +67,7 @@
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.234",
     "@anthropic-ai/sdk": "0.117.1",
+    "@aws-sdk/client-bedrock-runtime": "3.1127.0",
     "@aws-sdk/credential-provider-ini": "3.973.17",
     "@earendil-works/pi-ai": "1.10.0",
     "@earendil-works/pi-coding-agent": "1.10.0",
@@ -109,7 +111,7 @@
     "@vitest/browser-playwright": "4.1.12",
     "@vitest/coverage-v8": "4.1.12",
     "ajv": "8.20.0",
-    "electron": "43.9.2",
+    "electron": "43.10.1",
     "electron-builder": "26.15.3",
     "electron-vite": "5.0.0",
     "eslint": "10.8.1",
@@ -118,7 +120,7 @@
     "pdfjs-dist": "4.10.38",
     "protobufjs": "7.6.6",
     "tsrs": "0.18.0-ts7.1.0-dev.20260929",
-    "vite": "7.3.7",
+    "vite": "7.3.8",
     "vitest": "4.1.12"
   }
 }

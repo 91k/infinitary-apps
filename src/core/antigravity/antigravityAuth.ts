@@ -10,6 +10,7 @@ import {
 } from "@shared/antigravity";
 import { CLIENT_MISSING } from "@shared/claudeClient";
 import * as m from "@shared/i18n/messages.generated";
+import type { ReasoningCapabilities } from "@shared/modelSlots";
 import { keepsOneAccount, type ProviderUnavailable } from "@shared/providers";
 import {
   type AccountBackend,
@@ -137,12 +138,18 @@ const SIGN_IN_CHECK_FOLDER = "check";
  * What one background offer check found (`checkOffers`): the models and
  * tier of the session it opened, why it did not run, or why its answer
  * changes nothing: the program opened no session, or the session it opened
- * offered no Gemini model (`no-gemini`).
+ * offered only models Infinitary does not run (`none-to-run`).
  */
 export type OfferCheck =
-  | { outcome: "opened"; offered: OfferedModel[]; tierChanged: boolean }
+  | {
+      outcome: "opened";
+      offered: OfferedModel[];
+      /** Each offered model's thinking menu the check read (`checkSignIn`). */
+      levels?: Map<string, ReasoningCapabilities>;
+      tierChanged: boolean;
+    }
   | { outcome: "skipped"; why: "missing" | "signing-in" }
-  | { outcome: "failed"; why: "signed-out" | "timed-out" | "stopped" | "other" | "no-gemini" };
+  | { outcome: "failed"; why: "signed-out" | "timed-out" | "stopped" | "other" | "none-to-run" };
 
 export type AntigravityAuthBackendOptions = {
   /** Where the program is; the installed `agy` by default. */
@@ -156,8 +163,12 @@ export type AntigravityAuthBackendOptions = {
   clientVersion?: string;
   /** Whether Google's Antigravity app or IDE is here; `antigravityAppFound` by default. */
   appFound?: (env: NodeJS.ProcessEnv) => boolean;
-  /** Hears the models a check's opened session offered, as each session's are heard. */
-  onOffered?: (accountId: string, models: readonly OfferedModel[]) => void;
+  /** Hears the models a check's opened session offered and their thinking menus, as each session's are heard. */
+  onOffered?: (
+    accountId: string,
+    models: readonly OfferedModel[],
+    levels: ReadonlyMap<string, ReasoningCapabilities>,
+  ) => void;
   /** Hears each sign-in that ended signed in, once it has read what the program offers. */
   onSignedIn?: (accountId: string) => void;
 };
@@ -342,7 +353,7 @@ export class AntigravityAuthBackend implements AccountBackend {
     if (bridge.signal?.aborted) throw new Error("The sign-in was stopped.");
     if (!checked.signedIn) return false;
     writeTier(request.dir, checked.tier ?? null);
-    this.options.onOffered?.(request.accountId, checked.offered);
+    this.options.onOffered?.(request.accountId, checked.offered, checked.levels);
     return true;
   }
 
@@ -361,7 +372,7 @@ export class AntigravityAuthBackend implements AccountBackend {
   ): Promise<void> {
     const checked = await this.ask(request, env, program, where);
     if (!checked.signedIn) return;
-    this.options.onOffered?.(request.accountId, checked.offered);
+    this.options.onOffered?.(request.accountId, checked.offered, checked.levels);
     try {
       writeTier(request.dir, checked.tier ?? null);
     } catch {
@@ -412,8 +423,8 @@ export class AntigravityAuthBackend implements AccountBackend {
    * docs/antigravity-client.md, "The model list"): the sign-in check's
    * exchange with no sign-in after it. A session it opened names the models
    * the program offers this sign-in and the plan tier, which it saves for
-   * the row when the program named one beside a Gemini model. Any other
-   * answer, a session offering no Gemini model included, changes nothing:
+   * the row when the program named one beside a model Infinitary runs. Any
+   * other answer, a session offering none it runs included, changes nothing:
    * a background check never runs the program's own sign-in, never opens a
    * browser and never records a sign-out, since sessions and the person's
    * press stay the only judges of the sign-in. It runs in a folder of the
@@ -440,7 +451,7 @@ export class AntigravityAuthBackend implements AccountBackend {
     });
     if (!checked.signedIn) return { outcome: "failed", why: checked.why };
     if (!checked.offered.some(isOfferedAntigravityModel))
-      return { outcome: "failed", why: "no-gemini" };
+      return { outcome: "failed", why: "none-to-run" };
     // A sign-in that began while the program answered may be another
     // Google account's, so its tier is the sign-in's to write.
     let tierChanged = false;
@@ -452,7 +463,7 @@ export class AntigravityAuthBackend implements AccountBackend {
         // The row keeps the tier it named; the next check writes again.
       }
     }
-    return { outcome: "opened", offered: checked.offered, tierChanged };
+    return { outcome: "opened", offered: checked.offered, levels: checked.levels, tierChanged };
   }
 
   /**

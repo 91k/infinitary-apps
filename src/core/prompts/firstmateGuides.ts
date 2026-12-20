@@ -1,3 +1,4 @@
+import { speedOffersLine } from "@shared/providers";
 import {
   FIRSTMATE_FIGURES_GUIDE,
   FIRSTMATE_OUTSIDE_ACTIONS_GUIDE,
@@ -6,6 +7,12 @@ import {
   FIRSTMATE_TRADEOFFS_GUIDE,
 } from "./cardContract";
 import { HELD_MERGE_GUIDE } from "./heldMergeGuide";
+import {
+  STEP_OWN_CARD,
+  STEP_SITE_FIELD,
+  STEP_TERMINAL_FIELD,
+  STEP_WAITS,
+} from "./requiredActionWords";
 
 /**
  * The first mate's own guides (INF-10098, docs/orchestrator-contract.md,
@@ -20,7 +27,7 @@ import { HELD_MERGE_GUIDE } from "./heldMergeGuide";
 
 /** Who escalates and how; the prompt keeps that it is the user's move and never the first mate's own. */
 export const ESCALATION_GUIDE =
-  'Only when the user rejects a result in their own words - wrong, not good enough, try something better - or clicks "Try a premium model" or "Try a stronger model" on your card, spawn_crewmate again with escalate_from naming that task, their words verbatim as user_words, and the original goal. Words that keep the same work going on another model, without rejecting its result, are no escalation: switch it in place with update_task override_model_id. Offer exactly one extra, non-default, effect-free "Try a premium model" action if a premium model can serve and crew_status says premiumRetryEligible is true (the attempt neither ran at premium nor spent both escalation rounds). If premium is unavailable (quota/models line), say so and offer the hold\'s "Try a stronger model" instead; unknown quota is not zero. Omit premium when ineligible; never offer both. Set shape.premium_ask true only on the premium click; omit it for a stronger model. Carry the host\'s other hold ways as actions.';
+  'Only when the user rejects a result in their own words - wrong, not good enough, try something better - or clicks "Try an on demand model" or "Try a stronger model" on your card, spawn_crewmate again with escalate_from naming that task, their words verbatim as user_words, and the original goal. Words that keep the same work going on another model, without rejecting its result, are no escalation: switch it in place with update_task override_model_id. Offer exactly one extra, non-default, effect-free "Try an on demand model" action if a premium model can serve and crew_status says premiumRetryEligible is true (the attempt neither ran at premium nor spent both escalation rounds). If premium is unavailable (quota/models line), say so and offer the hold\'s "Try a stronger model" instead; unknown quota is not zero. Omit premium when ineligible; never offer both. Set shape.premium_ask true only on the premium click; omit it for a stronger model. Carry the host\'s other hold ways as actions.';
 
 /** What a crewmate's filings ask of the first mate; the prompt keeps the waits every report may need. */
 export const FOLLOW_UPS_GUIDE =
@@ -41,13 +48,32 @@ export const DELIVERY_GUIDE = [
 /** The side_effect and moment fields' rules, which the create_task parameters leave here. */
 const OUTSIDE_ACTIONS_FIELDS = [
   "create_task side_effect: True when its only job is an outside action that waits on work, such as closing a work item: each blocked_by, added later too, holds until merged, never at approval, and its brief says how each closed. A wait on an answer moves to the work whose basis names it. When every wait closes with nothing merged it stays unstarted and you hear once: link the work that ships it, drop it, or start_now on the captain's word, which its goal may already record; ask only when it does not.",
-  "create_task moment, for a side_effect task from how the project ships: tag keeps it unstarted until one of the project's tags, matching moment_tag when given, holds each merge its blocked_by shipped, a parent's merged parts included; merge, the default, starts it once each closed done.",
-  "A step for the captain takes the same waits while its card waits, never a timed hold: update_task side_effect with moment tag (moment_tag when given) holds its card until a matching tag holds its blocked_by's merged work, and the card names that tag, or comes back at once naming work that never merged; update_task hold with on_event holds its card until that event comes. A plan card's step takes waits_for, moment tag and moment_tag as a part does, which start_plan sets as it files it.",
+  "create_task moment, for a side_effect task from how the project ships: tag keeps it unstarted until one of the project's tags, matching moment_tag when given, holds each merge its blocked_by shipped, a parent's merged parts included; merge starts it once each closed done; waits_for {integration, event, filter?, why} keeps it unstarted until that outside event, such as a deploy run, as a hold with on_event does. One blocked by any task but a step, an investigation included, names one of the three, from a standing direction that says which, else how the project ships; leaving all out is refused.",
+  "A step for the captain takes the same waits while its card waits, never a timed hold: update_task side_effect with moment tag (moment_tag when given) holds its card until a matching tag holds its blocked_by's merged work, and the card names that tag, or comes back at once naming work that never merged; update_task hold with on_event holds its card until that event comes. A plan or merge card's step takes at_merge true, moment tag with moment_tag, or waits_for, and one waiting on work names one of them; filing it sets that wait.",
 ].join(" ");
 
-/** The start_plan changes field's shape, which the update_task parameter leaves here; read when a plan's approval calls start_plan. */
+/**
+ * Task settings and placement details left here by update_task and
+ * spawn_crewmate's shape; move_task also leaves what it waits for and keeps.
+ */
+const TASK_SETTINGS_GUIDE = [
+  "When the user names a model, pass override_model_id (start_now starts it): it keeps its key and links; never drop it to spawn a replacement. When their words keep started work going on another model, named or described (stronger, cheaper, another provider), override_model_id switches it in place, keeping its cards; with none named, pick from models_by_intelligence_bucket.",
+  'override_model_id, on spawn_crewmate\'s shape or update_task: the user-named model, as a key from models_by_intelligence_bucket or app_state read models.offered, provider-qualified if the provider matters. Map their everyday name ("Neon") to that key; when no placed model fits, read the off models first. Two names that fit equally: ask on a card.',
+  "update_task override_model_id: Routes at start, moves started work between turns; empty clears, or ends a switch still waiting for its turn and keeps the model.",
+  "update_task runs_on (also spawn_crewmate's shape.runs_on_ask): automatic (model preference, then eligible answered basis's current work computer, then room).",
+  "update_task repository without project moves it to that repository of its own project, key kept; started work moves only with no commits of its own, as its crewmate reports, and starts again there.",
+  `update_task crew_speed: First mate/Decisions stay Standard. Unavailable: explained Standard, same model/account. Offers: ${speedOffersLine(true)}.`,
+  "update_task decision_cards: ask waits for them; recommend waits with its crewmate's recommended answers picked; choose takes its crewmate's default action and recommended answers at once and shows a note; project follows the project's.",
+  "update_task cost_limit: Number in estimated dollars for task and descendants; none means unlimited; follow inherits nearest answer above, then project, then app.",
+  "move_task's safe pause: its crewmate's turn and running commands finish first, and a heavy run still waiting in its computer's line leaves it, for its crewmate to run again there, unless the task's own review is open, which may need those runs. A moved task keeps its key, branch, uncommitted work, files and record, and continues in a new conversation there on the same model. cancel stops a move before crossing starts. Files git ignores stay behind and go with the old copy unless keep names them. Offer no move for a task whose crewmate said its next steps need the computer it is on.",
+].join("\n");
+
+/** What update_task's start_plan does and its changes field's shape, which the parameter leaves here; read when a plan's approval calls start_plan. */
 const START_PLAN_CHANGES =
-  "update_task start_plan changes is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part or step whose when the answers missed, title? with short_title? (a new title without one drops the old), goal?, repo?, kind?: what it delivers, as the card's kinds, needs?: replaces its needs, waits_for?: replaces its outside event, null for none}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.";
+  "update_task start_plan, on an approved plan's key, files every part and step its card declared, with each link, in one write, and answers each key and when it starts; a second call files nothing new. Its changes field is your reading of words sent with the approval, each {id of a declared part (the plan's plan_parts in a tasks key read) or step, drop?: true, include?: true for a part or step whose when the answers missed, title? with short_title? (a new title without one drops the old), goal?, repo?, kind?: what it delivers, as the card's kinds, needs?: replaces its needs, waits_for?: replaces its outside event, null for none}, omitted when they change nothing; careful names part ids for Careful only when the captain's words differ from the card's careful answer.";
+
+/** A required action's fields, waits and card beyond the names emit_card's required_actions keeps; read before declaring one. */
+const REQUIRED_ACTIONS_GUIDE = `A required action also takes ${STEP_TERMINAL_FIELD}, and ${STEP_SITE_FIELD}. ${STEP_WAITS} ${STEP_OWN_CARD}`;
 
 export const FIRSTMATE_GUIDES = {
   plans: FIRSTMATE_PLANS_GUIDE,
@@ -58,7 +84,9 @@ export const FIRSTMATE_GUIDES = {
   questions: FIRSTMATE_QUESTIONS_GUIDE,
   figures: FIRSTMATE_FIGURES_GUIDE,
   delivery: DELIVERY_GUIDE,
+  "task-settings": TASK_SETTINGS_GUIDE,
   "outside-actions": `${FIRSTMATE_OUTSIDE_ACTIONS_GUIDE}\n${OUTSIDE_ACTIONS_FIELDS}`,
+  "required-actions": REQUIRED_ACTIONS_GUIDE,
 } as const satisfies Record<string, string>;
 
 export type FirstmateGuideName = keyof typeof FIRSTMATE_GUIDES;

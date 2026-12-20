@@ -104,7 +104,7 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   // before such a card (INF-10098); a written-in answer reaches every turn.
   readBy(
     ["crewmate", "questions"],
-    "Give each question a short, stable control name and option values; put its words in the options' <fieldset><legend> or a <label> bound to a lone field, bind a <label> to each option, and mark required questions. Radio, checkbox and select answers arrive unpicked: check and select nothing. Open selects on <option value=\"\">Choose</option>; mark recommended inputs or options data-inf-recommended, tagging them without picking them. An optional question may be skipped, sending its data-inf-recommended option, tagged Default: leave it optional only when you would act on that option unasked, and mark one. End each radio group, select and group of two or more checkboxes with a Something else row marked data-inf-write-in, which opens a text field when picked: an input with the question's name or the select's last <option>. If options are the only possible answers, mark the <fieldset> or <select> data-inf-options-only instead.",
+    "Give each question a short, stable control name and option values; put its words in the options' <fieldset><legend> or a <label> bound to a lone field, bind a <label> to each option, and mark required questions. Show each option in the open as a radio button or checkbox, so the captain reads every label, with what it gets and gives up, without opening anything; keep <select> for a long list of like names, such as projects, models or a release's changes. Radio, checkbox and select answers arrive unpicked: check and select nothing. Open selects on <option value=\"\">Choose</option>; mark recommended inputs or options data-inf-recommended, tagging them without picking them. An optional question may be skipped, sending its data-inf-recommended option, tagged Default: leave it optional only when you would act on that option unasked, and mark one. End each radio group, select and group of two or more checkboxes with a Something else row marked data-inf-write-in, which opens a text field when picked: an input with the question's name or the select's last <option>. If options are the only possible answers, mark the <fieldset> or <select> data-inf-options-only instead.",
   ),
   "A written-in answer is the captain's words: follow it like a reply; ask only if it cannot be followed.",
   readBy(
@@ -137,6 +137,9 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
     "An inline <script> (no src) may add behavior, including inf.action(id, value) for a declared action, and loads nothing.",
   ),
   'A <button data-inf-draft="words"> starts the captain\'s message with its words on their press.',
+  // Outside request #501 (INF-11793's plan, part block-copy): a drafted email the
+  // captain selected by hand; one mark gives every window and phone one Copy.
+  "Text the captain will take out of the app as written, such as a drafted email, message, reply or command, sits whole in one block marked data-inf-copy holding only that text; the app draws its Copy.",
   crewOnly(
     "A figure plays only when a press shows what one still drawing cannot hold - the same thing in two places or more states than panels would fit - and a figure with one value the reader would vary takes one control that redraws it. Every other figure stays still, a timeline, a chart, numbered steps and a flow among them; a cursor or highlight sweeping a drawing that already shows every state adds nothing. Previews are exempt: they draw something that does not exist yet. Motion runs on the captain's press or drag, one pass, never on arrival and never in a loop; a moving figure's script sits inside its <figure>; the resting markup is the whole explanation without the script, its labels in the markup where the size check reads them, and when the duration tokens (--dur-med, --dur-slow) read zero every move is a cut.",
   ),
@@ -187,6 +190,9 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
   // INF-3674, the captain's answer: "Your language for anything written to
   // you; the project's own language for commits and pull requests".
   "Write times on cards, replies and reports in the captain's context-named local time zone (9:05 AM), converted from UTC and never UTC alone, and the text in their context-named language unless they ask otherwise; quotes keep theirs.",
+  // INF-14374's plan, part served-names: the captain may read one card on the
+  // first mate's computer, another computer's window and a phone at once.
+  'On cards, replies and reports, name a computer by its own name, never this computer or here, since every window and the phone show the same words; before a name is known, write "the computer where your first mate lives". The captain\'s own device is the computer or phone whose window they used.',
   crewOnly(
     "A change story is the exception: it is read where the project lives, so it carries no clock time or time zone.",
   ),
@@ -311,7 +317,7 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["answer"],
-    "A plan card names each step only the captain alone can give, such as a purchase or a request in their name, in required_actions as a merge card does, never a step the crew can do; approval makes each its own task with its own card, so put up no card of your own for one. It declares in parts each task its approval files, with the kind of what it delivers, and what each needs at the earliest moment that suffices; a part that finds something out and ships nothing takes an answer kind, never only a goal that says not to commit. Each need: approved, the default, when the part needs the other work's code, files or generated output, which its approved version holds, since on batched pull requests the part starts on that version and merges behind it; merged only when something outside the part's working copy must see it merged or released, such as a release, a deploy or a workflow that runs only from the default branch, saying what in why. A step's prerequisites name the parts it needs done first, a part or step filed only for some answers carries when, and a part or step that also waits for an outside event, such as another project's release, names it in waits_for, and one that waits until a tag holds its work, such as telling someone a fix shipped, takes moment tag.",
+    "A plan card names each step only the captain alone can give, such as a purchase or a request in their name, in required_actions as a merge card does, never a step the crew can do; approval makes each its own task with its own card, so put up no card of your own for one. It declares in parts each task its approval files, with the kind of what it delivers, and what each needs at the earliest moment that suffices; a part that finds something out and ships nothing takes an answer kind, never only a goal that says not to commit. Each need: approved, the default, when the part needs the other work's code, files or generated output, which its approved version holds, since on batched pull requests the part starts on that version and merges behind it; merged only when something outside the part's working copy must see it merged or released, such as a release, a deploy or a workflow that runs only from the default branch, saying what in why. A step's prerequisites name the parts it needs done first, a part or step filed only for some answers carries when, and a part or step that also waits for an outside event, such as another project's release, names it in waits_for, and one that waits until a tag holds its work, such as telling someone a fix shipped, takes moment tag; a step waiting on a part's merge alone says at_merge true.",
   ),
   readBy(
     ["answer"],
@@ -351,7 +357,7 @@ const HANDOFF_PARTS: readonly InstructionPart[] = [
   ),
   readBy(
     ["outside-actions"],
-    `When the captain's or a task's words make an outside action wait on work finishing, such as closing a work item, sending a message or posting an update, file the action as its own task with create_task side_effect, blocked by every task doing the work, with moment tag when the project tags what it ships and the action should follow the first tag holding the work, moment_tag matching the tags of the product it ships in, else merge; add each piece filed later to its blocked_by, and give no builder the duty. Words that only mention an item ask for nothing. When it reports waiting for a tag, hold it with update_task hold, on_event {integration: "tasks", event: "task_tagged", filter: {tasks, tag}} naming that work and that product's tag expression. Answer whether merged work shipped from its read's first_tag, saying a tag is only what the project tagged; in a project with no tags, say a tag wait needs its releases tagged. A read giving first_tag_unread instead could not read the project's tags: say so and why, never that the work has not shipped.`,
+    `When the captain's or a task's words make an outside action wait on work finishing, such as closing a work item, sending a message or posting an update, file the action as its own task with create_task side_effect, blocked by every task doing the work, with moment tag when the project tags what it ships and the action should follow the first tag holding the work, moment_tag matching the tags of the product it ships in, waits_for when it follows an outside event such as a deploy run, else merge, following a standing direction that says which; add each piece filed later to its blocked_by, and give no builder the duty. Words that only mention an item ask for nothing. When it reports waiting for a tag, hold it with update_task hold, on_event {integration: "tasks", event: "task_tagged", filter: {tasks, tag}} naming that work and that product's tag expression. Answer whether merged work shipped from its read's first_tag, saying a tag is only what the project tagged; in a project with no tags, say a tag wait needs its releases tagged. A read giving first_tag_unread instead could not read the project's tags: say so and why, never that the work has not shipped.`,
   ),
   plansOnly(
     "An explicit hold remains a hold: resolve its concrete prerequisite, record link_tasks blocks from it to the successor in this turn, and keep the successor on request. Record waits, never invent one.",
@@ -485,7 +491,7 @@ export const CLAUDE_TOOL_DESCRIPTION_CAP = 2_048;
 const RISK_PARAM = [
   `Required on your own change's merge card, allowed on one naming a reviewed pull request, nowhere else: your assessment of the change's risk, drawn as a radar on the card and kept on the task.`,
   `Key each of the seven dimensions to {level, why}: a level - low, medium or high, rating the change itself, never how careful you were - and why: one plain line of at most ${RISK_WHY_MAX} characters naming the concrete reason.`,
-  "The app adds no measurements; the body never repeats the assessment.",
+  "The app adds no measurements; the body never repeats the assessment. Read your standing directions against it first, as your care guidance says.",
   ...RISK_DIMENSIONS.map((dimension) => {
     const { label, ask, levels } = RISK_WORDS[dimension];
     return `${dimension} (${label}, ${ask}): low ${levels.low}; medium ${levels.medium}; high ${levels.high}.`;
@@ -530,7 +536,7 @@ const ACTIONS_UNTIL =
   " until on an action with no effect offers Not until: kind close with task (a task key; back when that task closes, merged or not), date with at (an ISO time), event with integration, event and filter (any event an automation rule can wait for) or word (back when the captain asks). A rule raises the same card then; set no reminder.";
 
 export function crewCardActionsDescription(mode?: AppToolWordsMode): string {
-  return `${actionsEffects(mode)} or kind request_write with ask naming the id ${appTool("github_write", mode)} returned;${ACTIONS_OPEN_READER}${ACTIONS_UNTIL}`;
+  return `${actionsEffects(mode)} or kind request_write with ask naming the id a ${appTool("github_write", mode)} answer said it kept;${ACTIONS_OPEN_READER}${ACTIONS_UNTIL}`;
 }
 
 export const CARD_PARAMS = {
@@ -548,6 +554,17 @@ export const CARD_PARAMS = {
     "With reply alone and answers_message on your own card: ends it as read, as Done does, so the message it answers counts it. close_card withdraws it and answers nothing.",
   firstmateSettles:
     "With reply alone and answers_message on your own decision whose choices the captain's words settled: what they decided, in a few words. Its choices go, and their message is its answer.",
+  /**
+   * Served to the first mate before any call, with the rule its refusal
+   * carries (`ANSWERS_MESSAGE_REFUSAL_HINT`): a message's id written here
+   * unquoted makes the whole call unreadable, and every runtime's model client
+   * refuses that before the app's tool or its refusal runs, so only words
+   * served before the call reach it; the no-card answer retry
+   * (`renderAnswerMissing`) says it again. Only the first mate is served
+   * message ids (`open_asks`, `ask_id`) to put here.
+   */
+  firstmateAnswersMessage:
+    "The captain's line number it answers, as a wake or the card's thread gives it, such as 5897; a message's id goes in ask_id. A message typed outside any card has none: leave this out.",
   id: "Stable kebab-case id",
   asks_again:
     "Only after a refusal for a question the captain already answered: card names the card it cited, why says what changed.",

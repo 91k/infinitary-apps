@@ -19,6 +19,7 @@ import {
   loginAgentFile,
   type RunAgentContext,
   readMacStart,
+  refreshRunAgentUnit,
   restartOwnJob,
   restartRunAgent,
   runAgentAtLogin,
@@ -849,6 +850,65 @@ function windows(answers: { create?: boolean; remove?: boolean } = {}) {
   return { context, asked, programs };
 }
 
+// The captain's answer on the review of #480's fix (run-unit = refresh-now): a run its own unit
+// started brings that unit up to the version running, so `OOMPolicy=continue` reaches an install
+// whose run systemd keeps starting, with no restart of the run that holds the person's work.
+describe("a Linux run its own unit started, under a unit an earlier version wrote", () => {
+  it("writes the unit again, keeping its settings file, and has systemd read it without a restart", async () => {
+    const { context, asked, unit } = linux();
+    const settings = "/home/kai/run 100%.json";
+    const current = bootUnit({
+      launcher: context.launcher,
+      settings,
+      env: runAgentEnv(context.label, context.env),
+    });
+    mkdirSync(dirname(unit), { recursive: true });
+    writeFileSync(unit, current.replace("OOMPolicy=continue\n", ""));
+    expect(await refreshRunAgentUnit(context)).toBe(true);
+    expect(readFileSync(unit, "utf8")).toBe(current);
+    expect(asked).toEqual([["--user", "daemon-reload"]]);
+  });
+
+  it("asks systemd nothing when the unit is already this version's", async () => {
+    const { context, asked, unit } = linux();
+    const current = bootUnit({
+      launcher: context.launcher,
+      env: runAgentEnv(context.label, context.env),
+    });
+    mkdirSync(dirname(unit), { recursive: true });
+    writeFileSync(unit, current);
+    expect(await refreshRunAgentUnit(context)).toBe(false);
+    expect(readFileSync(unit, "utf8")).toBe(current);
+    expect(asked).toEqual([]);
+  });
+
+  it("writes no unit where none is", async () => {
+    const { context, asked, unit } = linux();
+    expect(await refreshRunAgentUnit(context)).toBe(false);
+    expect(existsSync(unit)).toBe(false);
+    expect(asked).toEqual([]);
+  });
+
+  // Review of the refresh: a refused reload was answered as a refresh and logged nowhere.
+  it("says so when systemd refuses to read the unit again", async () => {
+    const { context, unit } = linux();
+    const current = bootUnit({
+      launcher: context.launcher,
+      env: runAgentEnv(context.label, context.env),
+    });
+    mkdirSync(dirname(unit), { recursive: true });
+    writeFileSync(unit, current.replace("OOMPolicy=continue\n", ""));
+    const refused: RunAgentContext = {
+      ...context,
+      systemctl: async (args) =>
+        args.includes("daemon-reload")
+          ? { ok: false, output: "Failed to connect to bus", code: 1 }
+          : { ok: true, output: "" },
+    };
+    await expect(refreshRunAgentUnit(refused)).rejects.toThrow("systemd did not read it again.");
+  });
+});
+
 // INF-4243's plan, piece 5: "<app> run is registered at your login through Windows' Task
 // Scheduler, and the window starts it as on Mac and Linux."
 describe("the command the window starts, on Windows", () => {
@@ -867,6 +927,37 @@ describe("the command the window starts, on Windows", () => {
     expect(runAgentAtLogin(context)).toBe(true);
     setRunAgentAtLogin(context, false);
     expect(runAgentAtLogin(context)).toBe(false);
+  });
+
+  // INF-13729's finding 2: a move sets Start at login on the new computer, then starts the first mate.
+  it("answers Start at login once Task Scheduler took the task, so a start after it registers it last", async () => {
+    const { context } = windows();
+    let took = () => {};
+    const taking = new Promise<void>((resolve) => {
+      took = resolve;
+    });
+    let answered = false;
+    const set = setRunAgentAtLogin(
+      {
+        ...context,
+        schtasks: Object.assign(
+          async () => {
+            await taking;
+            return { ok: true, output: "SUCCESS" };
+          },
+          { lookup: async () => "there" as const },
+        ),
+      } as RunAgentContext,
+      true,
+    ).then(() => {
+      answered = true;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(answered).toBe(false);
+    took();
+    await set;
+    expect(await startRunAgent(context)).toBe("running");
+    expect(runAgentAtLogin(context)).toBe(true);
   });
 
   it("registers the task again for a program that moved, keeping start-at-boot's settings and trigger", async () => {

@@ -274,6 +274,7 @@ describe("CrewSupervisor", () => {
             instructions: ["Rebuild using the updated files."],
             criterion: "The rebuild succeeds.",
             prerequisites: [],
+            at_merge: true,
             completion: { kind: "manual", label: "The rebuild succeeded" },
           },
         ],
@@ -1146,6 +1147,48 @@ describe("CrewSupervisor", () => {
       expect(h.tasks.get(h.taskId)?.delivery?.captainWait).toBeUndefined();
       await vi.waitFor(() => expect(h.forge.merges).toEqual([APPROVED]));
       await vi.waitFor(() => expect(h.tasks.get(h.taskId)?.status).toBe("done"));
+    });
+
+    /**
+     * INF-11293's plan: a standing direction can leave a merge to the
+     * captain on a project that merges on its own, through asks_first; the
+     * captain merges that card personally, so it offers Review carefully
+     * as a card on an ask-first project does, and a card without asks_first
+     * there merges with no buttons.
+     */
+    it("offers Review carefully on a merge card declaring asks_first where autonomy is on", async () => {
+      const h = await approved();
+      const repoId = h.tasks.get(h.taskId)?.repoId;
+      if (!repoId) throw new Error("Missing project");
+      h.repos.configure(repoId, { autonomy: true });
+      const revise = async (title: string, asksFirst: string) => {
+        await h.supervisor.steer.steerCrewmate(h.taskId, "Show the merge card again");
+        await h.specs[0]?.onCard?.({
+          requiredActions: [],
+          title,
+          body: completionBody("<p>The PR is ready.</p><p>CI is green on the tested head.</p>"),
+          actions: [
+            {
+              id: "merge-pr",
+              label: "Merge PR",
+              default: true,
+              effect: { ...SETTLE_MERGE, asksFirst },
+            },
+          ],
+        });
+        h.crewmate.finishPrompt();
+        await tick();
+        return h.cards().find((card) => card.title === title);
+      };
+      const held = await revise(
+        "Ready to merge, held for you",
+        "d:d-meter-undo leaves a change rated high on Undo to the captain",
+      );
+      expect(held?.actions.map((action) => action.label)).toEqual([
+        "Discard",
+        REVIEW_CAREFULLY_WORDS,
+        MERGE_WORDS["merge-pr"],
+      ]);
     });
 
     /**

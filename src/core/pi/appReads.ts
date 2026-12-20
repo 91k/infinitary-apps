@@ -8,6 +8,7 @@ import {
   bindingLabel,
   COMMAND_IDS,
   KEYBOARD_COMMANDS,
+  type KeyboardCommand,
   keysOf,
 } from "@shared/keyboard";
 import {
@@ -24,6 +25,7 @@ import { type ReadName, readCatalog } from "@shared/reads";
 import { DEFAULT_USAGE_QUERY, USAGE_TASK_PAGE } from "@shared/usage";
 import { DEFAULT_USAGE_WRAPPED_QUERY } from "@shared/usageWrapped";
 import { z } from "zod";
+import { seatWords } from "../axi/appToolWords";
 import type { CoreDispatch } from "../dispatcher";
 import { AUTOMATION_RULE_READ } from "../orchestrator/rulePointer";
 import { FIRSTMATE_GUIDES, type FirstmateGuideName, GUIDE_READ } from "../prompts/firstmateGuides";
@@ -73,11 +75,11 @@ export async function windowComputer(
   const byId = macs.find((device) => device.id === computer);
   const byName = macs.filter((device) => deviceNamed(device, wanted));
   if (!byId && byName.length > 1)
-    throw new Error(`More than one Mac is named ${computer}; name it by its id.`);
+    throw new Error(`More than one computer is named ${computer}; name it by its id.`);
   const found = byId ?? byName[0];
   if (!found)
     throw new Error(
-      `No Mac that controls this one is named ${computer}. Leave computer out for this computer${macs.length ? `, or name one of ${macs.map((device) => device.name).join(", ")}` : ""}.`,
+      `No computer that controls this one is named ${computer}. Leave computer out for this computer${macs.length ? `, or name one of ${macs.map((device) => device.name).join(", ")}` : ""}.`,
     );
   return { deviceId: found.id, name: found.name };
 }
@@ -111,8 +113,9 @@ function overChannel<C extends CoreInvokeChannel>(
 
 const deviceArgs = z.strictObject({ id: z.string().min(1).max(64) });
 const ownStyleArgs = z.strictObject({ name: z.string().min(1).max(40) });
-const runbookArgs = z.strictObject({ runbook: z.string().min(1).max(80) });
-const guideArgs = z.strictObject({ name: z.string().min(1).max(80) });
+// A project's runbook id adds its repository's id to its folder's name (`projectRunbookId`).
+const runbookArgs = z.strictObject({ runbook: z.string().min(1).max(160) });
+const guideArgs = z.strictObject({ name: z.string().min(1).max(160) });
 const ruleArgs = z.strictObject({ id: z.string().min(1).max(200) });
 const offeredArgs = z.strictObject({ text: z.string().min(1).max(80).optional() });
 /** A provider can offer hundreds of models by name; past this the answer asks for words. */
@@ -164,6 +167,10 @@ async function keyboardKeys(dispatch: CoreDispatch, host: ReadHost): Promise<unk
     ({ saved, unreadable } = read);
     bindings = resolveBindings(saved, [], system);
   }
+  const { shown: callsShown } = await dispatch("inf:call:shown", []);
+  const offered = COMMAND_IDS.filter(
+    (id) => callsShown || (KEYBOARD_COMMANDS[id] as KeyboardCommand).section !== "calls",
+  );
   const command = (id: AnyCommandId, label: string, panel?: string) => ({
     id,
     label,
@@ -176,7 +183,7 @@ async function keyboardKeys(dispatch: CoreDispatch, host: ReadHost): Promise<unk
     preset: saved.preset,
     unreadable,
     commands: [
-      ...COMMAND_IDS.map((id) => command(id, KEYBOARD_COMMANDS[id].label)),
+      ...offered.map((id) => command(id, KEYBOARD_COMMANDS[id].label)),
       ...(installed?.panels ?? []).map((entry) => command(entry.id, entry.label, entry.panel)),
     ],
   };
@@ -266,14 +273,14 @@ export const APP_READS = {
       const { name } = guideArgs.parse(args);
       const own = name.trim().toLowerCase();
       if (Object.hasOwn(FIRSTMATE_GUIDES, own))
-        return { guide: own, text: FIRSTMATE_GUIDES[own as FirstmateGuideName] };
+        return { guide: own, text: seatWords(FIRSTMATE_GUIDES[own as FirstmateGuideName]) };
       if (!host.runbooks)
         throw new Error(
           `No guide "${name}". Guides: ${Object.keys(FIRSTMATE_GUIDES).join(", ")}; runbooks are not connected.`,
         );
       try {
         const guide = host.runbooks.firstmateGuide(name);
-        return { guide: guide.runbook, runbook: guide.name, text: guide.text };
+        return { guide: guide.runbook, runbook: guide.name, text: seatWords(guide.text) };
       } catch (error) {
         throw new Error(
           `${error instanceof Error ? error.message : String(error)} Your own guides: ${Object.keys(FIRSTMATE_GUIDES).join(", ")}.`,

@@ -3,27 +3,27 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "76b616b8e61f2914"
+    "4bb3c12c24754c83"
   "#allow-only-some-kinds-of-remote-connection":
-    "7fd06f337df30086"
+    "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "74c2ed780ebd2606"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "b8d462f8e5666041"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
     "4c5abda72eb12768"
   "#mcp-servers-on-this-computer":
-    "b192c7f15c4bcc97"
+    "eadece9f0b8894eb"
   "#turn-off-skills-and-the-persons-own-resources":
     "5fe18e9916fc6466"
   "#limit-what-the-crews-browser-opens":
-    "4f28b2714f8f4613"
+    "f66158fa7677477e"
   "#keep-sign-ins-to-your-organizations-accounts":
     "e0c30b9396bd948f"
   "#allow-runbooks-and-panels-only-from-places-you-choose":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "d2f56843eb094f5c"
+    "0b5335b5ec2b7cf1"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -71,7 +71,7 @@ source:
   "#carry-over-a-claude-code-or-codex-policy":
     "574e2da20251fd52"
   "#what-claude-code-and-antigravity-still-enforce":
-    "906c4068edf75cdb"
+    "f7acfe4a30d37eb2"
 title: Infinitary in deiner Organisation verwalten
 description: Für Administratoren. Schalte den Browser der Crew, den Fernzugriff, die Diagnose und die eigenen Nutzungsberichte einer Person aus, beschränke die Websites, die der Browser der Crew öffnet, und die Konten, bei denen er sich anmeldet, verlange eine Zustimmung, bevor ein anderes Gerät einen Computer steuert, begrenze, wie viel die Crew selbstständig tut, und führe vor jeder Aktion der Crew deine eigenen Hooks aus, begrenze die MCP-Server, die sie erreicht, die Skills, die sie liest, und woher ihre Leitfäden und Panels kommen, auf den Computern, die du verwaltest, mit einem Mac-Profil, einer Windows-Gruppenrichtlinie oder einer Richtliniendatei, und sende Nutzung, Fehler und ein Audit-Protokoll an deinen eigenen Collector.
 ---
@@ -87,13 +87,14 @@ Jede Einstellung ist ein Schalter: `true` schaltet ihren Teil aus, und `false` o
 | Schlüssel | Was `true` ausschaltet |
 | --- | --- |
 | `disableBrowser` | Den Browser der Crew. Keine Aufgabe öffnet eine Webseite in einem eigenen Browser, und eine Aufgabe hat keinen Tab **Browser**. Ein bereits offener Browser schließt sich. |
-| `disableRemoteAccess` | Jede Verbindung von oder zu einem anderen Gerät. Telefone, Tablets und andere Computer können sich weder koppeln noch verbinden, und das eingebaute Tailscale, Verbindungen über SSH, Kopien des ersten Offiziers, die auf einem anderen Computer liegen, und Benachrichtigungen aufs Telefon enden. Nur das eigene Fenster und die Befehlszeile dieses Computers erreichen seinen ersten Offizier. |
-| `disableDiagnostics` | Die Diagnose. Infinitary behält und sendet keine Diagnose von diesem Computer oder den damit gekoppelten Telefonen und vergisst seine Installations-ID und die Ereignisse, die auf das Senden warten. |
+| `disableRemoteAccess` | Jede Verbindung von oder zu einem anderen Gerät. Telefone, Tablets und andere Computer können sich weder koppeln noch verbinden, und das eingebaute Tailscale, Verbindungen über SSH, Kopien des ersten Offiziers, die auf einem anderen Computer liegen, und Benachrichtigungen aufs Telefon enden. Nur das eigene Fenster und die Befehlszeile des verwalteten Computers erreichen seinen ersten Offizier. |
+| `disableDiagnostics` | Die Diagnose. Infinitary behält und sendet keine Diagnose vom verwalteten Computer oder den damit gekoppelten Telefonen und vergisst seine Installations-ID und die Ereignisse, die auf das Senden warten. |
+| `disableCardSharing` | Das Teilen von Karten als Link. Keine Karte bietet **Teilen** an, und offene Links bleiben in den Einstellungen aufgelistet, zum Kopieren oder Beenden. |
 | `disableUsageConnection` | Die eigenen Nutzungsberichte der Person. In den Einstellungen lässt sich keine Berichtsverbindung hinzufügen oder bearbeiten, und eine bereits gespeicherte sendet nichts, während **Entfernen** weiter angeboten wird. Eine Berichtseinrichtung der Firma in den verwalteten Einstellungen von Claude Code ist nicht diese Verbindung und berichtet weiter. |
 
 Jeder Computer liest seine eigene Richtlinie.
 Läuft eine Aufgabe auf einem anderen Computer der Person, folgt sie der strengeren der Richtlinien beider Computer, sodass eine Richtlinie auf dem Computer, auf dem der erste Offizier lebt, auch für Arbeit gilt, die er anderswohin schickt.
-Diagnose und die Verbindung für Nutzungsberichte senden nur von dem Computer, auf dem der erste Offizier lebt, daher wirken `disableDiagnostics` und `disableUsageConnection` dort.
+Diagnose, die Verbindung für Nutzungsberichte und geteilte Karten senden nur von dem Computer, auf dem der erste Offizier lebt, daher wirken `disableDiagnostics`, `disableUsageConnection` und `disableCardSharing` dort.
 
 Eine Version von Infinitary, die einen Schlüssel nicht kennt, listet ihn in den Einstellungen auf und schaltet dafür nichts aus.
 
@@ -104,9 +105,9 @@ Statt jede Fernverbindung auszuschalten, listet `allowRemoteAccess` die Arten au
 | Art | Was sie erlaubt |
 | --- | --- |
 | `phones` | Telefone und Tablets: ihr Koppeln, ihre Verbindung, das eingebaute Tailscale für ein Telefon, das nicht beim Computer ist, und Benachrichtigungen aufs Telefon. |
-| `computer-windows` | Das Fenster eines anderen Computers, das diesen ersten Offizier steuert, und das Fenster dieses Computers, das den ersten Offizier eines anderen steuert. |
+| `computer-windows` | Das Fenster eines anderen Computers, das den ersten Offizier des verwalteten Computers steuert, und das Fenster des verwalteten Computers, das den ersten Offizier eines anderen steuert. |
 | `work-computers` | Andere Computer, auf denen Arbeit läuft: ihr Koppeln über einen Link, einen Befehl oder ihre Adresse, das Finden von Computern in der Nähe, das eingebaute Tailscale, Kopien des ersten Offiziers, die dort liegen, sowie das Übernehmen und Umziehen des ersten Offiziers. |
-| `this-computer-users` | Ein anderes Konto auf diesem Computer, in dem Arbeit läuft. Es verbindet sich über das eigene Loopback des Computers, daher öffnet diese Art allein nichts zum Netzwerk hin. |
+| `this-computer-users` | Ein anderes Konto auf dem verwalteten Computer, in dem Arbeit läuft. Es verbindet sich über das eigene Loopback des Computers, daher öffnet diese Art allein nichts zum Netzwerk hin. |
 
 ```json
 { "allowRemoteAccess": ["phones", "work-computers"] }
@@ -149,6 +150,8 @@ Jede Person wählt **Crew-Aktionen** in Einstellungen → **Allgemein**: wie vie
 
 Dateien lesen und innerhalb der eigenen Projektkopie des Crewmitglieds bearbeiten läuft in jedem Modus.
 Der Modus gilt für jedes Modell, das die Crew nutzt, egal welcher Anbieter es ausführt.
+Aufrufe einer Integration und Schreibvorgänge auf GitHub unterliegen dem Modus in der eigenen Zustimmungsprüfung der App: Ihre Lesezugriffe laufen in jedem Modus, unter **Automatisches Review** prüft der Reviewer jede Änderung oder Sendung, bevor ein früheres Ja sie durchlässt, und unter **Vorher fragen** läuft jede Änderung oder Sendung erst nach dem Ja der Person auf ihrer eigenen Karte, einmal.
+In jedem Modus schreibt eine Aufgabe, die ihre Arbeit ausliefert, weiterhin ohne Karte und ohne Review in ihr eigenes Projekt auf GitHub.
 
 Solange kein Ort `allowedApprovalModes` setzt, ist jeder Modus erlaubt, und **Voller Zugriff** ist die Voreinstellung.
 Sobald ein Ort den Schlüssel setzt, bleibt ein Modus nur erlaubt, wenn jeder Ort, der ihn setzt, diesen Modus aufführt.
@@ -204,6 +207,7 @@ Sie laufen vor den eigenen Hooks jeder Person, bei jeder Aktion, die sie abdecke
 ```
 
 Jedes Ereignis enthält Gruppen von Hooks, und der `matcher` jeder Gruppe nennt die Aktionen, die sie auf jedem Modell abdeckt, etwa `Bash` für Shell-Befehle oder `Edit|Write` für Bearbeitungen und neue Dateien.
+Jedes Crewmitglied ruft die eigenen Werkzeuge von Infinitary, etwa seine Berichte und Karten, als Shell-Befehle wie `infinitary-task-axi report` auf, daher sieht ein `Bash`-Hook auch diese Aufrufe; ein Wächter, der unbekannte Befehle ablehnt, muss sie durchlassen, sonst kann die Crew nicht berichten.
 Infinitary führt `command`-Hooks bei `PreToolUse` aus, vor einer Aktion, und bei `PostToolUse`, danach; einen Hook eines anderen Ereignisses oder Typs listen die Einstellungen als nicht ausgeführt.
 Ein Hook antwortet wie in Claude Code: Vor einer Aktion stoppt sie der Exit-Code 2 oder `deny`, und `ask` hält sie für das Ja der Person an; nach einer Aktion lässt der Exit-Code 2 oder `block` ihr Ergebnis fehlschlagen.
 Ein Hook, der nicht starten kann oder länger als sein `timeout` in Sekunden läuft (60, wenn er fehlt), stoppt die Aktion oder lässt ihr Ergebnis danach fehlschlagen.
@@ -273,12 +277,12 @@ Eine Google-Anmeldung ohne Drive erreicht nur Gmail und Calendar, und ihre Zeile
 
 ### MCP-Server auf diesem Computer {#mcp-servers-on-this-computer}
 
-`restrictLoopbackMcp` auf `true` gesetzt beschränkt einen MCP-Server auf diesem Computer auf eine Adresse, die mit `localhost` oder `127.0.0.1` und einem Port von 1024 bis 65535 geschrieben ist, etwa `http://localhost:3000/mcp`.
-Jede andere Art, eine Adresse auf diesem Computer zu schreiben, wird abgelehnt, bevor sich irgendetwas verbindet: `[::1]`, eine andere `127.`-Adresse, `0.0.0.0`, ein anderer Name für diesen Computer, eine Adresse ohne Port und ein Port unter 1024.
+`restrictLoopbackMcp` auf `true` gesetzt beschränkt einen MCP-Server auf dem verwalteten Computer auf eine Adresse, die mit `localhost` oder `127.0.0.1` und einem Port von 1024 bis 65535 geschrieben ist, etwa `http://localhost:3000/mcp`.
+Jede andere Art, eine Adresse auf dem Computer zu schreiben, wird abgelehnt, bevor sich irgendetwas verbindet: `[::1]`, eine andere `127.`-Adresse, `0.0.0.0`, ein anderer Name für den Computer, eine Adresse ohne Port und ein Port unter 1024.
 Ein Server, der früher unter einer solchen Adresse hinzugefügt wurde, bleibt mit **Entfernen** aufgelistet, startet aber nicht, und einer, der bereits läuft, stoppt, bis die Person ihn entfernt oder der Schlüssel wegfällt.
-Eine Anmeldeseite auf diesem Computer, die ein Server nennt, unterliegt derselben Regel.
+Eine Anmeldeseite auf dem Computer, die ein Server nennt, unterliegt derselben Regel.
 Ein Server, den Infinitary als Programm startet, wird nicht über eine Adresse erreicht, daher lässt dieser Schlüssel ihn unberührt; `allowedMcpServers` beschränkt ihn.
-Die eigenen Listener von Infinitary auf diesem Computer, etwa der, zu dem eine Anmeldung zurückkehrt, sind keine MCP-Server und bleiben, wie sie sind.
+Die eigenen Listener von Infinitary auf dem Computer, etwa der, zu dem eine Anmeldung zurückkehrt, sind keine MCP-Server und bleiben, wie sie sind.
 
 ## Skills und die eigenen Ressourcen der Person ausschalten {#turn-off-skills-and-the-persons-own-resources}
 
@@ -329,7 +333,7 @@ Eine Adresse mit einer Abfrage oder eine `file:`-Adresse wird in den Einstellung
 Die Listen beurteilen die Seiten und Frames, die der Browser öffnet, wie Chromes Liste: Ein Bild oder Skript, das eine Seite von einer gesperrten Adresse lädt, wird trotzdem geladen.
 Setzen mehrere Orte eine Sperrliste, ist jede Adresse gesperrt, die einer von ihnen aufführt.
 Setzen mehrere Orte eine Liste erlaubter Adressen, bleiben nur die Adressen erlaubt, die jeder von ihnen aufführt, also schreib in jede dieselben Einträge.
-Eine Liste erlaubter Adressen hält den Browser auch von den eigenen Seiten dieses Computers fern, etwa einem Entwicklungsserver oder einer Vorschau, die eine Aufgabe bereitstellt; führ `localhost` und `127.0.0.1` auf, um sie zu behalten.
+Eine Liste erlaubter Adressen hält den Browser auch von den eigenen Seiten des verwalteten Computers fern, etwa einem Entwicklungsserver oder einer Vorschau, die eine Aufgabe bereitstellt; führ `localhost` und `127.0.0.1` auf, um sie zu behalten.
 Chrome wird oft mit einer `URLBlocklist` aus `*` und Ausnahmen in `URLAllowlist` eingerichtet; hier bleibt eine Adresse gesperrt, die eine Sperrliste nennt, also schreib diese Ausnahmen nur in `browserAllowedUrls` und lass `*` aus `browserBlockedUrls` weg.
 Ein Ort, der nicht gelesen werden kann, schaltet den Browser der Crew aus.
 
@@ -506,6 +510,7 @@ Um schrittweise auszurollen, gib jeder Gruppe von Computern ein Profil oder eine
 Einstellungen → **Allgemein** zeigt **Von deiner Organisation festgelegt**, nur auf einem Computer, den du verwaltest, mit einer Zeile für jeden Schlüssel, den du setzt, und dem Ort, von dem er kommt.
 Dort lässt sich in der App nichts ändern.
 Ein Ort, der nicht gelesen werden kann, und Schlüssel oder Werte, die diese Version nicht kennt, bekommen jeweils eine eigene Zeile.
+Die Zeile eines Orts, der nicht gelesen werden kann, sagt auch, warum, etwa keine Antwort innerhalb von 10 Sekunden oder ein Schlüssel mit einem Wert des falschen Typs, und seit wann.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Die Einstellungen auf „Allgemein“, mit „Von deiner Organisation festgelegt“ zwischen „Infinitary zurücksetzen“ und „Teilen“: „Aufgabenbrowser“ und „Verbindungen von anderen Geräten“ stehen beide auf „Aus“, aus dem Konfigurationsprofil." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Die Einstellungen auf „Allgemein“, mit „Von deiner Organisation festgelegt“ zwischen „Infinitary zurücksetzen“ und „Teilen“: „Aufgabenbrowser“ und „Verbindungen von anderen Geräten“ stehen beide auf „Aus“, aus dem Konfigurationsprofil." width="984" height="492" />
@@ -514,7 +519,7 @@ Ein Ort, der nicht gelesen werden kann, und Schlüssel oder Werte, die diese Ver
   Website-Anmeldungen von früher bleiben in den Einstellungen aufgelistet, und **Entfernen** wird weiter angeboten.
 - Ist der Fernzugriff aus, sagt Einstellungen → **Geräte**, dass deine Organisation ihn ausgeschaltet hat, und bietet keine Möglichkeit zum Koppeln.
   Gekoppelte Geräte bleiben aufgelistet und verbinden sich wieder, sobald die Richtlinie aufgehoben ist, ohne erneutes Koppeln.
-  Das iPhone oder iPad der Person zeigt diesen Computer als außer Reichweite.
+  Das iPhone oder iPad der Person zeigt den verwalteten Computer als außer Reichweite.
 - Sind nur einige Arten von Fernverbindungen erlaubt, nennt Einstellungen → **Geräte** die Arten, die deine Organisation erlaubt, und bietet nur an, diese hinzuzufügen.
   Der Schalter **Kann deinen ersten Offizier steuern** oder **Kann Arbeit übernehmen** eines gekoppelten Computers steht auf aus, wenn seine Art ausgelassen ist, mit deiner Organisation als Grund.
 - Ist die Diagnose aus, zeigt ihre Zeile in Einstellungen → **Allgemein** statt des Schalters **Aus**, mit dem Ort, der es festlegt.
@@ -771,6 +776,11 @@ Ein Modell in einem der beiden unterliegt zwei Richtlinien, der dieser Seite und
   Eine Aktion, die Claude Code für eine Person zurückhält, wird erst nach dem Ja der Person auf einer Karte ausgeführt.
   Erzwingt deine Claude-Code-Richtlinie den Auto-Modus, entscheidet Claudes eigener Reviewer über jede Aktion, wobei ihm deine `autoReview`-Regeln als seine Einstellung `autoMode` übergeben werden, und der Reviewer von Infinitary wird nicht zusätzlich gefragt, sodass sich nie zwei Reviews stapeln.
   Einstellungen → **Allgemein** nennt eine Claude-Code-Richtlinie, die das Umgehen von Berechtigungen ausschaltet, und sagt, in welchem Modus Claude-Crewmitglieder arbeiten.
+  Lässt seine Sandbox keinen Befehl hinaus (`allowUnsandboxedCommands` auf `false`), erreichen die Befehle eines Crewmitglieds Infinitary nicht, also führt ein Claude-Crewmitglied die eigenen Befehle von Infinitary stattdessen über das Werkzeug `mcp__infinitary__app_command` von Infinitary aus, und jeder andere Befehl bleibt in der Sandbox.
+  Infinitary führt diese Befehle in seinem eigenen Prozess aus, außerhalb der Sandbox, wie für jedes Crewmitglied, sodass die Netzwerk- und Dateiregeln der Sandbox sie nicht binden: Der Browser der Crew öffnet Seiten innerhalb [seiner eigenen Grenzen](#limit-what-the-crews-browser-opens), Integrationen erreichen ihre Dienste, und Infinitary liest die Dateien, die ein Befehl nennt, etwa den Inhalt einer Karte.
+  Dort lehnt Infinitary jeden Befehl ab, durch den es ein Programm außerhalb der Sandbox starten würde.
+  Ein Hook sieht diese Aufrufe unter dem Namen dieses Werkzeugs, und Infinitary prüft jeden davon so, wie es eine Aktion auf jedem anderen Modell prüft, da Claudes Reviewer die eigenen Werkzeuge von Infinitary Infinitary überlässt.
+  Akzeptiert deine Richtlinie außerdem nur ihre eigenen Berechtigungsregeln (`allowManagedPermissionRulesOnly`), entscheidet Claudes Reviewer auch über diese Aufrufe, und der Reviewer von Infinitary wird nicht gefragt.
 - **Antigravity** führt seine eigene Agentenschleife unter dem Google-Konto der Person und den Bedingungen von Google aus.
   Es fragt Infinitary vor jeder Aktion, und Infinitary beantwortet jede über dieselbe Prüfung wie bei jedem anderen Modell, mit seinem eigenen Reviewer unter **Automatisches Review**.
   Eine Aktion, die Antigravity von sich aus ablehnt, bleibt abgelehnt.

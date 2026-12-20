@@ -3,7 +3,7 @@ source:
   start:
     "806201a37b5f0720"
   "#where-a-task-stands":
-    "efaed21c967abc09"
+    "defd451ae580806b"
   "#the-mark-beside-each-task":
     "ebf508fa38b04a21"
   "#the-task-board":
@@ -17,7 +17,7 @@ source:
   "#steering-a-crewmate":
     "1d3f51a22bed8474"
   "#rigor":
-    "ef3bd6c097ab587b"
+    "033c3ab27c1f5bdc"
   "#when-a-new-review-runs":
     "6a247cbcabfa7cff"
   "#when-a-live-check-cannot-run":
@@ -25,7 +25,7 @@ source:
   "#which-model-reviews":
     "aafa49e9940f1417"
   "#switch-a-tasks-model":
-    "d0c2bc351801c401"
+    "da013bd4e54bb297"
   "#asking-before-merging":
     "253f96cb080d6559"
   "#a-step-that-waits-on-work":
@@ -57,6 +57,9 @@ Aufgaben, rechts im Fenster, listet deine Aufgaben danach auf, wo sie stehen:
 
 Eine Zeile kann nach ihrem Titel ein Wort ergänzen, etwa „blockiert“, „zurückgehalten“, „Überprüfungen“ oder „nicht gestartet“.
 Bei einer Aufgabe, die nicht starten konnte, steht **Erneut versuchen** zur Wahl.
+Ihre Zeile sagt, warum.
+Hatte der Computer, auf dem sie läuft, kein Abo mit Platz, startet sie von selbst neu, sobald eines dort Platz hat.
+Eine Aufgabe, die du hinter einer anderen hast warten lassen, kommt zu deinem ersten Offizier zurück, der dich dazu fragt, sobald die andere geschlossen ist.
 
 Klick auf eine Zeile, um die Aufgabe zu öffnen.
 Wenn eine Karte der Aufgabe auf dich wartet, kommt diese Karte zuerst nach vorn.
@@ -212,6 +215,11 @@ Jedes Projekt hat seine eigene Sorgfalt, in Einstellungen → Projekte.
 Für eine einzelne Aufgabe sag bei deiner Bitte, wie sorgfältig es sein soll, etwa „sei bei dieser besonders sorgfältig“.
 Auf einer Karte zum Zusammenführen hebt **Sorgfältig prüfen** diese Aufgabe auf „Sorgfältig“.
 
+Eine [dauerhafte Vorgabe](/de/knowledge/) kann die Sorgfalt anhand der Risikozeichnung auf einer Karte zum Zusammenführen festlegen, etwa „eine Änderung mit hoher Sensibilität bekommt ein sorgfältiges Review“ oder „eine Änderung, die überall niedrig bewertet ist, kann mit Standard laufen“.
+Das Crewmitglied gleicht seine eigenen Bewertungen vor dem Veröffentlichen mit deinen Vorgaben ab, und dein erster Offizier ändert die Sorgfalt dieser Aufgabe und nennt dabei die Vorgabe.
+Eine Vorgabe, die die Sorgfalt senkt, senkt sie nie bei einer Aufgabe, für die du diese Sorgfalt selbst verlangt hast oder die eine andere Vorgabe festgelegt hat.
+Eine Bewertung, die das Crewmitglied ausgelassen hat, zählt nie als niedrig, und ohne eine solche Vorgabe ändert die Zeichnung nichts.
+
 ### Wann ein neues Review läuft {#when-a-new-review-runs}
 
 Bei „Sorgfältig“ gelten das unabhängige Review und der Nachweis für die Version, die sie gelesen haben.
@@ -255,7 +263,7 @@ Eine Aufgabe, die gestartet ist, kann zu einem anderen Modell wechseln und dort 
 Sie behält ihren Schlüssel, ihren Branch, ihre Arbeitskopie, ihren Verlauf und ihren Pull Request; nur das Modell, das die Arbeit macht, ändert sich.
 
 Drück auf dem Tab **Info** der Aufgabe auf den Wert bei **Modell**, oder führ **Modell der Aufgabe wechseln** in der Befehlssuche aus.
-Das Menü listet die vier Stufen von **Schwierigkeit** auf, Premium, Schwer, Normal und Einfach.
+Das Menü listet die vier Stufen von **Schwierigkeit** auf, Auf Abruf, Schwer, Normal und Einfach.
 Jede Stufe öffnet daneben eine Liste:
 
 - **Auto** nennt das Modell, das die App jetzt auf dieser Stufe wählen würde; wähl es, damit die App wählt.

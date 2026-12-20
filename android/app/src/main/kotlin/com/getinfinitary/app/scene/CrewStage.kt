@@ -75,12 +75,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.getinfinitary.app.CrewSummary
+import com.getinfinitary.app.LocalCrewGrouping
 import com.getinfinitary.app.LocalDark
 import com.getinfinitary.app.LocalPalette
 import com.getinfinitary.app.PhoneFonts
 import com.getinfinitary.app.PhoneIcons
 import com.getinfinitary.app.PhoneSheet
 import com.getinfinitary.app.PhoneTheme
+import com.getinfinitary.kit.PhoneCrewGrouping
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneReach
 import com.getinfinitary.kit.PhoneSession
@@ -114,8 +116,11 @@ fun CrewStage(
     val mac by session.mac.collectAsState()
     val reach by session.reach.collectAsState()
     val busy by session.firstmateBusy.collectAsState()
+    val call by session.call.shown.collectAsState()
     val observed by session.firstmateObserved.collectAsState()
-    val grouping by session.crewGrouping.collectAsState()
+    val heardGrouping by session.crewGrouping.collectAsState()
+    val groupsCrew by session.homeGroupsCrew.collectAsState()
+    val grouping = PhoneCrewGrouping.drawn(LocalCrewGrouping.current, heardGrouping, groupsCrew)
     val cache = remember(host) { PhoneSceneRoster.Cache() }
     val read = remember(board) { SceneBoard.of(board) }
     val roster = cache.read(
@@ -213,7 +218,7 @@ fun CrewStage(
     val characterPalette = remember(palette, dark) { CharacterPainter.Palette.of(palette, dark) }
     val input = CrewScenePainter.Input(
         roster = roster,
-        state = if (busy) CharacterState.WORKING else CharacterState.IDLE,
+        state = CharacterState.of(call.on, busy),
         offsetX = viewport.offset.width + with(density) { corner.x.toDp().value } - point.x,
         offsetY = viewport.offset.height + with(density) { corner.y.toDp().value } - point.y,
         scale = viewport.scale,

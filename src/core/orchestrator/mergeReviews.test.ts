@@ -1,3 +1,4 @@
+import type { MergeWay } from "@shared/batches";
 import type { ChangePresentationDraft } from "@shared/changePresentation";
 import { DEFAULT_CONTRIBUTOR_DISCLOSURE } from "@shared/contributorDisclosure";
 import { fixedHoldWords } from "@shared/holds";
@@ -35,6 +36,7 @@ import {
   parseApiRequest,
 } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
+import { captainMergeCommits } from "../projectFiles/captainMerges";
 import type { MergeGuard } from "./changeMerge";
 
 // Intent: an uncertain permission-classified write cannot become a refusal
@@ -617,6 +619,159 @@ describe("reviewed contributor changes", () => {
     expect(forks).toHaveLength(1);
     expect(forks[0]?.receipt?.outcome).toBe("merged");
     expect(at.tasks.changeFor(at.task.id)?.receipt).toBeNull();
+  });
+
+  // Intent: INF-14974, the captain's words "Autonomy merges should count the
+  // same as merges I clicked myself": a reviewed pull request the app merges
+  // on its own counts for project files as his click's merge does, and only
+  // the click names him; one already merged on the host counts as neither,
+  // and its change's receipt says so (INF-15113).
+  it.each([
+    { who: "the captain's click", guard: undefined, by: "captain", kept: true, approved: true },
+    {
+      who: "the app on its own",
+      guard: { unattended: true, beforeDispatch: () => undefined },
+      by: undefined,
+      kept: true,
+      approved: true,
+    },
+    {
+      who: "nobody: merged on the host",
+      guard: undefined,
+      by: undefined,
+      kept: undefined,
+      approved: false,
+    },
+  ])("marks a review merge $who sent as the app's", async ({ guard, by, kept, approved }) => {
+    const at = await onGitHub({ delivery_ask: "queue-pr" });
+    at.host.pull = openPull({ headRepo: "contributor/y" });
+    const review = await at.prepare();
+    if (!approved)
+      at.host.pull = openPull({
+        headRepo: "contributor/y",
+        state: "closed",
+        merged: true,
+        mergedSha: MERGED,
+      });
+    const outcome = await at.service.reviews.mergeReview(
+      at.task.id,
+      review.id,
+      guard && { ...guard, head: HEAD, prNumber: review.number },
+    );
+    expect(outcome, outcome.text).toMatchObject({ ok: true });
+    const stored = at.reviews().find((item) => item.id === review.id)?.receipt;
+    expect(stored?.by).toBe(by);
+    expect(stored?.approved).toBe(kept);
+    const fork = at.tasks
+      .changesFor(at.task.id)
+      .find((change) => change.handle?.number === review.number);
+    expect(fork?.receipt).toMatchObject({ outcome: "merged" });
+    expect(fork?.receipt?.approved).toBe(approved);
+  });
+
+  // Intent: INF-15112, a rebase merge the app makes counts every commit it
+  // landed for project files: a reviewed pull request GitHub rebase-merges
+  // keeps where main stood before it, beside the last commit it wrote.
+  it("keeps where main stood before a rebase merge of a reviewed pull request", async () => {
+    const before = "08be4faf03b8bf7de1543040cedd54c835ba8981";
+    const at = await onGitHub({ delivery_ask: "queue-pr" });
+    at.host.pull = openPull({ headRepo: "contributor/y" });
+    const sent: (MergeWay | undefined)[] = [];
+    Object.assign(at.forge, {
+      mergeWays: async () => ({ squash: false, rebase: true, merge: false }),
+      putIn: async (_change: ForgeChange, _head: string, way?: MergeWay) => {
+        sent.push(way);
+        return { sha: MERGED, from: before };
+      },
+    });
+    const review = await at.prepare();
+    const outcome = await at.service.reviews.mergeReview(at.task.id, review.id);
+    expect(outcome, outcome.text).toMatchObject({ ok: true });
+    expect(sent).toEqual(["rebase"]);
+    expect(at.reviews().find((item) => item.id === review.id)?.receipt).toMatchObject({
+      head: HEAD,
+      sha: MERGED,
+      from: before,
+      by: "captain",
+      approved: true,
+    });
+    const fork = at.tasks
+      .changesFor(at.task.id)
+      .find((change) => change.handle?.number === review.number);
+    expect(fork?.receipt).toMatchObject({
+      outcome: "merged",
+      sha: MERGED,
+      from: before,
+      approved: true,
+    });
+  });
+
+  // Intent: INF-15113, filed from INF-15106's review of INF-14974: "a later
+  // push to an approved pull request merged on the host can change a rule
+  // prompt that runs without Apply". A reviewed pull request's merge counts
+  // as the captain's for project files only when the app sent it and the
+  // host put in the version it sent; one where the host put in a later push,
+  // and one found already merged, at that version or a later push, wait for
+  // Apply. Bounded check: both senders and every answer the host can give,
+  // through the real review merge, change record and captainMergeCommits.
+  it("counts a review merge only when the app sent it and the host put in the version sent", async () => {
+    const later = "9a8b7c6d5e4f30211203f4e5d6c7b8a9f0e1d2c3";
+    const senders = [
+      { who: "the captain's click", guard: undefined },
+      { who: "the app on its own", guard: { unattended: true, beforeDispatch: () => undefined } },
+    ];
+    const answers = ["sent", "host put in a later push", "found merged", "found merged later"];
+    const expected: string[] = [];
+    const actual: string[] = [];
+    for (const { who, guard } of senders)
+      for (const answer of answers) {
+        const name = `${who}, ${answer}`;
+        expected.push(`${name}: ${answer === "sent" ? "counts" : "waits"}`);
+        const at = await onGitHub({ delivery_ask: "queue-pr" });
+        at.host.pull = openPull({ headRepo: "contributor/y" });
+        const review = await at.prepare();
+        // GitHub's merge answers its commit; a host whose merge names no
+        // version also names the version it put in.
+        at.forge.putIn = async () =>
+          answer === "host put in a later push"
+            ? { sha: MERGED, mergedHead: later }
+            : { sha: MERGED };
+        if (answer.startsWith("found")) {
+          // Only a host whose merge names no version reads a merge of a
+          // later push as the one made.
+          if (answer === "found merged later")
+            Object.assign(at.forge, { mergeNamesNoVersion: true });
+          at.host.pull = openPull({
+            headRepo: "contributor/y",
+            state: "closed",
+            merged: true,
+            headSha: answer === "found merged later" ? later : HEAD,
+            mergedSha: MERGED,
+          });
+        }
+        const outcome = await at.service.reviews.mergeReview(
+          at.task.id,
+          review.id,
+          guard && { ...guard, head: HEAD, prNumber: review.number },
+        );
+        const fork = at.tasks
+          .changesFor(at.task.id)
+          .find((change) => change.handle?.number === review.number);
+        const counted = fork ? captainMergeCommits([fork], fork.repoId) : [];
+        actual.push(
+          !outcome.ok || fork?.receipt?.outcome !== "merged"
+            ? `${name}: not merged (${outcome.text})`
+            : `${name}: ${
+                JSON.stringify(counted) === JSON.stringify([{ sha: MERGED }])
+                  ? "counts"
+                  : counted.length
+                    ? JSON.stringify(counted)
+                    : "waits"
+              }`,
+        );
+      }
+    expect(actual).toEqual(expected);
+    expect(actual).toHaveLength(8);
   });
 });
 

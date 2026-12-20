@@ -5,6 +5,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -145,6 +146,122 @@ class PhoneSessionTest {
         assertEquals(PhoneReach.InReach, h.session.reach.value)
         assertNull(h.session.catchingUp.value)
         assertEquals(listOf("c-buoys", "c-tide"), h.session.cards.value.map { it.id })
+    }
+
+    /**
+     * INF-14706: a task change can reach the phone while its first board read is out, ahead of that read's answer, which
+     * holds the board as the computer read it, older or newer than the change. Whatever the order, the phone ends with
+     * the computer's newest board and reads the board again only when the answer holds a version between two changes one
+     * push brought, which no delta folds onto. Every way the computer's four newest versions go out in pushes, every
+     * version the answer holds and every point among the pushes it arrives at.
+     */
+    private val harbour = mapOf("id" to "proj-harbour", "name" to "Harbour")
+
+    /** The task the computer's board version `version` adds: version v holds moorings 1 to v. */
+    private fun mooring(version: Int) = mapOf(
+        "id" to "t-mooring-$version", "key" to "INF-${20 + version}", "projectId" to "proj-harbour", "parentId" to null,
+        "kind" to "work", "title" to "Chart the harbour's mooring $version", "status" to "queued",
+        "createdAt" to 1_793_000_000_000 + version, "startPolicy" to "on-request", "blockedBy" to emptyList<Any>(),
+        "waitingCardId" to null,
+    )
+
+    private fun moorings(version: Int) = mapOf("seq" to version, "tasks" to (1..version).map(::mooring), "projects" to listOf(harbour))
+
+    /** The board delta one push brings, from version `base` to version `seq`. */
+    private fun mooringsDelta(base: Int, seq: Int) = mapOf(
+        "baseSeq" to base, "seq" to seq, "upserts" to (base + 1..seq).map(::mooring), "removed" to emptyList<Any>(),
+        "projects" to listOf(harbour), "links" to mapOf("added" to emptyList<Any>(), "removed" to emptyList<Any>()),
+    )
+
+    @Test fun aChangeWhileTheBoardIsReadFoldsOntoItsAnswerAndReadsItAgainOnlyPastAGap() {
+        val newest = 4
+        fun board(version: Int) = moorings(version)
+        for (ends in 0 until (1 shl (newest - 1))) {
+            // The versions the pushes end at: version v ends one when bit v-1 is set, and the newest always does.
+            val pushes = (1 until newest).filter { ends and (1 shl (it - 1)) != 0 } + newest
+            for (answered in 0..newest) for (before in 0..pushes.size) runTest {
+                val case = "pushes ending at $pushes, the answer at version $answered after ${before} of them"
+                val h = harness()
+                val computer = h.computer()
+                h.session.start()
+                runCurrent()
+                h.welcome(computer, 0, "reload")
+                val boardReads = { computer.invokes.filter { it["channel"].text == PhoneRequest.`board`.raw } }
+                // The computer answers in the order asked: the small reads first, the board, asked last, still out.
+                for (read in computer.invokes.map { it["channel"].text!! }.toSet() - PhoneRequest.`board`.raw) computer.answer(only = read)
+                fun push(index: Int) = computer.frame(
+                    "t" to "push", "seq" to index + 1, "channel" to "inf:tasks:delta",
+                    "payload" to mooringsDelta(pushes.getOrNull(index - 1) ?: 0, pushes[index]),
+                )
+                for (index in 0 until before) push(index)
+                computer.frame("t" to "result", "id" to boardReads().single()["id"].whole, "ok" to true, "value" to board(answered))
+                for (index in before until pushes.size) push(index)
+                runCurrent()
+                // A read again is answered with the computer's newest board.
+                for (read in boardReads().drop(1)) computer.frame("t" to "result", "id" to read["id"].whole, "ok" to true, "value" to board(newest))
+                runCurrent()
+                assertEquals(case, newest, h.session.taskBoard.value?.seq)
+                assertEquals(case, (1..newest).map { "t-mooring-$it" }, h.session.taskBoard.value?.tasks?.map { it.id })
+                val onAPush = answered == 0 || answered in pushes
+                assertEquals(case, if (onAPush) 1 else 2, boardReads().size)
+            }
+        }
+    }
+
+    /**
+     * INF-14775: a phone whose board was read at a version between two of the computer's pushes cannot fold the push
+     * that spans it, so its catch-up reads the board whole, and a board read still out when the connection ended is
+     * sent again at the return. Either way the catch-up shows before that read answers. The board shown keeps what it
+     * showed until the read answers and then changes once, to the computer's newest board; with no read out, it changes
+     * once when the catch-up shows. Every way the computer's four newest versions go out in pushes, every version the
+     * first read answers at, and every number of pushes the phone hears before the connection ends.
+     */
+    @Test fun aCatchUpWithABoardReadOutShowsTheBoardOnceWhenTheReadAnswers() {
+        val newest = 4
+        for (ends in 0 until (1 shl (newest - 1))) {
+            // The versions the pushes end at: version v ends one when bit v-1 is set, and the newest always does.
+            val pushes = (1 until newest).filter { ends and (1 shl (it - 1)) != 0 } + newest
+            for (answered in 0 until newest) for (heard in 0 until pushes.size) runTest {
+                val case = "pushes ending at $pushes, the first read at version $answered, $heard pushes heard before the cut"
+                val h = harness()
+                val first = h.computer()
+                h.session.start()
+                runCurrent()
+                h.welcome(first, 0, "reload")
+                for (read in first.invokes.map { it["channel"].text!! }.toSet() - PhoneRequest.`board`.raw) first.answer(only = read)
+                val firstRead = first.invokes.single { it["channel"].text == PhoneRequest.`board`.raw }
+                first.frame("t" to "result", "id" to firstRead["id"].whole, "ok" to true, "value" to moorings(answered))
+                fun push(computer: Computer, index: Int) = computer.frame(
+                    "t" to "push", "seq" to index + 1, "channel" to "inf:tasks:delta",
+                    "payload" to mooringsDelta(pushes.getOrNull(index - 1) ?: 0, pushes[index]),
+                )
+                for (index in 0 until heard) push(first, index)
+                runCurrent()
+                val beforeAway = h.session.taskBoard.value
+                val second = h.computer()
+                first.cancel(1001)
+                advanceTimeBy(PhoneSession.PATIENCE_MS + 1)
+                runCurrent()
+                val shown = mutableListOf<Int?>()
+                backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { h.session.taskBoard.collect { shown += it?.seq } }
+                shown.clear()
+                h.welcome(second, pushes.size, "replay")
+                for (index in heard until pushes.size) push(second, index)
+                runCurrent()
+                val readOut = second.invokes.filter { it["channel"].text == PhoneRequest.`board`.raw }
+                assertEquals(case, PhoneReach.InReach, h.session.reach.value)
+                if (readOut.isEmpty()) {
+                    assertEquals(case, listOf<Int?>(newest), shown)
+                } else {
+                    assertEquals("$case: the board shown waits for the read", beforeAway, h.session.taskBoard.value)
+                    assertEquals(case, emptyList<Int?>(), shown)
+                    for (read in readOut) second.frame("t" to "result", "id" to read["id"].whole, "ok" to true, "value" to moorings(newest))
+                    runCurrent()
+                    assertEquals("$case: the board changes once, when the read answers", listOf<Int?>(newest), shown)
+                }
+                assertEquals(case, (1..newest).map { "t-mooring-$it" }, h.session.taskBoard.value?.tasks?.map { it.id })
+            }
+        }
     }
 
     @Test fun twoRefusalsAsAPhoneTheComputerNoLongerListsMeanRemoved() = runTest {
@@ -528,7 +645,7 @@ class PhoneSessionTest {
     }
 
     /**
-     * The iPhone's Devices page: a phone the computer lets only read says so, naming the side to update, while in
+     * The iPhone's computer page: a phone the computer lets only read says so, naming the side to update, while in
      * contact, and once contact is lost says all of it, though the reach words still say In reach for the patience.
      */
     @Test fun thisPhoneSaysReadOnlyFromTheConnectionNotTheReachWords() = runTest {
@@ -544,7 +661,7 @@ class PhoneSessionTest {
         first.cancel(1001)
         runCurrent()
         assertEquals(PhoneReach.InReach, h.session.reach.value)
-        assertEquals(PhoneMessages.`phoneSettingsCapabilityFull`(), h.session.capability(h.session.changesOff.value))
+        assertEquals(PhoneMessages.`phoneSettingsCapabilityFull`(`computer` = "Studio"), h.session.capability(h.session.changesOff.value))
     }
 
     @Test fun aChangeWhileOutOfReachIsRefusedWithTheReachWords() = runTest {
@@ -553,7 +670,7 @@ class PhoneSessionTest {
         runCurrent()
         val refused = runCatching { h.session.change(PhoneCardRequest.`close`, listOf(JsonPrimitive("c-chart"))) }.exceptionOrNull()
         assertEquals(PhoneError.Unavailable, refused)
-        assertEquals(PhoneMessages.`phoneSessionOutOfReach`(), h.session.changeRefusal)
+        assertEquals(PhoneMessages.`phoneSessionOutOfReach`(`computer` = "Studio"), h.session.changeRefusal)
     }
 
     /**
@@ -579,7 +696,7 @@ class PhoneSessionTest {
             )
         }.exceptionOrNull()
         assertEquals(PhoneError.Unavailable, refused)
-        assertEquals(PhoneMessages.`phoneSessionOutOfReach`(), h.session.changeNotice.value?.words)
+        assertEquals(PhoneMessages.`phoneSessionOutOfReach`(`computer` = "Studio"), h.session.changeNotice.value?.words)
         assertEquals("c-chart", h.session.changeNotice.value?.place)
         assertEquals("The card comes back to the stage", listOf("c-chart", "c-buoys", "c-tide"), h.session.cards.value.map { it.id })
         assertTrue("The reply's words come back", restored)
@@ -693,6 +810,51 @@ class PhoneSessionTest {
         runCurrent()
         assertEquals(PhoneReach.InReach, session.reach.value)
         assertEquals("192.168.1.44:47623", session.reachedAddress.value)
+    }
+
+    /**
+     * #1955: a board this phone refuses, read after the other first reads brought the computer In reach, ends every
+     * connection before its catch-up shows. Those rounds wait 2, 4 and 8 s as failed ones do, never dialing again at
+     * once, and a connection whose catch-up showed dials again at once when it ends.
+     */
+    @Test fun aConnectionWhoseCatchUpNeverShowedWaitsLongerBeforeTheNextRound() = runTest {
+        // A board without its seq or projects fails the frame (`PhoneFrame.board()`), as one the phone cannot word did.
+        val refused = mapOf<String, JsonElement>(PhoneRequest.`board`.raw to PhoneJson.obj("tasks" to JsonArray(emptyList())))
+        var served = refused
+        val dialedAt = mutableListOf<Long>()
+        val computers = mutableListOf<Computer>()
+        val session = PhoneSession(
+            mac = mac,
+            dialer = { dialedAt += testScheduler.currentTime; Computer(served).also { computers += it } },
+            scope = backgroundScope,
+            appVersion = "1.0.0",
+            now = { testScheduler.currentTime },
+            wall = { testScheduler.currentTime },
+            random = { 1.0 },
+            decoding = StandardTestDispatcher(testScheduler),
+        )
+        fun TestScope.catchUp(index: Int): Computer {
+            runCurrent()
+            while (computers.size <= index) { advanceTimeBy(1); runCurrent() }
+            return computers[index].also { it.welcome(0, "reload"); runCurrent(); it.answer(); runCurrent() }
+        }
+        session.start()
+        repeat(3) { index ->
+            val computer = catchUp(index)
+            assertEquals(1001, computer.cancelled)
+            assertTrue("Connection ${index + 1} never showed its catch-up", computer.sent.none { it["t"].text == "shown" })
+        }
+        assertEquals(listOf(0L, 2_000L, 6_000L), dialedAt)
+
+        served = emptyMap()
+        val shown = catchUp(3)
+        assertEquals(14_000L, dialedAt[3])
+        assertEquals(PhoneReach.InReach, session.reach.value)
+        assertEquals("shown", shown.sent.last()["t"].text)
+        advanceTimeBy(5_000); runCurrent()
+        shown.inbox.close(); runCurrent()
+        assertEquals(5, computers.size)
+        assertEquals(dialedAt[4], testScheduler.currentTime)
     }
 
     @Test fun roundsWaitLongerEachTimeUpToFourteenSeconds() {

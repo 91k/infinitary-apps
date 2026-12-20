@@ -3,10 +3,12 @@ import { standingOverride } from "@shared/holds";
 import { effectiveTaskPolicies } from "@shared/taskPolicies";
 import type { BacklogStart } from "@shared/taskQueue";
 import { cutText } from "@shared/textCut";
+import { seatTool, seatWords } from "../axi/appToolWords";
 import type { TaskToolsDelegate } from "../pi/taskTools";
 import type { TaskRecord } from "../storage/taskRecords";
 import { tagWaitWords } from "../tasks/planChain";
 import { eventStartWait } from "../tasks/queueWait";
+import { addedWaitRefusal } from "../tasks/sideEffectMoment";
 import { TaskGraph, TaskGraphRefusal } from "../tasks/taskGraph";
 import { queryTasksAsync } from "../tasks/taskQuery";
 import { TaskService } from "../tasks/taskService";
@@ -40,8 +42,16 @@ export type FirstmateTaskToolsHost = {
    * Save one action that took effect for the messages the turn has read;
    * with `under`, only for those typed under that card; `answers` adds the
    * messages a thread line ended, once the turn holds their words.
+   * `named` records the fact only for `answers`, not for every message the
+   * turn read: a dated line on a closed card is the reply to the one
+   * message it names.
    */
-  noteDelivery(entry: DeliveryNote, under?: string, answers?: readonly string[]): void;
+  noteDelivery(
+    entry: DeliveryNote,
+    under?: string,
+    answers?: readonly string[],
+    scope?: "turn" | "named",
+  ): void;
 };
 
 /**
@@ -73,7 +83,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
   const declaredPartsWords = (taskId: string): string => {
     const parts = openParts(taskId);
     return parts.length
-      ? ` Its open parts do not carry these words: ${named(parts)}. If the captain's words cover any of them, record them on each with update_task override, from standing or the card they were given on.`
+      ? ` Its open parts do not carry these words: ${named(parts)}. If the captain's words cover any of them, record them on each with ${seatTool("update_task")} override, from standing or the card they were given on.`
       : "";
   };
   const withdrawnPartsWords = (taskId: string): string => {
@@ -81,14 +91,15 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       standingOverride(part.delivery, part.delivery?.headSha),
     );
     return parts.length
-      ? ` These open parts carry an override of their own: ${named(parts)}. Where the captain's words take it back there too, take it back on each with update_task override, empty holds.`
+      ? ` These open parts carry an override of their own: ${named(parts)}. Where the captain's words take it back there too, take it back on each with ${seatTool("update_task")} override, empty holds.`
       : "";
   };
   const resolve = (ref: string): TaskRecord => {
     const record = tasks.resolve(ref);
     if (!record) {
       throw new Error(
-        `Unknown task "${ref}". Use a task id or key from the context's crew, crew_status, or the tasks tool.`,
+        // i18n-exempt: served to the first mate in English
+        `Unknown task "${ref}". Use a task id or key from the context's crew, ${seatTool("crew_status")}, or ${seatWords("the tasks tool")}.`,
       );
     }
     return record;
@@ -109,14 +120,19 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
    * What a first mate's start of a task its crew stopped rests on: the
    * captain's words it cites (`from`, else this turn's), or the reason the
    * stop's wait cleared. Neither refuses with what passes, as consent for
-   * the start; a task with no crew stop needs none.
+   * the start; a task with no crew stop needs none, and a reason given for
+   * one in the backlog, such as the close its next-move wake named, is kept
+   * on its line.
    */
   const crewStopBasis = (
     record: TaskRecord,
     input: { from?: string; reason?: string },
   ): BacklogStart | { refused: string } | undefined => {
     const stop = tasks.starts.crewStopOf(record);
-    if (!stop) return undefined;
+    if (!stop)
+      return record.status === "active" && record.backlogSince != null && input.reason?.trim()
+        ? { reason: input.reason }
+        : undefined;
     if (input.from) {
       const cited = captainWordsIn(host.authority(), input.from, (cite) =>
         supervisor.overrides.citedCaptainWords(record.id, cite, { partOf: true }),
@@ -141,11 +157,25 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
   };
   return {
     checkInto: intoChecker({ repos: host.options.repos, tasks }),
-    plan: ({ captainStop, ...input }) => {
+    plan: ({ captainStop, waitsFor, ...input }) => {
       let record: TaskRecord;
+      // A side-effect task's outside event is watched as a plan part's is: filed waiting with
+      // no time, then the rule that lifts it (`HoldRules.watchStart`).
+      const unwatched = waitsFor ? supervisor.holdRules.eventRefusal(waitsFor) : undefined;
+      if (unwatched)
+        return {
+          taskId: "",
+          key: "",
+          // i18n-exempt: served to the first mate's tool, never shown to a person
+          text: `Nothing was filed. It waits for ${waitsFor?.event} from ${waitsFor?.integration}, which cannot be watched: ${unwatched} Name an event the integrations roster lists, with its required filters.`,
+        };
       try {
         const origin = host.asks.startOrigin();
-        record = supervisor.intake.plan({ ...input, ...(origin ? { origin } : {}) });
+        record = supervisor.intake.plan({
+          ...input,
+          ...(waitsFor ? { gate: { kind: "at-time" as const, reason: waitsFor.why } } : {}),
+          ...(origin ? { origin } : {}),
+        });
       } catch (caught) {
         // A refused hand-off (INF-799) files nothing and reads as words.
         if (caught instanceof TaskGraphRefusal)
@@ -153,6 +183,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         throw caught;
       }
       host.asks.attach(record.id, "create_task", true);
+      const watched = waitsFor ? supervisor.holdRules.watchStart(record.id, waitsFor) : undefined;
       // The captain asked for it to wait, as when they chose to file it for
       // later (INF-4165 finding 3): recorded at filing, so the next-move
       // check never reads the wait as work standing still.
@@ -187,7 +218,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
       return {
         taskId: record.id,
         key: record.key,
-        text: `Planned ${record.key} "${record.title}" (task_id ${record.id})${waiting ? ` - ${waiting}` : ""}.${stop ? ` ${stop.ok ? `Recorded that the captain asked ${record.key} to wait.` : stop.text}` : ""}`,
+        text: `Planned ${record.key} "${record.title}" (task_id ${record.id})${waiting ? ` - ${waiting}` : ""}.${watched ? ` ${watched.text}` : ""}${stop ? ` ${stop.ok ? `Recorded that the captain asked ${record.key} to wait.` : stop.text}` : ""}`,
       };
     },
     update: async (input) => {
@@ -407,6 +438,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
                   : undefined;
               if (refused) throw new TaskGraphRefusal(refused);
               const added: string[] = [];
+              const addedIds: string[] = [];
               if (declared) {
                 const linked = new Set(tasks.graph.blockers(record.id).map((row) => row.id));
                 for (const blockerId of declared) {
@@ -415,6 +447,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
                   // above and below roll back with the link.
                   if (!tasks.graph.link(blockerId, record.id, "blocks", "firstmate")) continue;
                   const blocker = tasks.get(blockerId);
+                  addedIds.push(blockerId);
                   added.push(`waits for ${blocker?.key || blockerId}`);
                 }
               }
@@ -432,6 +465,12 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
                 ...tasks.updateFields(record.id, { ...rest, ...where }, "firstmate"),
                 ...added,
               ];
+              // Checked after this call's own moment and side_effect are written, so one call
+              // can name the moment beside the wait it adds; a refusal rolls all of it back.
+              for (const blockerId of addedIds) {
+                const unsaid = addedWaitRefusal(tasks.get(record.id), tasks.get(blockerId));
+                if (unsaid) throw new TaskGraphRefusal(unsaid);
+              }
               // INF-6091 finding 1: an edit that leaves when-ready work waiting
               // on nothing - needs_merge, start_at_approval or a move that lets
               // an approved base answer its wait - lets the ready sweep start
@@ -581,7 +620,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         });
         if ("refused" in started)
           return started.refused === "no-chain"
-            ? `${record.key} declared no parts or steps on a plan card, so nothing was filed; file its pieces with create_task.`
+            ? `${record.key} declared no parts or steps on a plan card, so nothing was filed; file its pieces with ${seatTool("create_task")}.`
             : `Nothing was filed. ${started.refused}`;
         if (!started.again)
           tookEffect(record.id, `Filed the approved plan ${record.key}: ${record.title}`);
@@ -615,7 +654,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         const left = started.left.map(({ id, why }) => `${id} not filed: ${why}`);
         const unneeded = started.unneeded.map(
           (id) =>
-            `Step ${id}: no filed part needs it; if it was for work this approval left out, drop its task with update_task drop, else it stands.`,
+            `Step ${id}: no filed part needs it; if it was for work this approval left out, drop its task with ${seatTool("update_task")} drop, else it stands.`,
         );
         const unwatched = started.watched.flatMap(({ ok, text }) => (ok ? [] : [text]));
         const replaced = started.replaced.map(
@@ -628,7 +667,7 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         );
         const standing = started.standing.length
           ? [
-              `Still open on ${record.key}: ${started.standing.map((task) => `${task.key} "${task.title}"`).join(", ")}; drop any this chain replaces with update_task drop.`,
+              `Still open on ${record.key}: ${started.standing.map((task) => `${task.key} "${task.title}"`).join(", ")}; drop any this chain replaces with ${seatTool("update_task")} drop.`,
             ]
           : [];
         return `${started.again ? `${record.key} was already filed; nothing new was filed.` : `Filed ${record.key}'s approved plan in one write.`}\n${[...lines, ...left, ...unneeded, ...unwatched, ...carried, ...replaced, ...standing].join("\n")}\nFile and link none of these by hand, and put up no card for a step.`;
@@ -835,6 +874,10 @@ export function firstmateTaskTools(host: FirstmateTaskToolsHost): TaskToolsDeleg
         record.status !== "active" &&
         (tasks.get(record.id)?.status === "active" || tasks.starts.startAttemptOf(record.id))
       ) {
+        // The run that started it, such as a nightly sweep starting backlog
+        // work: the merge question reads it, where the run that filed it may differ.
+        const run = host.asks.startOrigin();
+        if (run?.kind === "automation") tasks.capture.saveStartedRun(record.id, run);
         tookEffect(record.id, startedReply(record.title));
       }
       return text;

@@ -1,4 +1,6 @@
 {
+  "panelAllow": "Erlauben",
+  "panelAsksMore": "Eine neuere Version aus {project} möchte mehr lesen oder tun. Dieses Panel zeigt die Version, die du hinzugefügt hast, bis du die neue erlaubst.",
   "panelBackgroundExited": "Die Hintergrundarbeit dieses Panels wurde beendet.",
   "panelBackgroundPaused": "Die Hintergrundarbeit dieses Panels ist pausiert: Es wurde für eine frühere Version der App gemacht.",
   "panelBackgroundStopped": "Die Hintergrundarbeit dieses Panels reagiert nicht mehr.",
@@ -17,7 +19,7 @@
   "panelChangeCardSize": "Kartengröße",
   "panelChangeCopyStop": "Kopie auf einem anderen Computer nicht mehr führen",
   "panelChangeCostLimit": "Wann eine Aufgabe fragt, bevor sie mehr ausgibt",
-  "panelChangeCrewGrouping": "Crew-Animation nach Projekt gruppieren",
+  "panelChangeCrewGrouping": "Wie die Crew-Animation die Crew gruppiert",
   "panelChangeCrewLabels": "Was die Crew-Beschriftungen zeigen",
   "panelChangeCrewModelNames": "Crew-Beschriftungen anzeigen",
   "panelChangeCrewReasoning": "Wie gründlich die Crew nachdenkt",
@@ -113,6 +115,7 @@
   "panelMarkDeclined": "Du hast „Nicht jetzt“ für {place} gewählt",
   "panelMarkDetails": "Über {title}",
   "panelMarkFailing": "Lesen im Hintergrund schlägt seit {time} fehl",
+  "panelMarkMore": "Neuere Version möchte mehr",
   "panelMarkPaused": "Hintergrundarbeit pausiert",
   "panelMarkStopped": "Hintergrundarbeit gestoppt",
   "panelMountFailed": "Dieses Panel konnte nicht geöffnet werden.",

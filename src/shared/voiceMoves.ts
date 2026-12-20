@@ -1,0 +1,77 @@
+import type { KEYBOARD_COMMANDS } from "./keyboardCommands";
+
+/**
+ * The window moves a call's voice makes with its `press` tool, each by its
+ * command's id (docs/live-voice.md, "Moving through the cards"). Each changes
+ * only what the calling window shows, except putting the card in front aside
+ * and bringing every card back, which save `minimized` on the card exactly as
+ * its minus does. The voice says `cards.minimize-all` only to bring every
+ * card back: it never puts every card aside. A command added here runs by
+ * voice in every window that holds a call, so anything that answers a card,
+ * starts work or changes a setting stays out.
+ */
+export const VOICE_MOVES = [
+  "cards.next",
+  "cards.previous",
+  "cards.next-new",
+  "cards.go-to",
+  "message.scroll-card-down",
+  "message.scroll-card-up",
+  "cards.maximize",
+  "cards.thread",
+  "cards.show-info",
+  "cards.show-timeline",
+  "cards.show-cards",
+  "cards.show-files",
+  "cards.show-activity",
+  "cards.show-crewmate",
+  "cards.show-browser",
+  "cards.next-tab",
+  "cards.previous-tab",
+  "cards.minimize",
+  "cards.minimize-all",
+] as const satisfies readonly (keyof typeof KEYBOARD_COMMANDS)[];
+
+export type VoiceMove = (typeof VOICE_MOVES)[number];
+
+const MOVES: ReadonlySet<string> = new Set(VOICE_MOVES);
+
+export function isVoiceMove(id: string): id is VoiceMove {
+  return MOVES.has(id);
+}
+
+/**
+ * What a call's voice does on the card in front with the same `press` tool
+ * (docs/live-voice.md, "Answering the card in front"): pick an option, type
+ * into a field or the card's own reply field, press a button, or reply in its
+ * thread. The home runs them on the card's draft and its choice, never the
+ * window, and only on the card in front of the window holding the call.
+ */
+export const VOICE_CARD_ACTS = ["card.pick", "card.type", "card.press", "card.reply"] as const;
+
+export type VoiceCardAct = (typeof VOICE_CARD_ACTS)[number];
+
+const CARD_ACTS: ReadonlySet<string> = new Set(VOICE_CARD_ACTS);
+
+export function isVoiceCardAct(id: string): id is VoiceCardAct {
+  return CARD_ACTS.has(id);
+}
+
+/**
+ * Refusals only the voice hears, served to a model and so in English
+ * (docs/i18n.md, "What stays English"), like the window's own refusals,
+ * which `runVoiceMove` reads in the source language.
+ */
+export const VOICE_MOVE_REFUSALS = {
+  // i18n-exempt: served to the call's voice, a model, never shown
+  scrollsNoFurther: "The card scrolls no further that way",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  nothingPutAside: "No card is put aside",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  sayWhichCard: "Say which card to show",
+  // i18n-exempt: served to the call's voice, a model, never shown
+  noTitleMatches: (words: string) => `No card's title matches "${words}"`,
+  waitsOnItsAuthor: (title: string) =>
+    // i18n-exempt: served to the call's voice, a model, never shown
+    `"${title}" is off the stack, waiting on its author; it comes back once its author answers`,
+} as const;

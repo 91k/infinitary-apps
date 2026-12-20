@@ -6,7 +6,8 @@
  * message per line, the way the program does, and plays one scenario: what
  * it says it is, whether it is signed in, the models it offers, and what
  * each prompt does - words, thinking, a call of one of the app's tools over
- * the MCP server the client named, a shell command of its own, a permission
+ * the MCP server the client named, a shell command of its own (scripted, or
+ * run for real in its own environment and conversation folder), a permission
  * question, moving to another model on its own, waiting for a cancel, or
  * exiting mid-turn.
  *
@@ -27,6 +28,7 @@
  *   node tests/helpers/agyStandIn.ts <scenario.json> <log.jsonl> [--gemini-dir <dir>]
  */
 
+import { execFile } from "node:child_process";
 import { appendFileSync, existsSync, lstatSync, readFileSync, readlinkSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -43,6 +45,13 @@ export type AgyStep =
    * `toolSummary`, as the program's saved conversations show it).
    */
   | { shell: { command: string; output: string; summary?: string } }
+  /**
+   * A command its own shell runs for real, with `/bin/sh` in the
+   * conversation's folder and the program's own environment, as the
+   * program's `run_command` does; what it printed and its exit code are
+   * logged and reported.
+   */
+  | { run: string }
   /** A permission question; with a tool, the one the program names, as its default agent's shell. */
   | {
       permission:
@@ -53,6 +62,14 @@ export type AgyStep =
   | { exit: number }
   /** It answers the prompt with the protocol's sign-in error, as when the sign-in lapsed mid-turn. */
   | { signedOut: true }
+  /**
+   * A failed step's message, as agy 1.5's ACP server sends it: one message
+   * chunk of a newline, a warning sign, a space and the message
+   * (`sendStepUpdatesForGen`); the turn still ends `end_turn`.
+   */
+  | { errorStep: string }
+  /** It answers the prompt with JSON-RPC's internal error (-32603) carrying the message, as agy 1.5 answers a failed prompt. */
+  | { promptError: string }
   | { stop: string }
   | { usage: Record<string, number> }
   /** The program reports its context use, as 1.5.23 does once in each model request. */
@@ -108,6 +125,8 @@ export type AgyScenario = {
   bareConfigReplies?: true;
   /** Before it answers a model change, it says the conversation moved to this model. */
   modelUpdateOnSet?: string;
+  /** Before it answers a model change, it sends its full option list as an update. */
+  optionUpdateOnSet?: true;
   /**
    * It confirms a model change, then says in the same write that the
    * conversation moved to this model, so both lines are read together.
@@ -235,6 +254,8 @@ function configOptions(): unknown[] {
 }
 
 const servers = new Map<string, Http[]>();
+/** Each conversation's folder, which its own shell runs commands in. */
+const folders = new Map<string, string>();
 let cancelled: (() => void) | undefined;
 let promptCount = logged().filter((entry) => entry.method === "session/prompt").length;
 
@@ -403,6 +424,39 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
         status: "completed",
         rawOutput: step.shell.output,
       });
+    } else if ("run" in step) {
+      const toolCallId = `call-${promptCount}-${call++}`;
+      update(sessionId, {
+        sessionUpdate: "tool_call",
+        toolCallId,
+        title: `Run ${step.run}`,
+        kind: "execute",
+        status: "in_progress",
+        rawInput: {
+          CommandLine: step.run,
+          WaitMsBeforeAsync: 5000,
+          toolSummary: "Run a shell command",
+        },
+      });
+      const ran = await new Promise<{ output: string; exitCode: number }>((resolve) => {
+        execFile(
+          "/bin/sh",
+          ["-c", step.run],
+          { cwd: folders.get(sessionId) },
+          (error, stdout, stderr) =>
+            resolve({
+              output: `${stdout}${stderr}`,
+              exitCode: error ? (typeof error.code === "number" ? error.code : 1) : 0,
+            }),
+        );
+      });
+      log({ ran: { command: step.run, ...ran } });
+      update(sessionId, {
+        sessionUpdate: "tool_call_update",
+        toolCallId,
+        status: ran.exitCode === 0 ? "completed" : "failed",
+        rawOutput: ran.output,
+      });
     } else if ("permission" in step) {
       const answer = await ask("session/request_permission", {
         sessionId,
@@ -424,6 +478,15 @@ async function runTurn(id: number | string, sessionId: string, steps: AgyStep[])
       });
       stopReason = "cancelled";
       break;
+    } else if ("errorStep" in step) {
+      update(sessionId, {
+        sessionUpdate: "agent_message_chunk",
+        content: { type: "text", text: `\n\u26a0 ${step.errorStep}` },
+      });
+    } else if ("promptError" in step) {
+      running = undefined;
+      send({ id: turn.id, error: { code: -32603, message: step.promptError } });
+      return;
     } else if ("signedOut" in step) {
       running = undefined;
       send({ id: turn.id, error: { code: -32000, message: "Authentication required" } });
@@ -513,6 +576,7 @@ async function handle(message: Message): Promise<void> {
       }
       const id = `standin-${Date.now().toString(36)}`;
       servers.set(id, params.mcpServers as Http[]);
+      if (typeof params.cwd === "string") folders.set(id, params.cwd);
       await listWhenOpened(id);
       log({ created: id });
       if (scenario.otherConversationSays) {
@@ -616,6 +680,12 @@ async function handle(message: Message): Promise<void> {
       if (params.configId === "model" && scenario.modelUpdateOnSet) {
         currentModel = scenario.modelUpdateOnSet;
         update(sessionId, { sessionUpdate: "current_model_update", currentModelId: currentModel });
+      }
+      if (params.configId === "model" && scenario.optionUpdateOnSet) {
+        update(sessionId, {
+          sessionUpdate: "config_option_update",
+          configOptions: configOptions(),
+        });
       }
       send({
         id: message.id,

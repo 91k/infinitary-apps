@@ -44,7 +44,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -59,6 +61,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -318,42 +321,52 @@ internal fun AutomationPage(page: PhoneAutomationPage, settings: PhoneSettings, 
 }
 
 /**
- * One automation on the list. The row opens the rule and its action sits beside it, not inside it, so the arrows reach
- * each: Down moves between rules, and Right from a rule rests on its action.
+ * One automation on the list, as the iPhone draws it: its name across the whole width ending in the row's arrow, then
+ * its schedule over its next run, with its one action at the end of those lines. The row opens the rule and its action
+ * is drawn over it, not inside it, so each keeps its own press; Down moves between rules, and the line's end key (Right
+ * in a left-to-right language) from a rule rests on its action and the start key goes back.
  */
 @Composable
 private fun RuleRow(rule: PhoneAutomationPage.Rule, enabled: Boolean, open: () -> Unit, act: (PhoneRuleAction) -> Unit) {
     val palette = LocalPalette.current
-    Row(
-        Modifier.fillMaxWidth().padding(end = PhoneTheme.space3),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2),
-    ) {
-        Row(
-            Modifier.weight(1f).clickable(role = Role.Button, onClick = open).heightIn(min = 48.dp)
-                .padding(start = PhoneTheme.space4, top = PhoneTheme.space3, bottom = PhoneTheme.space3).testTag("automation-rule-${rule.id}"),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space3),
+    val ruleFocus = remember { FocusRequester() }
+    val actionFocus = remember { FocusRequester() }
+    val action = rule.action
+    val button: @Composable (Boolean) -> Unit = { live ->
+        if (action != null) PhoneButton(
+            action.label, primary = action.id == "review" || action.id == "apply", enabled = enabled && live,
+            tag = if (live) "automation-${action.id}-${rule.id}" else null,
+        ) { if (live) act(action) }
+    }
+    Box(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.fillMaxWidth().focusRequester(ruleFocus)
+                .focusProperties { if (action != null) end = actionFocus }
+                .clickable(role = Role.Button, onClick = open).heightIn(min = 48.dp)
+                .padding(horizontal = PhoneTheme.space4, vertical = PhoneTheme.space3)
+                .testTag("automation-rule-${rule.id}"),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2), verticalAlignment = Alignment.CenterVertically) {
-                    Dot(rule.tone)
-                    Text(rule.title, style = PhoneFonts.body, color = palette.text)
-                }
-                // The two lines start under the name, past the dot.
-                Column(Modifier.padding(start = 8.dp + PhoneTheme.space2), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space2), verticalAlignment = Alignment.CenterVertically) {
+                Dot(rule.tone)
+                Text(rule.title, style = PhoneFonts.body, color = palette.text, modifier = Modifier.weight(1f))
+                RowChevron()
+            }
+            // The two lines start under the name, past the dot.
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp + PhoneTheme.space2), horizontalArrangement = Arrangement.spacedBy(PhoneTheme.space3)) {
+                Column(Modifier.weight(1f).align(Alignment.CenterVertically), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(rule.`when`, style = PhoneFonts.caption, color = palette.secondary)
                     NextRun(rule.next)
                 }
+                // The room the action takes, so the lines wrap before it; the action itself is drawn over this room,
+                // outside the row's press, at the row's bottom end.
+                if (action != null) Box(Modifier.align(Alignment.Bottom).alpha(0f).clearAndSetSemantics {}) { button(false) }
             }
-            Icon(PhoneIcons.chevronRight, contentDescription = null, tint = palette.muted, modifier = Modifier.size(16.dp))
         }
-        rule.action?.let { action ->
-            PhoneButton(
-                action.label, primary = action.id == "review" || action.id == "apply", enabled = enabled,
-                tag = "automation-${action.id}-${rule.id}",
-            ) { act(action) }
-        }
+        if (action != null) Box(
+            Modifier.align(Alignment.BottomEnd).padding(end = PhoneTheme.space4, bottom = PhoneTheme.space3)
+                .focusRequester(actionFocus).focusProperties { start = ruleFocus },
+        ) { button(true) }
     }
 }
 
@@ -633,7 +646,7 @@ internal fun ProjectsPage(page: PhoneProjectsPage, open: (String) -> Unit) {
                             Text(project.name, style = PhoneFonts.body, color = palette.text)
                             if (project.line.isNotEmpty()) Text(project.line, style = PhoneFonts.caption, color = palette.secondary)
                         }
-                        Icon(PhoneIcons.chevronRight, contentDescription = null, tint = palette.muted, modifier = Modifier.size(16.dp))
+                        RowChevron()
                     }
                 }
             }
@@ -756,7 +769,10 @@ private fun CostLimit(id: String, cost: PhoneProjectsPage.Cost, changes: Boolean
 
 private fun amountWords(usd: Double): String = if (usd == Math.rint(usd)) usd.toLong().toString() else usd.toString()
 
-/** Settings → Runbooks: the crew's guidance, built in and the person's own, each with the computer's own switch. */
+/**
+ * Settings → Runbooks: the crew's guidance, built in, the person's own and each project's own, each with the computer's
+ * own switch, and Apply beside a project runbook's waiting change.
+ */
 @Composable
 internal fun RunbooksPage(page: PhoneRunbooksPage, settings: PhoneSettings, changes: Boolean) {
     val palette = LocalPalette.current
@@ -769,9 +785,16 @@ internal fun RunbooksPage(page: PhoneRunbooksPage, settings: PhoneSettings, chan
             Column(Modifier.testTag("runbooks-group-${group.id}"), verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2)) {
                 SectionLabel(group.label)
                 group.empty?.let { NoteLine(it, palette.muted, tag = "runbooks-empty-${group.id}") }
-                if (group.books.isNotEmpty()) Rows(group.books) { book -> RunbookRow(book, enabled = changes) { on ->
-                    if (changes && book.id !in changing && on != book.enabled) scope.launch { settings.setRunbook(book.id, on) }
-                } }
+                if (group.books.isNotEmpty()) Rows(group.books) { book ->
+                    RunbookRow(
+                        book, enabled = changes,
+                        apply = { commit ->
+                            if (changes && book.id !in changing) scope.launch { settings.applyRunbook(book.id, commit) }
+                        },
+                    ) { on ->
+                        if (changes && book.id !in changing && on != book.enabled) scope.launch { settings.setRunbook(book.id, on) }
+                    }
+                }
             }
         }
         ProblemLine(problem)
@@ -780,7 +803,9 @@ internal fun RunbooksPage(page: PhoneRunbooksPage, settings: PhoneSettings, chan
 }
 
 @Composable
-private fun RunbookRow(book: PhoneRunbooksPage.Book, enabled: Boolean, set: (Boolean) -> Unit) {
+private fun RunbookRow(
+    book: PhoneRunbooksPage.Book, enabled: Boolean, apply: (String) -> Unit, set: (Boolean) -> Unit,
+) {
     val palette = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = PhoneTheme.space4, vertical = PhoneTheme.space3),
@@ -789,7 +814,12 @@ private fun RunbookRow(book: PhoneRunbooksPage.Book, enabled: Boolean, set: (Boo
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(book.name, style = PhoneFonts.body, color = palette.text)
             if (book.description.isNotEmpty()) Text(book.description, style = PhoneFonts.caption, color = palette.secondary)
+            book.from?.let { Text(it, style = PhoneFonts.caption, color = palette.secondary, modifier = Modifier.testTag("runbook-from-${book.id}")) }
+            for (note in book.notes.orEmpty()) Text(note, style = PhoneFonts.caption, color = palette.secondary)
             book.error?.let { Text(it, style = PhoneFonts.caption, color = palette.warning, modifier = Modifier.testTag("runbook-error-${book.id}")) }
+            book.apply?.let { change ->
+                PhoneButton(change.label, enabled = enabled, tag = "runbook-apply-${book.id}") { apply(change.commit) }
+            }
         }
         SettingsSwitch(book.enabled, enabled = enabled, name = book.name, tag = "runbook-${book.id}", set = set)
     }
@@ -821,7 +851,7 @@ private fun SettingsSwitch(on: Boolean, enabled: Boolean, name: String, tag: Str
  * page with them never changes a choice on the computer.
  */
 @Composable
-private fun Pills(choices: List<PhoneChoice>, value: String, enabled: Boolean = true, tag: String, choose: (String) -> Unit) {
+internal fun Pills(choices: List<PhoneChoice>, value: String, enabled: Boolean = true, tag: String, choose: (String) -> Unit) {
     val palette = LocalPalette.current
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(PhoneTheme.controlRadius)

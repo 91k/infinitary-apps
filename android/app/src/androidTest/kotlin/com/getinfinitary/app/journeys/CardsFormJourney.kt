@@ -18,16 +18,19 @@ import java.util.regex.Pattern
 
 /**
  * The `cards-form` part (scripts/android-test-plan.ts), what the iPhone's `testCardForm` checks: a card's body runs
- * inside its boundary, where an effect, the network, its parent and native code all refuse it and a press that tries
- * to leave the card goes nowhere; the card's own controls keep a full touch area; the default choice waits for the
+ * inside its boundary, where an effect, the network, its parent and native code all refuse it, its scripts find no
+ * WebRTC connection to make in its frame or in frames they make, and a press that tries to leave the card goes nowhere;
+ * the card's own controls keep a full touch area; the default choice waits for the
  * required answer; a sideways swipe on the head or the body changes cards, while a sideways drag on the body's own slider
  * moves the slider, one straight up from it scrolls the card and leaves the slider as it was, and an upward drag leaves
- * the card where it is; a held press on a choice's words picks it; and the answers and the staged value given before
- * paging away and back leave together with the choice.
+ * the card where it is; a held press on a choice's words picks it; the answers and the staged value given before
+ * paging away and back leave together with the choice; and a card's choices and a note's button take no press until
+ * its body has drawn, then light, and the default still waits for the body's required answer.
  *
  * Data: the disposable test home's cards fixture: the harbour choice with its required question, slider and staged
- * chart, the chart card and the tide note. Completion: the computer records the choice with North Basin and the
- * chart staged at zoom 2, and nothing leaked out of the body.
+ * chart, the chart card and the tide note; then a crewmate's decision and note whose bodies wait for their project
+ * typeface, which the home holds. Completion: the computer records the choice with North Basin and the chart staged at
+ * zoom 2, nothing leaked out of the body, and no press on an undrawn card reached the computer.
  */
 @RunWith(AndroidJUnit4::class)
 class CardsFormJourney : Journey() {
@@ -62,7 +65,13 @@ class CardsFormJourney : Journey() {
         picture("card-form-before-answer")
 
         reveal(By.text("Day chart"), "the body's light-theme words")
+        // INF-14701: no way the card's own scripts run finds a WebRTC connection, and the STUN and TURN server they name
+        // hears nothing.
+        val webRtc = runCatching { reveal(By.text(WEBRTC_REFUSED), "the body's WebRTC line", timeout = 20_000) }
         val before = home("card-state", method = "GET")
+        val heard = before.getJSONArray("webrtc")
+        assertTrue("The body's WebRTC line never read $WEBRTC_REFUSED; its server heard $heard\n${dump()}", webRtc.isSuccess)
+        assertEquals("The body's WebRTC server heard $heard", 0, heard.length())
         assertEquals("Nothing left the body before a press", 0, before.getInt("leaks"))
         eventually("The shown card is marked seen on the computer") { channels().contains("inf:cards:seen-update") }
         reveal(By.text("Try to leave the card"), "the body's leave button").click()
@@ -145,6 +154,56 @@ class CardsFormJourney : Journey() {
         val staged = values(answers, "chart").firstOrNull() ?: throw AssertionError("The staged chart did not leave with the choice: $past")
         assertEquals("The chart left staged at zoom 2: $past", 2, JSONObject(staged).getInt("zoom"))
         assertEquals("choose", past.getJSONObject("ending").getString("actionId"))
+
+        // INF-14156: a card's choices and a note's button take no press until its body has drawn at its height. Each
+        // body here waits for its project typeface, which the home holds, so both stand undrawn until it lets the font go.
+        home("hold-card-action", body = """{"channel":"inf:cards:typeface"}""")
+        val late = home("late-font-cards")
+        val decision = late.getString("decision")
+        val note = late.getString("note")
+        val lateCards = cardIds(decision, note)
+        showCard(decision)
+        home("card-action-held")
+        val send = requireVisible(By.res("card-action-send"), "the undrawn decision's default")
+        val wait = requireVisible(By.res("card-action-wait"), "the undrawn decision's Not now")
+        picture("card-form-undrawn-decision")
+        assertTrue("The default takes a press before its body drew\n${dump()}", !send.isEnabled)
+        assertTrue("Not now takes a press before its body drew\n${dump()}", !wait.isEnabled)
+        wait.click()
+        showCard(note)
+        val gotIt = requireVisible(By.res("note-done"), "the undrawn note's button")
+        picture("card-form-undrawn-note")
+        assertTrue("The note's button takes a press before its body drew\n${dump()}", !gotIt.isEnabled)
+        gotIt.click()
+        device.waitForIdle()
+        assertEquals("A press before the body drew sent a change", emptyList<String>(), sentFor(lateCards))
+        home("release-card-action")
+
+        reveal(By.text(late.getString("line")), "the note's words once its font loaded")
+        eventually("The note's button never lit once its body drew") { device.findObject(By.res("note-done"))?.isEnabled }
+        showCard(decision)
+        eventually("The default never lit once its body drew") { device.findObject(By.res("card-action-send"))?.isEnabled }
+        picture("card-form-drawn-decision")
+        // A press once the body drew reads its first answers, so the required reader still stops the default.
+        reveal(By.res("card-action-send"), "the drawn decision's default").click()
+        seeText("Answer each required question first.")
+        assertEquals("A refused default sent a change", emptyList<String>(), sentFor(lateCards))
+    }
+
+    /** The ids of the cards with these titles on the computer's stack. */
+    private fun cardIds(vararg titles: String): Set<String> {
+        val cards = home("card-state", method = "GET").getJSONArray("cards")
+        val ids = (0 until cards.length()).map { cards.getJSONObject(it) }.filter { it.optString("title") in titles }.map { it.getString("id") }
+        assertEquals("The computer holds the cards ${titles.toList()}", titles.size, ids.size)
+        return ids.toSet()
+    }
+
+    /** Each choice, close or note's done the phone sent for one of `cards`, as its channel and card. */
+    private fun sentFor(cards: Set<String>): List<String> {
+        val calls = home("card-state", method = "GET").getJSONArray("calls")
+        return (0 until calls.length()).map { calls.getJSONObject(it) }
+            .filter { it.getString("channel") in CHANGES && it.getJSONArray("args").optString(0) in cards }
+            .map { "${it.getString("channel")} ${it.getJSONArray("args").optString(0)}" }
     }
 
     /** The channels of every card change the phone sent the home. */
@@ -276,6 +335,9 @@ class CardsFormJourney : Journey() {
 
     private companion object {
         const val BOUNDARY = "effect refused · network refused · parent refused · native refused"
+        /** The body's WebRTC line once every way its scripts tried was refused (tests/e2e/scenarios/cardWebRtc.ts). */
+        const val WEBRTC_REFUSED = "WebRTC refused"
         const val CHART_WORDS = "The survey is ready for your reply."
+        val CHANGES = setOf("inf:cards:act", "inf:cards:close", "inf:cards:note-done")
     }
 }

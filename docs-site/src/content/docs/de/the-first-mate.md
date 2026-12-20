@@ -11,15 +11,17 @@ source:
   "#take-back-a-message":
     "582900af3a0f234f"
   "#add-pictures-and-files":
-    "57015463a538c14c"
+    "87bff9dba19626ee"
   "#talk-instead-of-typing":
     "3adc744187b46873"
+  "#call-your-first-mate":
+    "7ecc50eb7213885f"
   "#answer-it-on-a-card":
     "677d2fa50dbf1d37"
   "#the-whole-conversation":
     "4b139bdd46dd4da0"
   "#choosing-its-model":
-    "72df05391e84e110"
+    "1c170c380fa1cb10"
   "#keep-its-computer-on":
     "08c683de7b7b2fe4"
 title: Der erste Offizier
@@ -88,6 +90,9 @@ Bevor du sendest, wartet jedes Bild im Feld mit einer Vorschau, seinem Namen und
 Lass den Zeiger auf der Vorschau ruhen, oder geh mit Tab hin, um das Bild größer direkt über dem Feld zu sehen.
 Klick darauf oder drück Enter, um es groß zu öffnen: Die Pfeiltasten gehen durch die übrigen wartenden Bilder, **Aus der Nachricht entfernen** nimmt das gezeigte aus deiner Nachricht, und Esc schließt es.
 
+Auch ein langer eingefügter Text oder eine Textdatei, die im Feld wartet, lässt sich öffnen: Klick auf den Namen, oder geh mit Tab hin und drück Enter, um vor dem Senden alles zu lesen.
+Oben stehen Zeilenzahl und Größe, daneben **Aus der Nachricht entfernen**, und Esc schließt den Text; andere Dateien, etwa ein PDF, öffnen sich nicht aus dem Feld.
+
 ### Sprechen statt tippen {#talk-instead-of-typing}
 
 Drück oder halt die Diktiertaste, um zu sprechen.
@@ -96,6 +101,33 @@ Unter Linux und Windows ist die Taste die rechte Ctrl-Taste.
 Was du sagst, wird auf deinem Computer in Text umgewandelt, und du kannst es vor dem Senden bearbeiten.
 Du kannst so lange sprechen, wie du brauchst: etwa alle zwei Minuten kommen die bisherigen Worte in die Nachricht, während Infinitary weiter zuhört. Nach 20 Minuten hört es auf zuzuhören, behält jedes Wort und sagt es unter dem Nachrichtenfeld; der Tastendruck, mit dem du aufhören wolltest, startet nichts Neues.
 Um die Taste zu ändern oder das Diktat auszuschalten, nutz **Diktat** unter [Einstellungen → Allgemein](/de/settings/#general).
+
+### Deinen ersten Offizier anrufen {#call-your-first-mate}
+
+Bei einem Anruf sprichst du laut mit deinem ersten Offizier, und er antwortet laut.
+Er weiß, welche Karte vor dir liegt, und tut, worum du ihn bittest, wie bei einer getippten Nachricht.
+Bei einem Anruf von deinem Computer blättert er außerdem sofort durch deine Karten, sobald du darum bittest: die nächste, vorherige oder nächste neue Karte, eine Karte nach ihrem Titel, die Karte vor dir scrollen, sie maximieren, ihren Verlauf und die Tabs einer Aufgabenkarte, und die Karte vor dir beiseitelegen oder alle Karten zurückholen.
+Es beantwortet auch die Karte vorne für dich: Es wählt Optionen, tippt in ihre Felder und ihr Antwortfeld, antwortet in ihrem Verlauf und drückt eine Schaltfläche, deren Worte es dabei sagt; eine Schaltfläche, die auf deinen Klick wartet, etwa ein Merge, drückst weiterhin du.
+Das klappt mit jedem Live-Sprachmodell außer GPT-Live, das nur spricht.
+
+Wähl zuerst ein Live-Sprachmodell unter Einstellungen → **Intelligenz** → **Modelle** → **Live-Sprache**.
+Dort stehen die Stimmen, die deine Anmeldungen erreichen: Grok Voice mit einem Grok-Abo, die Live-Modelle von Gemini mit einem Gemini-Schlüssel, den du dort hinzufügst, GPT-Live und GPT-Realtime mit einer [eigenen API](/de/subscriptions-and-quota/#custom-api), die deinen OpenAI-Schlüssel unter `https://api.openai.com/v1` nutzt, Nova Sonic mit einem Amazon-Bedrock-Konto und Grok Voice über OpenRouter.
+Deine erste Wahl bei jedem Anbieter zeigt, was an ihn geht und wer den Anruf abrechnet.
+Danach folgt auf jede Wahl ein kurzer Testanruf, und das Modell bleibt nur gewählt, wenn dieser Anruf klappt.
+**Anrufe ausschalten** an derselben Stelle vergisst die Wahl.
+
+Zum Anrufen drück auf das Telefonsymbol am Ende des leeren Nachrichtenfelds oder drück ⌥⌘C (Ctrl+Alt+C unter Linux und Windows).
+Während der Anruf läuft:
+
+- Das Nachrichtenfeld bekommt eine Zeile mit **Anruf beenden**, dem Sprachpegel, der Dauer des Anrufs und **Stummschalten**, und du kannst weiter tippen.
+- Drück die Diktiertaste kurz, um stummzuschalten oder die Stummschaltung aufzuheben; solange stummgeschaltet ist, halt sie gedrückt, um zu sprechen.
+- Wenn die Einstellungen oder eine [maximierte Karte](/de/cards-and-decisions/#maximizing-a-card) das Nachrichtenfeld verdecken, behält die obere Leiste die Dauer des Anrufs, **Stummschalten** und **Anruf beenden**.
+- Was du gesagt hast und was dein erster Offizier antwortet, steht über dem Nachrichtenfeld und bleibt als Text in der Unterhaltung; der Ton wird nie aufbewahrt.
+
+Drück **Anruf beenden** oder noch einmal ⌥⌘C, um aufzulegen; Esc beendet nie einen Anruf.
+Wenn ein Anruf abbricht oder nicht starten kann, sagt eine Zeile unter dem Nachrichtenfeld, warum, mit einer Schaltfläche für den nächsten Schritt.
+Die Apps für iPhone, iPad und Android rufen deinen ersten Offizier genauso an, über deinen Computer ([iPhone und iPad](/de/iphone-and-ipad/#talk-to-your-first-mate)).
+Was ein Anruf sendet und an wen, steht unter [Was deinen Computer verlässt](/de/what-leaves-your-computer/#calls-with-your-first-mate).
 
 ### Auf einer Karte antworten {#answer-it-on-a-card}
 
@@ -132,6 +164,8 @@ Dein erster Offizier antwortet über eines deiner Abos.
 Um das Modell zu wählen, öffne Einstellungen → Intelligenz und nutz **Modell des ersten Offiziers**.
 **Automatisch (aus den Abos)** lässt Infinitary aus dem wählen, was deine Abos bieten.
 Eine Änderung gilt, sobald dein erster Offizier das nächste Mal untätig ist.
+Ein Wechsel zwischen zwei Modellen deines Claude-Abos oder zwischen zwei deiner anderen Abos, etwa Codex und GitHub Copilot, behält die Unterhaltung bei.
+Ein Wechsel zwischen deinem Claude-Abo und einem anderen beginnt dort eine neue Unterhaltung: Dein erster Offizier bekommt eine kurze Zusammenfassung seiner letzten Durchgänge, und die Aktivität sagt, dass er eine neue Unterhaltung beginnt.
 
 Hast du zwei Konten beim selben Anbieter, heißt die Zeile **Modell und Konto des ersten Offiziers**, und du kannst auch das Konto wählen.
 Die Arbeit deiner Crew kann ein anderes Konto bevorzugen: Nutz **Für Crew-Arbeit bevorzugen** im Menü dieses Kontos.

@@ -69,6 +69,7 @@ export type DraftDeps = {
    * does not hold, which sends nothing until it does.
    */
   lifecycle: (cardId: string) => string | null | undefined;
+  /** Shows another window's change here; its write may reach `changed` before it returns. */
   apply: (cardId: string, parts: DraftParts) => void;
   send: (cardId: string, change: CardDraftChange) => Promise<CardDraftChanged>;
   /** Whether a change can reach the first mate's computer now. */
@@ -157,6 +158,12 @@ export class DraftSync {
    * answer the body shows once typing stops.
    */
   private readonly placed = new Map<string, Map<string, { taken: unknown; shown: unknown }>>();
+  /**
+   * The card whose draft `apply` is writing now. That write reaches
+   * `changed` at once, and is no reading of the body's: ending a placing
+   * there would let the body's next reading send its held words back.
+   */
+  private applying: string | null = null;
   private welcomed = false;
 
   constructor(private readonly deps: DraftDeps) {}
@@ -228,7 +235,7 @@ export class DraftSync {
     for (const [part, value] of this.flying.get(cardId)?.parts ?? []) expected.set(part, value);
     const marked = this.dirtyOf(cardId);
     let moved = false;
-    const placed = this.placed.get(cardId);
+    const placed = this.applying === cardId ? undefined : this.placed.get(cardId);
     for (const [part, value] of now) {
       const before = was.get(part);
       const held = placed?.get(part);
@@ -412,6 +419,9 @@ export class DraftSync {
     for (const [part, value] of partsOfDraft(latest)) {
       const elsewhere = !was || canonical(was.get(part)) !== canonical(value);
       const refused = sent?.has(part) === true && canonical(sent.get(part)) !== canonical(value);
+      // What this window sent and the draft kept is what its body showed when it went. Handed
+      // back, it would undo a pick the body made since and has not reported yet.
+      if (sent?.has(part) === true && !refused) continue;
       if (!elsewhere && !refused) continue;
       if (marked?.has(part) || flying?.has(part)) continue;
       // A value this window already shows goes nowhere at the first take;
@@ -423,7 +433,12 @@ export class DraftSync {
     if (!stale) this.heard.set(cardId, draft);
     this.persist(cardId);
     if (take.size === 0) return;
-    this.deps.apply(cardId, draftParts(take));
+    this.applying = cardId;
+    try {
+      this.deps.apply(cardId, draftParts(take));
+    } finally {
+      this.applying = null;
+    }
     this.notePlaced(cardId, take, local);
   }
 

@@ -15,6 +15,7 @@ import type { ChangePresentation, MergeCardRequest } from "@shared/changePresent
 import { describe, expect, it, vi } from "vitest";
 import {
   askedOn,
+  endTurn,
   fakeCrewmate,
   fakeCrewTimersEachTest,
   intentOf,
@@ -23,7 +24,9 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import { mergeAsks, readingsNone } from "../../../tests/helpers/mergeReadings";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { standingApproval } from "../../../tests/helpers/settleHarness";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import type { ComputerCopiesSide } from "../computers/copies";
 import { nativeServing } from "../decisions/decisionModel";
@@ -35,8 +38,9 @@ import {
   presentationMarkdown,
 } from "../forge";
 import { DecisionStore } from "../storage/decisionStore";
+import { seedTask } from "../tasks/seedTask";
 import { seedProject } from "../workspace/seedProject";
-import { coveredNextStep } from "./mergeAuthorization";
+import { coveredNextStep, mergeHold } from "./mergeAuthorization";
 import type { MergeCardWalk } from "./mergeCardSteps";
 import { heldLine } from "./settleCardFacts";
 import { renderWake } from "./wakes";
@@ -1110,6 +1114,8 @@ describe("the merge question's answer on a merge card the captain clicks", () =>
   };
   const asked = (directions: (typeof direction)[]) => {
     const decide = vi.fn<EventScreenModels["decide"]>(async (_caller, _state, questions) => {
+      const readings = readingsNone(questions);
+      if (readings) return readings;
       const serving = nativeServing(questions, "meter-decision-model");
       return {
         merge: { value: "unsure", outcome: "abstained", version: serving.versions.merge ?? "" },
@@ -1147,7 +1153,7 @@ describe("the merge question's answer on a merge card the captain clicks", () =>
 
   it("adds no line when the decision model cannot tell, while Activity keeps its answer", async () => {
     const { body, activity, decide } = await shown([direction]);
-    expect(decide).toHaveBeenCalledTimes(1);
+    expect(mergeAsks(decide)).toBe(1);
     expect(activity).toEqual([
       "Version 5ca2d466ee21: The decision model could not tell whether a direction covers this merge.",
     ]);
@@ -1160,4 +1166,331 @@ describe("the merge question's answer on a merge card the captain clicks", () =>
     expect(decide).not.toHaveBeenCalled();
     expect(body).toContain("No standing direction covers this merge.");
   });
+});
+
+describe("a merge the app took under a direction when the directions change", () => {
+  // INF-14302: recording one unrelated direction ended every waiting merge a
+  // direction had approved, with words that said the direction no longer
+  // approved it. The captain's ask: ask the merge question again at the same
+  // version, and when an approval does end, say what changed.
+  const tests = {
+    id: "d-meter-tests",
+    text: "In meter, a pull request that changes only tests (adds or repairs tests, never weakening, skipping or deleting one) merges on its own once all checks pass.",
+    revision: 5,
+    origin: "captain-turn" as const,
+    heard: { from: "turn" as const },
+    scope: "meter",
+  };
+  const sweep = {
+    id: "d-meter-sweep",
+    text: 'In meter, a fix started by the daily 2 AM backlog fix sweep merges on its own once all checks pass, "unless any risk assessment dimension is high".',
+    revision: 1,
+    origin: "captain-turn" as const,
+    heard: { from: "turn" as const },
+    scope: "meter",
+  };
+  const offerUnderDirection = async (later: string[], sentThenPushed = false) => {
+    const directions = [tests];
+    const answers = ["merge:d:d-meter-tests", ...later];
+    const decide = vi.fn<EventScreenModels["decide"]>(async (_caller, _state, questions) => {
+      const readings = readingsNone(questions);
+      if (readings) return readings;
+      const serving = nativeServing(questions, "meter-decision-model");
+      const value = answers.shift() ?? "unsure";
+      return {
+        merge: {
+          value,
+          outcome: value === "unsure" ? "abstained" : "answered",
+          version: serving.versions.merge ?? "",
+        },
+      };
+    });
+    const at = await ready("green", true, {
+      mergeDecision: (db) => ({
+        models: { allowsUse: () => true, switchMark: () => 0, decide },
+        ledger: new DecisionStore(db),
+        words: () => "Share the meter fix",
+        directions: () => directions,
+      }),
+      copiesOf: () =>
+        ({
+          fileStats: async () => [
+            { path: "src/meter/reading.test.ts", status: "M", added: 18, deleted: 0 },
+          ],
+        }) as unknown as ComputerCopiesSide,
+    });
+    if (sentThenPushed) {
+      const url = "https://github.com/octo/meter/pull/7";
+      seedDelivery(at.tasks, at.taskId, {
+        prUrl: url,
+        draftHandoff: {
+          number: 7,
+          url,
+          origin: "https://github.com/octo/meter.git",
+          branch: at.tasks.get(at.taskId)!.branch,
+          head: PUSHED,
+          round: "review-only",
+          draft: false,
+          attempt: { offer: "send", confirmed: true },
+        },
+      });
+    }
+    const answer = await at.call({ id: "merge-meter" });
+    await tick();
+    const approval = () => at.tasks.get(at.taskId)?.delivery?.mergeAuthorization;
+    const activity = () =>
+      at.tasks
+        .timeline(at.taskId)
+        .filter((event) => event.data?.mergeDecision !== undefined)
+        .map((event) => event.text);
+    return { at, directions, decide, approval, activity, answer };
+  };
+
+  it("offers the pushed version to the captain without asking a covering merge direction", async () => {
+    const { at, decide, activity, approval, answer } = await offerUnderDirection([], true);
+    expect(answer).toContain("Showed the merge card");
+    expect(decide).not.toHaveBeenCalled();
+    expect(activity()).toEqual([]);
+    expect(approval()).toBeUndefined();
+    const card = at.cards().find((entry) => entry.title === "The meter reads true");
+    expect(card?.actions.some((action) => action.effect?.kind === "merge")).toBe(true);
+    expect(at.tasks.get(at.taskId)?.delivery?.completionOffers?.at(-1)).toMatchObject({
+      prNumber: 7,
+      headSha: HEAD,
+      afterDraft: "review-only",
+    });
+  });
+
+  it("asks again at the same version once a direction is added, and the approval stands on the new answer", async () => {
+    const { at, directions, decide, approval, activity } = await offerUnderDirection([
+      "merge:d:d-meter-tests",
+    ]);
+    const first = approval();
+    expect(first).toMatchObject({ status: "standing", issuer: "direction" });
+    await endTurn(at.crewmate, at.taskId);
+    directions.push(sweep);
+    at.supervisor.settling.kept.directionsChanged();
+    await tick();
+    expect(mergeAsks(decide)).toBe(2);
+    expect(activity()).toEqual([
+      `Version 5ca2d466ee21: Under your direction d:d-meter-tests: “${tests.text}”`,
+      `Version 5ca2d466ee21: Under your direction d:d-meter-tests: “${tests.text}”`,
+    ]);
+    expect(approval()?.status).not.toBe("invalidated");
+    expect(approval()?.id).toBe(first?.id);
+    expect(approval()?.direction?.id).toBe("d-meter-tests");
+    expect(approval()?.direction?.row).toBeGreaterThan(first?.direction?.row ?? Infinity);
+  });
+
+  it("ends the approval naming the added direction and the new answer when asking again cannot tell", async () => {
+    const { at, directions, decide, approval } = await offerUnderDirection(["unsure"]);
+    await endTurn(at.crewmate, at.taskId);
+    directions.push(sweep);
+    await at.supervisor.settling.kept.runMergeAuthorization(at.taskId);
+    await tick();
+    expect(mergeAsks(decide)).toBe(2);
+    expect(approval()).toMatchObject({
+      status: "invalidated",
+      reason:
+        "direction d:d-meter-sweep was added, and read again at this version, the decision model could not tell whether a direction covers this merge",
+    });
+  });
+});
+
+describe("a new merge card after a repair changed the work the captain approved (INF-15301)", () => {
+  // The captain's ask: "why do batch repairs ask for my merge now? don't i have
+  // standing direction to auto merge all batch repairs like this?" On a project
+  // that asks before merging, with the merge question on, a repair that changed
+  // the approved work ends the kept approval with no hold, so its new merge card
+  // is asked of the standing directions (docs/delivery-rigor.md, "Ends").
+  const tests = {
+    id: "d-meter-tests",
+    text: "In meter, a pull request that changes only tests (adds or repairs tests, never weakening, skipping or deleting one) merges on its own once all checks pass.",
+    revision: 5,
+    origin: "captain-turn" as const,
+    heard: { from: "turn" as const },
+    scope: "meter",
+  };
+  const APPROVED = "0b8e2f4a6c1d3e5f7a9b0c2d4e6f8a1b3c5d7e9f";
+  const repairedThenOffered = async (answer: string) => {
+    const decide = vi.fn<EventScreenModels["decide"]>(async (_caller, _state, questions) => {
+      const readings = readingsNone(questions);
+      if (readings) return readings;
+      const serving = nativeServing(questions, "meter-decision-model");
+      return {
+        merge: {
+          value: answer,
+          outcome: answer === "unsure" ? "abstained" : "answered",
+          version: serving.versions.merge ?? "",
+        },
+      };
+    });
+    const at = await ready("green", true, {
+      mergeDecision: (db) => ({
+        models: { allowsUse: () => true, switchMark: () => 0, decide },
+        ledger: new DecisionStore(db),
+        words: () => "Share the meter fix",
+        directions: () => [tests],
+      }),
+      copiesOf: () =>
+        ({
+          fileStats: async () => [
+            { path: "src/meter/reading.test.ts", status: "M", added: 18, deleted: 0 },
+          ],
+        }) as unknown as ComputerCopiesSide,
+    });
+    // The captain clicked Merge at APPROVED; the repair to HEAD waits on an
+    // independent assessment, which finds that it changed the approved work.
+    const assessor = seedTask(at.tasks, {
+      id: "assess-meter-repair",
+      title: "Assess the meter repair",
+      status: "running",
+      parentId: at.taskId,
+    });
+    seedDelivery(at.tasks, at.taskId, {
+      mergeAuthorization: standingApproval({
+        approvedHead: APPROVED,
+        undecided: {
+          fromHead: APPROVED,
+          toHead: HEAD,
+          newBase: "acd0b92e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c",
+          impact: "unknown",
+          changedPaths: [],
+          evidence: "Rebuilt the batch fix on the newer main.",
+          validation: "The meter test passed at the repaired version.",
+          generation: 1,
+          at: 1,
+          assessment: { taskId: assessor.id, at: 2 },
+        },
+      }),
+    });
+    await at.supervisor["reviews"].settleRepairAssessment(
+      { id: assessor.id },
+      "impact: changed-work\nThe repair also dropped one of the two test edits.",
+    );
+    const ended = at.tasks.get(at.taskId)?.delivery?.mergeAuthorization;
+    expect(ended).toMatchObject({ status: "invalidated", holds: false });
+    expect(mergeHold(at.tasks.get(at.taskId)?.delivery)).toBeUndefined();
+    await vi.waitFor(() =>
+      expect(heard(at.crewmate)).toContain(
+        "The captain's standing directions are read on your new merge card, so the app approves it once its checks pass only when the merge question names a direction of theirs that covers it; otherwise the card asks the captain.",
+      ),
+    );
+    const reply = await at.call({ id: "merge-meter" });
+    await tick();
+    const card = at.cards().find((entry) => entry.title === "The meter reads true");
+    return {
+      reply,
+      decide,
+      card,
+      approval: at.tasks.get(at.taskId)?.delivery?.mergeAuthorization,
+    };
+  };
+
+  it("asks the merge question on the new card, and the app approves it under the captain's direction", async () => {
+    const { reply, decide, card, approval } = await repairedThenOffered("merge:d:d-meter-tests");
+    expect(reply).toContain("Showed the merge card");
+    expect(mergeAsks(decide)).toBe(1);
+    expect(approval).toMatchObject({
+      status: "standing",
+      issuer: "direction",
+      approvedHead: HEAD,
+      direction: { id: "d-meter-tests" },
+    });
+    expect(card?.actions.some((action) => action.effect?.kind === "merge")).toBe(false);
+  });
+
+  it("leaves the new card asking the captain when the merge question cannot tell", async () => {
+    const { decide, card, approval } = await repairedThenOffered("unsure");
+    expect(mergeAsks(decide)).toBe(1);
+    expect(approval).toMatchObject({ status: "invalidated", approvedHead: APPROVED });
+    expect(card?.actions.some((action) => action.effect?.kind === "merge")).toBe(true);
+  });
+});
+
+/**
+ * Formal verification, a bounded check (INF-14726): a saved-story merge card goes up only
+ * when the newest story revision is bound at the version the change is at - published and
+ * confirmed on its pull request, or, with nothing published, confirmed on its pushed branch -
+ * whatever older binding the story record keeps beside it. A batched change opened later as
+ * a pull request of its own kept its confirmation on the pushed branch beside its
+ * publication, and every merge card call was refused. Each case is one combination of the
+ * record's confirmation on the pushed branch, its publication and the change's version.
+ */
+describe("which story binding lets a saved-story merge card up (INF-14726)", () => {
+  /** The version an older story revision was bound at. */
+  const EARLIER = "ab0b7e9c3f5d2e8a1b4c6d9e0f2a3b5c7d8e9f01";
+  const bound = (story: ChangePresentation, state: "confirmed" | "sending" = "confirmed") => {
+    const region = presentationMarkdown(story, new Map(), "passed");
+    return {
+      revision: story.revision,
+      head: story.head,
+      state,
+      region,
+      regionHash: createHash("sha256").update(region).digest("hex"),
+      contentHash: presentationContentHash(story),
+      number: 7,
+    };
+  };
+  const completions = ["none", "newest", "older"] as const;
+  const publications = ["none", "newest", "older", "newest still sending"] as const;
+  const versions = ["the story's", "moved past it"] as const;
+  const cases = completions.flatMap((completion) =>
+    publications.flatMap((publication) =>
+      versions.map((version) => ({
+        completion,
+        publication,
+        version,
+        shows:
+          version === "the story's" &&
+          (publication === "newest" || (publication === "none" && completion === "newest")),
+      })),
+    ),
+  );
+
+  it.each(cases)(
+    "confirmed on the branch: $completion, published: $publication, change at $version - shows $shows",
+    async ({ completion, publication, version, shows }) => {
+      const at = await ready();
+      at.publish(2, HEAD);
+      const newest = at.tasks.delivery.changePresentation(at.taskId)?.revisions.at(-1);
+      if (!newest) throw new Error("No story revision 2");
+      const older = { ...newest, revision: 1, head: EARLIER };
+      at.tasks.delivery.updateChangePresentation(at.taskId, () => ({
+        revisions: [older, newest],
+        receipts: [],
+        ...(completion === "none"
+          ? {}
+          : {
+              completion: {
+                revision: completion === "newest" ? 2 : 1,
+                head: completion === "newest" ? HEAD : EARLIER,
+                contentHash: presentationContentHash(completion === "newest" ? newest : older),
+              },
+            }),
+        ...(publication === "newest"
+          ? { publication: bound(newest), published: bound(newest) }
+          : {}),
+        ...(publication === "older" ? { publication: bound(older), published: bound(older) } : {}),
+        ...(publication === "newest still sending"
+          ? { publication: bound(newest, "sending"), published: bound(older) }
+          : {}),
+      }));
+      seedDelivery(at.tasks, at.taskId, { headSha: version === "the story's" ? HEAD : PUSHED });
+      const answer = await at.call(
+        { id: "merge-meter" },
+        { did: [], ready: { revision: 2, title: "The meter reads true", head: HEAD } },
+      );
+      await tick();
+      const card = at.cards().find((entry) => entry.title === "The meter reads true");
+      if (shows) {
+        expect(answer).toContain("Showed the merge card from story revision 2");
+        expect(merges(card)).toHaveLength(1);
+      } else {
+        expect(answer).not.toContain("Showed the merge card");
+        expect(answer).toContain("Missing (card):");
+        expect(card).toBeUndefined();
+      }
+    },
+  );
 });

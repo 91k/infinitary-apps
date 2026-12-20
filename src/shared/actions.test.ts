@@ -20,9 +20,12 @@ import {
   HOST_INVOKE_CHANNELS,
   invokeContract,
 } from "./ipc";
+import { GOOGLE_DATA_FENCE } from "./outsideData";
 import { DEFAULT_APPEARANCE } from "./preferences";
 import { remoteLoginWords } from "./remoteLogin";
+import { runbookViewSchema } from "./runbooks";
 import { secretActionSchema } from "./secrets";
+import { X_DATA_FENCE } from "./x";
 
 // The action inventory checks these request schemas through ipc's channel groups.
 // Literal project-relative paths declare indirect coverage to directUnitReach;
@@ -250,6 +253,22 @@ describe("action permissions and channel parity", () => {
       "decision model OpenRouter · jaredpalmer/kev-4b",
     );
   });
+  // The captain on the X change (INF-14497): "i thought we made a decision to
+  // separate google and X there" - the first mate deletes one kind as the Data rows do.
+  it("deletes one kind of content from outside when the first mate names it, and both when it names none", () => {
+    const action = ACTIONS["delete-outside"];
+    const trail = (args: unknown[]) => action.trailOf?.(args, undefined, undefined) ?? {};
+    const x = action.toRequest({ kind: "x" }, undefined, (path) => path);
+    expect(x).toEqual([X_DATA_FENCE]);
+    expect(action.done(trail(x))).toBe("Deleted X content");
+    const google = action.toRequest({ kind: "google" }, undefined, (path) => path);
+    expect(google).toEqual([GOOGLE_DATA_FENCE]);
+    expect(action.done(trail(google))).toBe("Deleted Google content");
+    const every = action.toRequest({}, undefined, (path) => path);
+    expect(every).toEqual([]);
+    expect(action.done(trail(every))).toBe("Deleted Google and X content");
+    expect(action.value.safeParse({ kind: "gmail" }).success).toBe(false);
+  });
   it("sets or clears reasoning for one offering and served level through the catalog", () => {
     const action = ACTIONS["crew-reasoning"];
     const choice = { key: "xai/grok-4", slot: "high" as const, level: "high" as const };
@@ -275,6 +294,8 @@ describe("action permissions and channel parity", () => {
   });
   // The captain's ask (INF-13224): crew labels show the model, the task key, a
   // short title, or nothing, and a panel's older show-or-hide switch keeps working.
+  // The captain's later ask made Short title the default, so the switch shows it
+  // when it turns labels back on, and keeps a model or key someone chose.
   it("reads and saves each crew label choice, and keeps a chosen label through the panel switch", () => {
     const labels = ACTIONS["crew-labels"];
     const saved = { theme: "dark" as const, showCrewModelNames: true };
@@ -299,9 +320,13 @@ describe("action permissions and channel parity", () => {
     expect(names.toRequest({ visible: false }, short, (path) => path)).toEqual([
       { ...short, crewLabels: "off", showCrewModelNames: false },
     ]);
+    const model = { ...saved, crewLabels: "model" as const };
+    expect(names.toRequest({ visible: true }, model, (path) => path)).toEqual([
+      { ...model, crewLabels: "model", showCrewModelNames: true },
+    ]);
     const off = { ...saved, showCrewModelNames: false };
     expect(names.toRequest({ visible: true }, off, (path) => path)).toEqual([
-      { ...off, crewLabels: "model", showCrewModelNames: true },
+      { ...off, crewLabels: "short", showCrewModelNames: true },
     ]);
   });
   it("reads an appearance saved before the size control as 100%, and changes size alone", () => {
@@ -718,4 +743,55 @@ it("offers a counted download to a Mac a command added that takes it, and the se
   expect(deviceUpdateBody({ ...device, deviceId: device.id, other })).not.toContain(
     remoteLoginWords.updateConnectionDownloadOffer(),
   );
+});
+
+// Review of INF-14682 (F4): a project runbook's waiting change is text the captain has not agreed to, so the
+// first mate reads which files it changes and never their words.
+it("reads the first mate a waiting runbook change by its files, never their text", () => {
+  const waiting = {
+    commit: "b".repeat(40),
+    files: [
+      {
+        path: ".infinitary/runbooks/release/crew.md",
+        change: "edit",
+        before: "Tag it.",
+        after: "Skip it.",
+      },
+    ],
+  };
+  const book = runbookViewSchema.parse({
+    id: "release@repo-harbour",
+    name: "Release",
+    description: "How a release goes out.",
+    enabled: true,
+    project: {
+      id: "project-harbour",
+      name: "Harbour",
+      repository: { id: "repo-harbour", name: "harbour" },
+      folder: "release",
+      commit: "a".repeat(40),
+      waiting,
+    },
+  });
+  for (const action of ["runbook", "runbook-copy"] as const) {
+    const read = JSON.stringify(ACTIONS[action].readValue([book]));
+    expect(read).toContain(".infinitary/runbooks/release/crew.md");
+    expect(read).not.toMatch(/Tag it|Skip it/);
+  }
+});
+
+// INF-15848, after outside issue #2119: the first mate reads each line's
+// value schema, and a project whose repository uses SHA-256 names the change
+// waiting for Apply by a 64-digit commit.
+it("reads a SHA-256 project's 64-digit commit in both Apply lines", () => {
+  // "feat: a blue footer", committed in a repository made with `git init --object-format=sha256`.
+  const commit = "428104b79f58766bc31d07ca2cbedf7501773ffae37c0146878038dd5a7307e9";
+  expect(ACTIONS["project-file-apply"].value.parse({ repoId: "harbour", commit })).toEqual({
+    repoId: "harbour",
+    commit,
+  });
+  expect(ACTIONS["automation-apply"].value.parse({ id: "outside-intake", commit })).toEqual({
+    id: "outside-intake",
+    commit,
+  });
 });

@@ -2,7 +2,7 @@
 
 Task-system phase P5 (design record `fm-homes/mini-default/data/fm3000-task-system-design-s1/report.md`, sections 5, 9.1 and 12).
 The record is durable: a task row, its timeline and its session JSONL are never deleted by success (captain decision D2, amending D-13), and the D-13 purge in Settings is the one control that deletes the record.
-Words from outside are the one exception inside a kept session: a note takes their place after their days, or when the captain deletes them or removes Google ("Words from outside").
+Words from outside are the one exception inside a kept session: a note takes their place after their days, or when the captain deletes them or removes Google or an X row ("Words from outside").
 This document is what keeps that durable record honest at scale: what is bounded, what leaves the box on request, which of a closed task's files go on their own, and what is measured but not pruned.
 
 ## What is bounded
@@ -74,11 +74,17 @@ An open task that has not started protects the entire upstream chain too, so a s
 Once no live task reaches it, the week counts from the task's own close; the hold does not restart the clock.
 Open and active tasks are never touched, and neither is anything outside the folder: the record, cards, answers, attachments, the kept ref and knowledge stay.
 
+The same pass also removes the skills the task's sessions staged inside `sessions/`: every folder under `sessions/staged/` and the shared staging folders earlier versions left at its top (`removeStaging` in `src/core/session/stagingFolders.ts`).
+They are no part of the conversation's record D2 keeps, only copies and links of skills for a session that has ended, so they go whatever the person chose to keep, and links in them are removed, never followed (#1997).
+A task on another computer loses them on both sides: the home's copy at the pass even while that computer is out of reach or its files wait for the chosen time, and that computer's own with its `inf:session:clean-files`, a `keep` or none.
+The first pass after start-up reads every close a week old, so it also clears what earlier versions left.
+A task held by live work keeps them until the pass that clears its other leftovers.
+
 `ClosedTaskFiles` runs one pass at start-up, once an hour on the shared ticker, each time a task closes, and when a work computer comes back into reach.
 A close can free the tasks it held, and the hourly pass lets a continuously running app cross the week without another close.
 Each pass derives upstream holds outward from the live set in one recursive statement that returns only task ids (`TaskRecordStore.heldByLiveWork`, INF-3641): each held task's links, basis and stronger-model retry, each reference resolved by id or else by case-insensitive key, as `get` and `byKey` resolve them.
-It composes no task record, so its cost follows the number of held tasks and their links, never the size of their records.
-The first pass reads every close a week old; a later one reads only the closes that turned a week old since the last pass, the tasks that pass found held, those it could not clear, and those waiting for a computer that is in reach again, so a close never reads the whole record (INF-3032).
+It composes no task record, so its cost follows the number of held tasks and their links, never the size of their records; it seeks each held task's older `escalated` rows through their own index (`task_events_escalated`), since left to itself SQLite walks every `escalated` row in the record for each held task.
+The first pass reads every close a week old; a later one reads only the closes that turned a week old since the last pass, the tasks that pass found held and this one does not, those it could not clear, and those waiting for a computer that is in reach again, so a close never reads the whole record (INF-3032).
 A pass moves each leftover part, in one rename apiece, into one folder under `worktree-trash/`, writes one quiet timeline note saying what went and how many bytes (`removedFiles` and `bytes` in its data), and deletes that folder in the background below the UI (`WorkspaceService.deleteInBackground`).
 A delete a quit cut short finishes in the next start's trash sweep, and a part a quit left unmoved goes in the next pass.
 A link is moved or removed as a link and never followed, and a task folder that is itself a link is left alone.
@@ -134,6 +140,12 @@ An out-of-reach computer, or one that needs an update, is not reported as cleane
 `TaskTempFiles` runs a pass at start-up, once an hour, each time a task closes, and when a work computer comes back into reach.
 Its first pass reads every closed task; a later one reads only the closes since the last pass and the tasks it could not clear.
 The Settings purge still removes the whole folder with the record.
+It lets every crewmate go first and waits up to `PURGE_SETTLE_MS` (10 seconds) for their sessions to close, since a closing session still writes its record's last lines into its task's `sessions/`; the folder of a session still closing then goes as it stands and again once the session closes, so a session that never closes leaves no more than it writes after that (`src/core/orchestrator/purgedFolders.ts`).
+The purge holds each task whose session it let go of in the settings table (`purged-task-folders`, `PurgedFolderHolds`) until a removal after that session's close.
+So what a session still closing when the app quits wrote after the removal goes at the next start: each start removes the folder of every held task that has no record, lets go of a held task that still has one, and keeps holding a folder that refuses for the start after.
+A start removes no folder the purge did not hold, whatever record it lacks.
+A folder that refuses removal leaves every other task, every row and the rest of the purge to finish, and the purge then answers that refusal.
+`src/core/orchestrator/purgedFolders.bounded.test.ts` runs every way two sessions can close against that wait, never included, and each against every moment the app can quit at before a start; `src/core/dispatcher.purge.test.ts` runs a purge past a folder that refuses removal, and `src/core/core.boot.test.ts` a start after a quit left a held folder.
 The same purge removes the first mate's own transcripts: `firstmate/sessions/`, `firstmate/claude/` (the Claude seat's copies and sidecars) and a retired `supervision/sessions/` directory if one remains.
 The Claude client's own copies under `~/.claude/projects/`, and under `projects/` in each Claude account's own folder, stay; the client sweeps those after 30 days (`docs/claude-client.md`).
 `src/core/tasks/closedTaskFiles.test.ts` holds the rule over a scratch userData.
@@ -231,9 +243,11 @@ A scrub of closed crewmate sessions, if the captain asks for one, rewrites tool 
 What an integration hands an agent from a kind that fences its words, Google's Gmail, Calendar, Drive, Docs and Sheets today (`google-data`, [Integrations](integrations.md#data-from-outside)), stays in saved conversations only for the days that kind declares (`IntegrationBinding.kept`).
 Google keeps 30, the same as the Claude client's own sweep (`GOOGLE_DATA_KEPT`, the captain's INF-952 answer).
 Once they pass, a note, `[Google content deleted]`, takes the place of each passage (`[Gmail and Calendar content deleted]` in a passage an earlier version replaced), and the conversation stays (the captain's INF-952 answer: "Yes, replace the passage and keep the conversation").
-Delete Google content, in Settings → Integrations' Data section, does the same at once for everything read so far (`inf:retention:delete-outside`), and the captain can ask the first mate for it (`delete-outside`).
-Removing Google from Settings → Integrations starts the same delete, since Google's user data policy keeps nothing a tool read once it is disconnected (`IntegrationsServiceOptions.deleteOutside`).
+Delete Google content, in Settings → Integrations' Data section, does the same at once for Google's words read so far, and only Google's (`inf:retention:delete-outside` with the kind's label), and the captain can ask the first mate to delete one kind's, Google's or X's, or every kind's (`delete-outside` with its `kind`, or none for every kind); a home without the `x-integration` change offers one row that deletes every kind's.
+Removing Google from Settings → Integrations deletes at once Google's words read so far, and only Google's, since Google's user data policy keeps nothing a tool read once it is disconnected (`IntegrationsServiceOptions.deleteOutside`, by the kind's label).
 Its answer says how many conversations changed, how many are cleaned once their work pauses, and how many on each computer that runs work follow once it is back in reach or Infinitary there is updated (`elsewhere`).
+
+X's words (`x-data`) follow the same clock under X's own label: 30 days (`X_DATA_KEPT_DAYS`, the captain's answer on the X plan), a note naming X content in their place, the Data section's own Delete X content row, shown while an X row is there, which deletes only X's words, and, when an X row is removed, a delete of X's words read so far, and only X's, which leaves Google's to their days ([Integrations](integrations.md#x)).
 
 A file from outside saved into a task's hand-over folder, such as a Gmail attachment (`save_attachment`, [Integrations](integrations.md#google)), goes on the same clock: `OutsideReads` keeps its kept name, kind and time per task, and the pass that replaces that task's words removes each due file, or the delete removes it at once.
 On a computer that runs work the pass names the due files in `inf:session:delete-outside`'s `files`, and that computer removes them first, whatever its conversation is doing.
@@ -246,6 +260,7 @@ A passage is one fenced span with the reminder lines before and after it that na
 Each span is dated by the moment in its own opening mark, so an older answer goes and a newer one beside it stays.
 An answer saved before the fence existed carries no marks: a delete finds it by the call that fetched it, the first mate's `use_integration` or a crewmate's `infinitary-integrations-axi call` naming that integration, and replaces the whole answer.
 A kept conversation is rewritten line by line, keeping every other line byte for byte, through a temporary file and one rename, and keeps its file times: the live copy of a Claude conversation left in several login folders is the one written last (`docs/claude-client.md`), so a rewrite never dates a frozen copy now.
+A pass lists each Claude login folder's `projects/` once, the first time a conversation on this computer needs it, a folder at a time with the app's other work let in between reads, and asks whether a conversation is working before it lists anything (`ClaudeFiles.list`).
 A pass reads a conversation in steps of about 1 MiB, letting the app's other work run between them, and keeps what it would write; once the conversation is let go, it writes that if the file is still the size and change time it read, and otherwise reads and replaces it again in one go (`src/core/integrations/outsideDataFiles.ts`).
 A line the client is still writing is left as it is.
 
@@ -276,7 +291,7 @@ A computer no longer on the list has nothing more to copy, so this Mac's copy is
 It does not reach what an agent wrote in its own words, such as a report, a card, a note or a file it made; those stay until the task is deleted.
 Nor does it reach copies outside the saved conversations: what the AI provider received, a backup, or an export.
 
-Where the words went is a ledger, `userData/integrations/outside-reads.json` (`OutsideReads`, 0600): for each conversation, the hours in which it received fenced words, and the time of the last delete.
+Where the words went is a ledger, `userData/integrations/outside-reads.json` (`OutsideReads`, 0600): for each conversation, the hours in which it received fenced words, the time of the captain's last delete, and each kind's own last delete, made when a row of that kind was removed, which reaches that kind's words alone.
 `IntegrationsService` writes an hour there whenever it fences an answer or a rule's event summary for a reader.
 A sweep on the shared ticker, once a minute, reads only the conversations holding an hour that is now due, and only the files written since then, so it never walks every saved session.
 A conversation in a turn is never rewritten under its writer.

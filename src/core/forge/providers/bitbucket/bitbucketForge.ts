@@ -19,11 +19,15 @@ import {
   type ForgeLocation,
   ForgeMergeUnconfirmed,
   type ForgePull,
+  type ForgePullOptions,
   type ForgeReadiness,
   ForgeWriteError,
   isFullCommitId,
   isSignInForgeFailure,
   type MergeAnswer,
+  SEND_DRAFT_OPERATION,
+  type WhichChange,
+  whichOf,
 } from "../../forge";
 import {
   BITBUCKET_PAGE_PARAM,
@@ -359,8 +363,13 @@ export class BitbucketForge implements Forge {
     );
   }
 
-  async changeFor(branch: string): Promise<ForgeChange | null> {
-    const query = `source.branch.name="${branch.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+  async changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
+    const named = (field: string, value: string) =>
+      `${field}.branch.name="${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+    const query = [
+      named("source", branch),
+      ...(which && "base" in which ? [named("destination", which.base)] : []),
+    ].join(" AND ");
     const listed = await this.read<{ values?: PullRequestJson[] } | null>(
       `${this.repositoryPath()}/pullrequests?state=OPEN&pagelen=50&q=${encodeURIComponent(query)}`,
     );
@@ -370,13 +379,17 @@ export class BitbucketForge implements Forge {
     // Another repository's pull request from a branch of the same name is
     // not this branch's: a contribution's comes from the person's fork,
     // every other from this repository.
-    const open = listed.values.find(
+    const ours = listed.values.filter(
       (request) =>
         request.source?.branch?.name === branch &&
         (request.source?.repository?.full_name === undefined
           ? !this.location.source
           : request.source.repository.full_name.toLowerCase() === from),
     );
+    const open = whichOf(ours, which, (request) => ({
+      number: request.id,
+      base: request.destination?.branch?.name,
+    }));
     return open ? this.changeOf(open) : null;
   }
 
@@ -683,10 +696,11 @@ export class BitbucketForge implements Forge {
         "The prerequisite pull request changed; review its current version first.",
       );
     if (!current.draft) return current;
-    const updated = await this.client.request(
+    const updated = await this.client.write(
       "PUT",
       this.pullRequestPath(request.id),
       { draft: false },
+      SEND_DRAFT_OPERATION,
       beforeSend,
     );
     const ready = await this.changeOf(updated.body as PullRequestJson, request.id);
@@ -698,7 +712,7 @@ export class BitbucketForge implements Forge {
     return ready;
   }
 
-  async pull(number: number): Promise<ForgePull> {
+  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const request = await this.pullRequest(number);
     // Only a state Bitbucket names is a reading: an answer with none, or one
     // this app does not know, is unreadable, never closed, so it settles no
@@ -741,6 +755,7 @@ export class BitbucketForge implements Forge {
       base: request.destination?.branch?.name ?? "",
       ...(request.source?.branch?.name ? { branch: request.source.branch.name } : {}),
       ...(request.title ? { title: request.title } : {}),
+      ...(options?.recipients ? { requestedReviewers: cloudReviewers(request.participants) } : {}),
       ...(headRepo ? { headRepo } : {}),
       readiness,
       ...(review ? { review } : {}),

@@ -7,14 +7,17 @@ import { buildIdentityOf } from "@core/helper/sourceBuild";
 import { watchRunStop } from "@core/helper/windowsTask";
 import { helperWords } from "@core/helper/words";
 import type { HostKeychain } from "@core/host";
+import { hostEnv } from "@core/hostEnv";
 import { fseventsdHelperPath } from "@core/placed/fseventsdAutoRestart";
 import { dataFolderRefusal } from "@core/storage/dataFolderRefusal";
 import { keepDataFolderPrivate } from "@core/storage/ownerOnly";
 import { configureWindowsGit, findWindowsGit } from "@core/windowsGit";
 import { settingFrom } from "@shared/envSettings";
-import { app } from "electron";
+import { app, powerMonitor, powerSaveBlocker } from "electron";
 import { hostPlatform } from "../core/platform";
 import { readSelfSourceAsync, readSelfSourceIdentity } from "../core/selfSource/resolve";
+import { electronAwakePort } from "./awakeHold";
+import { chooseChromiumPasswordStore } from "./chromiumPasswordStore";
 import { registerFrameScheme } from "./frames/frameScheme";
 import { askNotification } from "./host/askNotification";
 import { createAxiProcessSpawner } from "./host/axiProcess";
@@ -24,6 +27,8 @@ import { nativeStandbyLock } from "./host/nativeSecrets";
 import { createSetAsideProcessSpawner } from "./host/setAsideProcess";
 import { createTaskBrowserHost } from "./host/taskBrowser";
 import { startOwnDisplay, xvfbFailedWords } from "./ownDisplay";
+import { choosePresenceReading } from "./presence";
+import { errorText } from "./processErrors";
 import { followProcessesGone } from "./processesGone";
 import { openWindowOnReopen } from "./runReopen";
 import { onStopSignals } from "./stopSignals";
@@ -176,6 +181,10 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
   app.disableHardwareAcceleration();
   app.commandLine.appendSwitch("in-process-gpu");
   app.commandLine.appendSwitch("enable-features", "NetworkServiceInProcess2");
+  // A work computer is often a Linux server with no display, where a locked
+  // keyring's prompt can hold the task browser's kept profile forever
+  // (./chromiumPasswordStore.ts).
+  chooseChromiumPasswordStore(app.commandLine);
   const { place, launcher, serviceManager, backgroundEnv } = workContext();
   // Chromium's own files, which Electron makes even with no window, go in
   // the work folder, never in the app's own userData: the folder the work is
@@ -219,6 +228,8 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     watchRunStop(place.dataDir, new Date(), () => stop());
 
   const isolated = !app.isPackaged && Boolean(settingFrom(process.env, "HELPER_DATA_DIR")?.trim());
+  // A run a test isolated reads nobody's presence, as an isolated app does.
+  choosePresenceReading(isolated);
   const standbyLock = isolated
     ? undefined
     : nativeStandbyLock({
@@ -265,9 +276,9 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     homeDir: homedir(),
     backgroundEnv,
     // The app's own git helper, outside the archive in a packaged app.
-    gitAskpass: app.isPackaged
-      ? join(process.resourcesPath, "git-askpass")
-      : join(app.getAppPath(), "resources", "git-askpass"),
+    gitHelper: app.isPackaged
+      ? join(process.resourcesPath, "git-credential-infinitary")
+      : join(app.getAppPath(), "resources", "git-credential-infinitary"),
     ...(hostPlatform() === "darwin"
       ? {
           fseventsdHelper: fseventsdHelperPath({
@@ -291,6 +302,16 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     // (docs/devices.md, "Secrets on a computer that keeps a copy"), never in
     // a run a test isolated, which keeps no Secrets of the person's.
     ...(standbyLock ? { standbyLock } : {}),
+    // Its own turns keep it awake as the home's rule says (docs/helper.md, "Staying awake while it works").
+    awake: electronAwakePort({
+      electron: { powerSaveBlocker, powerMonitor },
+      platform: hostPlatform(),
+      packaged: app.isPackaged,
+      env: process.env,
+      childEnv: () => hostEnv(),
+      ready: app.whenReady(),
+      log: (line) => console.warn(`[awake] ${line}`),
+    }),
     // A card's demo recording and a preview's project font are read here
     // before the card goes to the home, as they are on the home.
     ...hostProbes(),
@@ -317,9 +338,7 @@ export function runWorkMode(args: readonly string[], mainDir: string): void {
     },
   })
     .catch((error: unknown) => {
-      process.stderr.write(
-        `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
-      );
+      process.stderr.write(`${errorText(error)}\n`);
       return 1;
     })
     .then((code) => {

@@ -15,6 +15,7 @@ import {
   taskWorkBranch,
   type WorkingBranchProject,
 } from "@shared/workingBranch";
+import { seatTool } from "../axi/appToolWords";
 import type { Batches } from "../batches/batches";
 import { fixBase } from "../batches/combine";
 import { declarationOf, heldVersions } from "../batches/line";
@@ -27,6 +28,7 @@ import {
   isForkReview,
 } from "../forge";
 import type { StepRunner } from "../freeze/passSteps";
+import { currentChange, storyNumberOf } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { checkoutOf, git } from "../workspace/git";
@@ -74,6 +76,13 @@ export type ChangeDeliveryOptions = {
    * Read late, since the kept approval is built after the owners that use it.
    */
   guidanceChangedWork?: (taskId: string) => void;
+  /**
+   * Whether the decision model's merge question is on now, which decides who
+   * takes a new merge card after a repair changed the approved work
+   * (`changedWorkDecider`). Read late, since the crew is built after the owners
+   * that use it; absent, it reads as off.
+   */
+  mergeQuestionOn?: () => boolean;
   /** The forge for a task's repository (`createForgeResolver` in `src/core/forge/`). */
   forgeFor: (repo: ForgeRepo | undefined, fallbackDir?: string) => Forge;
   now?: () => number;
@@ -266,7 +275,8 @@ export class ChangeContext {
     on: "current" | "own" | "new-request" | { repoId?: string } = "current",
   ): { said: string; stop?: "identity" } | Located {
     const record = this.options.tasks.get(taskId.trim());
-    if (!record) return { said: `Unknown task "${taskId}". Use a task id from crew_status.` };
+    if (!record)
+      return { said: `Unknown task "${taskId}". Use a task id from ${seatTool("crew_status")}.` };
     if (!record.branch) {
       return {
         said: `Task ${record.id} has no branch yet (still queued); there is no PR to check.`,
@@ -405,6 +415,44 @@ export class ChangeContext {
       ...(own ? {} : { checkTarget: review }),
     });
     if (own) this.options.tasks.delivery.selectOwnChange(record.id, { ...review, url: readURL });
+  }
+
+  /**
+   * The request the task names for `branch` (#354): the current change's where it is on that
+   * branch, else the one the branch's story went to, else the task's own saved one. A host may
+   * keep others open from the same branch, so a lookup for the task's change passes this.
+   */
+  namedRequest(record: TaskRecord, branch: string): { number: number } | undefined {
+    const current = currentChange(record.delivery, record.branch);
+    const target = record.delivery?.checkTarget;
+    const ledger = this.options.tasks.delivery.changePresentation(record.id, branch);
+    const number =
+      (current.branch === branch && !(target && isForkReview(target))
+        ? current.number
+        : undefined) ??
+      (ledger && storyNumberOf(ledger)) ??
+      (branch === record.branch
+        ? this.options.tasks.changeFor(record.id)?.handle?.number
+        : undefined);
+    return number === undefined ? undefined : { number };
+  }
+
+  /**
+   * The open request of the task's change on `branch`: the one it names, else whichever is open
+   * there, as after the named one was closed and another took its place. Null once the named one
+   * merged and only a request onto another base is open: that is another change (#354), so its
+   * reader goes on to the merge.
+   */
+  async openRequest(forge: Forge, record: TaskRecord, branch: string): Promise<ForgeChange | null> {
+    const named = this.namedRequest(record, branch);
+    const open = await forge.changeFor(branch, named);
+    if (!open || !named || open.number === named.number) return open;
+    const target = record.delivery?.checkTarget;
+    const base = target?.number === named.number ? target.base : record.delivery?.prBase;
+    if (base === undefined || open.base === undefined || base === open.base || !forge.pull)
+      return open;
+    const pull = await forge.pull(named.number);
+    return pull.merged && pull.base !== open.base ? null : open;
   }
 
   /** Saved own requests may be read only in the destination held with that request. */
@@ -610,7 +658,19 @@ export class ChangeContext {
     const cached = await trackedTip(tracked);
     await assertOrigin();
     if (cached !== tip) {
-      await readOrigin(["fetch", "--quiet", "--no-tags", remote, `+refs/heads/${name}:${tracked}`]);
+      // Linked worktrees share `refs/remotes/origin/*`, and git refuses to move a
+      // ref that another fetch (a crewmate's own, or the app's) moved during this
+      // download. That other fetch having already brought the ref to the tip
+      // origin advertised is all this refresh needed.
+      await readOrigin([
+        "fetch",
+        "--quiet",
+        "--no-tags",
+        remote,
+        `+refs/heads/${name}:${tracked}`,
+      ]).catch(async (caught: unknown) => {
+        if ((await trackedTip(tracked)) !== tip) throw caught;
+      });
       await assertOrigin();
       if ((await trackedTip(tracked)) !== tip)
         throw new Error(

@@ -38,7 +38,7 @@ A question that needs a structured answer uses the questions in the body ([decis
 - A required action's words: the first mate's `update_task revise_required_action` and the crewmate's `revise_required_action`, through `CardService.reviseRequiredAction` to `TaskService.delivery.reviseRequiredAction` (`docs/required-actions.md`, "Correcting the words").
 - The shape lint at both emit boundaries: [`src/core/pi/cardLint.ts`](../src/core/pi/cardLint.ts).
 - Card pictures: `verifyCardImages` in [`src/core/pi/cardImages.ts`](../src/core/pi/cardImages.ts).
-- An open card's unsent draft - picks, the field's words and queued notes, kept for every window until the card closes - has its own writer, [`CardDrafts`](../src/core/orchestrator/cardDrafts.ts) (`card_drafts`), and is never read by an agent (`docs/card-authoring.md`, "Unsent picks follow you").
+- An open card's unsent draft - picks, the field's words and queued notes, kept for every window until the card closes - has its own writer, [`CardDrafts`](../src/core/orchestrator/cardDrafts.ts) (`card_drafts`), and is never read by an agent but the voice on the captain's own call, which answers the card in front through it (`docs/card-authoring.md`, "Unsent picks follow you"; `docs/live-voice.md`, "Answering the card in front").
 - A click: `CardActions.act` in [`src/core/orchestrator/cardActions.ts`](../src/core/orchestrator/cardActions.ts) dispatches on the action's `effect`, never on its id.
 - The card contract has one home per kind in [`src/core/prompts/cardContract.ts`](../src/core/prompts/cardContract.ts) (`CARD_AUTHORING`, `CARD_MECHANICS`, `CARD_REPLY`, and `HANDOFF` for what a choice authorizes); no persona prompt repeats it.
 
@@ -102,6 +102,17 @@ A question that needs a structured answer uses the questions in the body ([decis
 - Containment is the frame's sandbox, its CSP and the host's bridge validation (`docs/live-prototype-security.md`).
 - A crewmate's card reads live app data only through the reads and views its `emit_card` declared (`reads`, `sql`), names a custom panel may use, checked when it is emitted; the window grants them only while the card is open, and the first mate's and the host's cards declare none ([live-reads.md](live-reads.md)).
 - The card lint asks for shape, never a banned-phrase list: it refuses only a typed fact, consent for an effect, a physical limit or a product fact the captain ruled.
+
+## What a yes covers
+
+One check decides whether an outside write goes without the captain's click, whichever tool sends it: `cover` in [`src/core/yeses/outsideYeses.ts`](../src/core/yeses/outsideYeses.ts).
+The integrations service asks it for every integration call and the forge gateway for every `github_write`; neither keeps coverage rules of its own.
+It reads the place facts a kind declares and names no kind, and each store it reads keeps its one writer: the action's Settings rule, Always allow here and Allow for this task through [`IntegrationYeses`](../src/core/yeses/integrationYeses.ts), and a yes in words through the Already allowed list (`keptYeses`).
+It answers in order: an unsafe data reader's write waits for the click; a shipping task's write to its own project goes, and so does a run start or rerun there from a task that only answers or does an outside action; the crew's mode on the task's computer decides a crewmate's change or send, so under Ask first it asks once for Only this time and under Automatic review the action gate's reviewer reads it first ([`docs/integrations.md`](../docs/integrations.md), "The crew's mode"); a typed yes goes; a yes in words the crewmate names goes where the write would be kept softly, unless the action gate kept it, which passes no write; otherwise it asks.
+A write that goes names the one source that let it go, by the audit stream's approval names for an integration call, and `words` for a `github_write` a yes in words sent.
+A `github_write` it keeps asks through the connection that serves its sign-in, when one does (`through`): the integrations service answers it with the same typed yeses and approval card as that connection's `write` (`docs/forge.md`, "A write that asks").
+A task's typed yeses carry to the same work: a takeover or retry along `sameWorkLineage` reads them, a follow-up does not.
+Its rules are checked over every case in [`cover.bounded.test.ts`](../src/core/yeses/cover.bounded.test.ts), [`mode.bounded.test.ts`](../src/core/yeses/mode.bounded.test.ts), [`oneCard.bounded.test.ts`](../src/core/forge/providers/github/oneCard.bounded.test.ts), [`sentOnce.bounded.test.ts`](../src/core/yeses/sentOnce.bounded.test.ts) and [`lastingYes.bounded.test.ts`](../src/core/yeses/lastingYes.bounded.test.ts).
 
 ## Compositions
 

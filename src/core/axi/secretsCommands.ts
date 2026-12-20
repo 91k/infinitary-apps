@@ -6,7 +6,9 @@ import {
   type SecretBringStatus,
   validSecretBring,
 } from "../secrets/bring";
+import { SECRET_BRING_FLAGS } from "../secrets/commandWords";
 import {
+  type InjectAnswer,
   type Injection,
   SECRETS_COMMAND,
   type SecretReference,
@@ -30,7 +32,7 @@ export type SecretsAnswer = {
   secrets?: SecretReference[];
   secret?: SecretReference;
   requests?: UseReceipt[];
-  receipt?: UseReceipt;
+  receipt?: InjectAnswer;
   /** The crew's pre-check: the failed check, or the checked run and its saved decision. */
   check?: UseCheck;
   /** An ask to keep secrets: waiting, kept with references, not kept, unavailable (its help beside it), or withdrawn. */
@@ -43,7 +45,7 @@ export type SecretsAnswer = {
   unavailable?: true;
   /** The id a status read found no use, ask or bring by; its help says so. */
   unknown?: string;
-  /** Why a use is unavailable, or what a check means; host words, never a backend's. */
+  /** Why a use is unavailable, what a check means, or where a run's files go; host words, never a backend's. */
   help?: string;
 };
 export type SecretsReply = ChannelReply<SecretsAnswer>;
@@ -120,6 +122,7 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
     description:
       "Check one exact program operation before asking: the same checks inject makes. Asks no one, records nothing and runs nothing.",
     flags: { "--env": "value" },
+    parse: { programAfterDash: true },
     run: async (args, connection) => {
       let env: unknown;
       try {
@@ -135,8 +138,9 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
   inject: {
     usage: "inject --env '<JSON references>' --reason '<why>' --id <intent> -- <program> [args...]",
     description:
-      "Request one exact program operation. Values go only to the approved recipient, not this shell. Approval is separate.",
+      "Request one exact program operation. Values go only to the approved recipient, not this shell. Approval is separate. --reason is what the captain reads on the card: for a check, name it, what it may cost and that its yes lasts for the rest of the task.",
     flags: { "--env": "value", "--reason": "value", "--id": "value" },
+    parse: { programAfterDash: true },
     run: async (args, connection) => {
       let env: unknown;
       try {
@@ -205,7 +209,7 @@ const COMMANDS: Record<string, AxiCommand<SecretsConnection>> = {
     usage: "bring --from '<JSON>' --reason '<why>' --id <bring>",
     description:
       'Bring secrets the captain keeps in another tool into Secrets, never seeing a value: Infinitary shows its own card, and on the captain\'s press runs the tool\'s command or reads the file itself and keeps the output. --from is {"tool":"<the tool\'s name>","source":{"run":["<program>","<args>..."],"folder":"<absolute folder>"} or {"file":"<absolute path>"},"reads":"value"|"lines"|"env0"|"json","secrets":[{"name":"<name in the source>","as":"<name to keep>","place":"<place>","replace":"<reference>"}],"trim":"newline","uses":{"<variable>":"<kept reference>"}}. value: the whole output is one secret (one entry in secrets). lines: NAME=value lines as in a .env file; leave out secrets to list every name after a first read. env0: NAME=value entries ended by a zero byte, as /usr/bin/env -0 prints. json: exact named text fields of a top-level JSON object. uses: optional, for a trusted run with explicit names and no file arguments; your captain confirms delivery to the program for this run only. Never run a command that prints a value yourself. Answers at once; each name, reference and outcome reach your inbox once. status <bring> reads it; cancel <bring> withdraws it.',
-    flags: { "--from": "value", "--reason": "value", "--id": "value" },
+    flags: SECRET_BRING_FLAGS,
     run: async (args, connection) => {
       if (args.positional.length) invalid();
       let from: unknown;

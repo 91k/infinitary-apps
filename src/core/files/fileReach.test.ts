@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import {
   existsSync,
   linkSync,
@@ -14,10 +14,12 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { FILE_PIECE_BYTES } from "@shared/files";
+import { USER_DATA_FOLDERS } from "@shared/userDataFolders";
 import Database from "better-sqlite3";
 import { describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import { FileReach, privateFolders, protectedPlaces } from "./fileReach";
+import { DISPLAY_KEY_BYTES, xauthority } from "../displayKey";
+import { FileReach, isProtectedFile, privateFolders, protectedPlaces } from "./fileReach";
 
 /**
  * One computer's own files as the files command reads them (docs/files.md;
@@ -228,6 +230,38 @@ describe("one computer's files", () => {
     expect(existsSync(stagingDir) ? readdirSync(stagingDir) : []).toEqual([]);
   });
 
+  // The follow-up filed from INF-15884: the work folder keeps its own signed-in sites, and those a
+  // work half takes from a first mate that left, in web-sign-ins/, and an undone take keeps what it
+  // found made again at the app data folder's sign-in places in sign-ins-made-since/ (docs/devices.md).
+  it("refuses the work folder's signed-in sites and what an undone take found made again", async () => {
+    const { userData, reach, stagingDir } = computer();
+    const work = join(userData, "work");
+    mkdirSync(join(work, "web-sign-ins"), { recursive: true });
+    writeFileSync(
+      join(work, "web-sign-ins", "docs.example.com.json"),
+      JSON.stringify({ version: 2, site: "docs.example.com", savedAt: 1, id: "site-1" }),
+    );
+    mkdirSync(join(work, "sign-ins-made-since", "7-gitlab.com"), { recursive: true });
+    writeFileSync(join(work, "sign-ins-made-since", "7-gitlab.com", "sign-in.json"), "{}");
+    writeFileSync(join(work, "work.log"), "a note");
+    for (const name of [
+      "web-sign-ins/docs.example.com.json",
+      "sign-ins-made-since/7-gitlab.com/sign-in.json",
+    ])
+      await expect(
+        reach.answer("inf:files:snapshot", [{ path: join(work, name) }]),
+      ).rejects.toThrow(
+        "holds the app's own sign-ins or keys, which the files command never copies.",
+      );
+    expect(existsSync(stagingDir) ? readdirSync(stagingDir) : []).toEqual([]);
+    const listing = await reach.answer("inf:files:list", [{ path: work }]);
+    expect(listing.entries.map(({ name, kind }) => ({ name, kind }))).toEqual([
+      { name: "sign-ins-made-since", kind: "protected" },
+      { name: "web-sign-ins", kind: "protected" },
+      { name: "work.log", kind: "file" },
+    ]);
+  });
+
   it("refuses a sign-in reached by another name for the same file, by its device and inode", async () => {
     const { home, userData, reach, stagingDir } = computer();
     mkdirSync(join(userData, "work"));
@@ -241,6 +275,76 @@ describe("one computer's files", () => {
     );
     const listing = await reach.answer("inf:files:list", [{ path: "~/Documents" }]);
     expect(listing.entries).toEqual([{ name: "home-copy.json", kind: "protected" }]);
+    expect(existsSync(stagingDir) ? readdirSync(stagingDir) : []).toEqual([]);
+  });
+
+  // INF-15854: on Linux a work folder and the app data folder of a run with no window each keep the
+  // key to a display of the app's own, and a start that ended before removing the part file it
+  // wrote beside the key leaves the key under that name too; both are the app's own keys
+  // (docs/files.md, "What is refused"). A file of those names anywhere else is the person's, as
+  // is a name beside a key that no start writes.
+  it("refuses every display key and each part file beside one, by any path, and reads those names elsewhere", async () => {
+    const home = scratchDir("infinitary-file-reach-display-");
+    const appData = join(home, ".config");
+    const userData = join(appData, "infinitary");
+    const workDir = join(home, "work-elsewhere");
+    const keyFolders = [
+      ...Object.values(USER_DATA_FOLDERS)
+        .flatMap((flavors) => Object.values(flavors))
+        .flatMap((name) => [join(appData, name), join(appData, name, "work")]),
+      workDir,
+    ];
+    const otherFolders = [
+      join(home, "Documents"),
+      join(userData, "crewmates", "t1"),
+      join(userData, "work", "worktrees", "t1"),
+      join(workDir, "tasks", "t1"),
+    ];
+    const names = [
+      { name: "display.auth", key: true },
+      { name: "display.auth.4242.part", key: true },
+      { name: "display.auth.1.part", key: true },
+      { name: "display.auth.part", key: false },
+      { name: "display.auth.4242.part.old", key: false },
+    ];
+    const links = join(home, "links");
+    mkdirSync(links);
+    const folders = [
+      ...keyFolders.map((folder) => ({ folder, key: true })),
+      ...otherFolders.map((folder) => ({ folder, key: false })),
+    ].map((one, at) => ({ ...one, link: join(links, `folder-${at}`) }));
+    for (const { folder, link } of folders) {
+      mkdirSync(folder, { recursive: true });
+      symlinkSync(folder, link);
+      for (const { name } of names)
+        writeFileSync(join(folder, name), xauthority(randomBytes(DISPLAY_KEY_BYTES)), {
+          mode: 0o600,
+        });
+    }
+    const places = protectedPlaces({ userData, home, workDir });
+    const stagingDir = join(scratchDir("infinitary-file-reach-staging-"), "set-aside");
+    const reach = new FileReach({ home, protectedPlaces: places, stagingDir });
+    const refused = "holds the app's own sign-ins or keys, which the files command never copies.";
+
+    for (const [at, { folder, key: keyFolder, link }] of folders.entries()) {
+      const listing = await reach.answer("inf:files:list", [{ path: folder }]);
+      for (const { name, key } of names) {
+        const secret = keyFolder && key;
+        const file = join(folder, name);
+        const fileLink = join(links, `file-${at}-${name}`);
+        symlinkSync(file, fileLink);
+        expect(listing.entries.find((entry) => entry.name === name)?.kind, file).toBe(
+          secret ? "protected" : "file",
+        );
+        for (const path of [file, join(link, name), fileLink]) {
+          const copied = reach.answer("inf:files:snapshot", [{ path }]);
+          if (secret) await expect(copied, path).rejects.toThrow(refused);
+          else await reach.release((await copied).id);
+        }
+        for (const path of [realpathSync(file), join(link, name)])
+          expect(await isProtectedFile(path, places), path).toBe(secret);
+      }
+    }
     expect(existsSync(stagingDir) ? readdirSync(stagingDir) : []).toEqual([]);
   });
 

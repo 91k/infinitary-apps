@@ -2,6 +2,7 @@ package com.getinfinitary.kit
 
 import kotlinx.serialization.json.JsonArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -46,21 +47,65 @@ class PhoneWordsTest {
     }
 
     /**
-     * The captain's choice to translate a program part's Premium wait: the phone reads the wait's saved fact in its own
-     * language, whatever language the Mac wrote its line in, and an older wait as the Mac wrote it.
+     * The captain's choice to translate a program part's On demand wait: the phone reads the wait's saved fact in its
+     * own language, whatever language the Mac wrote its line in, and an older wait as the Mac wrote it.
      */
     @Test fun wordsAPremiumWaitFromItsFact() {
         val premium = mapOf("m" to "placePremiumModelWait", "a" to mapOf("model" to "openrouter/meter-1"))
-        val german = "Wartet: openrouter/meter-1, das für diese Aufgabe genannte Modell, liegt jetzt auf Premium, und Premium wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat."
+        val german = "Wartet: openrouter/meter-1, das für diese Aufgabe genannte Modell, liegt jetzt in der Stufe „Auf Abruf“, und ein Modell auf Abruf wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat."
         val waits = (json(listOf(
             mapOf("line" to "$german · Beginn der Wartezeit nicht erfasst", "said" to premium),
             mapOf("line" to "$german · seit 29. Nov., 10:00", "since" to 1_795_975_200_000, "said" to premium),
             mapOf("line" to "Waiting for a computer to start it · start of wait not recorded"),
         )) as JsonArray).map(PhoneTask.QueueWait::read)
-        val english = "Waiting: openrouter/meter-1, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started."
+        val english = "Waiting: openrouter/meter-1, the model named for this task, is now at On demand, and an on demand model was not asked for. Existing work stays where it started."
         assertEquals("$english · start of wait not recorded", waits[0].line)
         assertTrue(waits[1].line, waits[1].line.startsWith("$english · since "))
         assertEquals(1_795_975_200_000.0, waits[1].since!!, 0.0)
         assertEquals("Waiting for a computer to start it · start of wait not recorded", waits[2].line)
+    }
+
+    /**
+     * INF-11056: a note's Done or Got it reads in the phone's language from the fact the Mac sends beside it, whatever
+     * language the Mac wrote it in, and as the Mac wrote it when it sent no fact. The words beside the fact are French,
+     * to see which of the two it read.
+     */
+    @Test fun wordsANotesButtonFromItsFact() {
+        fun note(done: Map<String, Any>?) = PhoneCard.read(json(buildMap {
+            put("id", "card-note"); put("title", "Launch checklist read"); put("author", "crewmate")
+            put("body", "<p>The checklist has three open items.</p>"); put("actions", emptyList<Any>())
+            if (done != null) put("noteDone", done)
+        }))
+        val french = mapOf("label" to "Compris", "restWords" to "Compris · la note reste enregistrée", "closesTask" to false)
+        val facts = mapOf("label" to mapOf("m" to "cardGotIt"), "restWords" to mapOf("m" to "cardGotItRest"))
+        assertEquals("Got it", note(french + ("said" to facts)).noteDoneLabel)
+        assertEquals("Compris", note(french).noteDoneLabel)
+        assertNull(note(null).noteDoneLabel)
+    }
+
+    /**
+     * INF-15160's goal: a task record's Cards row says how each closed card ended in the app's language, as the past
+     * card's own line does, from the fact the Mac sends beside its English (`pastCardEndingSaid`), and an older Mac's
+     * row with no fact, or a fact this catalog cannot word, as the Mac wrote it. The words beside the facts are German,
+     * as `wordsAPremiumWaitFromItsFact` does, to see which of the two it read.
+     */
+    @Test fun readsHowACardEndedFromItsFact() {
+        val rows = (json(listOf(
+            mapOf("id" to "move", "kind" to "decision", "title" to "Move the harbour charts", "state" to "resolved", "at" to 4,
+                "ending" to "Du hast „Verschiebung anwenden“ gewählt",
+                "endingSaid" to mapOf("m" to "pastEndingYouChose", "a" to mapOf("label" to mapOf("m" to "projectsMoveApply")))),
+            mapOf("id" to "plan", "kind" to "decision", "title" to "How to chart the harbour", "state" to "resolved", "at" to 3,
+                "ending" to "Durch deine Antwort entschieden", "endingSaid" to mapOf("m" to "pastEndingSettledByReply")),
+            mapOf("id" to "twin", "kind" to "decision", "title" to "Which tide table", "state" to "resolved", "at" to 2,
+                "ending" to "Als Duplikat geschlossen"),
+            mapOf("id" to "newer", "kind" to "note", "title" to "Soundings are in", "state" to "resolved", "at" to 1,
+                "ending" to "Ohne Wahl geschlossen", "endingSaid" to mapOf("m" to "noSuchMessage")),
+            mapOf("id" to "open", "kind" to "decision", "title" to "Which berth", "state" to "pending", "at" to 0),
+        )) as JsonArray).map(PhoneTask.CardRow::read)
+        assertEquals(
+            listOf("You chose Apply move", "Settled by your reply", "Als Duplikat geschlossen", "Ohne Wahl geschlossen", null),
+            rows.map { it.ending },
+        )
+        assertEquals(listOf("Move the harbour charts", "How to chart the harbour", "Which tide table", "Soundings are in", "Which berth"), rows.map { it.title })
     }
 }

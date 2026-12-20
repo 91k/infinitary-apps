@@ -21,6 +21,7 @@ import {
   workOrders,
 } from "@shared/work";
 import type { BundledRef, CheckedOut, ReadableRef, Unpushed } from "@shared/workCopies";
+import { commitSchema } from "@shared/workIdentity";
 import {
   type CheckedFile,
   type ComputerCopiesSide,
@@ -498,6 +499,14 @@ export class PlacedCopies {
     const repoDir = await this.options.homeRepo(repoId);
     if (!repoDir) throw new Error("The source work has no repository here.");
     const named = ref.startsWith("refs/") ? ref : `refs/heads/${ref}`;
+    const there = this.options.deviceName(deviceId);
+    const whose = this.options.tasks.resolve(sourceId)?.key || sourceId;
+    const missing = () =>
+      new Error(
+        `${there} cannot get ${whose}'s work: its starting ref ${named} is missing on ${HERE.this}.`,
+      );
+    // Read before a stand-in is made from it, whose git error would name neither.
+    if (!(await commitOf(repoDir, named))) throw missing();
     const infinitary = speaksInfinitaryNames(
       this.options.devices.version(deviceId)?.contract ?? "",
     );
@@ -529,7 +538,12 @@ export class PlacedCopies {
         const parents = await git(repoDir, ["rev-parse", `${made.sha}^@`]);
         made = await bundleRef(repoDir, from, parents.split("\n").filter(Boolean), file);
       }
-      if (!made.sha || !made.bundle) throw new Error("The starting ref could not be bundled.");
+      // A retire here can delete a branch between the read above and the bundle.
+      if (!made.sha) throw missing();
+      if (!made.bundle)
+        throw new Error(
+          `${there} cannot get ${whose}'s work: its starting ref ${named} is at ${made.sha} on ${HERE.this}, but its bundle came out empty.`,
+        );
       await sendSourceFile(this.options.devices, deviceId, taskId, name, file);
       const to = sourceRefFor(taskId, sourceId, infinitary);
       const answer = await this.ask(deviceId, "inf:working-copy:source-ref", [
@@ -1330,7 +1344,9 @@ export class PlacedCopies {
    * closed for good, what it holds kept there as one commit only so the
    * copy can be removed, the copy removed, then the task's folder there.
    * Nothing of it comes here: the work it holds is the work that moved.
-   * Throws while that computer is out of reach or a step fails.
+   * A task branch there with no folder beside it stays for the leftover
+   * rule (`retireLeftover`). Throws while that computer is out of reach or
+   * a step fails.
    */
   retireMoved(deviceId: string, taskId: string): Promise<void> {
     return this.serial(taskId, async () => {
@@ -1338,7 +1354,10 @@ export class PlacedCopies {
         throw new Error(`${this.options.deviceName(deviceId)} is out of reach.`);
       await this.options.closeThere(deviceId, taskId, `move-close:${taskId}:${this.options.now()}`);
       const status = await this.ask(deviceId, "inf:working-copy:status", [{ task: taskId }]);
-      if (status.present) {
+      // A branch with no folder may hold work that never moved, such as a
+      // leftover a move refused to replace (`takeLeftoverBranch`): the
+      // leftover rule saves its unmerged work here before it goes.
+      if (status.present && status.folder !== null) {
         const stamp = this.options.now();
         const { kept } = await this.ask(deviceId, "inf:working-copy:keep", [
           { orderId: `move-keep:${taskId}:${stamp}`, task: taskId },
@@ -1554,7 +1573,8 @@ export class PlacedCopies {
   private startedFrom(taskId: string): string[] {
     for (const event of [...this.options.tasks.timeline(taskId)].reverse()) {
       const base = (event.data as { base?: { sha?: unknown } } | null)?.base;
-      if (typeof base?.sha === "string" && /^[0-9a-f]{40}$/.test(base.sha)) return [base.sha];
+      const sha = commitSchema.safeParse(base?.sha);
+      if (sha.success) return [sha.data];
     }
     return [];
   }

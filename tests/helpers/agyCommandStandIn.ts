@@ -23,7 +23,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { AgyScenario } from "./agyStandIn";
@@ -43,6 +43,13 @@ export type AgyCommandPlay = {
    * as a helper the program left running would; logs that program's pid.
    */
   holdOutput?: boolean;
+  /**
+   * Logs its own pid, `{ program: pid }`, before the line naming what it was
+   * started with, so a test can see a stop end it on Windows too, where the
+   * program never hears a stop: Windows ends a program outright, so no
+   * handler there logs `{ stopped: true }`.
+   */
+  logPid?: boolean;
   /** For `acp --login` with `--gemini-dir`: write the token file on exit 0 (default true). */
   writeToken?: boolean;
   /**
@@ -63,6 +70,14 @@ export type AgyCommandScenario = {
   /** `agy usage`; without one it plays a signed-in program's, which exits 0. */
   usage?: AgyCommandPlay;
   acp?: AgyScenario;
+  /**
+   * Plays a program signed in through the unified sign-in (agy 1.5.30 and
+   * later): `agy usage` finds it only when its home (`USERPROFILE` on
+   * Windows) holds `.gemini/antigravity-unified-session`, and otherwise
+   * answers as agy 1.6.0 does with no sign-in it can find: its own words on
+   * stderr (`tests/fixtures/antigravity/usage-signed-out.txt`) and exit 1.
+   */
+  unifiedSignIn?: { platform: NodeJS.Platform };
 };
 
 const [scenarioPath, logPath, ...args] = process.argv.slice(2);
@@ -94,6 +109,9 @@ function logStart(): void {
     },
   });
 }
+
+/** What agy 1.6.0 prints on stderr for `agy usage --json` with no sign-in it can find. */
+const SIGNED_OUT_WORDS = join(import.meta.dirname, "../fixtures/antigravity/usage-signed-out.txt");
 
 /** The page a signed-out print-mode run opens. */
 const GOOGLE_SIGN_IN = "https://accounts.google.com/o/oauth2/auth?client_id=agy";
@@ -150,24 +168,34 @@ if (args[0] === "acp" && !args.includes("--login") && scenarios.acp) {
   playCommand();
 }
 
+function unifiedSessionMarked(platform: NodeJS.Platform): boolean {
+  const home = platform === "win32" ? process.env.USERPROFILE : process.env.HOME;
+  return !!home && existsSync(join(home, ".gemini", "antigravity-unified-session"));
+}
+
 function playCommand(): void {
   const printing = args[0] === "-p" || args[0] === "--print";
   const usage = args[0] === "usage";
   const scenario: AgyCommandPlay = (args[0] === "acp" && args.includes("--login")
     ? scenarios.login
     : undefined) ??
+    (usage && scenarios.unifiedSignIn && !unifiedSessionMarked(scenarios.unifiedSignIn.platform)
+      ? { stderr: readFileSync(SIGNED_OUT_WORDS, "utf8"), exit: 1 }
+      : undefined) ??
     (printing ? scenarios.print : undefined) ??
     (usage ? (scenarios.usage ?? { exit: 0 }) : undefined) ?? {
       stderr: `unknown command: ${args.join(" ")}\n`,
       exit: 2,
     };
 
-  // The stop is heard before the first line is logged, so that line is the
-  // signal a test waits for before it stops the program.
+  // The stop is heard before anything is logged, so the line naming what it
+  // was started with is the signal a test waits for before it stops the
+  // program, and a pid it logs comes before that line.
   process.on("SIGTERM", () => {
     log({ stopped: true });
     process.exit(143);
   });
+  if (scenario.logPid) log({ program: process.pid });
   logStart();
   // agy 1.5.23 to 1.5.25 in print mode start their background updater, which
   // replaces the installed program, unless this switch is exactly "true"

@@ -46,6 +46,24 @@ The first mate is served only first-mate sections, so it reads a runbook's crew 
 The `app_state` description says the reads include it; the read changes nothing and joins no context a turn builds.
 `src/core/runbooks/crewPart.test.ts` holds it.
 
+## From a project
+
+A repository's own `.infinitary/runbooks/` folder brings runbooks for the project it is in (docs/project-files.md, "Runbooks").
+`ProjectRunbooks` (`src/core/projectFiles/projectRunbooks.ts`) reads them with the project's files and keeps the switches and kept copies of those the captain added; `Runbooks.bindProjects` serves them.
+Each one's id is its folder's name and its repository's id joined by `@`, so it never shares an id with a built-in, added or personal runbook, or with another project's.
+
+Settings → Runbooks lists them under From your projects, after Yours, grouped by project, each row naming its repository and commit.
+Its switch, or the first mate's `app_change runbook`, puts up the host's add card the first time (`runbookConsentBody`, with Reaches naming the project), and turns a runbook already added in that project back on or off at once.
+A change the captain did not merge shows each changed file Before and After, with Apply, which sends the commit shown (`inf:settings:runbooks:apply`).
+The iPhone, iPad and Android Runbooks pages list the same group per project, with the switch, the waiting change's files Before and After and Apply.
+
+A project's runbook serves after every built-in, added and personal runbook, and only to tasks of its own project: crew sections and skills (`Runbooks.crew`), card sections and reader offers.
+A replacement it names, which only a built-in may be, is off for its own project's tasks while it is on, with any copy replacing that built-in; everywhere else the built-in serves as before.
+A built-in the policy locks, or one a runbook it locks on replaces, stays as the policy has it, and neither the add card nor the row says it is turned off (`Runbooks.projectMayReplace`).
+The guide index lists it last, naming its project, and `firstmate.guide` and `runbooks.crew` read it by id.
+It brings no wake or choice, which a manifest may not declare; the panels it lists are checked and shown as docs/project-files.md, "Panels" says.
+`disableRepositorySkills` serves none of them (docs/managed-policy.md).
+
 ## Adding and removing
 
 Ask the first mate to add a runbook from a full folder path, a git address (optionally pinned with `#ref`) or an npm package.
@@ -90,7 +108,7 @@ The first mate's surfaces name each runbook's panel by its runbook and list the 
 A personal runbook's panel is served what its manifest asks, as your own panels are.
 An added runbook's panels are agreed on its own add card: under Shows panels the card names each panel with one line for what it reads, each integration it uses, whether it moves tasks and each setting it may change, and Add it records those grants on the runbook's record (`plugins.panels_json`).
 The exact names it reads, each integration's rule and reason, the moves and settings fine print and what each panel keeps sit under the card's Full details, as on a panel's own card.
-A panel whose files on disk ask for more than was agreed, or one with no recorded agreement, mounts nothing and says to add its runbook again.
+A panel whose files on disk ask for more than was agreed, or one with no recorded agreement, mounts nothing and says to add its runbook again; a project runbook's panel with no recorded agreement says instead that Allow on its runbook's row in Settings → Runbooks asks, as that row and the phone's Runbooks page offer it.
 Settings → Runbooks names a runbook's panels under its switch.
 An added runbook is read only under its record's id: files changed to name another runbook are listed as not available, never served under that one's agreement.
 Removing an added runbook clears every slice of saved data its id owns, whatever its files list now; asking the first mate to remove a runbook's panel answers that its runbook's switch takes it away.
@@ -206,7 +224,8 @@ Testing rules supplies only its selected crew sections: the six words on tests t
 Rigor levels holds what each of the three care names asks (`resources/runbooks/care`): the host records Quick, Default and Careful as typed facts and selects by them, and holds nothing else on a name.
 Its Default section, served at Default and Careful, carries the procedure before a pull request, the evidence-first validation, the five report headings and which code comments to write (only a decision record, never a tautology, an excuse or a stale comment); its Quick section says nothing beyond the project's gate and green checks is required; its Careful section points at the `careful-change` skill, which holds the independent review's order - commit, report, no push or card until the review passed - the care notice for work already built and the live validation contract; and its first-mate guide says when to commission the review, how to relay findings and when to steer the push and the card.
 Its review section (`review.md`, selected by `kind: review`) reaches every independent review, which carries no care of its own: it makes a useless comment the change adds, edits or makes untrue a finding, and an excuse comment's shortcut the finding; a project's own rule on comments wins over it.
-With no runbook reader present, the crewmate prompt serves the same bundled care sections itself (`careGuideFor`, `src/core/pi/piResources.ts`), so a crewmate on a work computer or in a test is told the same; the review section has no such fallback.
+Its radar section (`radar.md`, selected at every care) says how a crewmate reads its standing directions against the risk radar it declares before its first push or review request: a direction raising care to Careful or lowering it is reported with `needs_firstmate`, a direction leaving the merge to the person is `asks_first`, and one asking findings and comments answered holds the merge card until they are; its first-mate guide says how the first mate sets that care (`docs/delivery-rigor.md`, "Directions that read the risk radar").
+With no runbook reader present, the crewmate prompt serves the same bundled care sections, the radar section among them, itself (`careGuideFor`, `src/core/pi/piResources.ts`), so a crewmate on a work computer or in a test is told the same; the review section has no such fallback.
 Turning it off leaves the names on the record and serves no procedure for them.
 Batched pull requests holds `batch-repair`, which repairs a held batch of the captain's own approved changes: it accounts for every failed test against every change in the batch, then sends back the changes at fault, fixes forward, merges a version that passed on a rerun, or runs the failed checks again for a flake that still gets an owner (`docs/forge.md`, "Batches of your own").
 Its Careful section (`careful.md`, selected by `care: reviewed` and `delivery: queue-pr`) reaches only a Careful task on batched pull requests: when it repairs a held batch, the batch's own check run with its fix is the fix's delivery check, never a live-proof scenario, so it pushes and confirms its story once the code review passes, runs its live proof beside that run, keeps the request title and squash message once the run started, and shows its merge card once its proof is accepted, the approval waiting for the run; for a held batch's fix only, this wins over the `careful-change` skill's push order and the proof handoff's "report without pushing" (`docs/forge.md`, "A held batch").

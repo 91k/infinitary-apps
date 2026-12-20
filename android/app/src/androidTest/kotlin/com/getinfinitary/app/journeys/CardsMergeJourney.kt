@@ -1,5 +1,6 @@
 package com.getinfinitary.app.journeys
 
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -101,7 +102,7 @@ class CardsMergeJourney : Journey() {
         reveal(By.text(fixture.getString("crewLead")).hasAncestor(By.res(page)), "the lead of the crew's steps")
         // The risk: seven dots at the card's head that open each dimension's words and the crewmate's why.
         CardNodes.toTop(device)
-        reveal(inCard(page, "card-risk"), "the card's risk dots").click()
+        pressable(page, "card-risk", "the card's risk dots").click()
         requireVisible(By.res("risk-blast").hasDescendant(By.textStartsWith(fixture.getString("blast"))), "the blast radius's words in the risk sheet")
         picture("merge-risk")
         tap(By.res("viewer-done"))
@@ -110,7 +111,7 @@ class CardsMergeJourney : Journey() {
 
         // The thread is on the card's back: the latest line at the face's foot turns the card over, and Card turns it
         // back to the face, which leaves the back undrawn.
-        reveal(inCard(page, "thread-cue"), "the thread's latest line on the card's face").click()
+        pressable(page, "thread-cue", "the thread's latest line on the card's face").click()
         requireVisible(By.res("card-back"), "the card's back")
         onTheBack(CREW_ANSWER, "the crewmate's answer on the thread")
         onTheBack(SURVEY_LINE, "the line another task's crewmate wrote on the thread")
@@ -133,7 +134,7 @@ class CardsMergeJourney : Journey() {
 
         val news = home("merge-news").getString("title")
         pressable(page, "card-action-later", "Not yet").click()
-        assertTrue("Not yet left the card on Home\n${dump()}", waitForGone(By.res("card-title").text(title)))
+        assertTrue("Not yet left the card on Home\n${dump()}", leftHome(page))
         val past = homeUntil("card-state", "The computer recorded the choice", method = "GET") { !it.isNull("merge") }
             .getJSONObject("merge")
         assertEquals("The words in the reply went with the choice: $past", words,
@@ -189,9 +190,9 @@ class CardsMergeJourney : Journey() {
         val dones = device.findObjects(By.clickable(true).hasAncestor(By.res(nextPage))).count { label(it) == DONE }
         assertEquals("The note draws one Done\n${dump()}", 1, dones)
         home("hold-card-action", body = """{"channel":"inf:cards:note-done"}""")
-        reveal(inCard(nextPage, "note-done"), "the note's Done").click()
+        pressable(nextPage, "note-done", "the note's Done").click()
         home("card-action-held")
-        assertTrue("Done puts the answer away at the tap\n${dump()}", waitForGone(By.res("card-title").text(nextTitle)))
+        assertTrue("Done puts the answer away at the tap\n${dump()}", leftHome(nextPage))
         val pending = answerState(nextTaskId)
         assertEquals("The answer shown at the tap is not the computer's receipt: $pending", "active", pending.getString("status"))
         assertTrue("Its task still waits on you until the computer answers: $pending", pending.getBoolean("ready"))
@@ -320,7 +321,7 @@ class CardsMergeJourney : Journey() {
         seeText(HELD_WORDS, BODY_MS)
         val page = pageOf(held)
         pressable(page, "card-action-keep", "Keep").click()
-        assertTrue("Keep left the card on Home\n${dump()}", waitForGone(By.res("card-title").text(held)))
+        assertTrue("Keep left the card on Home\n${dump()}", leftHome(page))
         homeUntil("readiness-state", "The home accepted the released card's choice", method = "GET") {
             it.optJSONObject("card")?.optJSONObject("ending")?.optString("actionId") == "keep"
         }
@@ -369,8 +370,8 @@ class CardsMergeJourney : Journey() {
             label(reveal(inCard(page, "note-done"), "the ended card's Close")))
         requireAbsent(inCard(page, "card-action-build"), "An ended card keeps none of its choices")
         picture("ended-card")
-        reveal(inCard(page, "note-done"), "the ended card's Close").click()
-        assertTrue("Close left the ended card on Home\n${dump()}", waitForGone(By.res("card-title").text(title)))
+        pressable(page, "note-done", "the ended card's Close").click()
+        assertTrue("Close left the ended card on Home\n${dump()}", leftHome(page))
         homeUntil("ended-card-state", "Close took the ended card off the stack", body = JSONObject().put("id", id).toString()) {
             !it.optBoolean("ended", true) && !it.optBoolean("open", true)
         }
@@ -384,8 +385,9 @@ class CardsMergeJourney : Journey() {
             home("seen-wait", body = title)
         }
         pageTo(titles[1])
+        val closing = pageOf(titles[1])
         home("close-titled", body = titles[1])
-        assertTrue("The closed card stayed on Home\n${dump()}", waitForGone(By.res("card-title").text(titles[1])))
+        assertTrue("The closed card stayed on Home\n${dump()}", leftHome(closing))
         settleOn(titles[2], "2 of 3")
         picture("next-after-middle-close")
     }
@@ -474,19 +476,38 @@ class CardsMergeJourney : Journey() {
     }
 
     /**
-     * Finds what matches, scrolling the shown card down and then up until it shows: UiAutomator reads only what is on
-     * the screen. The swipe runs down the card's own edge, outside the body's WebView, whose range input moves to
-     * wherever a touch lands, and a scroll counts only when the words on the card moved.
+     * Finds what matches, scrolling the shown card down and then up until its middle, where a press lands, is on the card
+     * (`onCard`): UiAutomator reads only what is on the screen. The swipe runs down the card's own edge, outside the body's
+     * WebView, whose range input moves to wherever a touch lands, and a scroll counts only when the words on the card moved.
      */
     private fun reveal(selector: BySelector, why: String, timeout: Long = 2_000): UiObject2 {
-        waitFor(selector, timeout)?.let { return it }
+        waitFor(selector, timeout)
         for (direction in listOf(Direction.DOWN, Direction.UP)) {
             for (step in 0 until MOST_SCROLLS) {
-                device.findObject(selector)?.let { return it }
+                onCard(selector)?.let { return it }
                 if (!scrollCard(direction)) break
             }
         }
-        return requireVisible(selector, why, 2_000)
+        return eventually("Never showed inside the shown card: $why", 2_000) { onCard(selector) }
+    }
+
+    /**
+     * The match whose middle lies inside the shown card's scroller, or for a match outside the scroller, such as the
+     * minus on the bar that stays above it, inside the card's page. Compose widens a control's bounds to its minimum
+     * touch target past the scroller's clip, so a choice just under the card's foot reads as shown, a few pixels tall
+     * and wholly below the scroller; UiAutomator then leaves those bounds untrimmed, and a press at their middle lands on
+     * the pager under the card.
+     */
+    private fun onCard(selector: BySelector): UiObject2? = runCatching {
+        val scroller = shownColumn() ?: return null
+        val scrolled = scroller.findObjects(selector)
+        scrolled.firstOrNull { middleIn(it, scroller) }
+            ?: scroller.parent?.let { page -> page.findObjects(selector).firstOrNull { it !in scrolled && middleIn(it, page) } }
+    }.getOrNull()
+
+    private fun middleIn(node: UiObject2, area: UiObject2): Boolean {
+        val bounds = node.visibleBounds
+        return !bounds.isEmpty && area.visibleBounds.contains(bounds.centerX(), bounds.centerY())
     }
 
     private fun scrollCard(direction: Direction): Boolean {
@@ -522,16 +543,62 @@ class CardsMergeJourney : Journey() {
 
     private fun dp(value: Int): Int = (value * instrumentation.targetContext.resources.displayMetrics.density).toInt()
 
-    /** The control on the shown card once it can be pressed: a choice waits while the card is busy or changes are off. */
+    /**
+     * The control on the shown card once it can be pressed, its middle on the card (`onCard`): a choice waits while the
+     * card is busy, changes are off or its body has not drawn, and the drawn body moves the foot down, so the control is
+     * read again until it can be pressed and the card is scrolled toward it until its middle is back on the card. A
+     * control pushed wholly past the scroller's foot reads with empty bounds, or not at all once Compose drops it, and
+     * the choices sit last in the scroller, so the card scrolls down to it.
+     *
+     * It is answered only once it stands still: its bounds and its drawing the same on two readings in a row, a quarter
+     * second apart. A swipe leaves the card's scroller or the row's pager settling for a moment after the lift with no
+     * accessibility event (docs/android.md, "Home"), so `waitForIdle` returns while it settles, and the one settling
+     * takes a press that lands then as the stop of its settle: the control under it never hears the press. A card still
+     * moving past that moment draws the control elsewhere on the next reading, even where the bounds UiAutomator reads
+     * leave the motion out, as a stretch at the card's end does.
+     */
     private fun pressable(page: String, tag: String, what: String): UiObject2 {
         reveal(inCard(page, tag), what)
-        return eventually("$what never became pressable") { device.findObject(inCard(page, tag).enabled(true)) }
+        var last: Pair<Rect, Bitmap>? = null
+        return eventually("$what never stood still and pressable on the card") {
+            onCard(inCard(page, tag).enabled(true))?.let { control ->
+                val now = drawing(control)
+                val still = now != null && last?.let { it.first == now.first && it.second.sameAs(now.second) } == true
+                last = now
+                return@eventually control.takeIf { still }
+            }
+            last = null
+            if (onCard(inCard(page, tag)) != null) return@eventually null
+            val scroll = shownColumn()?.visibleBounds ?: return@eventually null
+            val shown = device.findObject(inCard(page, tag))?.visibleBounds?.takeIf { !it.isEmpty }
+            scrollCard(if (shown == null || shown.centerY() >= scroll.bottom) Direction.DOWN else Direction.UP)
+            null
+        }
+    }
+
+    /**
+     * Where `control` stands and what the screen draws there, once the app's main thread has caught up: a reading taken
+     * while that thread is held up shows the frame it last drew, so two such readings would agree while the card moves.
+     */
+    private fun drawing(control: UiObject2): Pair<Rect, Bitmap>? {
+        instrumentation.runOnMainSync {}
+        val bounds = control.visibleBounds
+        val shot = CardNodes.screen(instrumentation) ?: return null
+        val area = Rect(bounds)
+        if (!area.intersect(0, 0, shot.width, shot.height) || area.isEmpty) return null
+        return bounds to Bitmap.createBitmap(shot, area.left, area.top, area.width(), area.height())
     }
 
     private fun putAside(page: String, title: String) {
         reveal(inCard(page, "card-aside"), "the minus on $title").click()
-        assertTrue("The minus left $title on Home\n${dump()}", waitForGone(By.res("card-title").text(title)))
+        assertTrue("The minus left $title on Home\n${dump()}", leftHome(page))
     }
+
+    /**
+     * Whether the card's page, `card-<id>`, left the row. The title is no witness: it scrolls with the card, so a card
+     * scrolled to its foot shows no title while it stays, and a press that missed would read as one that took.
+     */
+    private fun leftHome(page: String): Boolean = waitForGone(By.res(page))
 
     /** A control's words: Compose reports a button's words on the text drawn inside it, not on the button. */
     private fun label(control: UiObject2): String? =

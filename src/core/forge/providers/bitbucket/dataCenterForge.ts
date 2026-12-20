@@ -17,10 +17,14 @@ import {
   type ForgeLocation,
   type ForgePull,
   type ForgePullComment,
+  type ForgePullOptions,
   type ForgeReadiness,
   ForgeWriteError,
   isFullCommitId,
   type MergeAnswer,
+  SEND_DRAFT_OPERATION,
+  type WhichChange,
+  whichOf,
 } from "../../forge";
 import {
   DATA_CENTER_DEFAULT_PAGE_LENGTH,
@@ -417,21 +421,27 @@ export class DataCenterForge implements Forge {
    * contribution's is listed in the person's fork, as the requests going
    * out of it.
    */
-  async changeFor(branch: string): Promise<ForgeChange | null> {
+  async changeFor(branch: string, which?: WhichChange): Promise<ForgeChange | null> {
     const listed = await this.read<{ values?: PullRequestJson[] } | null>(
       `${this.sourcePath()}/pull-requests?state=OPEN&direction=OUTGOING&at=${encodeURIComponent(`refs/heads/${branch}`)}&limit=50`,
     );
     if (!Array.isArray(listed?.values)) throw unreadableError(this.place, "its pull requests");
     const source = this.sourceRepository();
     // Another repository's pull request from a branch of the same name is not this branch's.
-    const open = listed.values.find(
+    const ours = listed.values.filter(
       (request) =>
         request.fromRef?.id === `refs/heads/${branch}` &&
         (source
           ? this.isRepository(request.fromRef, source.key, source.slug) &&
             this.isRepository(request.toRef, this.projectKey(), this.slug(), false)
-          : this.isRepository(request.fromRef, this.projectKey(), this.slug())),
+          : this.isRepository(request.fromRef, this.projectKey(), this.slug()) &&
+            this.isRepository(request.toRef, this.projectKey(), this.slug())),
     );
+    // This host's list takes no base, so the pair is found in what it answered.
+    const open = whichOf(ours, which, (request) => ({
+      number: request.id,
+      base: request.toRef?.id?.replace(/^refs\/heads\//, ""),
+    }));
     return open ? this.changeOf(open) : null;
   }
 
@@ -607,10 +617,11 @@ export class DataCenterForge implements Forge {
         "The prerequisite pull request changed; review its current version first.",
       );
     if (!current.draft) return current;
-    const updated = await this.client.request(
+    const updated = await this.client.write(
       "PUT",
       this.pullRequestPath(request.id),
       this.update(request, { draft: false }),
+      SEND_DRAFT_OPERATION,
       beforeSend,
     );
     const ready = this.changeOf(updated.body as PullRequestJson | null, request.id);
@@ -622,7 +633,7 @@ export class DataCenterForge implements Forge {
     return ready;
   }
 
-  async pull(number: number): Promise<ForgePull> {
+  async pull(number: number, options?: ForgePullOptions): Promise<ForgePull> {
     const request = await this.pullRequest(number);
     // Only a state Data Center names is a reading: an answer with none is unreadable, never closed.
     if (!request.state || !PULL_REQUEST_STATES.has(request.state))
@@ -652,6 +663,9 @@ export class DataCenterForge implements Forge {
       ...(change.url ? { url: change.url } : {}),
       state: open ? "open" : "closed",
       merged,
+      ...(options?.recipients
+        ? { requestedReviewers: dataCenterReviewers(request.reviewers) }
+        : {}),
       ...(merged && typeof mergedSha === "string" && isFullCommitId(mergedSha)
         ? { mergedSha }
         : {}),

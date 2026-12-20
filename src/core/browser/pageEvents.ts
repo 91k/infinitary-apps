@@ -1,12 +1,10 @@
 import { TASK_BROWSER_PAGES_MAX } from "@shared/taskBrowser";
 import type { HostBrowserPage, HostFileChooser, HostPageEvents, HostPopup } from "../host";
-import { hideKeys } from "../keyFormats";
 import {
   addressOf,
   type Browser,
   type BrowsersCore,
   type PageEntry,
-  quoted,
   sameSize,
   shown,
   signedIn,
@@ -16,7 +14,6 @@ import {
 import { browserCommand } from "./commandWords";
 import { decideRequest } from "./destinations";
 import { PageDiagnostics } from "./diagnostics";
-import { clip } from "./pageNotices";
 import { isPageNoise } from "./reading";
 
 /** The page's place as the crewmate names it, from 1. */
@@ -90,12 +87,7 @@ export class PageEvents {
       onNetwork: (event) => {
         if (live() && browser.control === "crewmate") entry.diagnostics.request(event);
       },
-      // A key hidden before the message is cut, so no piece of one is left to read.
-      onDialog: (kind, message) =>
-        notices.keep(
-          "dialogs",
-          `${kind} ${quoted(clip(signedIn(browser) ? hideKeys(message) : message))}`,
-        ),
+      onDialog: (dialog) => this.core.dialogs.pageDialog(taskId, browser, entry, dialog),
       onFileChooser: (chooser) => {
         if (!live()) return;
         if (browser.control === "captain" || browser.control === "taking") {

@@ -14,13 +14,14 @@ Each setting is a switch: `true` turns its part off, and `false`, or leaving it 
 | Key | What `true` turns off |
 | --- | --- |
 | `disableBrowser` | The crew's browser. No task opens a web page in a browser of its own, and a task has no **Browser** tab. A browser already open closes. |
-| `disableRemoteAccess` | Every connection from or to another device. Phones, tablets and other computers cannot pair or connect, and built-in Tailscale, connections over SSH, copies of the first mate kept on another computer, and phone notifications stop. Only this computer's own window and command line reach its first mate. |
-| `disableDiagnostics` | Diagnostics. Infinitary keeps and sends no Diagnostics from this computer or the phones paired with it, and forgets its install ID and the events waiting to be sent. |
+| `disableRemoteAccess` | Every connection from or to another device. Phones, tablets and other computers cannot pair or connect, and built-in Tailscale, connections over SSH, copies of the first mate kept on another computer, and phone notifications stop. Only the managed computer's own window and command line reach its first mate. |
+| `disableDiagnostics` | Diagnostics. Infinitary keeps and sends no Diagnostics from the managed computer or the phones paired with it, and forgets its install ID and the events waiting to be sent. |
+| `disableCardSharing` | Sharing cards as links. No card offers **Share**, and open links stay listed in Settings to copy or end. |
 | `disableUsageConnection` | The person's own usage reporting. No reporting connection can be added or edited in Settings, and one already saved sends nothing, while **Remove** is still offered. A company reporting setup in Claude Code's managed settings is not this connection and keeps reporting. |
 
 Each computer reads its own policy.
 When a task runs on another of the person's computers, it follows the strictest of the two computers' policies, so a policy on the computer where the first mate lives also holds for work it sends elsewhere.
-Diagnostics and the usage reporting connection send only from the computer where the first mate lives, so `disableDiagnostics` and `disableUsageConnection` apply there.
+Diagnostics, the usage reporting connection and shared cards send only from the computer where the first mate lives, so `disableDiagnostics`, `disableUsageConnection` and `disableCardSharing` apply there.
 
 A version of Infinitary that does not know a key lists it in Settings and turns nothing off for it.
 
@@ -31,9 +32,9 @@ Instead of turning every remote connection off, `allowRemoteAccess` lists the ki
 | Kind | What it allows |
 | --- | --- |
 | `phones` | Phones and tablets: pairing them, their connection, built-in Tailscale for a phone away from the computer, and phone notifications. |
-| `computer-windows` | Another computer's window controlling this first mate, and this computer's window controlling another's. |
+| `computer-windows` | Another computer's window controlling the managed computer's first mate, and the managed computer's window controlling another's. |
 | `work-computers` | Other computers that run work: pairing them by a link, a command or their address, finding computers nearby, built-in Tailscale, copies of the first mate kept there, taking over and moving the first mate. |
-| `this-computer-users` | Another account on this computer that runs work. It connects over the computer's own loopback, so this kind alone opens nothing to the network. |
+| `this-computer-users` | Another account on the managed computer that runs work. It connects over the computer's own loopback, so this kind alone opens nothing to the network. |
 
 ```json
 { "allowRemoteAccess": ["phones", "work-computers"] }
@@ -76,6 +77,8 @@ Each person picks **Crew actions** in Settings → **General**: how much their c
 
 Reading files, and editing inside the crewmate's own copy of the project, run in every mode.
 The mode holds for every model the crew uses, whichever provider runs it.
+An integration's calls and GitHub writes meet the mode inside the app's own consent check: their reads run in every mode, under **Automatic review** the reviewer checks each change or send before any earlier yes lets it go, and under **Ask first** each change or send runs only after the person's yes on its own card, once.
+In every mode, a task that delivers its work still writes to its own project on GitHub with no card and no review.
 
 While no place sets `allowedApprovalModes`, every mode is allowed and **Full access** is the default.
 Once a place sets it, a mode stays allowed only when every place that sets it lists that mode.
@@ -131,6 +134,7 @@ They run before each person's own hooks, at every action they cover, on every mo
 ```
 
 Each event holds groups of hooks, and each group's `matcher` names the actions it covers on every model, such as `Bash` for shell commands or `Edit|Write` for edits and new files.
+Every crewmate calls Infinitary's own tools, such as its reports and cards, as shell commands like `infinitary-task-axi report`, so a `Bash` hook sees those calls too; a guard that refuses commands it does not know must let them through, or the crew cannot report.
 Infinitary runs `command` hooks at `PreToolUse`, before an action, and at `PostToolUse`, after it; Settings lists a hook of any other event or type as not run.
 A hook answers as it does in Claude Code: before an action, exit code 2 or `deny` stops it, and `ask` holds it for the person's yes; after an action, exit code 2 or `block` fails its result.
 A hook that cannot start, or runs past its `timeout` in seconds (60 when left out), stops the action, or fails its result after it.
@@ -200,12 +204,12 @@ A Google sign-in without Drive reaches only Gmail and Calendar, and its row stay
 
 ### MCP servers on this computer
 
-`restrictLoopbackMcp` set to `true` limits an MCP server on this computer to an address written with `localhost` or `127.0.0.1` and a port from 1024 to 65535, such as `http://localhost:3000/mcp`.
-Every other way to write an address on this computer is refused before anything connects: `[::1]`, another `127.` address, `0.0.0.0`, another name for this computer, an address with no port, and a port below 1024.
+`restrictLoopbackMcp` set to `true` limits an MCP server on the managed computer to an address written with `localhost` or `127.0.0.1` and a port from 1024 to 65535, such as `http://localhost:3000/mcp`.
+Every other way to write an address on that computer is refused before anything connects: `[::1]`, another `127.` address, `0.0.0.0`, another name for that computer, an address with no port, and a port below 1024.
 A server added earlier at such an address stays listed with **Remove** but does not start, and one already running stops, until the person removes it or the key goes.
-A sign-in page on this computer that a server names is held to the same rule.
+A sign-in page on that computer that a server names is held to the same rule.
 A server Infinitary starts as a program is not reached at an address, so this key leaves it alone; `allowedMcpServers` limits it.
-Infinitary's own listeners on this computer, such as the one a sign-in comes back to, are not MCP servers and stay as they are.
+Infinitary's own listeners on that computer, such as the one a sign-in comes back to, are not MCP servers and stay as they are.
 
 ## Turn off skills and the person's own resources
 
@@ -256,7 +260,7 @@ An address with a query, or a `file:` address, is listed in Settings as one this
 The lists judge the pages and frames the browser opens, as Chrome's list does: a picture or script a page loads from a blocked address still loads.
 When several places set a blocked list, every address any of them lists is blocked.
 When several places set an allowed list, only the addresses every one of them lists stay allowed, so write the same entries in each.
-An allowed list also keeps the browser from this computer's own pages, such as a development server or a preview a task serves; list `localhost` and `127.0.0.1` to keep them.
+An allowed list also keeps the browser from the managed computer's own pages, such as a development server or a preview a task serves; list `localhost` and `127.0.0.1` to keep them.
 Chrome is often set with a `URLBlocklist` of `*` and `URLAllowlist` exceptions; here an address a blocked list names stays blocked, so put those exceptions in `browserAllowedUrls` alone and leave `*` out of `browserBlockedUrls`.
 A place that cannot be read turns the crew's browser off.
 
@@ -433,6 +437,7 @@ To roll out in stages, give each group of computers a profile or file that names
 Settings → **General** shows **Set by your organization**, only on a computer you manage, with one row for each key you set and the place it comes from.
 Nothing there can be changed in the app.
 A place that cannot be read, and keys or values this version does not know, each get a row of their own.
+The row of a place that cannot be read also says why, such as no answer within 10 seconds or a key whose value has the wrong type, and since when.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Settings, General, with Set by your organization between Reset Infinitary and Sharing: Task browsers and Connections from other devices both read Off, from the configuration profile." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Settings, General, with Set by your organization between Reset Infinitary and Sharing: Task browsers and Connections from other devices both read Off, from the configuration profile." width="984" height="492" />
@@ -441,7 +446,7 @@ A place that cannot be read, and keys or values this version does not know, each
   Website sign-ins kept from before stay listed in Settings, with **Remove** still offered.
 - With remote access off, Settings → **Devices** says your organization turned it off, and offers no way to pair.
   Paired devices stay listed, and connect again once the policy lifts, without pairing again.
-  The person's iPhone or iPad shows this computer as out of reach.
+  The person's iPhone or iPad shows the managed computer as out of reach.
 - With only some kinds of remote connection allowed, Settings → **Devices** names the kinds your organization allows and offers to add only those.
   A paired computer's **Can control your first mate** or **Can take work** switch reads off when its kind is left out, with your organization as the reason.
 - With Diagnostics off, its row in Settings → **General** reads **Off**, with the place that sets it, in place of the switch.
@@ -698,6 +703,11 @@ A model on either answers to two policies, this page's and its program's; a mode
   An action Claude Code holds for a person runs only after the person's yes on a card.
   When your Claude Code policy forces auto mode, Claude's own reviewer decides each action, with your `autoReview` rules passed to it as its `autoMode` setting, and Infinitary's reviewer is not asked as well, so two reviews never stack.
   Settings → **General** names a Claude Code policy that turns permission bypass off, and says which mode Claude crewmates work in.
+  When its sandbox lets no command out (`allowUnsandboxedCommands` set to `false`), a crewmate's commands cannot reach Infinitary, so a Claude crewmate runs Infinitary's own commands through Infinitary's tool `mcp__infinitary__app_command` instead, and every other command stays in the sandbox.
+  Infinitary carries out those commands in its own process, outside the sandbox, as it does for every crewmate, so the sandbox's network and file rules do not bind them: the crew's browser opens pages within [its own limits](#limit-what-the-crews-browser-opens), integrations reach their services, and Infinitary reads the files a command names, such as a card's body.
+  Infinitary refuses there each command that would have it start a program outside the sandbox.
+  A hook sees those calls under that tool's name, and Infinitary checks each one as it checks an action on any other model, since Claude's reviewer leaves Infinitary's own tools to Infinitary.
+  When your policy also accepts only its own permission rules (`allowManagedPermissionRulesOnly`), Claude's reviewer decides those calls too, and Infinitary's reviewer is not asked.
 - **Antigravity** runs its own agent loop under the person's Google account and Google's terms.
   It asks Infinitary before every action, and Infinitary answers each through the same check as every other model, with its own reviewer under **Automatic review**.
   An action Antigravity refuses on its own stays refused.

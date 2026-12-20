@@ -123,6 +123,13 @@ export class AskCapture {
     private readonly onAttach?: (taskId: string, tool: string) => void,
     /** The automation runs, card clicks and reports the running turn has read. */
     private readonly readOrigins: () => readonly TurnOrigin[] = () => [],
+    /**
+     * The card choices the running turn's context listed in
+     * `captain_resolutions`: nameable with `origin`, never read as a source,
+     * so none is the default origin, counted beside a run or refused beside
+     * a steer (INF-14715).
+     */
+    private readonly toldChoices: () => readonly TurnOrigin[] = () => [],
   ) {}
 
   /**
@@ -222,15 +229,17 @@ export class AskCapture {
   }
 
   /**
-   * The messages the running action's delivery is saved for: those it named,
-   * none when it names an origin and no message, since that work answers the
-   * run, click or report instead (INF-8162), and otherwise every one `read`.
+   * The messages the running action's delivery is saved for: those it named;
+   * none when it gives `ask_id` "" (INF-8248) or names an origin and no
+   * message (INF-8162), since that work answers none of the captain's
+   * messages; and every one `read` only when it left its source to the turn,
+   * or runs outside every action's pin.
    */
   credited(read: Iterable<string>): readonly string[] {
     const named = this.namedAsks();
     if (named.length) return named;
     const scope = this.actionAsk.getStore();
-    return scope?.origin && !scope.askId ? [] : [...read];
+    return !scope || scope.omitted ? [...read] : [];
   }
 
   /**
@@ -257,14 +266,15 @@ export class AskCapture {
   }
 
   /**
-   * The read automation run, click or report an action names, or undefined
-   * when it names none this turn read, or a rule id that another read run of
-   * that rule, a report's included, also stands for: the host never picks
-   * one of them (INF-7712 part 1).
+   * The read automation run, click or report an action names, else a card
+   * choice the turn was told of, or undefined when it names none of them, or
+   * a rule id that another read run of that rule, a report's included, also
+   * stands for: the host never picks one of them (INF-7712 part 1).
    */
   readOrigin(ref: string): TurnOrigin | undefined {
     const read = this.readOrigins();
     const named = read.filter((entry) => entry.refs.includes(ref));
+    if (named.length === 0) return this.toldChoices().find((entry) => entry.refs.includes(ref));
     const first = named[0];
     if (first?.origin.kind !== "automation") return first;
     const run = first.origin;
@@ -334,6 +344,11 @@ export class AskCapture {
       return ref ? [ref] : [];
     });
     return [...new Set(names)];
+  }
+
+  /** The card id of each choice the turn was told of, which `origin` accepts too. */
+  toldChoiceNames(): string[] {
+    return [...new Set(this.toldChoices().flatMap(({ refs }) => refs))];
   }
 
   /**

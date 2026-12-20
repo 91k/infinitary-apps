@@ -1,5 +1,6 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { writeNodeStandIn } from "./nodeStandIn";
 
 export type StandInTailscaleConfig = {
   /** Initial backendState emitted after start ("NeedsLogin" | "Running"). */
@@ -36,6 +37,12 @@ export type StandInTailscaleConfig = {
    * stand-in binds for it. A port not named is refused.
    */
   listenMap?: Record<string, string>;
+  /**
+   * Status lines the real helper printed (`tests/fixtures/tailscale-status/`),
+   * sent as they are after each start's `ready`, in place of the stand-in's
+   * own status.
+   */
+  statusLines?: string[];
 };
 
 /**
@@ -70,10 +77,10 @@ export function writeTailscaleStandIn(dir: string, config: StandInTailscaleConfi
     dialMap: config.dialMap ?? {},
     pidFile: config.pidFile ?? "",
     listenMap: config.listenMap ?? {},
+    statusLines: config.statusLines ?? [],
   });
 
-  const source = `#!${process.execPath}
-import { existsSync, writeFileSync } from "node:fs";
+  const source = `import { existsSync, writeFileSync } from "node:fs";
 import { createConnection, createServer } from "node:net";
 import { createInterface } from "node:readline";
 
@@ -187,7 +194,11 @@ function startServers(cmd) {
   dialServer.listen(0, "127.0.0.1", () => {
     const addr = dialServer.address();
     emit({ event: "ready", id: cmd.id, dialAddr: "127.0.0.1:" + addr.port });
-    emit(statusEvent());
+    if (cfg.statusLines.length > 0) {
+      for (const line of cfg.statusLines) process.stdout.write(line + "\\n");
+    } else {
+      emit(statusEvent());
+    }
 
     if (cfg.peerListenFile && forwardAddr) {
       peerServer = createServer((peerSock) => {
@@ -264,7 +275,6 @@ rl.on("line", (line) => {
 rl.on("close", shutdown);
 `;
 
-  writeFileSync(scriptPath, source, "utf8");
-  chmodSync(scriptPath, 0o755);
+  writeNodeStandIn(scriptPath, source);
   return scriptPath;
 }

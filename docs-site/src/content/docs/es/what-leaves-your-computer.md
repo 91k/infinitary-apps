@@ -9,29 +9,33 @@ source:
   "#pictures-your-crew-makes":
     "1927d8d00f5b0645"
   "#your-projects-go-where-they-live":
-    "47d8b40919f72ac5"
+    "0b427edae1f8b233"
   "#your-other-computers-and-your-phone":
     "e58b76ef31690fec"
+  "#a-card-you-share-as-a-link":
+    "de098abec6976c7a"
   "#integrations-you-connect":
     "dd7b886dec3befd4"
   "#decision-models-you-turn-on":
     "5207ca13856898d0"
-  "#a-call-with-your-first-mate":
-    "a693b8f522b860cf"
   "#your-companys-usage-reporting":
     "d7ded540f0390558"
   "#your-own-usage-reporting":
-    "d2c1673e20be1e05"
+    "20c54be22b1f0804"
   "#your-organizations-policy-address":
-    "6feac234b8e86d24"
+    "7ce905f7ff0efbf8"
   "#update-checks":
     "dc02838934dd39d1"
   "#dictation":
     "50cb335e9e7c664b"
+  "#calls-with-your-first-mate":
+    "7148202abd3cf1c4"
   "#diagnostics-the-one-switch-that-sends-to-us":
-    "725af5d6bf7195e8"
+    "d43c69e1be589710"
   "#feedback-you-send":
     "76ea584a5bb6d80a"
+  "#a-report-you-send-from-your-phone":
+    "8b92bca7ddb2db0f"
   "#secrets":
     "26a4b6c8e6cbe564"
 title: Lo que sale de tu computadora
@@ -72,7 +76,7 @@ Consulta [Generación de imágenes](/es/subscriptions-and-quota/#image-generatio
 
 Un tripulante trabaja en una copia de trabajo de tu proyecto en tu computadora.
 Cuando una tarea se ofrece como solicitud de incorporación de cambios, su rama se inserta donde se aloja tu proyecto, como GitHub, GitLab o Bitbucket, y la solicitud de incorporación de cambios se abre ahí.
-Un proyecto que solo se guarda en esta computadora se queda en esta computadora.
+Un proyecto que solo se guarda en la computadora donde vive tu primer oficial se queda allí.
 
 Cuando un tripulante prepara una copia de trabajo o hace su tarea, puede obtener lo que tu proyecto necesita, como lo harías a mano.
 
@@ -85,6 +89,17 @@ Configuración → **Dispositivos** dice cómo la encuentran.
 Un inicio de sesión que escribes para otra computadora va a esa computadora una vez.
 La computadora donde vive tu primer oficial no guarda ninguna copia.
 Consulta [Tus otras computadoras](/es/your-other-computers/).
+
+## Una tarjeta que compartes como enlace {#a-card-you-share-as-a-link}
+
+Cuando presionas **Crear enlace** o **Actualizar enlace** en el panel para compartir de una tarjeta, esa tarjeta sale hacia nuestro servicio para compartir, sellada en tu computadora con una clave que forma parte del enlace, así que no podemos leerla.
+Solo lleva lo que el panel te mostró: lo que ocultaste sigue oculto, y el hilo, la tarea y los archivos adjuntos se quedan en tu computadora.
+Los votos y las notas de la página se sellan de la misma forma, y tu computadora los vuelve a leer para mostrarlos en la tarjeta.
+**Terminar enlace** lo borra todo.
+Consulta [Compartir una tarjeta como enlace](/es/share-a-card/).
+
+El menú **⋯** de una tarjeta también puede preguntar a nuestro servicio para compartir si acepta enlaces de tarjetas, sin llevar nada de la tarjeta.
+Nunca pregunta mientras esté activa la política `disableCardSharing` de un administrador; consulta [Administrar Infinitary en tu organización](/es/manage-in-your-organization/).
 
 ## Las integraciones que conectas {#integrations-you-connect}
 
@@ -104,14 +119,6 @@ Con una clave de Google AI Studio del nivel gratuito, Google puede usar lo que s
 Las condiciones de Google para una clave de pago son distintas.
 Si el modelo no puede responder, responden en su lugar tus propios modelos.
 Desactívalo o quítalo en el mismo lugar.
-
-## Una llamada con tu primer oficial {#a-call-with-your-first-mate}
-
-Una llamada va al modelo de voz en vivo que elegiste en Configuración → **Inteligencia** → **Modelos** → **Voz en vivo**: Grok Voice a xAI a través de tu suscripción de Grok, o un modelo en vivo de Gemini a Google con tu clave de Gemini.
-No sale nada hasta que empiezas una llamada, salvo una breve llamada de prueba con palabras fijas cuando eliges un modelo.
-Mientras hay una llamada en curso, tu voz, el título, las palabras y las opciones de la tarjeta que tienes delante, y las respuestas habladas de tu primer oficial van a ese modelo.
-Tus palabras y sus respuestas se guardan en tu conversación como texto; el sonido nunca se guarda en tu computadora.
-La clave de Gemini se queda en [Secretos](/es/secrets/), e Infinitary la envía solo a Google, para enumerar sus modelos en vivo y para abrir cada llamada.
 
 ## Los informes de uso de tu empresa {#your-companys-usage-reporting}
 
@@ -135,7 +142,7 @@ Configuración → **General** nombra ese lugar en **Establecido por tu organiza
 
 Una conexión de informes que agregas en Configuración → **Inteligencia** envía el uso de tu tripulación a la herramienta de supervisión o trazas que indiques, como Grafana, Datadog o Langfuse, en cuanto la guardas.
 Envía los mismos registros: tiempos, modelos, tokens y costo estimado, si el trabajo lo hizo tu primer oficial o un tripulante y el tipo de trabajo, nunca títulos de tareas ni nombres de proyectos.
-Cada registro lleva además el correo de tu inicio de sesión en Claude Code, si este computador tiene uno, para que la herramienta cuente tu trabajo por persona.
+Cada registro lleva además el correo de tu inicio de sesión en Claude Code, si la computadora donde vive tu primer oficial tiene uno, para que la herramienta cuente tu trabajo por persona.
 Tus palabras solo se envían si activas **Enviar también prompts y respuestas**: los prompts que recibe tu tripulación, sus respuestas y lo que da a sus herramientas, con las claves y contraseñas que Infinitary reconoce ocultas antes.
 La configuración de informes de una empresa nunca recibe tus palabras.
 Envía cada diez minutos, y una vez más al salir.
@@ -148,8 +155,8 @@ En un ordenador que gestiona tu organización, su administrador puede desactivar
 
 En un ordenador que gestiona tu organización, su administrador puede servir la directiva desde una dirección propia.
 Infinitary pide entonces la directiva a esa dirección al iniciarse y de nuevo con la frecuencia que fijó el administrador, cada hora salvo que eligiera otra.
-La petición lleva la versión de la app y nada sobre ti, este ordenador o tu trabajo.
-Infinitary solo aplica una directiva firmada con una clave que el administrador fijó en este ordenador, y guarda la última que aplicó para que siga vigente mientras no se pueda llegar a la dirección.
+La petición lleva la versión de la app y nada sobre ti, la computadora o tu trabajo.
+Infinitary solo aplica una directiva firmada con una clave que el administrador fijó en esa computadora, y guarda la última que aplicó para que siga vigente mientras no se pueda llegar a la dirección.
 Configuración → **General** muestra la dirección en **Establecido por tu organización**, con cuándo respondió por última vez.
 Los administradores la configuran como describe [Administrar Infinitary en tu organización](/es/manage-in-your-organization/#serve-the-policy-from-your-own-address).
 
@@ -168,10 +175,21 @@ Consulta [Actualizar y quitar Infinitary](/es/update-and-remove/).
 El dictado convierte tu voz en palabras en tu computadora.
 La primera vez que lo usas, pregunta antes de una descarga única de su modelo de voz.
 
+## Llamadas con tu primer oficial {#calls-with-your-first-mate}
+
+Una llamada es la única vez que tu voz sale de tu computadora.
+Mientras dura una llamada que iniciaste, lo que dices, el título, el texto y las opciones de la tarjeta que tienes delante, y las respuestas habladas de tu primer oficial van al modelo de voz en vivo que elegiste, con tu propio inicio de sesión o tu clave: a xAI para Grok Voice, a Google para Gemini, a OpenAI para GPT-Live y GPT-Realtime, a Amazon para Nova Sonic, o a OpenRouter, que los pasa a xAI.
+Elegir un modelo también hace una breve llamada de prueba, que envía palabras fijas, no tu voz.
+No se envía nada hasta que aceptas la pantalla de aprobación de ese proveedor en Configuración → **Inteligencia** → **Modelos** → **Voz en vivo**.
+Una llamada desde tu teléfono o tableta envía tu voz a tu computadora por la misma conexión que el resto de su trabajo ([Tus otras computadoras y tu teléfono](#your-other-computers-and-your-phone)), y tu computadora la reenvía.
+Infinitary guarda como texto en tu computadora las palabras oídas y dichas, y nunca guarda el sonido.
+En las versiones alfa, también guarda durante una semana una nota de los primeros 20 segundos de cada llamada, para averiguar por qué una llamada empieza cortada: qué tan fuerte fue cada décima de segundo y cuándo habló cada lado, con cuántas palabras pero nunca las palabras ni el sonido.
+Una clave de Gemini se queda en tu computadora, en [Secretos](/es/secrets/), e Infinitary solo la envía a Google, para listar sus modelos en vivo y abrir cada llamada.
+
 ## Diagnósticos, el único interruptor que nos envía algo {#diagnostics-the-one-switch-that-sends-to-us}
 
 Configuración → **General** → **Compartir** tiene el interruptor **Diagnósticos**.
-Es el único interruptor que nos envía algo; lo único que nos llega sin él es el aviso de la primera búsqueda de actualizaciones del día y del mes descrito arriba, que **Compartir** también describe.
+Es el único interruptor que nos envía algo; sin él, solo nos llegan el aviso de la primera búsqueda de actualizaciones del día y del mes descrito arriba, que **Compartir** también describe, la pregunta del menú de una tarjeta sobre si los enlaces de tarjetas están abiertos y una tarjeta que compartes como enlace (arriba) y una denuncia que envíes desde tu teléfono (abajo).
 Está activado a menos que lo desactives, y nada en la app depende de él.
 
 En tu primer inicio, un aviso debajo del cuadro de mensaje dice lo que envía, con **Desactivar** y **Aceptar**.
@@ -207,6 +225,23 @@ Tu clic en **Enviar comentarios** la publica, públicamente, con tu propia cuent
 - Antes de tu clic, una sola cosa va a GitHub: una búsqueda de incidencias parecidas, cuyas palabras pasan la misma comprobación.
 
 Consulta [Obtener ayuda](/es/get-help/#send-feedback-from-the-app).
+
+## Una denuncia que envías desde tu teléfono {#a-report-you-send-from-your-phone}
+
+En un iPhone, iPad o teléfono Android, **Denunciar** le indica a Infinitary Labs que un modelo escribió algo ofensivo o dañino.
+Está en la barra superior de una tarjeta y en el menú que se abre al mantener presionada una respuesta de tu primer oficial.
+Antes de que presiones **Enviar denuncia**, el panel enumera exactamente lo que se envía:
+
+- el motivo que elijas: ofensivo o de odio, sexual, violento o peligroso, u otra cosa,
+- si era una tarjeta o una respuesta, y si lo escribió tu primer oficial o un tripulante,
+- el tipo de modelo que lo escribió, como Claude, o solo que era una conexión propia,
+- el tipo de tu teléfono y la versión de la app.
+
+Las palabras en sí, tu trabajo, tus nombres y el identificador de instalación nunca se envían.
+Tu computadora envía la denuncia una sola vez, de forma privada, con un identificador aleatorio creado solo para esa denuncia, diga lo que diga el interruptor **Diagnósticos**, ya que elegiste enviarla.
+En una computadora que gestiona tu organización, con Diagnósticos desactivado, no se envía nada, y el panel lo indica.
+Una denuncia enviada aparece en lo que se envió, en **Lo que saldría de esta computadora**.
+Para contar más, escribe `/feedback`.
 
 ## Secretos {#secrets}
 

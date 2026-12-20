@@ -42,7 +42,7 @@ When your first mate offers on a card to move waiting Claude work to another acc
 
 ## More than one Claude subscription
 
-On this computer, add one Claude account for each Claude subscription you have: each signs in to a folder of its own, as above, so your crew can use them side by side.
+On the computer where your first mate lives, add one Claude account for each Claude subscription you have: each signs in to a folder of its own, as above, so your crew can use them side by side.
 
 A computer that runs work for you holds its Claude accounts the same way.
 Under that computer in **Settings → Intelligence**, press **Claude** under **Add account**, open the link, sign in to Claude in your browser, and paste the code Claude shows into the box: it goes to that computer once.
@@ -69,7 +69,7 @@ Infinitary runs Antigravity CLI as Google ships it and hands each crewmate a who
 Its chip sits with the subscriptions marked **crew only**, and your first mate runs on another subscription.
 If your first mate was on an Antigravity model, Infinitary moves it to the automatic pick among your other subscriptions when it next starts, and a card names the new model; with no other subscription connected, the first screen asks you to connect one.
 
-If Google's Antigravity CLI (`agy`) is installed on your computer, **Add account** also offers **Antigravity**, so your crewmates can work on the Gemini models in your Google AI plan.
+If Google's Antigravity CLI (`agy`) is installed on your computer, **Add account** also offers **Antigravity**, so your crewmates can work on the models in your Google AI plan, Claude models included.
 Infinitary runs Antigravity CLI, which Google installs separately from its Antigravity app and IDE.
 Without it, the **Antigravity** chip is greyed out with **install Antigravity CLI first**, and the **Install Antigravity CLI** link beside it opens [Google's install page](https://antigravity.google/docs/getting-started/?tab=cli).
 On a Mac with the Antigravity app or IDE but no Antigravity CLI, resting on the chip says so.
@@ -84,9 +84,13 @@ Each computer connects one Antigravity account, which must be your own Google AI
 To use another Google account, sign Antigravity CLI in to that account on the computer; Infinitary follows it.
 Stop any Antigravity work on that computer first, since a running Antigravity CLI can write the earlier account back.
 If you had connected more than one Antigravity account on a computer, Infinitary keeps the active one, removes the others, deletes the Antigravity sign-ins it had saved, and a card says so.
-Infinitary asks Antigravity which Gemini models your plan offers right after you sign in, when it starts, every few hours and when you open **Intelligence** in Settings, without sending a message, so a model Google adds to your plan shows up on its own.
-Antigravity's Orchestrator models are left out because they work only inside Antigravity.
+Infinitary asks Antigravity which models your plan offers right after you sign in, when it starts, every few hours and when you open **Intelligence** in Settings, without sending a message, so a model Google adds to your plan shows up on its own.
+Antigravity's Orchestrator models are left out, because Antigravity's own settings choose their planner, executor and thinking levels, and Infinitary can neither choose nor show them.
+Claude models your plan offers start under **Not in use** in **Models**, so your crew spends your plan's Claude allowance only after you place one in a level yourself.
+On the **Models** board, each Antigravity model's reasoning menu lists the levels Antigravity offers that model, **Extra high** and **Max** included, and a model that offers none shows **Model's own**.
 Its allowance is read every five minutes while your crew works on it, and when you open **Intelligence** or press **Refresh**.
+Google gives each group of models its own weekly limit, so the row shows one meter for the Gemini models and one for the Claude and GPT models.
+When one group runs out, only the crewmates on that group's models pause until it resets, and the other group keeps working.
 
 ## Read your plan's allowance
 
@@ -138,7 +142,7 @@ When the command fails or prints anything else, the row keeps its last reading w
 ## Amazon Bedrock through your organization
 
 When you add Amazon Bedrock, Infinitary asks where its requests should go: **Straight to AWS** or **My organization's address**.
-Type your organization's address, and Infinitary shows its host and the network it is on: this computer, your organization's network or the public internet.
+Type your organization's address, and Infinitary shows its host and the network it is on: the computer where your first mate lives, your organization's network or the public internet.
 Press **Send requests there** to approve it.
 Requests then go only to that address, only while its name still points to that network, and only when its certificate is one your computer trusts.
 Amazon Bedrock requests, those sent straight to AWS included, no longer go through a proxy set in your computer's environment.
@@ -159,7 +163,7 @@ Its settings come first, each with a switch that shows whether it is on; picking
   Search by a project's name or key, or use **Select all shown**.
 - **Disconnect** removes the account from Infinitary.
 
-A project's work uses only accounts set to **All projects** or that list it, on this computer and on your other computers.
+A project's work uses only accounts set to **All projects** or that list it, on the computer where your first mate lives and on your other computers.
 Work tied to no project, such as your first mate's own conversation, uses only accounts set to **All projects**, and your first mate stays on the account you pick for it.
 When no account may run a project, its work waits, and a line in your feed says which project and where to allow an account.
 
@@ -174,6 +178,8 @@ A check sends no prompt, so it uses none of your allowance.
 Amazon Bedrock and custom API connections are not checked this way.
 To check one account right away, open its **⋯** menu and choose **Check for new models**.
 It uses no allowance, and the row then says **Checked just now** or why the check could not run.
+For a Codex or Grok account, it also gives the date of Infinitary's list of models it can run.
+For a Codex account, it names the Codex version Infinitary asked as, any model your account offers that Infinitary can't run yet, and any that never runs with a ChatGPT account, such as GPT-5.5.
 
 ## Crew speed
 
@@ -280,7 +286,7 @@ Without a reader, the connection's allowance stays unknown.
 
 OpenRouter, Amazon Bedrock and a custom API without an allowance reader can have a spending budget instead: an amount in US dollars per day, week or month.
 Set it from the account's menu with **Spending budget**, from a custom API's **Budget** button or **Edit**, or with **Set a spending budget** in command search.
-A day starts at midnight, a week on Monday and a month on the 1st, in this computer's time.
+A day starts at midnight, a week on Monday and a month on the 1st, in the time of the computer where your first mate lives.
 Infinitary counts what the account spent in that period from each model's price, on any of your computers, and your crew weighs the account as it weighs a subscription's allowance.
 While spending is behind an even pace to the end of the period, the crew uses the account more; once it is ahead, the crew uses other accounts first.
 When the budget is spent, the account pauses until the next day, week or month starts.
@@ -297,7 +303,7 @@ On the **Connection file** row under **AI subscriptions**, press **Choose file**
 Infinitary only reads the file: it never changes it, and it never uses a key written in it.
 
 Each connection the file defines appears marked **From your file** and **Not approved yet**.
-Press **Approve**, type this computer's own key and any model size the file leaves out, then **Save**, which checks each model.
+Press **Approve**, type the key the computer where your first mate lives uses and any model size the file leaves out, then **Save**, which checks each model.
 
 Infinitary follows the file after that.
 A new name or price applies at once, and a changed limit checks that model again.
@@ -308,8 +314,8 @@ A connection that leaves the file is paused, never deleted.
 ### On your other computers
 
 When another computer runs work for you, a custom connection's row offers **Use**, naming that computer.
-You type that computer's own key, and it keeps the key itself; this computer keeps no copy.
-With that key it checks the first model this computer already checked, then reuses this computer's checks for the other models its own model list names; it checks any other model itself.
+You type that computer's own key, and it keeps the key itself; the computer where your first mate lives keeps no copy.
+With that key it checks the first model your first mate's computer already checked, then reuses its checks for the other models its own model list names; it checks any other model itself.
 Later changes to the connection follow it there.
 See [Your other computers](/your-other-computers/).
 
@@ -367,8 +373,8 @@ To remove a service, choose **Remove** on its row, then **Remove service**; Infi
 
 Under **Intelligence**, after **Web search**, **Image generation** lists what your crew may make pictures with, each with a switch.
 
-- **Codex** makes pictures with OpenAI's image model through your Codex plan and counts on its allowance; the crewmate's prompt and the pictures it names go to OpenAI. It shows while a Codex subscription on a paid plan is connected, on this computer or on one that runs your work.
-- **Grok** makes pictures with xAI's Grok Imagine through your Grok subscription and counts on its allowance; the crewmate's prompt and the pictures it names go to xAI. It shows while a Grok subscription is connected, on this computer or on one that runs your work; a Grok API key never makes pictures.
+- **Codex** makes pictures with OpenAI's image model through your Codex plan and counts on its allowance; the crewmate's prompt and the pictures it names go to OpenAI. It shows while a Codex subscription on a paid plan is connected, on the computer where your first mate lives or on one that runs your work.
+- **Grok** makes pictures with xAI's Grok Imagine through your Grok subscription and counts on its allowance; the crewmate's prompt and the pictures it names go to xAI. It shows while a Grok subscription is connected, on the computer where your first mate lives or on one that runs your work; a Grok API key never makes pictures.
 
 Each starts on.
 A crewmate makes a picture when its work needs one, such as an icon, a sprite or an illustration, and saves it as a new PNG or JPEG in its working copy or task folder, never over a file.
@@ -379,21 +385,6 @@ Codex Free plans make no pictures, and once a plan's allowance is spent your cre
 Your crew makes Grok pictures only while the Grok meter shows shared credits left.
 Turn a switch off and your crew makes no pictures with it.
 Tab reaches each switch, and Space turns it on or off.
-
-## Live voice
-
-Under **Intelligence**, **Models** ends with **Live voice**: the model your first mate talks in when you call it.
-It lists every live voice model your sign-ins reach:
-
-- **Grok Voice** shows while a Grok subscription is connected on this computer, and each call counts on its allowance.
-- **Gemini** live models show once you add a Gemini API key with **Add a Gemini key** in the row's menu. Infinitary keeps the key in [Secrets](/secrets/) and lists the live models Google offers that key. Google bills each call to the key's account.
-
-Choose **Live voice models** in the row's menu and pick one.
-The first time you pick a model from Grok or from Google, an approval screen says what a call sends and what it costs, and **Turn on** accepts it.
-Infinitary then holds one short test call with fixed words, and keeps the model only if it both spoke and asked to do something.
-If the test call fails, the row says why and keeps the model you had.
-**Turn calls off** in the same menu forgets the pick.
-What a call uses, as its provider reports it, counts under **Usage** like your crew's work.
 
 ## Long conversations
 

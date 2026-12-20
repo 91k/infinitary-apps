@@ -140,7 +140,7 @@ private fun PanelSection(model: PanelsModel, panel: PhonePanel, page: PanelPage,
             )
         }
         // A file the panel showed keeps its progress and Cancel in reach while the panel is folded.
-        PanelFileStrip(page.files)
+        PanelFileStrip(page.files, page.computer)
     }
 }
 
@@ -280,6 +280,10 @@ private fun StatusSection(model: PanelsModel, panel: PhonePanel, section: PhoneP
                 tag = PanelStatusPress.Update.key("panel-status-${panel.id}"),
             ) { model.statusPress(PanelStatusPress.Update, panel) }
         }
+        is PhonePanelStatus.More -> {
+            words(PhoneMessages.`panelAsksMore`(section.project))
+            button(PhoneMessages.`panelAllow`(), PanelStatusPress.Allow)
+        }
     }
 }
 
@@ -298,6 +302,7 @@ private fun restWords(section: PhonePanelStatus): String = when (section) {
     is PhonePanelStatus.Failing -> PhoneMessages.`panelMarkFailing`(since(section.reads.firstOrNull()?.since ?: ""))
     is PhonePanelStatus.Asking -> PhoneMessages.`panelMarkAsking`(section.asks.firstOrNull()?.place ?: "")
     is PhonePanelStatus.Paused -> PhoneMessages.`panelMarkPaused`()
+    is PhonePanelStatus.More -> PhoneMessages.`panelMarkMore`()
     is PhonePanelStatus.Declined -> PhoneMessages.`panelMarkDeclined`(section.asks.firstOrNull()?.place ?: "")
 }
 
@@ -319,7 +324,7 @@ private fun failingLine(row: PhonePanel.FailingRead): String {
  * stopped, why on a line under the file's name and size, until the panel shows a file again.
  */
 @Composable
-fun PanelFileStrip(opening: PhoneCardFileOpening) {
+fun PanelFileStrip(opening: PhoneCardFileOpening, computer: String) {
     val context = LocalContext.current
     val palette = LocalPalette.current
     val state by opening.state.collectAsState()
@@ -349,7 +354,7 @@ fun PanelFileStrip(opening: PhoneCardFileOpening) {
                 )
             } else {
                 Text(
-                    if (received != null) PhoneMessages.`phonePanelFileWaiting`() else "", style = PhoneFonts.caption, color = palette.secondary,
+                    if (received != null) PhoneMessages.`phonePanelFileWaiting`(`computer` = computer) else "", style = PhoneFonts.caption, color = palette.secondary,
                     maxLines = 1, modifier = Modifier.weight(1f).then(if (received != null) Modifier.testTag("panel-file-waiting") else Modifier),
                 )
             }
@@ -417,7 +422,7 @@ fun PanelCardPage(model: PanelsModel, entryId: String, shown: Boolean) {
                             .alpha(if (stand == PanelPage.Stand.Drawn) 1f else 0f),
                     )
                 }
-                page?.let { PanelFileStrip(it.files) }
+                page?.let { PanelFileStrip(it.files, it.computer) }
             }
         }
     }

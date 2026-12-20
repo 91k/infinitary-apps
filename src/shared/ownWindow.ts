@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CONNECTION_MAX_FRAME_BYTES } from "./connection";
-import { updateStatusSchema } from "./update";
+import { updateChannelSchema, updateStatusSchema } from "./update";
 
 /**
  * What a first mate a command started asks of this computer's window
@@ -19,10 +19,14 @@ export const ownWindowAskSchema = z.discriminatedUnion("kind", [
    * This computer's own update, asked from a paired view (`home-update.md`):
    * only a program in the person's session replaces the copy on a Mac, so
    * the window reads it, starts it for `from` (the view's name), or lets it go.
+   * It also checks the releases now and follows `channel`
+   * (`home-update-check.md`), since it installs from its own reading of both.
    */
   z.strictObject({
     kind: z.literal("update"),
-    step: z.enum(["status", "install", "later"]),
+    step: z.enum(["status", "install", "later", "check", "channel"]),
+    /** The channel to follow, sent with the `channel` step alone. */
+    channel: updateChannelSchema.optional(),
     from: z.string().min(1).max(200).optional(),
     /** Sent only by an older window, as its Update now; read as a plain install. */
     now: z.literal(true).optional(),
@@ -37,6 +41,13 @@ export const ownWindowAskSchema = z.discriminatedUnion("kind", [
     panelId: z.string().min(1).max(200),
     theme: z.enum(["dark", "light"]),
   }),
+  /**
+   * The file pickers for a Secrets backup or restore (`window-secret-recovery.md`):
+   * `save` chooses the archive's and the key's new files, `restore` the two to
+   * read. Only the chosen paths come back; the first mate writes or reads the
+   * files itself (docs/secrets.md, "Recovery boundary").
+   */
+  z.strictObject({ kind: z.literal("secrets-recovery"), step: z.enum(["save", "restore"]) }),
 ]);
 export type OwnWindowAsk = z.infer<typeof ownWindowAskSchema>;
 
@@ -59,6 +70,17 @@ export const ownWindowAnswerSchema = z.discriminatedUnion("kind", [
         height: z.number().int().positive(),
       }),
       z.enum(["no-panel", "no-window"]),
+    ]),
+  }),
+  /**
+   * The two paths the window's pickers chose, or `cancelled` when the person
+   * closed one, or `no-window` when this program has no window to show them over.
+   */
+  z.strictObject({
+    kind: z.literal("secrets-recovery"),
+    paths: z.union([
+      z.strictObject({ archive: z.string().min(1), key: z.string().min(1) }),
+      z.enum(["cancelled", "no-window"]),
     ]),
   }),
   /** The window could not do it; `message` says why in plain words. */

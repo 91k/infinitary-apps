@@ -9,6 +9,7 @@ import {
   taskLifecycleOpSchema,
   taskMoveFromSchema,
 } from "../cards";
+import { pastedFilesSchema } from "../composer";
 import { conversationPageRequestSchema, conversationPageSchema } from "../conversation";
 import { crewSendResultSchema } from "../crewTranscript";
 import { lastTurnSchema } from "../lastTurn";
@@ -29,7 +30,8 @@ import {
 } from "../repos";
 import { takeBackRequestSchema, takeBackResultSchema } from "../takeBack";
 import { moveOptionsSchema } from "../tasks";
-import { type ChannelDeclaration, okSchema, pastedFilesSchema } from "./common";
+import { commitSchema } from "../workIdentity";
+import { type ChannelDeclaration, okSchema } from "./common";
 
 /** Talking to the first mate, a task's own controls and the projects it works in. */
 export const talkChannels = {
@@ -390,7 +392,7 @@ export const talkChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1), z.string().regex(/^[0-9a-f]{40}$/)]),
+    request: z.tuple([z.string().min(1), commitSchema]),
     response: repoViewSchema,
   },
   // A by-hand answer to a held batch of the captain's own approved changes

@@ -3,6 +3,7 @@ import { type Query, query as sdkQuery } from "@anthropic-ai/claude-agent-sdk";
 import { FULL_ACCESS } from "@shared/approvalMode";
 import { PROGRESS_TOOL_NAMES } from "@shared/events";
 import type { Reasoning } from "@shared/reasoning";
+import { sandboxedCrewSpec } from "../axi/crewCommandTool";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
 import { TICK_PERIOD_MS } from "../orchestrator/ticker";
 import { fseventsdGeneration } from "../placed/fseventsdReading";
@@ -56,7 +57,11 @@ import {
   claudeRequestedMode,
   OPEN_CLAUDE_MODE_POLICY,
 } from "./claudePermissionMode";
-import { type ClaudeProjectResources, claudeProjectResources } from "./claudeProjectResources";
+import {
+  type ClaudeProjectResources,
+  claudePersonalHome,
+  claudeProjectResources,
+} from "./claudeProjectResources";
 import {
   CLAUDE_CONTROL_PROFILE,
   CLAUDE_MODEL_PROVIDER,
@@ -275,10 +280,12 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
   recordPath(options: { refresh?: boolean }): string | Promise<string>;
   recordPath(options?: { refresh?: boolean }): string | Promise<string> {
     const path = this.config.store.transcriptPath(this.sessionId);
-    const pending = options?.refresh
-      ? this.record.bringUp(this.connection?.sessionId ?? this.id)
-      : undefined;
-    return pending ? pending.then(() => path) : path;
+    if (!options?.refresh) return path;
+    // A retired session's final copy is its last: a pass after it could
+    // run on the copy thread while the words-from-outside pass rewrites
+    // the copy, which it does only once the session is closed.
+    if (this.life === "retired") return this.retirement.promise.then(() => path);
+    return this.record.bringUp(this.connection?.sessionId ?? this.id).then(() => path);
   }
 
   isStreaming(): boolean {
@@ -453,7 +460,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
       this.instructions?.sha,
       this.tookPrompt,
     );
-    if (changed) this.renewFor(changed);
+    if (changed) this.renewFor(changed.changed, changed.parts);
   }
 
   /** Claude restores its recorded opening prompt; renew when the personal opt-in or files changed. */
@@ -462,7 +469,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     const previous = this.record.personalAtStart(this.id);
     const current = this.spec.personalResources
       ? personalResources(
-          this.spec.personalRoot ?? this.config.env.HOME,
+          claudePersonalHome(this.spec, this.config.env),
           new Set(projectSkillFolders(this.spec).map((skill) => skill.name)),
           await personalPluginSource(this.spec),
         ).digests
@@ -470,7 +477,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     if (JSON.stringify(previous) !== JSON.stringify(current)) this.renewFor(["instructions"]);
   }
 
-  private renewFor(changed: ("prompt" | "instructions")[]): void {
+  private renewFor(changed: SessionRenewal["changed"], parts?: SessionRenewal["parts"]): void {
     const from = this.id;
     this.record.mirror(from);
     // The old id's entries are never read again; its copy on disk stays.
@@ -479,7 +486,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     this.tookPrompt = false;
     this.reopen = true;
     this.served = undefined;
-    this.renewal = { from, changed };
+    this.renewal = { from, changed, ...(parts ? { parts } : {}) };
     this.note(
       `the ${changed.join(" and ")} changed since session ${from} started; starting ${this.id}`,
     );
@@ -627,12 +634,13 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
    * (R2 provenance), read from the app's copy as it stands. The client
    * writes its transcript on its own schedule, so a location it has not
    * written yet is null here; the sidecar's served stamp keeps the ids to
-   * find it by once it has.
+   * find it by once it has. Its turn close reads it at once, so this copy
+   * pass is the one the main thread waits for.
    */
   servedState(): ServedState | undefined {
     const served = this.served;
     if (!served) return undefined;
-    this.record.mirror(this.id);
+    this.record.mirrorNow(this.id);
     return this.record.locate(this.sessionId, served);
   }
 
@@ -698,7 +706,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
     this.staging ??= await claimStagingFolder(shape.record.dir);
     const { project, personalDigests } = await claudeProjectResources(
       this.spec,
-      this.spec.personalRoot ?? this.config.env.HOME,
+      claudePersonalHome(this.spec, this.config.env),
       this.staging.dir,
       (line) => this.note(line),
     );
@@ -811,7 +819,10 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
         this.stillServing(mine);
       }
       const options = claudeSessionOptions({
-        spec: this.spec,
+        // Under a policy whose sandbox no command leaves, the crew's commands ride the app's tool,
+        // and none of its tools starts a program outside the sandbox.
+        spec:
+          role === "crew" && policy.sandboxesCommands ? sandboxedCrewSpec(this.spec) : this.spec,
         env,
         configDir,
         executable: resolveClaudeExecutable(env),
@@ -835,6 +846,7 @@ export class ClaudeRollingSession extends ClaudeQueryCore<SessionEvent> implemen
                   approval: () => this.spec.approval?.() ?? FULL_ACCESS,
                   ask: this.spec.actionGate,
                   clientMode: () => permission.reported ?? permission.requested,
+                  ...(policy.managedRulesOnly ? { managedRulesOnly: true as const } : {}),
                   ...(this.spec.edits ? { edits: this.spec.edits } : {}),
                   ...(this.spec.hooks
                     ? {

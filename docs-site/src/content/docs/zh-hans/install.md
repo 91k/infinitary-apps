@@ -5,9 +5,9 @@ source:
   "#on-a-mac":
     "41e34bebe6aafab9"
   "#on-linux":
-    "fde4398c6d62f791"
+    "a4001792478fe924"
   "#on-windows":
-    "58efc96df0345ded"
+    "a0062e6fc6ecb262"
   "#on-iphone-and-ipad":
     "37bf114272f9b390"
   "#what-you-need":
@@ -35,6 +35,10 @@ Arch 或 Omarchy 请使用 Arch 软件包配方；NixOS 请使用 Nix 配方。
 在其他 x64 或 ARM64 Linux 系统上，请下载 **AppImage**，在它的文件属性中允许它作为程序运行，然后打开它。
 AppImage 无法让你的电脑确认是你本人，所以在那里只能从批准机密使用的手机、Mac 或 Windows PC 允许船员使用机密；.deb、.rpm 和 Arch 软件包会在电脑本身上确认你本人。
 
+在装有 systemd 的 Linux 上，Infinitary 让船员们的程序在自己的分组中运行，处理器优先级低于你的桌面，并受一个内存上限约束，为应用和桌面留出空间。
+程序达到这个上限时，电脑会让它们变慢，只有这样仍不够时才停止其中一个；该程序所属的船员会收到通知，并决定怎么做。
+没有 systemd 时（例如在容器中），没有这个上限；内存耗尽时，电脑会先于 Infinitary 停止船员的某个程序。
+
 ## 在 Windows 上 {#on-windows}
 
 Windows 版 Infinitary 是实验版。
@@ -50,6 +54,9 @@ Windows 版 Infinitary 是实验版。
 
 安装程序只为你一人安装 Infinitary，把它加到开始菜单并打开它。
 如果你的电脑没有 Git for Windows，Infinitary 会在首次启动时提议安装它，因为你的船员需要它。
+
+Infinitary 让船员们的命令受一个内存上限约束，为应用和桌面留出空间。
+命令在这个上限之外再申请内存时，Windows 会拒绝，命令可能因内存不足的错误而失败，而不是占满你电脑的内存；该命令所属的船员会收到通知，并决定怎么做。
 
 ## 在 iPhone 和 iPad 上 {#on-iphone-and-ipad}
 

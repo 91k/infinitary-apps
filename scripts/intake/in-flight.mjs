@@ -10,8 +10,9 @@ import { decode } from "@toon-format/toon";
 
 /**
  * The titles whose live tasks hold items in flight, and the file each title's list is saved to.
- * A picks or send task's goal names by key the follow-ups it took, which the first mate dropped
- * when it filed the task, so their `Items:` lines stay in flight while it is live.
+ * A live task counts when its title starts with one, since the first mate may add words such as
+ * ", batch 23". A picks or send task's goal names by key the follow-ups it took, which the first
+ * mate dropped when it filed the task, so their `Items:` lines stay in flight while it is live.
  */
 export const IN_FLIGHT_TITLES = [
   { title: "Outside intake drafts to send", file: "tasks-drafts", takes: false },
@@ -55,11 +56,23 @@ function goalOf(answer, file) {
   throw new Error(`${file} holds no goal: read it again with --field goal`);
 }
 
-/** The numbers on a goal's first line when it is the `Items:` line, else null. */
+/**
+ * The list on an `Items:` line runs to its first `.` or `;` that ends a sentence: proposers go on
+ * after it, on the same line, with round keys, report file names and commit ids.
+ */
+const ITEMS_LIST = /^Items:(.*?)(?:[.;](?=\s|$)|$)/;
+/**
+ * An item number stands alone, `#` optional: digits joined to a word, directly or by `-`, `.` or
+ * `/`, are part of a task key (INF-15704), a file name (task-report-6aa15335.txt), a commit id
+ * (699dd1bee3), SHA-256 or a version (0.8.16), never an item.
+ */
+const ITEM_NUMBER = /(?<!\w|\w[-./])\d+(?!\w|[-./]\w)/g;
+
+/** The item numbers the list on a goal's first line holds when it is the `Items:` line, else null. */
 export function itemsLine(goal) {
   const first = (goal ?? "").split("\n", 1)[0].trim();
-  const line = first.match(/^Items:(.*)$/);
-  return line ? (line[1].match(/\d+/g) ?? []).map(Number) : null;
+  const list = first.match(ITEMS_LIST);
+  return list ? (list[1].match(ITEM_NUMBER) ?? []).map(Number) : null;
 }
 
 /**
@@ -80,7 +93,7 @@ export function inFlightFrom(answers) {
       }
       const answer = answers[name];
       for (const row of rowsOf(answer, name)) {
-        const kind = IN_FLIGHT_TITLES.find((entry) => entry.title === row.title);
+        const kind = IN_FLIGHT_TITLES.find((entry) => String(row.title).startsWith(entry.title));
         if (!kind || CLOSED.has(row.status) || live.has(row.key)) continue;
         live.set(row.key, { key: row.key, title: row.title, takes: kind.takes });
       }

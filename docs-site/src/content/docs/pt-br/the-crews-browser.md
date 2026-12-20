@@ -3,7 +3,7 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "d4cc7135831250fe"
+    "3ee678d55900e96f"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
@@ -15,7 +15,7 @@ source:
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
-    "9238972fb5a402e0"
+    "bdf09ef89570d32c"
   "#private-sites":
     "06be0830f254c7a1"
   "#purchases-and-bookings-are-yours":
@@ -23,7 +23,7 @@ source:
   "#files-and-downloads":
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
-    "74cb53fc5e7c75ef"
+    "3c5b77fe6edff70f"
 title: O navegador da tripulação
 description: Um tripulante pode abrir sites em um navegador próprio para a tarefa dele. Acompanhe o trabalho, assuma o controle quando uma página precisar de você e decida quais dos seus logins as próximas tarefas podem usar.
 ---
@@ -45,6 +45,7 @@ Se o computador de trabalho estiver desconectado quando o computador principal d
 O navegador roda no computador onde a tarefa roda e pertence só a essa tarefa.
 Ele começa vazio e sem login em nada, separado do seu próprio navegador, então nunca usa os logins, o histórico ou as senhas salvas do seu navegador.
 Quando o Google Chrome ou o Microsoft Edge está instalado nesse computador, o navegador da tarefa roda nele, separado da mesma forma; caso contrário, usa o do próprio Infinitary.
+O Google recusa o login em um navegador embutido em um app, então entrar no Google no navegador de uma tarefa precisa do Google Chrome nesse computador; sem ele, a linha abaixo do campo de endereço diz isso.
 Em um computador que sua organização gerencia, o administrador pode exigir o Chrome ou o Edge: então cada navegador começa com um perfil novo sob a política de navegador da organização e, se nenhum puder ser usado, o navegador não abre, e o tripulante e a aba Navegador dizem por quê.
 A janela dele continua minimizada, e as imagens que o tripulante tira da página nunca a trazem para a sua tela.
 Ela pode aparecer por um instante quando um site abre uma segunda página, e no Linux também quando o navegador abre.
@@ -172,8 +173,8 @@ A linha abaixo da página diz qual é o caso, como “temporário · guarda o qu
 Cada computador guarda os próprios logins, e nenhum é copiado para outro computador ou para um arquivo.
 Eles ficam no perfil de navegador desse computador, não no armazenamento protegido, então são tão seguros quanto o login e o disco desse computador.
 
-No computador onde fica o seu imediato, a lista está em Ajustes → **Segredos**, em **Sites com login**, com os sites de cada computador sob o nome dele.
-Em um computador que controla o seu imediato de outro lugar, ela está em Ajustes → **Geral**, em **Logins em sites**.
+Em todo computador, inclusive em um que controla seu imediato de outro lugar, a lista está em Ajustes → **Segredos**, em **Sites com login**, com os sites de cada computador sob o nome dele.
+Em um computador que não guarda segredos protegidos, Segredos traz só esta lista.
 Cada site mostra quando você fez login, a regra **Próximas tarefas** dele e **Remover**, que encerra o login dele nesse computador na hora.
 **Remover tudo** desconecta esse computador de todos os sites, incluindo logins que nunca entraram na lista.
 
@@ -222,7 +223,7 @@ Um arquivo que ele não tem é você quem entrega: ele pergunta a você em um ca
 ## Nos seus outros computadores {#on-your-other-computers}
 
 Uma tarefa que roda em outro dos seus computadores tem o navegador dela lá.
-Você a acompanha e assume o controle de qualquer janela, como faria com um navegador neste computador.
+Você a acompanha e assume o controle de qualquer janela, como faria com um navegador no computador que você está usando.
 Aquele computador guarda os próprios sites com login feito, e a lista de [sites privados](#private-sites) também vale lá.
 Uma página de lá que pede um arquivo enquanto você tem o controle espera pelo tripulante, já que o seletor de arquivos do Infinitary não alcança aquele computador.
 Veja [Seus outros computadores](/pt-br/your-other-computers/).

@@ -1,5 +1,14 @@
 {
   "uiButtonPending": "처리 중...",
+  "uiCallConnecting": "연결 중…",
+  "uiCallControls": "일등항해사와 통화",
+  "uiCallEnd": "통화 끝내기",
+  "uiCallMute": "음소거",
+  "uiCallMuted": "음소거됨",
+  "uiCallMutedKey": "음소거됨 · 오른쪽 {key} 키로 마이크 켜기",
+  "uiCallSpoken": "통화 중에 한 말",
+  "uiCallStart": "일등항해사에게 전화하기",
+  "uiCallUnmute": "음소거 해제",
   "uiCardFind": "이 카드에서 찾기",
   "uiCardFindClose": "찾기 닫기",
   "uiCardFindCount": "{total}개 중 {current}",
@@ -9,6 +18,7 @@
   "uiCardFindPrevious": "이전 일치 항목",
   "uiCardKindAttention": "주의",
   "uiCardKindDecision": "결정",
+  "uiCardKindEnded": "끝남",
   "uiCardKindNote": "알림",
   "uiCardKindTask": "작업",
   "uiCardListAside": {
@@ -96,7 +106,7 @@
   "uiSlotHigh": "어려움",
   "uiSlotLow": "간단",
   "uiSlotMedium": "보통",
-  "uiSlotPremium": "프리미엄",
+  "uiSlotPremium": "온디맨드",
   "uiSubscriptionPinModel": "모델 고정",
   "uiSubscriptionUnpinModel": "모델 고정 해제",
   "uiTaskFactsAllDone": "모두 완료",
@@ -140,6 +150,7 @@
   "uiTaskPriorityNormal": "보통",
   "uiTaskPriorityUrgent": "긴급",
   "uiTaskResourceRun": "실행",
+  "uiTaskResourceRunDisk": "디스크 공간 대기 중 · {space}GB 여유",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "다음 차례 · 프로세서 {processors}개와 {memory}GB 여유"

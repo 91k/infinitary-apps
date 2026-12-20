@@ -3,6 +3,8 @@ import type { AutomationSpec } from "./automation";
 import { dateTimeFormat } from "./i18n/format";
 import { type Said, said } from "./i18n/said";
 import { rigorSchema } from "./rigor";
+import { runbookManifestSchema } from "./runbooks";
+import { commitSchema } from "./workIdentity";
 import { workingBranchSchema } from "./workingBranch";
 
 /**
@@ -20,6 +22,48 @@ import { workingBranchSchema } from "./workingBranch";
 export const PROJECT_FOLDER = ".infinitary";
 export const PROJECT_SETTINGS_PATH = `${PROJECT_FOLDER}/settings.json`;
 export const PROJECT_RULES_FOLDER = `${PROJECT_FOLDER}/rules`;
+/**
+ * Where a repository's own runbooks live (docs/project-files.md, "Runbooks"):
+ * each folder under it is one runbook of the repository's project, read by
+ * its own reader (`src/core/projectFiles/runbookFolders.ts`), never as text
+ * the 64 KB cap below holds.
+ */
+export const PROJECT_RUNBOOKS_FOLDER = `${PROJECT_FOLDER}/runbooks`;
+
+/**
+ * What a project's runbook manifest may not declare (docs/project-files.md,
+ * "Runbooks"): wakes and offers make the app spend or act for every project,
+ * starting off and a projects list are the app's to decide for a runbook of
+ * one project, and naming is kept only for older manifests. A manifest
+ * naming one is refused by name, holding back only that runbook.
+ */
+export const PROJECT_RUNBOOK_REFUSED_KEYS = [
+  "startsOff",
+  "projects",
+  "wakes",
+  "offers",
+  "naming",
+] as const;
+
+/** Which runbook folder a path is inside, or undefined for any other path. */
+export function runbookFolderOf(path: string): string | undefined {
+  const match = /^\.infinitary\/runbooks\/([^/]+)(?:\/|$)/.exec(path);
+  return match?.[1];
+}
+
+/**
+ * Where a repository's own panels live (docs/project-files.md, "Panels"):
+ * each folder under it is one panel of the repository's project, read
+ * whole by its own reader (`src/core/projectFiles/projectPanels.ts`), as a
+ * runbook's folder is.
+ */
+export const PROJECT_PANELS_FOLDER = `${PROJECT_FOLDER}/panels`;
+
+/** Which panel folder a path is inside, or undefined for any other path. */
+export function panelFolderOf(path: string): string | undefined {
+  const match = /^\.infinitary\/panels\/([^/]+)(?:\/|$)/.exec(path);
+  return match?.[1];
+}
 
 /** The most one file may hold, so a stray large file never reaches a prompt. */
 export const PROJECT_FILE_MAX_BYTES = 64 * 1024;
@@ -168,7 +212,7 @@ export function sameSettings(a: ProjectFileSettings, b: ProjectFileSettings): bo
  * they were applied, and what it set. Saved on the repository's row.
  */
 export const appliedFileSettingsSchema = z.strictObject({
-  commit: z.string().regex(/^[0-9a-f]{40}$/),
+  commit: commitSchema,
   at: z.number(),
   settings: projectFileSettingsSchema,
 });
@@ -413,7 +457,12 @@ export function parseProjectFolder(
   const faults: ProjectFileFault[] = [];
   const keys = new Set<string>();
   for (const path of files.keys()) {
-    if (path === PROJECT_SETTINGS_PATH) continue;
+    if (
+      path === PROJECT_SETTINGS_PATH ||
+      runbookFolderOf(path) !== undefined ||
+      panelFolderOf(path) !== undefined
+    )
+      continue;
     const key = ruleKeyOf(path);
     if (key) keys.add(key);
     else if (path.startsWith(`${PROJECT_RULES_FOLDER}/`) && /\.(json|md)$/.test(path))
@@ -471,10 +520,20 @@ function ruleOf(
 }
 
 /** The JSON Schemas editors read for the two kinds of file (docs/project-files.md). */
-export function projectFileJsonSchemas(): Record<"rule" | "settings", unknown> {
+export function projectFileJsonSchemas(): Record<"rule" | "settings" | "runbook", unknown> {
   return {
     rule: z.toJSONSchema(projectRuleFileSchema, { target: "draft-2020-12", io: "input" }),
     settings: z.toJSONSchema(projectSettingsFileSchema, { target: "draft-2020-12", io: "input" }),
+    // A project's runbook.json: the bundle's manifest less what a project's runbook may not declare,
+    // and less author and version, which its repository and commit give.
+    runbook: z.toJSONSchema(
+      runbookManifestSchema.omit({
+        ...Object.fromEntries(PROJECT_RUNBOOK_REFUSED_KEYS.map((key) => [key, true])),
+        author: true,
+        version: true,
+      } as Record<(typeof PROJECT_RUNBOOK_REFUSED_KEYS)[number] | "author" | "version", true>),
+      { target: "draft-2020-12", io: "input" },
+    ),
   };
 }
 
@@ -502,6 +561,14 @@ export type ProjectFileReach =
       part: "prompt" | "times" | "both";
     }
   | { kind: "settings" }
+  | {
+      kind: "runbook";
+      folder: string;
+      change: "add" | "remove" | "edit";
+      /** The changed files' paths inside its folder, sorted. */
+      files: string[];
+    }
+  | { kind: "panel"; folder: string; change: "add" | "remove" | "edit" }
   | { kind: "other"; path: string };
 
 export function projectFileReach(changes: readonly ProjectFileChange[]): ProjectFileReach[] {
@@ -510,10 +577,29 @@ export function projectFileReach(changes: readonly ProjectFileChange[]): Project
     { json?: ProjectFileChange["change"]; md?: ProjectFileChange["change"] }
   >();
   const reach: ProjectFileReach[] = [];
+  const runbooks = new Map<string, ProjectFileChange["change"] | "edit">();
+  const runbookFiles = new Map<string, string[]>();
+  const panels = new Map<string, ProjectFileChange["change"] | "edit">();
   for (const { path, change } of changes) {
     if (!path.startsWith(`${PROJECT_FOLDER}/`)) continue;
     const key = ruleKeyOf(path);
-    if (key) {
+    const folder = runbookFolderOf(path);
+    const panel = panelFolderOf(path);
+    if (panel !== undefined) {
+      // Its manifest says whether the panel comes or goes; any other file only changes it.
+      if (path === `${PROJECT_PANELS_FOLDER}/${panel}/manifest.json` && change !== "edit")
+        panels.set(panel, change);
+      else if (!panels.has(panel)) panels.set(panel, "edit");
+    } else if (folder !== undefined) {
+      // Its manifest says whether the runbook comes or goes; any other file only changes it.
+      const manifest = path === `${PROJECT_RUNBOOKS_FOLDER}/${folder}/runbook.json`;
+      runbookFiles.set(folder, [
+        ...(runbookFiles.get(folder) ?? []),
+        path.slice(`${PROJECT_RUNBOOKS_FOLDER}/${folder}/`.length),
+      ]);
+      if (manifest && change !== "edit") runbooks.set(folder, change);
+      else if (!runbooks.has(folder)) runbooks.set(folder, "edit");
+    } else if (key) {
       const pair = rules.get(key) ?? {};
       pair[path.endsWith(".json") ? "json" : "md"] = change;
       rules.set(key, pair);
@@ -538,5 +624,18 @@ export function projectFileReach(changes: readonly ProjectFileChange[]): Project
         part: both ? "both" : md !== undefined ? "prompt" : "times",
       };
     });
-  return [...ruled, ...reach];
+  const runbooked = [...runbooks.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(
+      ([folder, change]): ProjectFileReach => ({
+        kind: "runbook",
+        folder,
+        change,
+        files: [...(runbookFiles.get(folder) ?? [])].sort(),
+      }),
+    );
+  const paneled = [...panels.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([folder, change]): ProjectFileReach => ({ kind: "panel", folder, change }));
+  return [...ruled, ...runbooked, ...paneled, ...reach];
 }

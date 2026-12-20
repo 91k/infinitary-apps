@@ -204,6 +204,11 @@ export type SettleServiceHost = {
    */
   step?: <T>(name: string, run: () => T) => T;
   validateLocalStory?: (taskId: string) => Promise<string>;
+  /**
+   * A live reading of a task's checks, recorded on its record as every
+   * reading is (`ChangeChecks.readForOffer`); absent, the last one recorded stands.
+   */
+  readChecks?: (taskId: string) => Promise<unknown>;
   mergePullRequest?: (
     taskId: string,
     guard?: MergeGuard,
@@ -236,7 +241,8 @@ export type SettleServiceHost = {
   /**
    * The pinned pull request by its number, for a kept approval's reconcile
    * (FI3-304), in the repository it pinned (`place`) when named. `mergeTask`
-   * asks the host how a merge it took and had not confirmed ended (`ForgePull.mergeTaskRefused`).
+   * asks the host how a merge it took and had not confirmed ended (`ForgePull.mergeTaskFailed`,
+   * `ForgePull.mergeTaskRefused`).
    */
   readPull?: (
     taskId: string,
@@ -284,6 +290,8 @@ export type SettleServiceHost = {
   taskDelivery(taskId: string): RepoDelivery | undefined;
   taskAutonomy(taskId: string): boolean;
   mergeDecision?: import("./mergeDirections").MergeDirections["current"];
+  /** Asks the merge question again for a direction-issued approval whose facts changed. */
+  recheckMergeDecision?: import("./mergeDirections").MergeDirections["recheck"];
   resolveTaskRef(ref: string, param: string): TaskRecord;
   notifyOp(wake: TypedWake, origin: ServedWakeOrigin, ref?: string): void;
   pokeInbox(): void;

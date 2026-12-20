@@ -40,6 +40,37 @@ export const CANCELLED_GONE = {
 export const PEAK_WAIT_MS = 5_000;
 
 export type LoadReceipt = { hold: string; pid: number; payload: number; started: string };
+type Launch = NonNullable<Held["launch"]>;
+
+/**
+ * A Windows run's launch as one process table shows it, where no receipt
+ * comes (docs/heavy-runs.md, "On Windows"): the earliest-born living program
+ * in the run's job other than its living leader, born after `after`, on the
+ * wall clock `bornMs` reads. The leader starts its program only once told
+ * to, and each claim the line answers was born before its answer, so with
+ * `after` the moment the line last told it to start, no answered claim counts.
+ */
+export function tableLaunch(
+  held: Held,
+  rows: readonly ProcessReading[],
+  after: number,
+): Launch | undefined {
+  const leader = rows.find((row) => row.pid === held.pid);
+  if (leader?.group !== held.pid || leader.started !== held.started || leader.exited === true)
+    return undefined;
+  let first: ProcessReading | undefined;
+  for (const row of rows)
+    if (
+      row.group === held.pid &&
+      row.pid !== held.pid &&
+      row.exited !== true &&
+      row.bornMs !== undefined &&
+      row.bornMs > after &&
+      (first?.bornMs === undefined || row.bornMs < first.bornMs)
+    )
+      first = row;
+  return first && { pid: first.pid, started: first.started };
+}
 /**
  * What a cancel did: the run's state when it was stopped, and the last signal
  * its group took, or none when its group had already ended.
@@ -53,6 +84,9 @@ export type LoadCancel = {
  * What a run's wrapper prints when its program ends: the declaration beside the
  * highest summed resident memory the line's readings measured while it ran, absent
  * when no reading measured it. `ended` is false while processes of its group still run.
+ * `cancelled` says its task's cancel ended the run while its program still ran: on
+ * Windows the cancel ends that program with status 143, which Git Bash reads as 0
+ * for one of its own programs, so the wrapper learns the cancel from here.
  */
 export type LoadPeak = {
   id: string;
@@ -60,6 +94,7 @@ export type LoadPeak = {
   peakBytes?: number;
   readings: number;
   ended: boolean;
+  cancelled?: true;
 };
 
 /**
@@ -85,7 +120,8 @@ export type LoadRunHost = {
   rowsFor: (pid: number) => Promise<ProcessReading[] | null>;
   groupExists: (group: number) => boolean;
   stopGroup: () => (group: number, signal: "SIGTERM" | "SIGKILL") => void;
-  cancelling: Set<string>;
+  /** Holds their task is cancelling, each with whether its program still ran when the cancel read the table. */
+  cancelling: Map<string, boolean>;
   left: Map<string, string>;
   peaks: Map<string, { bytes: number; readings: number; reads: number[] }>;
   verified: Map<string, number>;
@@ -134,7 +170,11 @@ export class LoadRunCalls {
     if (!current) throw new Error(`The run ${hold} has already ended; nothing was stopped.`);
     const state = current.state;
     let signal: LoadCancel["signal"] = "none";
-    this.host.cancelling.add(hold);
+    // The group leader is the supervisor, or on Windows the wrapper, that waits
+    // for the program, so a living leader means the cancel ends a running program.
+    const running =
+      state === "running" && leader?.started === held.started && leader.exited !== true;
+    this.host.cancelling.set(hold, running);
     // A held claim from the ended wrapper may wake on a table read before the
     // signal and would join the line again, as a caller-ended group's would;
     // on Windows a waiting wrapper outlives the termination and reads this refusal.
@@ -193,7 +233,13 @@ export class LoadRunCalls {
         this.host.commit(this.host.held().filter((each) => each.id !== held.id));
       const current = this.host.held().find((each) => each.id === held.id);
       if (current)
-        return { id: current.id, demand: current.demand, ...this.peakOf(current), ended: false };
+        return {
+          id: current.id,
+          demand: current.demand,
+          ...this.peakOf(current),
+          ended: false,
+          ...(this.host.cancelling.get(current.id) ? { cancelled: true as const } : {}),
+        };
     }
     const now = this.host.now();
     const run = this.host
@@ -213,6 +259,7 @@ export class LoadRunCalls {
       readings: run.readings,
       ...(run.peakBytes === undefined ? {} : { peakBytes: run.peakBytes }),
       ended: true,
+      ...(run.cancelled ? { cancelled: true as const } : {}),
     };
   }
 
@@ -271,6 +318,29 @@ export class LoadRunCalls {
         return false;
       throw error;
     }
+  }
+
+  /**
+   * Saves each running hold's launch that this table shows (`tableLaunch`),
+   * as a receipt does, from the earliest birth `after` gives it, none for a
+   * hold that can take none; a failed save verifies nothing.
+   */
+  tableLaunches(rows: readonly ProcessReading[], after: (held: Held) => number | undefined): void {
+    const found = new Map<string, Launch>();
+    for (const held of this.host.held()) {
+      const since = held.state === "running" && !held.launch ? after(held) : undefined;
+      const launch = since === undefined ? undefined : tableLaunch(held, rows, since);
+      if (launch) found.set(held.id, launch);
+    }
+    if (!found.size) return;
+    this.host.commit(
+      this.host.held().map((row) => {
+        const launch = found.get(row.id);
+        return launch ? { ...row, launch } : row;
+      }),
+    );
+    const now = this.host.now();
+    for (const id of found.keys()) this.host.verified.set(id, now);
   }
 
   async receipt(taskId: string, input: LoadReceipt, permitted?: () => boolean): Promise<void> {

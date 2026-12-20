@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.net.Uri
+import android.os.Build
 import android.os.LocaleList
 import android.os.SystemClock
 import android.provider.MediaStore
@@ -118,23 +119,6 @@ abstract class TalkJourney : Journey() {
         requireThat(waitForGone(By.res("reach-line"), OUT_OF_REACH_MS), "The app never came back in reach after its relaunch")
     }
 
-    /**
-     * The emulator in dark or light, as the iPhone's `appearance-dark` and `appearance-light` set the simulator's. A change
-     * makes the activity again, and a key pressed before the new one is resumed goes to the old window, which drops it, so a
-     * change waits for a new resumed activity. The resumed activity is compared, not the focused window: an open sheet is a
-     * window of its own and holds the focus.
-     */
-    protected fun night(dark: Boolean) {
-        val asked = if (dark) "yes" else "no"
-        val before = resumedActivity()
-        val changes = !device.executeShellCommand("cmd uimode night").trim().endsWith(asked)
-        device.executeShellCommand("cmd uimode night $asked")
-        if (before != null && changes) {
-            requireSoon("The activity was never made again after night mode turned $asked") { resumedActivity().let { it != null && it !== before } }
-        }
-        device.waitForIdle()
-    }
-
     /** The iPhone's relaunch pair: a dark and a light launch, each bringing the last turn back. */
     protected fun relaunchPair() {
         for (dark in listOf(true, false)) {
@@ -172,6 +156,24 @@ abstract class TalkJourney : Journey() {
         type(By.res("message-input"), words)
         requireSoon("Send never lit for \"$words\"") { device.findObject(By.res("send-button"))?.isEnabled == true }
         tap(By.res("send-button"))
+    }
+
+    /** The accessibility state of the node with this tag, or its description when it says no state. */
+    protected fun stateOf(tag: String): String? {
+        var found: String? = null
+        eachNode { node ->
+            if (node.viewIdResourceName == tag) {
+                val state = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) node.stateDescription else null
+                found = (state ?: node.contentDescription)?.toString()
+            }
+            found == null
+        }
+        return found
+    }
+
+    protected fun requireCharacter(state: String, timeout: Long = WAIT_MS) {
+        requireVisible(By.res("phone-character"), "the first mate's character", timeout)
+        requireSoon("The first mate reads ${stateOf("phone-character")}, not $state", timeout) { stateOf("phone-character") == state }
     }
 
     /** A node's words: its own text, or else its descendants' joined, since a Compose control keeps its label in a child. */
@@ -246,13 +248,19 @@ abstract class TalkJourney : Journey() {
         val within = scroller ?: { cardScroller() }
         // A web body's part wholly past the scroller keeps its unclipped bounds, so a part below the card's view, under the
         // message box, reads as on screen; a tap lands where its centre is, which must be inside the scroller's view.
-        fun shown(): UiObject2? = runCatching {
+        fun inView(): UiObject2? = runCatching {
             device.findObject(selector)?.takeIf { node ->
                 val place = node.visibleBounds
                 val view = within()?.visibleBounds
                 inScreen(place) && place.height() > 0 && (view == null || view.contains(place.centerX(), place.centerY()))
             }
         }.getOrNull()
+        // A part found while the body waits to draw is about to move, so it is found again where the drawn body leaves it.
+        fun shown(): UiObject2? {
+            inView() ?: return null
+            if (scroller == null) requireSoon("The shown card's body never drew, so $why would still move", 20_000) { bodyDrawn() }
+            return inView()
+        }
         shown()?.let { return it }
         val first = within() ?: return requireVisible(selector, why)
         if (scroller == null) runCatching { first.scroll(Direction.UP, 4f) }
@@ -269,13 +277,38 @@ abstract class TalkJourney : Journey() {
         return requireVisible(selector, why)
     }
 
+    /**
+     * Whether the shown card's body stands at its own height. Until its page draws, the app holds the body 48 dp tall
+     * (`HomeScreen`), so a choice under it reads as in view and leaves the screen once the body takes its height. A page
+     * held short cuts each of its parts at its foot, so words that all end above the foot are a body that short.
+     */
+    private fun bodyDrawn(): Boolean {
+        val card = cardScroller()?.visibleBounds ?: return true
+        var page: Rect? = null
+        val words = mutableListOf<Rect>()
+        eachNode { node ->
+            val place = Rect().also(node::getBoundsInScreen)
+            // The pager keeps the neighbouring cards' bodies beside the shown one's.
+            if (place.centerX() in card.left..card.right) {
+                // The view's own node ends at the scroller's edge and the page's inside it does not, so the taller is the page.
+                if (node.className?.toString() == CardBodyJourney.WEB_VIEW) page = listOfNotNull(page, place).maxBy { it.height() }
+                else if (!node.text.isNullOrBlank() || !node.contentDescription.isNullOrBlank()) words += place
+            }
+            true
+        }
+        val body = page ?: return true
+        if (body.height() > BODY_HELD_DP * instrumentation.targetContext.resources.displayMetrics.density + 1) return true
+        val last = words.filter { it.top >= body.top && it.bottom <= body.bottom }.maxOfOrNull { it.bottom } ?: return false
+        return last < body.bottom
+    }
+
     private fun places(scroller: () -> UiObject2?): List<Rect> =
         runCatching { scroller()?.findObjects(By.pkg(PACKAGE))?.map { it.visibleBounds }.orEmpty() }.getOrDefault(emptyList())
 
     protected fun inScreen(bounds: Rect): Boolean =
         bounds.left >= -1 && bounds.top >= -1 && bounds.right <= device.displayWidth + 1 && bounds.bottom <= device.displayHeight + 1
 
-    /** Waits until the shown card's choice can be pressed: its footer lights once the body has drawn. */
+    /** Waits until the shown card's choice can be pressed. */
     protected fun waitUntilEnabled(selector: BySelector, why: String, timeout: Long = 20_000) {
         requireSoon("$why never lit", timeout) { device.findObject(selector)?.let { control(it).isEnabled } == true }
     }
@@ -395,6 +428,7 @@ abstract class TalkJourney : Journey() {
     companion object {
         const val JOIN_CARD = "Your phone is reading your Mac"
         private const val REVEAL_STEPS = 16
+        private const val BODY_HELD_DP = 48
         private const val PAGE_WORDS_LIMIT = 6_000
 
         /** A library photo's tile in the system Photo Picker: its description starts with what it is. */

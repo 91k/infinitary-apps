@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises";
 import { hostname, userInfo } from "node:os";
 import { join } from "node:path";
+import type { AwakeLine } from "@shared/awake";
 import type { BuildIdentity } from "@shared/buildIdentity";
 import { joinedWithOnly } from "@shared/deviceAbilities";
 import { COMPUTER, HERE } from "@shared/deviceNames";
@@ -45,8 +46,9 @@ import type { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import { TICK_PERIOD_MS, type Ticker } from "../orchestrator/ticker";
 import type { AppPaths } from "../paths";
 import { ComputerLoads, placedPriorities } from "../placed/computerLoads";
-import { ComputerResourceFeed } from "../placed/computerResourceFeed";
+import { ComputerResourceFeed, crewAtWork } from "../placed/computerResourceFeed";
 import { ComputerResources } from "../placed/computerResources";
+import { startCrewWatch } from "../placed/crewWatch";
 import { diskPausesAt } from "../placed/diskPauses";
 import type { DiskComputerSample } from "../placed/diskWarning";
 import {
@@ -56,6 +58,7 @@ import {
 } from "../placed/fseventsdAutoRestart";
 import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
 import { LoadLine } from "../placed/loadLine";
+import { placesDueOn, placesHeld, takesPlaces } from "../placed/movedPlaces";
 import type { PlacedSessions } from "../placed/placedSessions";
 import { physicalComputerId } from "../placed/placementFacts";
 import { readProcessPass } from "../placed/processResources";
@@ -74,7 +77,7 @@ import { restClock } from "../restClock";
 import type { StandIns } from "../standIns";
 import { keptLoadRunOf } from "../tasks/keptLoadRuns";
 import { movingOffLine } from "../tasks/movingOffLine";
-import type { TaskService } from "../tasks/taskService";
+import { TaskService } from "../tasks/taskService";
 import { TEMP_DIR_NAME } from "../tasks/taskTemp";
 import { linuxUpdateCommand, readLinuxInstallation } from "../update/linuxInstall";
 import { findOnPath } from "../userBin";
@@ -122,6 +125,8 @@ export type HomeDevices = {
    */
   work: WorkDevices;
   loadLine: LoadLine;
+  /** Stops the crew memory watch the line reads on Linux and Windows (`startCrewWatch`); the home calls it as it quits. */
+  stopCrewWatch: () => void;
   computerResources: ComputerResources;
   computerLoads: ComputerLoads;
   /** Pairing: the one writer over userData/devices, and the connection's pairing seam. */
@@ -194,10 +199,20 @@ export type DevicesCrew = {
   placed: Pick<PlacedSessions, "bringHome">;
   repos: RepoRegistry;
   ticker: Ticker;
+  /**
+   * Staying awake: each computer's row line, and where crewmates work now,
+   * turns and background work (`crewWorkDevices`), which the resource feed follows.
+   */
+  awake?: {
+    line(deviceId: string): AwakeLine | undefined;
+    crewWork(): (string | null)[];
+  };
 };
 
 export async function startHomeDevices(options: {
-  host: Pick<HostCapabilities, "app" | "resourceMemory" | "diskDiscovery">;
+  /** This computer's own name (`ownComputerName`), which a name chosen for it in Devices replaces. */
+  ownName: string;
+  host: Pick<HostCapabilities, "app" | "resourceMemory" | "someoneUsing" | "diskDiscovery">;
   paths: Pick<
     AppPaths,
     "userData" | "devicesDir" | "phoneDoorDir" | "crewmatesDir" | "worktreesDir"
@@ -238,18 +253,32 @@ export async function startHomeDevices(options: {
   };
   // A move waiting for its safe pause takes the task's waiting runs out of
   // the line it leaves (docs/heavy-runs.md, "A task that moves").
+  // Task programs under one memory ceiling: in groups on Linux (docs/helper.md), in
+  // one crew job on Windows (docs/windows.md).
+  const crewWatch = startCrewWatch({
+    isolated: standIns.isolatedResources === true,
+    crewFile: join(paths.userData, "load", "crew-jobs.json"),
+  });
   const loadLine = new LoadLine({
     stateFile: join(paths.userData, "load", "holds.json"),
+    crewCeiling: crewWatch.ceiling,
+    crew: crewWatch.crew,
     overridden: loadOverridden,
     moving: (taskId) => movingOffLine(tasks, RUNS_ON_THIS_MAC).includes(taskId),
     // Waiting runs start by their task's priority, then join time (docs/heavy-runs.md).
     priority: (taskId) => tasks.get(taskId)?.priority,
+    // A place an app restart ended goes when its task closes (docs/heavy-runs.md).
+    closed: (taskId) => {
+      const record = tasks.get(taskId);
+      return record !== undefined && TaskService.isClosed(record);
+    },
     changed: () => tasks.invalidatePresentation("load-line"),
     ...(options.step ? { step: options.step } : {}),
   });
   const computerResources = new ComputerResources({
     work: workDevices,
     local: new ResourceSampler({
+      ...(host.someoneUsing ? { someoneUsing: host.someoneUsing } : {}),
       ...(host.resourceMemory
         ? { memory: () => host.resourceMemory?.({ lineHoldsRun: () => loadLine.active }) ?? null }
         : {}),
@@ -264,6 +293,7 @@ export async function startHomeDevices(options: {
       disk: {
         pauses: diskPausesAt(paths.userData),
         discovery: host.diskDiscovery,
+        freeBytes: standIns.diskFreeBytes,
         roots: [
           { path: paths.userData, location: { kind: "app-data" } },
           { path: paths.crewmatesDir, location: { kind: "task-area" } },
@@ -277,6 +307,7 @@ export async function startHomeDevices(options: {
               const root = join(paths.crewmatesDir, record.id);
               return {
                 taskId: record.id,
+                key: record.key,
                 root,
                 temp: join(root, TEMP_DIR_NAME),
                 evidence: join(root, "evidence"),
@@ -289,6 +320,7 @@ export async function startHomeDevices(options: {
       repeat: restClock.every,
       observed: (observation, processes, started, window, cpuWindow) =>
         loadLine.observe(observation, processes, started, window, cpuWindow),
+      diskObserved: (disk) => loadLine.observeDisk(disk),
     }),
     fseventsd: options.fseventsdWatched,
   });
@@ -306,6 +338,13 @@ export async function startHomeDevices(options: {
       tasks.keepLoadRuns(
         runs.map((run) => ({ taskId: run.taskId, run: keptLoadRunOf(run, computerId, at) })),
       ),
+    // A run that left a line for its task's move takes its place back where the
+    // move ended (docs/heavy-runs.md, "A task that moves").
+    places: {
+      due: (computerId) => placesDueOn(tasks, computerId, Date.now()),
+      held: (ids) => placesHeld(tasks, ids),
+      takes: (computerId) => takesPlaces(workDevices.version(computerId)?.changes),
+    },
   });
   computerLoads.follow(tasks);
   // Made once the supervisor holds the stack (`attachCrew`).
@@ -391,6 +430,8 @@ export async function startHomeDevices(options: {
         kind: device.kind,
       }),
   });
+  // Turns alone until the crew is attached, which adds its background work.
+  let crewWork: () => (string | null)[] = () => tasks.workingDevices();
   const computerResourceFeed = new ComputerResourceFeed({
     resources: computerResources,
     idleDisk: {
@@ -399,7 +440,8 @@ export async function startHomeDevices(options: {
       repeat: restClock.every,
     },
     computers: () => [
-      { computerId: null, label: HERE.This },
+      // Named on every screen, its own window's included: each window draws the same readings.
+      { computerId: null, label: devices.names.own() ?? options.ownName },
       ...devices
         .list()
         .filter((device) => deviceRunsWork(device.kind))
@@ -410,9 +452,9 @@ export async function startHomeDevices(options: {
     ],
     onComputers: (listener) => devices.subscribe(listener),
     onWork: (listener) => tasks.onChange(() => listener()),
-    // Asked on every resource tick and task change, so it never composes the
-    // whole task history to learn whether one task is active.
-    working: () => loadLine.active || tasks.hasStatus("active"),
+    // Asked on every resource tick and task change, so it reads where crew
+    // work goes on without composing a task record.
+    working: () => crewAtWork({ workDevices: () => crewWork() }, loadLine, computerLoads),
     load: (computerId) => computerLoads.read(computerId),
     refreshLoad: (computerId) => computerLoads.refresh(computerId),
     onContact: (listener) => workDevices.onWorkDevice(listener),
@@ -785,6 +827,7 @@ export async function startHomeDevices(options: {
   return {
     work: workDevices,
     loadLine,
+    stopCrewWatch: crewWatch.stop,
     computerResources,
     computerLoads,
     pairing: devices,
@@ -814,7 +857,8 @@ export async function startHomeDevices(options: {
       onDeviceSignIns = changed;
       if (accountSignInEnded) onAccountSignInEnded = accountSignInEnded;
     },
-    attachCrew: ({ supervisor, placed, repos, ticker }) => {
+    attachCrew: ({ supervisor, placed, repos, ticker, awake }) => {
+      if (awake) crewWork = () => awake.crewWork();
       // Written only at the start, before the record opens (`joinWorkHere`), so read once.
       const joinFailedId = joinFailedBeside(paths.userData, (id) => devices.keyPinOf(id)) ?? null;
       // Your devices, and Remove for a computer that runs work (docs/devices.md).
@@ -825,6 +869,7 @@ export async function startHomeDevices(options: {
         tasks,
         repos,
         stopTasks: (deviceId) => supervisor.sessions.stopTasksOn(deviceId),
+        ...(awake ? { awake: (deviceId: string) => awake.line(deviceId) } : {}),
         runsOnMoved: (taskId) => supervisor.placement.runsOnChanged(taskId),
         bringHome: (deviceId) => placed.bringHome(deviceId),
         // Carry its tasks on (docs/devices.md, "Joined again"): the captain's

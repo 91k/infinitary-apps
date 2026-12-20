@@ -7,19 +7,19 @@ source:
   "#name-your-accounts":
     "3efac4dd913976b8"
   "#more-than-one-claude-subscription":
-    "4d8701f23ec98b6f"
+    "038426480d37ea99"
   "#your-google-ai-plan-through-antigravity":
-    "477c93a7179ac950"
+    "a07c13bd659ada50"
   "#read-your-plans-allowance":
     "1ec09ec4907e7315"
   "#claude-code-access-through-a-hub":
     "d07234a332419e52"
   "#amazon-bedrock-through-your-organization":
-    "7018e53e6dc805ec"
+    "8464fa1f5f52c2cd"
   "#choose-which-account-does-what":
-    "6a1e6a723f6a7bfc"
+    "1a1ef5874691e74d"
   "#new-models":
-    "b1f2cf4c64080fe7"
+    "90a694ffbd954c35"
   "#crew-speed":
     "5ecb43eed8fed359"
   "#when-an-allowance-runs-out":
@@ -37,19 +37,17 @@ source:
   "#a-custom-apis-allowance":
     "cb66cde74bd78cbc"
   "#a-spending-budget":
-    "36b179f2be217c30"
+    "1394d738e506ba7f"
   "#connections-from-a-file":
-    "db93c0184ee2b71b"
+    "a9227c279d801e6a"
   "#on-your-other-computers":
-    "4687a2d45ad0cb59"
+    "f3ad5a719e688fde"
   "#usage":
     "b5ee4ecde9b11381"
   "#web-search":
     "10c7499e6c2c21a0"
   "#image-generation":
-    "c71828a1d99f3fb1"
-  "#live-voice":
-    "8437309c70e55224"
+    "64ceed9b489525de"
   "#long-conversations":
     "f756a03c1df3f4c5"
 title: 訂閱方案與額度
@@ -95,7 +93,7 @@ Claude 帳號不太一樣。
 
 ## 多個 Claude 訂閱方案 {#more-than-one-claude-subscription}
 
-在這台電腦上，你有幾個 Claude 訂閱方案，就可以新增幾個 Claude 帳號：如上所述，每個帳號都登入到自己的資料夾，所以你的船員可以同時使用它們。
+在大副所在的電腦上，你有幾個 Claude 訂閱方案，就可以新增幾個 Claude 帳號：如上所述，每個帳號都登入到自己的資料夾，所以你的船員可以同時使用它們。
 
 為你執行工作的電腦也以同樣的方式保存它的 Claude 帳號。
 在 **設定 → 智慧等級** 中那台電腦底下，按 **加入帳號** 底下的 **Claude**，打開連結，在瀏覽器中登入 Claude，再把 Claude 顯示的代碼貼到輸入框裡：代碼只會傳送到那台電腦一次。
@@ -122,7 +120,7 @@ Infinitary 依 Google 發布的原樣執行 Antigravity CLI，並把一整項任
 它的按鈕和標示 **僅限船員** 的訂閱方案放在一起，你的大副在另一個訂閱方案上執行。
 如果你的大副用的是 Antigravity 模型，Infinitary 會在它下次啟動時把它換到你其他訂閱方案中的自動選擇，並用一張卡片說明新模型；如果沒有連接其他訂閱方案，首頁畫面會請你連接一個。
 
-如果你的電腦上安裝了 Google 的 Antigravity CLI（`agy`），**新增帳號** 也會提供 **Antigravity**，讓你的船員使用你 Google AI 方案裡的 Gemini 模型工作。
+如果你的電腦上安裝了 Google 的 Antigravity CLI（`agy`），**新增帳號** 也會提供 **Antigravity**，讓你的船員使用你 Google AI 方案裡的模型工作，包括 Claude 模型。
 Infinitary 執行的是 Antigravity CLI，Google 將它與 Antigravity 應用程式和 IDE 分開安裝。
 沒有它時，**Antigravity** 按鈕會顯示為灰色並標示 **請先安裝 Antigravity CLI**，旁邊的 **安裝 Antigravity CLI** 連結會開啟 [Google 的安裝頁面](https://antigravity.google/docs/getting-started/?tab=cli)。
 在裝有 Antigravity 應用程式或 IDE 但沒有 Antigravity CLI 的 Mac 上，將指標停在按鈕上即可看到這項說明。
@@ -137,9 +135,13 @@ Infinitary 在每台電腦上使用 Antigravity CLI 已登入的 Google 帳號�
 要使用其他 Google 帳號，請在這台電腦上用該帳號登入 Antigravity CLI；Infinitary 會跟隨它。
 請先停止那台電腦上的所有 Antigravity 工作，因為正在執行的 Antigravity CLI 可能會把先前的帳號寫回去。
 如果你在一台電腦上連接過多個 Antigravity 帳號，Infinitary 會保留目前使用的那個，移除其他帳號，刪除它先前儲存的 Antigravity 登入，並用一張卡片告訴你。
-Infinitary 會在你登入後、啟動時、每隔幾小時以及你在設定中開啟 **智慧** 時詢問 Antigravity 你的方案提供哪些 Gemini 模型，不傳送任何訊息，因此 Google 新增到你方案中的模型會自動出現。
-Antigravity 的 Orchestrator 模型只能在 Antigravity 內使用，因此不包含在內。
+Infinitary 會在你登入後、啟動時、每隔幾小時以及你在設定中開啟 **智慧** 時詢問 Antigravity 你的方案提供哪些模型，不傳送任何訊息，因此 Google 新增到你方案中的模型會自動出現。
+Antigravity 的 Orchestrator 模型不包含在內，因為它們的規劃模型、執行模型和推理強度由 Antigravity 自己的設定選擇，Infinitary 既不能選擇，也無法顯示。
+你的方案提供的 Claude 模型一開始在 **模型** 的 **未使用** 中，因此只有在你自己把其中一個放到某個等級後，船員才會花用方案裡的 Claude 額度。
+在 **模型** 看板上，每個 Antigravity 模型的推理選單列出 Antigravity 為該模型提供的級別，包括 **極高** 和 **最大**；不提供任何級別的模型顯示 **模型預設**。
 它的額度在你的船員使用它時每五分鐘讀取一次，你開啟 **智慧** 或按 **重新整理** 時也會讀取。
+Google 為每組模型分別設定每週額度，因此該列會為 Gemini 模型顯示一個量表，為 Claude 和 GPT 模型顯示另一個。
+當一組額度用完時，只有使用該組模型的船員會暫停，直到它重設，另一組則繼續工作。
 
 ## 查看方案額度 {#read-your-plans-allowance}
 
@@ -191,7 +193,7 @@ ID `five_hour`、`seven_day`、`seven_day_opus`、`seven_day_sonnet` 和 `monthl
 ## 透過你所屬組織使用 Amazon Bedrock {#amazon-bedrock-through-your-organization}
 
 新增 Amazon Bedrock 時，Infinitary 會問它的要求應傳送到哪裡：**直接傳送到 AWS** 或 **我所屬組織的位址**。
-輸入你所屬組織的位址後，Infinitary 會顯示它的主機以及它所在的網路：這台電腦、你所屬組織的網路或公共網際網路。
+輸入你所屬組織的位址後，Infinitary 會顯示它的主機以及它所在的網路：大副所在的電腦、你所屬組織的網路或公共網際網路。
 按 **將要求傳送到那裡** 即可核准。
 之後要求只會傳送到這個位址，只在它的名稱仍指向這個網路時傳送，而且只在你的電腦信任它的憑證時傳送。
 Amazon Bedrock 要求（包括直接傳送到 AWS 的要求）不再經過你電腦環境中設定的代理伺服器。
@@ -212,7 +214,7 @@ Amazon Bedrock 要求（包括直接傳送到 AWS 的要求）不再經過你電
   可依專案名稱或鍵搜尋，或使用 **全選顯示的專案**。
 - **中斷連結** 會把這個帳號從 Infinitary 移除。
 
-專案的工作只使用設為 **所有專案** 或列出該專案的帳號，在這台電腦和你的其他電腦上都是如此。
+專案的工作只使用設為 **所有專案** 或列出該專案的帳號，在大副所在的電腦和你的其他電腦上都是如此。
 不屬於任何專案的工作，例如大副自己的對話，只使用設為 **所有專案** 的帳號，大副會留在你為它選的帳號上。
 當沒有帳號可以執行某個專案時，它的工作會等待，你的動態會有一行說明是哪個專案，以及在哪裡允許一個帳號。
 
@@ -227,6 +229,8 @@ Infinitary 會在啟動時、大約每四小時、你的方案變更後不久，
 Amazon Bedrock 與自訂 API 連線不會這樣檢查。
 要立即檢查某個帳號，打開它的 **⋯** 選單並選擇 **檢查新模型**。
 這不佔用額度，之後該列會顯示 **剛剛已檢查**，或說明無法檢查的原因。
+對於 Codex 或 Grok 帳號，該列還會顯示 Infinitary 可執行的模型列表的日期。
+對於 Codex 帳號，它會顯示 Infinitary 詢問時使用的 Codex 版本，列出你的帳號提供但 Infinitary 暫時無法執行的模型，以及使用 ChatGPT 帳號時始終無法執行的模型，例如 GPT-5.5。
 
 ## 船員速度 {#crew-speed}
 
@@ -333,7 +337,7 @@ Infinitary 會列出檔案中的每個 CA 憑證，並說明它排除的每個�
 
 OpenRouter、Amazon Bedrock 以及沒有額度讀取器的自訂 API 可以改為設定支出預算：每天、每週或每月的美元金額。
 可以在帳號的選單中選擇 **支出預算**，在自訂 API 的 **預算** 按鈕或 **編輯** 中設定，或在指令搜尋中使用 **設定支出預算**。
-以這台電腦的時間計，一天從午夜開始，一週從週一開始，一個月從 1 日開始。
+以大副所在的電腦的時間計，一天從午夜開始，一週從週一開始，一個月從 1 日開始。
 Infinitary 會依各模型的價格計算該帳號在這段期間內的支出，無論在你的哪台電腦上，你的船員會像權衡訂閱方案的額度一樣權衡這個帳號。
 當支出慢於到週期結束為止的平均節奏時，船員會更多地使用這個帳號；一旦超前，船員會先使用其他帳號。
 預算用完後，帳號會暫停，直到下一天、下一週或下一個月開始。
@@ -350,7 +354,7 @@ Infinitary 會依各模型的價格計算該帳號在這段期間內的支出，
 Infinitary 只會讀取這個檔案：絕不會變更它，也絕不會使用寫在裡面的金鑰。
 
 檔案定義的每個連線都會出現，並標示 **來自你的檔案** 和 **尚未核准**。
-按 **核准**，輸入這台電腦自己的金鑰，以及檔案沒有寫明的模型大小，然後按 **儲存**，它會檢查每個模型。
+按 **核准**，輸入大副所在的電腦所用的金鑰，以及檔案沒有寫明的模型大小，然後按 **儲存**，它會檢查每個模型。
 
 之後 Infinitary 會跟隨這個檔案。
 新的名稱或價格會立刻套用，上限有變更時則會重新檢查那個模型。
@@ -361,8 +365,8 @@ Infinitary 只會讀取這個檔案：絕不會變更它，也絕不會使用寫
 ### 在你的其他電腦上 {#on-your-other-computers}
 
 當另一台電腦替你執行工作時，自訂連線的那一列會提供 **使用**，並註明是哪一台電腦。
-你要輸入那台電腦自己的金鑰，它會自己保存這把金鑰；這台電腦不會留下副本。
-它用這把金鑰檢查這台電腦已檢查過的第一個模型，再對它自己的模型清單中列出的其他模型沿用這台電腦的檢查；其他模型由它自己檢查。
+你要輸入那台電腦自己的金鑰，它會自己保存這把金鑰；大副所在的電腦不會留下副本。
+它用這把金鑰檢查大副的電腦已檢查過的第一個模型，再對它自己的模型清單中列出的其他模型沿用大副的電腦的檢查；其他模型由它自己檢查。
 之後對這個連線的變更，也會跟著套用到那裡。
 請看 [你的其他電腦](/zh-hant/your-other-computers/)。
 
@@ -420,8 +424,8 @@ Infinitary 將金鑰保存在 [機密](/zh-hant/secrets/) 中，每次搜尋時�
 
 在 **智慧等級** 底下，**網頁搜尋** 之後的 **圖像生成** 列出你的船員可以用來生成圖片的來源，每個都有一個開關。
 
-- **Codex** 透過你的 Codex 方案用 OpenAI 的圖像模型生成圖片，計入其額度；船員的提示詞和它指定的圖片會傳送給 OpenAI。在這台電腦或執行你工作的電腦上連接了付費方案的 Codex 訂閱時才會顯示。
-- **Grok** 透過你的 Grok 訂閱用 xAI 的 Grok Imagine 生成圖片，計入其額度；船員的提示詞和它指定的圖片會傳送給 xAI。在這台電腦或執行你工作的電腦上連接了 Grok 訂閱時才會顯示；Grok API 金鑰永遠不會生成圖片。
+- **Codex** 透過你的 Codex 方案用 OpenAI 的圖像模型生成圖片，計入其額度；船員的提示詞和它指定的圖片會傳送給 OpenAI。在大副所在的電腦或執行你工作的電腦上連接了付費方案的 Codex 訂閱時才會顯示。
+- **Grok** 透過你的 Grok 訂閱用 xAI 的 Grok Imagine 生成圖片，計入其額度；船員的提示詞和它指定的圖片會傳送給 xAI。在大副所在的電腦或執行你工作的電腦上連接了 Grok 訂閱時才會顯示；Grok API 金鑰永遠不會生成圖片。
 
 每個都預設為開啟。
 當工作需要圖片時，例如圖示、精靈圖或插圖，船員會生成一張，並在其工作副本或任務資料夾中儲存為新的 PNG 或 JPEG，絕不覆寫既有檔案。
@@ -432,21 +436,6 @@ Codex 免費方案不能生成圖片；方案額度用完後，除非該帳號�
 只有當 Grok 量表顯示還有共享點數時，你的船員才會用 Grok 生成圖片。
 關閉某個開關後，你的船員就不會再用它生成圖片。
 Tab 可移到每個開關，Space 可開啟或關閉它。
-
-## 即時語音 {#live-voice}
-
-在 **智慧等級** 底下，**模型** 的最後一項是 **即時語音**：你呼叫大副時它說話所用的模型。
-這裡列出你的登入能用到的每個即時語音模型：
-
-- **Grok Voice** 在這台電腦上連接了 Grok 訂閱時才會顯示，每次通話都計入其額度。
-- **Gemini** 的即時模型在你用該列選單中的 **新增 Gemini 金鑰** 新增 Gemini API 金鑰後顯示。Infinitary 把金鑰保存在[機密](/zh-hant/secrets/)中，並列出 Google 提供給該金鑰的即時模型。Google 會把每次通話的費用記到該金鑰的帳戶上。
-
-在該列選單中選擇 **即時語音模型**，再選一個模型。
-第一次選擇來自 Grok 或 Google 的模型時，核准畫面會說明一次通話會傳送什麼、花費多少，**開啟** 即表示接受。
-接著 Infinitary 會用固定的話進行一次簡短的測試通話，只有模型既開口說話又要求做某件事時才保留它。
-如果測試通話失敗，該列會說明原因，並保留你原本的模型。
-同一選單中的 **關閉通話** 會清除所選模型。
-通話的用量以其供應商回報的數據為準，和你船員的工作一樣計入 **用量**。
 
 ## 長對話 {#long-conversations}
 

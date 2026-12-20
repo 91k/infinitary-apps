@@ -8,6 +8,7 @@ import {
   type IntegrationView,
 } from "@shared/integrations";
 import { useRef } from "react";
+import { menuItemForUseOn, type UseOnProject, UseOnTag } from "../accounts/UseOnPanel";
 import { Badge, Button, RowMenu, StatusDot, type StatusDotTone } from "../design";
 import { forgeRowView } from "./ForgeSection";
 import { type GoogleClientState, googleNextWords } from "./GoogleClientSetup";
@@ -136,6 +137,7 @@ export function IntegrationRow({
   onPause,
   onRemove,
   onEditCommand,
+  useOn,
   place,
 }: {
   integration: IntegrationView;
@@ -156,14 +158,32 @@ export function IntegrationRow({
   onPause: (paused: boolean) => void;
   onRemove: () => void;
   onEditCommand?: ((trigger: HTMLButtonElement) => void) | undefined;
+  /**
+   * Use on (docs/integrations.md, "Use on"): the menu item opens the
+   * projects picker under the row, and a limited row shows its quiet tag.
+   * Absent on a code host's row, which takes none.
+   */
+  useOn?: { projects: readonly UseOnProject[]; onOpen: () => void } | undefined;
 }) {
   const row = integrationRowView(integration, way);
   const menu = useRef<HTMLSpanElement>(null);
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: the pointer's way to open the row; the arrow at its end is the keyboard's.
     <div
       className="fm-forges-row"
       data-integration-row={integration.id}
       data-integration-state={integration.health}
+      // A press on the row's empty space opens it, as a Tasks group's header does, and the row's
+      // own controls keep their presses. React passes a press inside the menu's portal up to here
+      // too, so only one drawn in the row counts.
+      onClick={(event) => {
+        const row = event.currentTarget;
+        const target = event.target as Element;
+        if (!row.contains(target)) return;
+        const control = target.closest("button, a, input, [tabindex]");
+        if (control && row.contains(control)) return;
+        onToggle();
+      }}
       // GitHub's row is the github.com sign-in's own row, marked as the forge rows are.
       {...(integration.kind === "github" || integration.host
         ? {
@@ -193,34 +213,7 @@ export function IntegrationRow({
           focusable
         />
       </span>
-      <button
-        type="button"
-        className="fm-integrations-toggle"
-        data-integration-toggle={integration.id}
-        aria-expanded={open}
-        aria-label={
-          open
-            ? m.settingsIntegrationsRowExpanded({ name: integration.name })
-            : m.settingsIntegrationsRowCollapsed({ name: integration.name })
-        }
-        onClick={onToggle}
-      >
-        <span className="fm-forges-name">{integrationRowTitle(integration, place)}</span>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          style={{ transform: open ? "rotate(180deg)" : "none" }}
-        >
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
+      <span className="fm-forges-name">{integrationRowTitle(integration, place)}</span>
       <span className="fm-forges-who">
         {client ? (
           <span className="fm-forges-state" data-tone={client.tone} data-integration-client="">
@@ -235,6 +228,7 @@ export function IntegrationRow({
         ) : (
           <Badge tone="ok">{row.badge}</Badge>
         )}
+        {useOn && <UseOnTag useOn={integration.useOn} projects={useOn.projects} />}
         <span className="fm-forges-sub">{integrationRowSub(integration, way, place)}</span>
       </span>
       <span className="fm-forges-action">
@@ -282,6 +276,16 @@ export function IntegrationRow({
               detail: m.settingsIntegrationsPauseDetail(),
               onSelect: () => onPause(!integration.paused),
             },
+            ...(useOn && integration.takesUseOn
+              ? [
+                  integration.useOnUnread
+                    ? {
+                        ...menuItemForUseOn(undefined, useOn.onOpen),
+                        detail: m.settingsIntegrationsUseOnUnread(),
+                      }
+                    : menuItemForUseOn(integration.useOn, useOn.onOpen),
+                ]
+              : []),
             { separator: true },
             ...(integration.kind === "mcp" && integration.signIn
               ? [{ id: "sign-in", label: m.settingsIntegrationsSignInAgain(), onSelect: onSignIn }]
@@ -314,6 +318,33 @@ export function IntegrationRow({
           ]}
         />
       </span>
+      <button
+        type="button"
+        className="fm-integrations-toggle"
+        data-integration-toggle={integration.id}
+        aria-expanded={open}
+        aria-label={
+          open
+            ? m.settingsIntegrationsRowExpanded({ name: integration.name })
+            : m.settingsIntegrationsRowCollapsed({ name: integration.name })
+        }
+        onClick={onToggle}
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          style={{ transform: open ? "rotate(180deg)" : "none" }}
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
     </div>
   );
 }

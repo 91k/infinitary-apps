@@ -12,7 +12,7 @@ import {
 } from "@shared/routingPolicy";
 import { tagExpressionRefusal } from "@shared/tagExpression";
 import { shortTaskTitle, shortTitleRefusal, taskTitleRefusal } from "@shared/taskTitle";
-import { keepAppToolMentions } from "../axi/appToolWords";
+import { keepAppToolMentions, seatTool, seatWords } from "../axi/appToolWords";
 import type { MessageFile } from "../overflow";
 import { NOTHING_SPAWNED, type ReviewAssigned } from "../pi/crewTools";
 import { programShape } from "../program/programRunner";
@@ -23,9 +23,15 @@ import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskGate, TaskRecord, TaskStartPolicy } from "../storage/taskRecords";
 import { eventStartWait } from "../tasks/queueWait";
 import {
-  MERGE_FROM_START_AT_APPROVAL,
+  addedWaitRefusal,
+  isSideEffectWait,
   MOMENT_TAG_WITHOUT_TAG,
   MOMENT_WITHOUT_SIDE_EFFECT,
+  momentMissingRefusal,
+  TASK_MOMENT_FIELDS,
+} from "../tasks/sideEffectMoment";
+import {
+  MERGE_FROM_START_AT_APPROVAL,
   needsMergeKeys,
   SIDE_EFFECT_START_AT_APPROVAL,
   startAtApprovalNotABlocker,
@@ -612,6 +618,23 @@ export class TaskIntake {
     const badTag = tagExpressionRefusal(momentTag);
     // i18n-exempt: served to the first mate's tool, never shown to a person
     if (badTag) throw new TaskGraphRefusal(`Nothing was filed. ${badTag}`);
+    // One check at every door that declares an outside action (`momentMissingRefusal`).
+    const unsaid = sideEffect
+      ? momentMissingRefusal(
+          // i18n-exempt: served to the first mate's tool, never shown to a person
+          "This side-effect task",
+          {
+            moment,
+            event: input.gate
+              ? eventStartWait({ status: "open", gate: input.gate }) !== undefined
+              : false,
+          },
+          placement.blockedBy.some((id) => isSideEffectWait(this.options.tasks.get(id))),
+          TASK_MOMENT_FIELDS,
+        )
+      : undefined;
+    // i18n-exempt: served to the first mate's tool, never shown to a person
+    if (unsaid) throw new TaskGraphRefusal(`Nothing was filed. ${unsaid}`);
     const needsMerge = this.needsMerge(input.shape?.needs_merge, placement.blockedBy, startAt);
     // The same two reader refusals a spawn answers, in create_task's words.
     if (input.shape?.unsafe_data_reader && placement.personal)
@@ -949,7 +972,8 @@ export class TaskIntake {
     const record = this.options.tasks.resolve(ref);
     if (!record) {
       throw new Error(
-        `Unknown task "${ref}" in ${param}. Use a task id or key from the context's crew, crew_status, or the tasks tool.`,
+        // i18n-exempt: served to the first mate in English
+        `Unknown task "${ref}" in ${param}. Use a task id or key from the context's crew, ${seatTool("crew_status")}, or ${seatWords("the tasks tool")}.`,
       );
     }
     return record;
@@ -974,7 +998,7 @@ export class TaskIntake {
       const after = this.options.tasks.resolve(startAfter.afterTask);
       if (!after) {
         throw new Error(
-          `Unknown task "${startAfter.afterTask}" in start_after. Use a task id from crew_status.`,
+          `Unknown task "${startAfter.afterTask}" in start_after. Use a task id from ${seatTool("crew_status")}.`,
         );
       }
       if (!blockers.includes(after.id)) blockers.push(after.id);
@@ -1203,6 +1227,10 @@ export class TaskIntake {
   linkTasks(fromRef: string, toRef: string, type: TaskLinkType): string {
     const from = this.resolveTaskRef(fromRef, "from");
     const to = this.resolveTaskRef(toRef, "to");
+    // A wait the first mate adds asks the moment its filing would have (`addedWaitRefusal`).
+    const unsaid = type === "blocks" ? addedWaitRefusal(to, from) : undefined;
+    // i18n-exempt: served to the first mate's tool, never shown to a person
+    if (unsaid) return `Not linked: ${unsaid}`;
     let created: boolean;
     try {
       created = this.options.tasks.graph.link(from.id, to.id, type, "firstmate");
@@ -1243,6 +1271,38 @@ export class TaskIntake {
   }
 
   /**
+   * Why update_task drop refuses work a crewmate holds, with the ways that
+   * need no one first (INF-15889's plan, "close refusals name the first
+   * mate's own way"): a task waiting on another task stays waiting, since
+   * its link holds it; a wait its crew declared in words is linked to the
+   * task whose close ends it; another task doing its work closes it carried
+   * on. Only then the discard, for work that is not wanted.
+   */
+  private startedDropRefusal(record: TaskRecord, handle: string): string {
+    const key = record.key || record.id;
+    // i18n-exempt: served to the first mate's update_task, never shown to a person
+    const lead = `Cannot drop ${handle} here: a crewmate holds it.`;
+    // i18n-exempt: served to the first mate's update_task, never shown to a person
+    const carried = (who: string, by = "that task") =>
+      `When ${who} does ${key}'s work itself, close ${key} with ${seatTool("settle_task")} done, why carried_on, carried_by ${by}.`;
+    // i18n-exempt: served to the first mate's update_task, never shown to a person
+    const discard = `Discard it with ${seatTool("settle_task")} only when its work is not wanted.`;
+    const blockers = this.options.tasks.graph.holdingClose(record.id);
+    if (blockers.length > 0) {
+      const names = blockers.map((task) => task.key || task.id).join(", ");
+      const one = blockers.length === 1;
+      // i18n-exempt: served to the first mate's update_task, never shown to a person
+      return `${lead} It waits on ${names}. Leaving it waiting needs no one: the link already holds ${key} until ${one ? "that task closes" : "they close"}. ${one ? carried(names, names) : carried("one of them")} ${discard}`;
+    }
+    const stop = this.options.tasks.starts.crewStopOf(record);
+    // i18n-exempt: served to the first mate's update_task, never shown to a person
+    if (stop)
+      return `${lead} ${stop.by === "review" ? `Its review ${stop.review ?? ""}` : "Its crewmate"} stopped it to wait until ${stop.until.replace(/\.$/, "")}. When another task's close ends that wait, link it with ${seatTool("link_tasks")} type blocks, from that task to ${key}, and leave ${key} waiting. ${carried("another task")} ${discard}`;
+    // i18n-exempt: served to the first mate's update_task, never shown to a person
+    return `${lead} ${carried("another task")} ${discard}`;
+  }
+
+  /**
    * update_task drop: an open row (planned or queued work) closes as
    * dropped. A parent with open children needs `confirm`, which drops
    * them too as superseded (design section 7). Work a crewmate holds is
@@ -1268,11 +1328,10 @@ export class TaskIntake {
       ? this.resolveTaskRef(input.replacedBy, "replaced_by")
       : undefined;
     const handle = `${record.key || record.id} "${record.title}"`;
-    if (record.status !== "open") {
+    if (record.status !== "open")
       return record.status === "active"
-        ? `Cannot drop ${handle} here: a crewmate holds it. Use settle_task (discard) for work that has started, or done with why carried_on when another task carries its work.`
+        ? this.startedDropRefusal(record, handle)
         : `${handle} is already ${describeStatus(record)}.`;
-    }
     const started = this.options.tasks.graph
       .descendants(record.id)
       .filter((child) => child.status === "active");

@@ -130,6 +130,14 @@ export class KeptForge implements Forge {
   async mergeTaskRefused(_number: number, task: string) {
     return this.refusedTasks.has(task);
   }
+  /**
+   * The host's own words for the merges it took and then failed, by its reference to each;
+   * null for one whose result the host no longer keeps.
+   */
+  failedTasks = new Map<string, string | null>();
+  async mergeTaskFailed(_number: number, task: string) {
+    return this.failedTasks.get(task);
+  }
   async listProjects() {
     return [];
   }
@@ -308,6 +316,9 @@ export async function approved(
      * builder's). Absent, every open of the builder's task is the builder.
      */
     conversations?: true;
+    /** The decision model's merge question and the files it reads (INF-15301). */
+    mergeDecision?: import("./crewHarness").SetupExtras["mergeDecision"];
+    copiesOf?: import("./crewHarness").SetupExtras["copiesOf"];
   } = {},
 ) {
   const forge = new KeptForge(where.kind);
@@ -401,6 +412,8 @@ export async function approved(
     ...(where.usageLedger ? { usageLedger: where.usageLedger } : {}),
     ...(where.guidance ? { runbooks: bundledRunbooks() } : {}),
     ...(where.hasRunningJobs ? { hasRunningJobs: where.hasRunningJobs } : {}),
+    ...(where.mergeDecision ? { mergeDecision: where.mergeDecision } : {}),
+    ...(where.copiesOf ? { copiesOf: where.copiesOf } : {}),
   });
   delivery = createChangeDelivery({
     tasks: harness.tasks,
@@ -408,6 +421,8 @@ export async function approved(
     forgeFor: (repo) => where.forgeFor?.(repo, forge) ?? forge,
     validateRange: async () => {},
     lineageFacts: async () => facts,
+    // As the home wires it (`startHomeChangeDelivery`).
+    mergeQuestionOn: () => harness.supervisor.mergeDirections?.enabled() === true,
     ...(presentations ? { presentations: presentations(harness.tasks) } : {}),
   });
   const { dir } = gitRepo("meter");

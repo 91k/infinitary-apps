@@ -156,7 +156,22 @@ export function recordNameOf(token: string): string {
  * `prompt` is the prompt as the client recorded it at the start: the
  * system prompt and the tools it had then, as they were described then.
  */
-export type SessionRenewal = { from: string; changed: readonly ("prompt" | "instructions")[] };
+export type SessionRenewal = {
+  from: string;
+  changed: readonly ("prompt" | "instructions")[];
+  /** What moved inside `prompt`, when its record could tell; absent when it could not. */
+  parts?: RenewalParts;
+};
+
+/**
+ * What moved inside a renewal's `prompt`, each a typed comparison of the
+ * stamp it started under with the one it would serve now: `update`, whether
+ * the app builds that wrote it differ, absent when either is unknown;
+ * `tools`, a tool came, went or is described differently; `words`, the
+ * prompt's text. Words under the same build moved with a setting or a fact
+ * of the task.
+ */
+export type RenewalParts = { update?: boolean; tools?: true; words?: true };
 
 /**
  * The contract fingerprint a role stamps on its record. `tools`, when the
@@ -170,6 +185,11 @@ export type ContractStamp = {
   promptSha: string;
   toolsSha: string;
   tools?: Readonly<Record<string, string>>;
+  /**
+   * The app builds that wrote the prompt and tools, when known: a renewal
+   * names an update only when the build it started under differs.
+   */
+  build?: string;
 };
 
 /**
@@ -276,6 +296,12 @@ export type SessionSpec = {
    * and each search's output is handed to `onResult`.
    */
   clientSearch?: { onResult(output: unknown): void };
+  /**
+   * A one-shot question's own prompt cache lifetime (`DecisionQuestion.promptCache`):
+   * the Claude client writes five minutes for it instead of its own lifetime.
+   * Pi's sessions already write five minutes.
+   */
+  promptCache?: "5m";
   /** Opt-in to personal instructions and skills: this user's own, or `personalRoot`'s. */
   personalResources?: boolean;
   /**
@@ -311,6 +337,12 @@ export type SessionSpec = {
    * bridged ones among `tools`, which it is also served.
    */
   appCommands?: readonly BoundTool[];
+  /**
+   * `appCommands` run through the command tool among `tools`, never a shell,
+   * since no task channel carries them (docs/axi-commands.md, "With no task
+   * channel"): its shell, if any, is granted none of them.
+   */
+  appCommandTool?: true;
   shape: SessionShape;
   bounds?: SessionBounds;
   /**
@@ -318,6 +350,12 @@ export type SessionSpec = {
    * (`compactionNow`); smaller model budgets still win.
    */
   compaction?: SessionCompaction | (() => SessionCompaction);
+  /**
+   * What a summary of this session keeps, which the Claude client's fold
+   * reads beside its own prompt; absent, the client's default summary. Pi's
+   * fold keeps its own prompt.
+   */
+  summaryInstructions?: string;
   /**
    * How much a crewmate does without a person's yes, read at each client
    * start (docs/managed-policy.md, "Approval modes"): the person's Crew

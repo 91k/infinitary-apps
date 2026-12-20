@@ -39,18 +39,18 @@ struct PhoneWordsTests {
         ])
     }
 
-    /// INF-7694, the captain's choice to translate a program part's Premium wait: the phone reads the wait's saved fact
-    /// in its own language, whatever language the Mac wrote its line in, and an older wait as the Mac wrote it.
+    /// INF-7694, the captain's choice to translate a program part's On demand wait: the phone reads the wait's saved
+    /// fact in its own language, whatever language the Mac wrote its line in, and an older wait as the Mac wrote it.
     @Test func wordsAPremiumWaitFromItsFact() throws {
         let premium: [String: Any] = ["m": "placePremiumModelWait", "a": ["model": "openrouter/meter-1"]]
-        let german = "Wartet: openrouter/meter-1, das für diese Aufgabe genannte Modell, liegt jetzt auf Premium, und Premium wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat."
+        let german = "Wartet: openrouter/meter-1, das für diese Aufgabe genannte Modell, liegt jetzt in der Stufe „Auf Abruf“, und ein Modell auf Abruf wurde nicht angefragt. Bestehende Arbeit bleibt, wo sie begonnen hat."
         let waits: [[String: Any]] = [
             ["line": "\(german) · Beginn der Wartezeit nicht erfasst", "said": premium],
             ["line": "\(german) · seit 29. Nov., 10:00", "since": 1_795_975_200_000, "said": premium],
             ["line": "Waiting for a computer to start it · start of wait not recorded"],
         ]
         let decoded = try JSONDecoder().decode([PhoneTask.QueueWait].self, from: JSONSerialization.data(withJSONObject: waits))
-        let english = "Waiting: openrouter/meter-1, the model named for this task, is now at Premium, and premium was not asked for. Existing work stays where it started."
+        let english = "Waiting: openrouter/meter-1, the model named for this task, is now at On demand, and an on demand model was not asked for. Existing work stays where it started."
         #expect(decoded.map(\.line).first == "\(english) · start of wait not recorded")
         #expect(decoded[1].line.hasPrefix("\(english) · since "))
         #expect(decoded[1].since == 1_795_975_200_000)
@@ -73,5 +73,82 @@ struct PhoneWordsTests {
         #expect(decoded.map(\.wordedWhere) == ["as Builder", "on Mac mini", "auf Mac mini"])
         #expect(decoded.map(\.wordedName) == ["Running as Builder", "Mac mini", "Mac mini"])
         #expect(decoded.map(\.reach) == ["out-of-reach", "connecting", "out-of-reach"])
+    }
+
+    /// INF-11056: a note's Done or Got it and its rest words read in the phone's language from the facts the Mac sends
+    /// beside them, whatever language the Mac wrote them in, and as the Mac wrote them when it sent no facts. The words
+    /// beside the facts are French, as `readsWhereATaskRunsFromItsFacts` does, to see which of the two it read.
+    @Test func wordsANotesButtonFromItsFacts() throws {
+        func note(_ done: PhoneJSON?) throws -> PhoneCard {
+            var card: [String: PhoneJSON] = [
+                "id": .string("card-note"), "title": .string("Launch checklist read"), "author": .string("crewmate"),
+                "body": .string("<p>The checklist has three open items.</p>"), "actions": .array([]),
+            ]
+            if let done { card["noteDone"] = done }
+            return try PhoneCard(.object(card))
+        }
+        let french: [String: PhoneJSON] = [
+            "label": .string("Compris"), "restWords": .string("Compris · la note reste dans la fiche de INF-7"), "closesTask": .bool(false),
+        ]
+        var withFacts = french
+        withFacts["said"] = .object([
+            "label": .object(["m": .string("cardGotIt")]),
+            "restWords": .object(["m": .string("cardGotItRestRecord"), "a": .object(["key": .string("INF-7")])]),
+        ])
+        let worded = try #require(try note(.object(withFacts)).noteDone)
+        #expect(worded.label == "Got it")
+        #expect(worded.rest == "Got it · the note stays on INF-7's record")
+        let older = try #require(try note(.object(french)).noteDone)
+        #expect(older.label == "Compris")
+        #expect(older.rest == "Compris · la note reste dans la fiche de INF-7")
+        #expect(try note(nil).noteDone == nil)
+    }
+
+    /// INF-15160's goal: a task record's Cards row says how each closed card ended in the phone's language, as the past
+    /// card's own line does, from the fact the Mac sends beside its English (`pastCardEndingSaid`), and an older Mac's
+    /// row with no fact, or a fact this catalog cannot word, as the Mac wrote it. The words beside the facts are German,
+    /// as `readsWhereATaskRunsFromItsFacts` does, to see which of the two it read.
+    @Test func readsHowACardEndedFromItsFact() throws {
+        let rows: [[String: Any]] = [
+            ["id": "move", "kind": "decision", "title": "Move the harbour charts", "state": "resolved", "at": 4,
+             "ending": "Du hast „Verschiebung anwenden“ gewählt",
+             "endingSaid": ["m": "pastEndingYouChose", "a": ["label": ["m": "projectsMoveApply"]]]],
+            ["id": "plan", "kind": "decision", "title": "How to chart the harbour", "state": "resolved", "at": 3,
+             "ending": "Durch deine Antwort entschieden", "endingSaid": ["m": "pastEndingSettledByReply"]],
+            ["id": "twin", "kind": "decision", "title": "Which tide table", "state": "resolved", "at": 2,
+             "ending": "Als Duplikat geschlossen"],
+            ["id": "newer", "kind": "note", "title": "Soundings are in", "state": "resolved", "at": 1,
+             "ending": "Ohne Wahl geschlossen", "endingSaid": ["m": "noSuchMessage"]],
+            ["id": "open", "kind": "decision", "title": "Which berth", "state": "pending", "at": 0],
+        ]
+        let decoded = try JSONDecoder().decode([PhoneTask.CardRow].self, from: JSONSerialization.data(withJSONObject: rows))
+        #expect(decoded.map(\.ending) == [
+            "You chose Apply move", "Settled by your reply", "Als Duplikat geschlossen", "Ohne Wahl geschlossen", nil,
+        ])
+        #expect(decoded.map(\.title) == ["Move the harbour charts", "How to chart the harbour", "Which tide table", "Soundings are in", "Which berth"])
+    }
+
+    /// INF-15156: an ended card's line reads in the phone's language from the fact the Mac saves beside its English,
+    /// whatever language the words beside it are in, and as saved on a card ended before that fact. The words beside the
+    /// fact are French, as `wordsANotesButtonFromItsFacts` does, to see which of the two it read.
+    @Test func wordsAnEndedCardsLineFromItsFact() throws {
+        func card(_ ended: [String: PhoneJSON]?) throws -> PhoneCard {
+            var card: [String: PhoneJSON] = [
+                "id": .string("card-meter-plan"), "title": .string("The meter reads kWh"), "author": .string("crewmate"),
+                "body": .string("<p>The meter page reads kWh.</p>"), "actions": .array([]),
+            ]
+            if let ended { card["ended"] = .object(ended) }
+            return try PhoneCard(.object(card))
+        }
+        let reason = "The crewmate answered it under its own card"
+        let french: [String: PhoneJSON] = [
+            "by": .string("firstmate"), "at": .number(1_793_000_003_000), "reason": .string(reason),
+            "line": .string("Votre second a terminé cette carte : \(reason). Rien n’y attend plus de vous."),
+        ]
+        var withFact = french
+        withFact["said"] = .object(["m": .string("cardEndedLineFirstmateReason"), "a": .object(["reason": .string(reason)])])
+        #expect(try card(withFact).endedLine == "Your first mate ended this card: The crewmate answered it under its own card. Nothing on it waits on you.")
+        #expect(try card(french).endedLine == "Votre second a terminé cette carte : The crewmate answered it under its own card. Rien n’y attend plus de vous.")
+        #expect(try card(nil).endedLine == nil)
     }
 }

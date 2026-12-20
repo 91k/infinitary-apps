@@ -1,13 +1,10 @@
 package com.getinfinitary.app.journeys
 
 import android.os.Build
-import android.os.SystemClock
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
-import androidx.test.uiautomator.StaleObjectException
-import androidx.test.uiautomator.UiObject2
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -109,7 +106,7 @@ class SecretsApprovalsJourney : SecretsJourney() {
 
         // Settings offers this phone's key when its Approves secret uses switch is turned on; the computer raises its
         // card with the code this phone shows.
-        openDevices()
+        openApprovals()
         val setUp = requireVisible(By.res("approval-switch"), "Approves secret uses")
         assertFalse("The switch starts off", setUp.isChecked)
         picture("secrets-settings")
@@ -138,7 +135,7 @@ class SecretsApprovalsJourney : SecretsJourney() {
         assertEquals(shown, devices.first().getString("code"))
         val enrolled = devices.first().getString("device")
         cardGone(enrollment)
-        openDevices()
+        openApprovals()
         requireVisible(By.res("approval-enrolled"), "the enrolled line", 20_000)
         assertTrue("The switch reads on once the computer confirmed", device.findObject(By.res("approval-switch")).isChecked)
         picture("secrets-settings-enrolled")
@@ -259,31 +256,13 @@ class SecretsApprovalsJourney : SecretsJourney() {
     /** A choice the card passes on to the computer, by its answer: its tag names the answer and the use it decides. */
     private fun passed(answer: String): BySelector = By.res(Pattern.compile("card-action-${Pattern.quote(answer)}:.+"))
 
-    private fun press(tag: String, why: String = tag) = revealed(why, { reveal(tag, why) }) { it.click() }
+    private fun press(tag: String, why: String = tag) = withLatest(why, find = { reveal(tag, why) }) { it.click() }
 
-    private fun press(selector: BySelector, why: String) = revealed(why, { reveal(selector, why) }) { it.click() }
+    private fun press(selector: BySelector, why: String) = withLatest(why, find = { reveal(selector, why) }) { it.click() }
 
-    private fun wordsOf(tag: String, why: String = tag): String? = revealed(why, { reveal(tag, why) }, ::textOf)
+    private fun wordsOf(tag: String, why: String = tag): String? = withLatest(why, find = { reveal(tag, why) }, use = ::textOf)
 
-    private fun wordsOf(selector: BySelector, why: String): String? = revealed(why, { reveal(selector, why) }, ::textOf)
-
-    /**
-     * Uses the control `find` reveals, revealing it again when it left the window first. The card's body draws in and the
-     * computer sends the card again while the journey runs, and either can move or replace the control between its find
-     * and the read or press: UiAutomator waits for the app to settle before it reads the node, and a node gone by then
-     * throws StaleObjectException before anything is read or any touch is sent (UiObject2.getAccessibilityNodeInfo), so a
-     * second find presses nothing twice. A control that keeps leaving fails once the wait is spent.
-     */
-    private fun <T> revealed(why: String, find: () -> UiObject2, use: (UiObject2) -> T): T {
-        val deadline = SystemClock.uptimeMillis() + WAIT_MS
-        while (true) {
-            try {
-                return use(find())
-            } catch (gone: StaleObjectException) {
-                if (SystemClock.uptimeMillis() >= deadline) throw AssertionError("$why left the window each time it was found\n${dump()}", gone)
-            }
-        }
-    }
+    private fun wordsOf(selector: BySelector, why: String): String? = withLatest(why, find = { reveal(selector, why) }, use = ::textOf)
 
     private fun secretsState(): JSONObject = home("secrets-state", method = "GET")
 
@@ -307,9 +286,11 @@ class SecretsApprovalsJourney : SecretsJourney() {
         Settings.Global.getString(instrumentation.targetContext.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() }?.take(64)
             ?: Build.MODEL.take(64)
 
-    private fun openDevices() {
+    /** Secrets approvals, this phone's own page under This phone (INF-14041), where Devices held them. */
+    private fun openApprovals() {
         tap(By.res("settings-button"))
-        settingsReveal(By.res("settings-devices"), "Settings' Devices row").click()
+        showThisPhoneSide()
+        settingsReveal(By.res("settings-approvals"), "Settings' Secrets approvals row").click()
     }
 
     private fun closeSettings() {

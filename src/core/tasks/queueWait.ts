@@ -1,12 +1,15 @@
 import { regionalLocale } from "@shared/i18n/current";
 import { dateTimeFormat, formatList } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
-import { wordSaid } from "@shared/i18n/said";
+import { saidPart, wordSaid } from "@shared/i18n/said";
+import { levelModel } from "@shared/levelWords";
 import { providerLabel } from "@shared/modelSlots";
 import { assignedToFirstmate } from "@shared/routingPolicy";
 import type { TaskView } from "@shared/tasks";
 import type { TaskRecord } from "../storage/taskRecords";
-import { type CrewFilingState, crewFilingWaitWords, waitedTaskWords } from "./taskWaits";
+import { savedStartNotice } from "./roomRetry";
+import type { ProjectShares } from "./tagProjects";
+import { type CrewFilingState, crewFilingWaitWords, gateLevel, waitedTaskWords } from "./taskWaits";
 
 /**
  * What an unstarted part's start waits for when it waits for an outside
@@ -85,12 +88,31 @@ const SINCE_FORMAT = {
   minute: "2-digit",
 } as const;
 let sinceFormat: { place: string; format: Intl.DateTimeFormat } | undefined;
+let resolvedPlace: { locale: string; timeZone: string } | undefined;
 function sinceWords(since: number): string {
-  const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
+  if (!resolvedPlace) {
+    // Resolving the zone builds a formatter too, about 40 microseconds, and
+    // a board build reads every unstarted row in one synchronous stretch,
+    // in which the zone cannot move; so once per stretch.
+    const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
+    resolvedPlace = { locale, timeZone };
+    queueMicrotask(() => {
+      resolvedPlace = undefined;
+    });
+  }
+  const { locale, timeZone } = resolvedPlace;
   const place = `${regionalLocale() ?? locale} ${timeZone}`;
   if (sinceFormat?.place !== place) sinceFormat = { place, format: dateTimeFormat(SINCE_FORMAT) };
   return sinceFormat.format.format(since);
 }
+
+/**
+ * Why only the first mate begins open work though nothing it waits on is
+ * unfinished (`TaskGraph.awaitsFirstmateGo`): a side-effect task's waits closed
+ * with nothing merged, an answered plan's parts have not taken its wait, or its
+ * tag-moment waits merged in more than one project, each project's share.
+ */
+export type FirstmateGo = "nothing-merged" | "plan-parts" | { projects: ProjectShares };
 
 /** A start wait reads typed sources only. No scheduler decision or cached readiness. */
 export function queueWaitOf(
@@ -98,12 +120,8 @@ export function queueWaitOf(
   blockers: readonly TaskRecord[],
   links: readonly { fromId: string; toId: string; type: string; createdAt: number }[],
   parts: readonly TaskRecord[] = [],
-  /**
-   * The ready sweep leaves it for a start of the first mate's own
-   * (`TaskGraph.awaitsFirstmateGo`): a side-effect task whose every wait
-   * closed with nothing merged, or work waiting on an answered plan's parts.
-   */
-  awaitsGo: boolean | "nothing-merged" | "plan-parts" = false,
+  /** The ready sweep leaves it for a start of the first mate's own (`FirstmateGo`). */
+  awaitsGo: boolean | FirstmateGo = false,
   /**
    * The merged work a tag-moment side-effect task still waits on a tag to
    * hold (`TaskGraph.awaitingTag`).
@@ -151,8 +169,19 @@ export function queueWaitOf(
   // merged waits or parts that no tag holds yet (docs/task-graph.md, "A side-effect task").
   if (untagged.length) {
     const merged = untagged.map((task) => task.closedAt);
+    const keys = (tasks: readonly TaskRecord[]) => formatList(tasks.map((t) => t.key || t.id));
+    const [rest, ...apart] = typeof awaitsGo === "object" ? awaitsGo.projects : [];
     return dated(
-      m.taskQueueWaitTag({ tasks: formatList(untagged.map((task) => task.key || task.id)) }),
+      rest
+        ? m.taskQueueWaitTagApart({
+            apart: formatList(
+              apart.map((share) =>
+                m.taskQueueWaitTagApartIn({ tasks: keys(share.merged), project: share.project }),
+              ),
+            ),
+            project: rest.project,
+          })
+        : m.taskQueueWaitTag({ tasks: keys(untagged) }),
       merged.every((at) => at != null) ? Math.max(...(merged as number[])) : undefined,
     );
   }
@@ -165,13 +194,14 @@ export function queueWaitOf(
   const event = eventStartWait(record);
   if (event) return dated(m.taskQueueWaitEvent({ event }), stamps?.gate);
   if (gate) {
+    const level = gateLevel(gate.ref);
     const reason =
       gate.kind === "captain"
         ? "Waiting for your decision"
         : gate.kind === "at-time"
           ? "Waiting for its start time"
-          : gate.ref?.startsWith("bucket:")
-            ? `Waiting for a ${gate.ref.slice("bucket:".length)} model${gate.cause === "pictures" ? " that reads pictures" : gate.cause === "empty" ? "" : " with allowance"}`
+          : level
+            ? `Waiting for ${levelModel(level)}${gate.cause === "pictures" ? " that reads pictures" : gate.cause === "empty" ? "" : " with allowance"}`
             : `Waiting for ${gate.ref ? providerLabel(gate.ref) : "a plan’s"} allowance`;
     return dated(reason, stamps?.gate);
   }
@@ -183,6 +213,22 @@ export function queueWaitOf(
     ...blockers.map((task) => task.closedAt ?? record.createdAt),
     ...parts.map((part) => part.closedAt ?? record.createdAt),
   );
+  // A start that failed says why, and whether it starts again by itself,
+  // in place of the go it waits for (docs/task-graph.md, "A start that found no room").
+  const failed = savedStartNotice(record.startNotice);
+  if (failed && record.startPolicy === "on-request") {
+    const at = failed.at ?? since;
+    const wait = failed.room
+      ? m.taskQueueWaitCouldNotStartRetries({ reason: failed.reason })
+      : m.cardRecordCouldNotStart({ reason: failed.reason });
+    return {
+      line: m.taskQueueWaitSince({ wait, since: sinceWords(at) }),
+      said: failed.room
+        ? saidPart("taskQueueWaitCouldNotStartRetries", { reason: failed.reason })
+        : saidPart("cardRecordCouldNotStart", { reason: failed.reason }),
+      since: at,
+    };
+  }
   if (filing) {
     // Saved with its fact, so the phone words it in its own language (`PhoneTask.QueueWait`).
     return {

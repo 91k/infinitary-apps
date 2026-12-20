@@ -14,21 +14,26 @@ import {
   joinedToTell,
   joinWorkHere,
 } from "./homeMove/joinHere";
+import { forgetMoved, movedToTell } from "./homeMove/movedToTell";
 import type { HomeHandOver } from "./homeMove/outgoing";
 import { movePending } from "./homeMove/pendingMove";
 import { askSignInsAgainAt, homeMoveStaging, outgoingHomeMove } from "./homeMove/wiring";
-import type { HostCapabilities } from "./host";
+import type { HostCapabilities, HostSecretsRecovery } from "./host";
 import { OwnWindow } from "./ownWindow";
 import type { AppPaths } from "./paths";
 import { appPanelGatesOf, appPanelsFor, watchAppPanels } from "./personal/appPanelsServed";
 import { followCustomApiFile } from "./pi/customApiFileSource";
 import type { ManagedPolicyOwner } from "./policy/managedPolicy";
+import { restClock } from "./restClock";
 import { createServices } from "./services";
 import { SIGN_IN_RETURN, SIGN_IN_RETURN_WORDS, SignInReturns } from "./signInReturns";
 import { type Standbys, standbyCopies } from "./standby/wiring";
+import { giveCacheBackAtRest } from "./storage/cacheAtRest";
 import { schedulePendingQueryIndexes } from "./storage/queryIndexes";
 import { recordStartAtLogin } from "./storage/startAtLoginRecord";
 import { homeViewWindows } from "./viewWindows";
+import { holdCleanups } from "./workspace/git";
+import { nameSavedWorkAgain } from "./workspace/savedWorkRefs";
 
 /**
  * The application core, entire (daemon study D1,
@@ -90,6 +95,28 @@ export type CoreOptions = {
   joinWork?: Pick<JoinWorkOptions, "version" | "service" | "log">;
 };
 
+/**
+ * A Secrets backup or restore for a first mate a command started: the window
+ * beside it shows the pickers and sends back only the chosen paths, and this
+ * program writes or reads the files itself (docs/secrets.md, "Recovery boundary").
+ */
+function besideRecovery(
+  ownWindow: OwnWindow,
+  atPaths: NonNullable<HostSecretsRecovery["atPaths"]>,
+): HostSecretsRecovery {
+  return {
+    chooseSave: async () => {
+      const paths = await ownWindow.chooseRecoveryPaths("save");
+      return paths === undefined || typeof paths === "string" ? paths : atPaths.save(paths);
+    },
+    chooseRestore: async () => {
+      const paths = await ownWindow.chooseRecoveryPaths("restore");
+      return paths === undefined || typeof paths === "string" ? paths : atPaths.read(paths);
+    },
+    atPaths,
+  };
+}
+
 export async function startCore(given: HostCapabilities, options: CoreOptions = {}): Promise<Core> {
   const events = new CoreEventBus();
   const signInReturns = new SignInReturns();
@@ -98,8 +125,8 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   // the records and the crew, and only this computer's window, opened
   // beside it in another program, touches the desktop (docs/run.md, "The
   // window opened beside it"). So its own Dock call does nothing, it posts
-  // no notification, and a page's file picker and a panel's picture are
-  // the window's to take.
+  // no notification, and a page's file picker, a Secrets recovery's pickers
+  // and a panel's picture are the window's to take.
   const ownWindow = options.startedByCommand
     ? new OwnWindow((asked) => events.emit("inf:own-window:ask", asked))
     : undefined;
@@ -123,6 +150,14 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
             : {}),
           // This program draws no panel: the window beside it photographs its own.
           capture: { capturePanel: (input) => ownWindow.capturePanel(input) },
+          ...(given.secrets?.recovery?.atPaths
+            ? {
+                secrets: {
+                  ...given.secrets,
+                  recovery: besideRecovery(ownWindow, given.secrets.recovery.atPaths),
+                },
+              }
+            : {}),
         }
       : {}),
     openExternal: async (url) =>
@@ -154,11 +189,19 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
     (await joinWorkHere({ ...options.joinWork, homeData: host.app.userDataDir })) === "held"
   )
     throw new JoinHeldError();
+  // Until saved work whose ref is gone is named again (`nameSavedWork` below),
+  // the app cleans up no project: git's cleanup deletes a save no ref names,
+  // and a ref made midway through one is left naming nothing. Held from before
+  // the services start, since their first commits and merges would start git's.
+  const letCleanupsRun = paused ? () => {} : holdCleanups();
   const services = await createServices(host, events.emit, {
     ...(options.policy ? { policy: options.policy } : {}),
     ...(options.computerLanguage ? { computerLanguage: options.computerLanguage } : {}),
     ...(paused ? { paused } : {}),
     ...(options.accepted ? { accepted: options.accepted } : {}),
+  }).catch((caught: unknown) => {
+    letCleanupsRun();
+    throw caught;
   });
   let standbys: Standbys | undefined;
   // One set of window asks, so a window's answer reaches the move's asks and the first mate's alike.
@@ -209,6 +252,13 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
   if (joined) {
     services.broadcastEvent({ type: "firstmate_note", ...saidLine(said("devicesWorkJoined")) });
     joined.told();
+  }
+  // Said once, on the first start after a move put the first mate here.
+  const moved = paused ? null : movedToTell(host.app.userDataDir);
+  if (moved) {
+    const computer = await ownComputerName({ packaged: host.app.packaged, env: process.env });
+    services.broadcastEvent({ type: "firstmate_note", ...saidLine(moved(computer)) });
+    forgetMoved(host.app.userDataDir);
   }
   // The connection file (docs/custom-api.md, "Connection file").
   const customApiFile = followCustomApiFile(services.settings, services.vault, () => {
@@ -279,6 +329,22 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
     void repairHandedOver(host.app.userDataDir, (line) => console.warn(`[devices] ${line}`)).catch(
       () => {},
     );
+  // Saved work whose ref is gone from its project's folder is named again,
+  // in the background (docs/task-record.md, "Saved work named again").
+  const savedWork = new AbortController();
+  if (!services.recordReader.available) letCleanupsRun();
+  const nameSavedWork = () =>
+    void nameSavedWorkAgain({
+      page: (after, limit) => services.recordReader.savedWork(after, limit),
+      folderOf: (repoId) =>
+        repoId ? services.repos.get(repoId)?.path : services.paths.defaultWorkspaceDir,
+      signal: savedWork.signal,
+      log: (line) => console.info(line),
+    })
+      .catch((caught) => {
+        if (!savedWork.signal.aborted) console.warn("[workspace] saved work was not read:", caught);
+      })
+      .finally(letCleanupsRun);
   // Build any new or changed optional query indexes after the core starts
   // running so first starts after updates never stall database open (INF-9443, INF-9464).
   const cancelDeferredIndexes = paused
@@ -289,10 +355,16 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
           ? {
               warmTable: (table, afterRowid, limit) =>
                 services.recordReader.warmTable(table, afterRowid, limit),
+              // Its read names an index these builds make.
+              ready: nameSavedWork,
             }
           : {}),
         log: (line) => console.info(line),
       });
+  const stopCacheRest = giveCacheBackAtRest(services.recordDatabase, {
+    repeat: restClock.every,
+    log: (line) => console.info(line),
+  });
   return {
     services,
     paths: services.paths,
@@ -303,6 +375,9 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       // even when the shell's limit ends the process before it finishes.
       services.runNote.end();
       cancelDeferredIndexes();
+      stopCacheRest();
+      savedWork.abort();
+      letCleanupsRun();
       // The health log dates the quit and the sign-in on file first, so a
       // sign-in that dies while the app is closed is bracketed (docs/forge.md).
       services.forges.recordApp("quit");
@@ -336,6 +411,7 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       services.deviceSignIns.dispose();
       services.automaticPlacement.dispose();
       services.loadLine.dispose();
+      services.stopCrewWatch();
       services.computerLoads.dispose();
       services.computerResourceFeed.dispose();
       services.computerResources.dispose();
@@ -352,8 +428,8 @@ export async function startCore(given: HostCapabilities, options: CoreOptions = 
       customApiFile.close();
       // A custom connection's catalog fetch stops, so no late write puts its store back.
       const catalog = services.vault.closeCustomCatalog();
-      return Promise.all([firstmate, crew, placedCopies, records, catalog, usageSent]).then(
-        () => undefined,
+      return Promise.all([firstmate, crew, placedCopies, records, catalog, usageSent]).then(() =>
+        services.stopGitRoute(),
       );
     },
   };

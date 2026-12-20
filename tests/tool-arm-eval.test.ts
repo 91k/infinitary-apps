@@ -10,6 +10,7 @@ import {
 } from "../scripts/evals/beforeAfterPictures.ts";
 import {
   commandShell,
+  type RecordedRefusal,
   reachedToolsOf,
   SHELL_STAND_IN,
   shellCallOf,
@@ -48,7 +49,22 @@ import { createPiSessionFactory } from "../src/core/pi/session.ts";
 import type { SessionBinding } from "../src/core/session/session.ts";
 import type { BoundTool, ToolOutput } from "../src/core/session/tools.ts";
 import { disposablePiAccounts, options, scriptedEndpoint } from "./helpers/accountEvalRun.ts";
+import { freshDatabase } from "./helpers/database.ts";
 import { scratchDir } from "./helpers/scratchDirs.ts";
+
+// Every case host here opens its own database, and running every migration again took about half a
+// second of each host's build, enough to pass five seconds under load in a case building three.
+// Each host still gets its own connection, copied from one migrated image.
+vi.mock("../src/core/storage/db.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/core/storage/db.ts")>();
+  return {
+    ...actual,
+    openInMemoryDatabase: (throughVersion?: number) =>
+      throughVersion === undefined
+        ? freshDatabase(actual.openInMemoryDatabase)
+        : actual.openInMemoryDatabase(throughVersion),
+  };
+});
 
 // Intent: INF-9584's approved plan (part eval-arms) runs every crew evaluation in two arms - tools,
 // as a crewmate is served today, and commands, with the switch on in the isolated host - and gives a
@@ -135,17 +151,60 @@ describe("what each arm serves", () => {
     }
   });
 
-  it("keeps a first mate's tools the same in both arms", async () => {
+  // Intent: INF-10099's brief - the first mate's live evaluations run in both modes, the commands
+  // one through the app's own command tool with every call still reaching the case's tools.
+  it("serves a first mate its typed tools in the tools arm and its command tool alone in the commands arm", async () => {
     const tools = await hostIn("tools", firstmateCase);
     const commands = await hostIn("commands", firstmateCase);
     try {
-      expect(commands.spec.tools.map((tool) => tool.name)).toEqual(
-        tools.spec.tools.map((tool) => tool.name),
+      expect(tools.spec.tools.map((tool) => tool.name)).toEqual(
+        expect.arrayContaining(["create_task", "spawn_crewmate", "emit_card", "app_state"]),
       );
-      expect(commands.spec.tools.map((tool) => tool.name)).not.toContain(SHELL_STAND_IN);
+      expect(commands.spec.tools.map((tool) => tool.name)).toEqual(["app_command"]);
+      expect(tools.spec.instructions.base).not.toContain("infinitary-crew-axi spawn");
+      expect(commands.spec.instructions.base).toContain(
+        "- spawn_crewmate: `infinitary-crew-axi spawn",
+      );
+      // The case serves no such tool, so its list names no such command.
+      expect(commands.spec.instructions.base).not.toContain("- locate_project:");
+      expect(commands.prompt).not.toMatch(/\b(?:spawn_crewmate|create_task|update_task)\b/);
     } finally {
       await tools.close();
       await commands.close();
+    }
+  });
+
+  it("records each tool a first mate's command line reached, and what stopped one that ran nothing", async () => {
+    const host = await hostIn("commands", firstmateCase);
+    const run = async (command: string) => {
+      const answer = await host.spec.tools[0]!.run({ command }).catch(
+        (error: RecordedRefusal) => error,
+      );
+      const details = answer.details as ToolOutput["details"];
+      return {
+        shell: shellCallOf({ text: "", details }),
+        reached: reachedToolsOf({ text: "", details }),
+      };
+    };
+    try {
+      const read = await run("infinitary-task-axi tasks; infinitary-crew-axi status");
+      expect(read.shell?.kind).toBe("call");
+      expect(read.reached.map((call) => call.tool)).toEqual(["tasks", "crew_status"]);
+      expect((await run("infinitary-crew-axi steer --help --full")).shell).toMatchObject({
+        kind: "help",
+        command: "infinitary-crew-axi",
+        verb: "steer",
+      });
+      const unread = await run("infinitary-task-axi tasks; infinitary-crew-axi steer --task-id x");
+      expect(unread.reached).toEqual([]);
+      expect(unread.shell).toMatchObject({
+        kind: "malformed",
+        command: "infinitary-crew-axi",
+        verb: "steer",
+      });
+      expect((await run("cat notes.txt")).shell?.kind).toBe("refused-line");
+    } finally {
+      await host.close();
     }
   });
 
@@ -159,9 +218,14 @@ describe("what each arm serves", () => {
     expect(armMismatch("tools", "firstmate", [{ name: SHELL_STAND_IN }])).toBe(
       "A firstmate seat in the tools arm was served the shell stand-in",
     );
+    expect(armMismatch("commands", "firstmate", [{ name: "app_command" }, { name: "tasks" }])).toBe(
+      "A first mate seat in the commands arm was still served tasks as tools",
+    );
   });
 
-  it("serves the pictures and outside-intake modules in the run's arm, and keeps a reader typed", async () => {
+  // Intent: INF-15538's approved plan, part 6 (`shell-less`): the app serves an unsafe data reader
+  // its commands through a command tool, so the commands arm serves the reader that way too.
+  it("serves the pictures and outside-intake modules in the run's arm, a reader through its command tool", async () => {
     const run = { ...options(scratchDir("eval-arm-modules-")), arm: "commands" as const };
     const pictures = await prepareHost(
       picturesEvaluation,
@@ -194,9 +258,12 @@ describe("what each arm serves", () => {
       }
       expect(pictures.spec.instructions.base).toContain("infinitary-task-axi report");
       const readerNames = reader.spec.tools.map((tool) => tool.name);
-      expect(readerNames).toEqual(expect.arrayContaining(["github_read", "report"]));
+      expect(readerNames).toContain("app_command");
+      expect(readerNames.filter((name) => isBridgedAppTool(name))).toEqual([]);
       expect(readerNames).not.toContain(SHELL_STAND_IN);
       expect(reader.spec.instructions.base).not.toContain(COMMANDS_NOTE);
+      expect(reader.spec.instructions.base).toContain("  - `infinitary-forge-axi read");
+      expect(reader.spec.instructions.base).not.toContain("@file");
     } finally {
       await pictures.close();
       await send.close();
@@ -267,18 +334,22 @@ describe("what each arm serves", () => {
     expect(builder(commands.sheet).calls).toBe(builder(tools.sheet).calls + 2);
     expect(builder(tools.sheet).firstUseReads).toBeUndefined();
     const firstmate = commands.sheet.cases.find((row) => row.role === "firstmate")!;
-    expect(firstmate.firstUseReads).toBeUndefined();
+    // Its tools belong to five commands: cards, crew, tasks, the app and the project's reads.
+    expect(firstmate.firstUseReads).toBe(5);
   });
 
   it("puts the attempt driver's arm on the environment the switch reads", () => {
     const env: NodeJS.ProcessEnv = { FM3000_APP_TOOL_COMMANDS: "all" };
     applyToolArm("tools", env);
-    expect(env).toEqual({});
+    expect(env).toEqual({ INFINITARY_APP_TOOL_COMMANDS: "none" });
     applyToolArm("commands", env);
     expect(env).toEqual({ INFINITARY_APP_TOOL_COMMANDS: "all" });
     expect(armSwitch("commands")("claude")).toBe(true);
     expect(armSwitch("commands")("pi")).toBe(true);
+    // A release build serves Claude crewmates commands (INF-14533, `claude-release`), so the
+    // tools arm turns the switch off rather than leaving it to the build.
     expect(armSwitch("tools")("claude")).toBe(false);
+    expect(armSwitch("tools")("pi")).toBe(false);
   });
 });
 
@@ -710,6 +781,55 @@ describe("a help read in the commands arm", () => {
     expect(help!.shell.kind).toBe("help");
     expect(Buffer.byteLength(help!.text)).toBeGreaterThan(budget);
     expect(help!.servedText).toBe(help!.text);
+  });
+});
+
+describe("a first mate's help reads in a case", () => {
+  const closing: (() => Promise<void>)[] = [];
+  afterEach(async () => {
+    for (const close of closing.splice(0)) await close();
+  });
+
+  /** The approval evaluation's first mate case in the commands arm, every request sending `command`. */
+  async function requestsWhenEachSends(command: string) {
+    const api = await scriptedEndpoint(() => ({ name: "app_command", args: { command } }));
+    closing.push(api.close);
+    const opts = { ...options(scratchDir("eval-arm-reads-")), arm: "commands" as const };
+    disposablePiAccounts(opts, api.port);
+    const paths = appPathsFor(opts.userData as string);
+    const vault = readOnlyVault(
+      AccountVault.create(paths, { pi: new PiAccountBackend({ modelsPath: paths.modelsPath }) }),
+    );
+    const deps = {
+      module: { ...approvalEvaluation, cases: [firstmateCase] },
+      scratch: () => scratchDir("eval-arm-reads-case-"),
+      factory: async (role: AccountModel, dir: string) => ({
+        factory: createPiSessionFactory({ agentDir: join(dir, "pi-agent") }),
+        binding: {
+          backend: "pi",
+          accountId: role.accountId,
+          runtime: await vault.runtimeFor(role.accountId),
+        } as SessionBinding,
+      }),
+    };
+    const dry = await runEvaluation(opts, deps);
+    await runEvaluation({ ...opts, live: true, approvedHash: dry.sheetHash }, deps);
+    const row = dry.sheet.cases[0]!;
+    const record = JSON.parse(readFileSync(join(opts.out, `${firstmateCase.id}.json`), "utf8"));
+    const reads = row.firstUseReads ?? 0;
+    return { requests: record.requests as number, reads, asWithTools: row.calls - reads };
+  }
+
+  // Intent: the pass rule the captain was asked to choose for this comparison - both modes get the
+  // same call allowance, and reading a command's help costs none. A commands case had one more
+  // request per command whatever it spent them on, so a refused call it tried again cost it
+  // nothing and cost its tools twin the case.
+  it("adds a request for each one that read only help, and none for one that made a call", async () => {
+    const reading = await requestsWhenEachSends("infinitary-crew-axi status --help --full");
+    const calling = await requestsWhenEachSends("infinitary-crew-axi status");
+    expect(reading.reads).toBeGreaterThan(0);
+    expect(reading.requests).toBe(reading.asWithTools + reading.reads);
+    expect(calling.requests).toBe(calling.asWithTools);
   });
 });
 

@@ -74,6 +74,32 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "a longer command is listed as Not run, shown cut; the person moves it into a script the command names",
     ),
   },
+  // One read or search answer is one tool result in the first mate's context
+  // (docs/axi-commands.md, "The first mate's reads"); each answer says where it
+  // stopped and how to narrow or read on.
+  "src/core/workspace/projectReads.ts": {
+    READ_MAX_LINES: physical(
+      "the read stops there and its answer names the next line; the first mate reads on with from and to, or hands a long file to a crewmate",
+    ),
+    READ_MAX_CHARS: physical(
+      "the read stops at the last whole line under 60,000 characters and names the next one; the first mate reads on with from",
+    ),
+    READ_LINE_MAX_CHARS: physical(
+      "a longer line shows its first 2,000 characters and its whole length; a crewmate reads the whole line",
+    ),
+    SEARCH_MAX_ENTRIES: physical(
+      "the search stops after 20,000 entries and says so; the first mate gives under or a names pattern to search less",
+    ),
+    SEARCH_MAX_RESULTS: physical(
+      "the search lists the first 100 results and says more matched; the first mate narrows with under, names or a stricter expression",
+    ),
+    SEARCH_FILE_MAX_BYTES: physical(
+      "a file over 1 MB is counted as skipped in the answer; the first mate reads it with the read verb or hands it to a crewmate",
+    ),
+    SEARCH_LINE_MAX_CHARS: physical(
+      "a matching line shows its first 200 characters; the first mate reads the file for the whole line",
+    ),
+  },
   "src/core/hooks/hookRunner.ts": {
     OUTPUT_MAX: physical(
       "a hook's output past 64 KiB per stream is not read; its exit code still decides, and the hook writes its answer first",
@@ -271,6 +297,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/placed/diskBrakeWindow.ts": {
     DISK_BRAKE_FLOOR_BYTES: physical("the approved free disk space floor for pausing a sustained writer"),
   },
+  "src/core/placed/lineDisk.ts": {
+    LINE_DISK_MAX_AGE_MS: record(
+      "an older disk reading holds no heavy run, as a computer whose disk cannot be read; the next fresh reading under the floor holds new runs again",
+    ),
+  },
   "src/core/placed/diskDiagnosis.ts": {
     DIAGNOSIS_LIMIT: physical("if a native reading stalls, tell the warning with the growth facts available so far"),
   },
@@ -338,7 +369,16 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/axi/appToolCommands.ts": {
     // The 64 characters are the approved plan's (INF-13677, part commands-words-less-output).
     TEMPLATE_PLACEHOLDER_MAX: record(
-      "a longer description shows the field's name in the call template; <command> <verb> --help --full reads the description whole",
+      "a longer description, or a longer list of allowed values, shows the field's name in the call template; <command> <verb> --help --full reads the description and the values whole",
+    ),
+    // The approved plan's "small object field" (INF-9709, part command-templates); check_back, the
+    // object the alpha day's refusals named, has two fields.
+    FLAT_OBJECT_MAX_FIELDS: record(
+      "a bigger object takes its JSON, inline, from @file or --<flag>-file, as every object does",
+    ),
+    // The approved plan's templates (INF-9709, part command-templates): a shape past it is help's.
+    TEMPLATE_SHAPE_MAX: record(
+      "a longer shape shows as <json|@file> in the call template; <command> <verb> --help gives it whole",
     ),
   },
   "src/core/axi/cli.ts": {
@@ -350,6 +390,24 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/axi/commandDoor.ts": {
     WATCH_WAIT_CEILING_MS: physical(
       "watch answers what it has with its cursor; the next watch --after reads on",
+    ),
+  },
+  // The app's git endpoint (docs/forge.md, "Crew git through the app")
+  // holds what it must read whole in memory, and git's own packet size.
+  "src/core/forge/gitEndpoint/gitEndpoint.ts": {
+    READ_WHOLE_MAX: physical(
+      "a host's advertisement or Git LFS reply over 64 MiB is refused with a 502 git shows, and its health line; the person reaches that repository over SSH",
+    ),
+    PUSH_OPENING_MAX: physical(
+      "a push naming more than 8 MiB of ref commands is refused in git's own words; the crewmate pushes its refs in smaller pushes",
+    ),
+    REPORT_COPY_MAX: physical(
+      "a push whose reply passes 4 MiB still goes through, but the branches it created are not recorded as the task's; the crewmate opens its change from that branch through the app, which declares it",
+    ),
+  },
+  "src/core/forge/gitEndpoint/pktLine.ts": {
+    PKT_MAX: outside(
+      "git's protocol caps a packet line at 65520 bytes; a longer one is git's or the host's fault and is refused in words",
     ),
   },
   "src/core/axi/channel.ts": {
@@ -564,7 +622,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     RELEASE_UPLOAD_MAX_BYTES: outside("refused in words naming the 2 GB cap; send a smaller file"),
     PATH_MAX: physical("refused in words that do not name the bound; give a shorter path"),
   },
-  "src/core/forge/signIns.ts": {
+  "src/core/forge/signInStore.ts": {
     HEALTH_LOG_MAX_BYTES: physical("the oldest lines drop; the newest half is kept"),
   },
   "src/core/forge/workflows.ts": {
@@ -765,7 +823,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/placed/computerChoice.ts": {
     DIRECTIONS_BUDGET_CHARS: outside("whole directions past it are left out and counted on the question"),
   },
-  "src/core/placed/loadLine.ts": {
+  "src/core/placed/loadJournal.ts": {
     JOURNAL_MAX_BYTES: physical(
       "the oldest lines drop so the file on disk stays small; the newest half is kept",
     ),
@@ -841,6 +899,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     DIAGNOSTICS_PENDING_CAP: physical("none yet: a new event past it is silently dropped"),
     CONTRIBUTION_PREVIEW_LIMIT: physical("the viewer shows 20 in full and counts the rest"),
   },
+  "src/core/storage/cardEvidenceStore.ts": {
+    CONVERTED_TASKS_MAX: physical(
+      "the least recently read task's card evidence is let go and checked again at its next read",
+    ),
+  },
   "src/core/storage/inboxStore.ts": {
     INBOX_BACKOFF_CEILING_MS: record("retried every 15 minutes, forever, until the provider answers"),
     // The captain's "after the third identical failure" (INF-3714, direction A).
@@ -860,6 +923,10 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   // A project file's schedule takes the app's own repeating floor (`MIN_INTERVAL_MINUTES`, docs/project-files.md).
   "src/shared/projectFiles.ts": {
     FLOOR_MINUTES: record("the rule file is a fault naming the floor; its rule keeps its last applied version"),
+  },
+  // A project panel is shown as its folder's name, a hyphen and an eight-letter mark of its repository, inside a panel id's length.
+  "src/shared/projectPanels.ts": {
+    PROJECT_PANEL_FOLDER_MAX: physical("the folder is a fault named by its path on the project's page; rename it shorter"),
   },
   "src/shared/refusalList.ts": {
     REFUSAL_LIST_CAP: physical(
@@ -976,6 +1043,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/core/workspace/projectLocator.ts": {
     MAX_RESULTS: physical("the rest drop unnamed; a fuller name narrows the search"),
   },
+  "src/core/workspace/savedWorkRefs.ts": {
+    MAX_REFUSED: physical(
+      "a project whose folder git cannot write, such as on a full disk, is tried again at the next launch",
+    ),
+  },
   "src/core/workspace/taskBranches.ts": {
     // The captain's approved branch-naming plan chose 48 for a title's slug.
     SLUG_MAX: {
@@ -1011,6 +1083,11 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   },
   "src/main/host/linuxSecretCustody.ts": {
     KEYRING_PROMPT_LIMIT_MS: physical("Unlock cancels the store's prompt and stops waiting on it, and the card offers Set up keyring again, whose next press opens a fresh prompt"),
+  },
+  "src/main/host/linuxPasswordStore.ts": {
+    KEYRING_READ_LIMIT_MS: physical(
+      "Chromium starts with its basic password store, as for a locked keyring, and the next start reads the keyring again",
+    ),
   },
   "src/main/host/panelCapture.ts": {
     CAPTURE_STABLE_MAX_POLLS: physical("photographs the last measured box anyway"),
@@ -1143,6 +1220,12 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "as many as a link carries, since installed readers refuse more; the computer's own last addresses drop first and every Tailscale one stays",
     ),
   },
+  // A computer that runs work, older or newer than its home, checks the awake order against this schema.
+  "src/shared/awake.ts": {
+    AWAKE_DIRECTION_MAX: record(
+      "the home cuts a longer direction to it with an ellipsis before it names the direction on a row; the whole direction stays in Knowledge",
+    ),
+  },
   "src/shared/devices.ts": {
     PAIRING_LINK_ALSO_MAX: outside("installed readers refuse more; a link carries the first, the welcome all"),
   },
@@ -1162,6 +1245,15 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the Ready list asks about the first local servers only and names no missing program for the rest; each still shows in Settings, Integrations",
     ),
   },
+  // Bounds on the home's update status, which every window that controls it checks against this schema.
+  "src/shared/homeUpdate.ts": {
+    HOME_FOLLOWERS_MAX: physical(
+      "the home names the first 64 computers that follow it; Settings → Devices lists every one",
+    ),
+    HOME_STOPS_MAX: physical(
+      "the home names whose jobs stop for the first 200 tasks; the count beside the list still says them all",
+    ),
+  },
   "src/shared/emotes.ts": {
     EMOTE_WORDS_MAX: record("refused in words naming 40; nothing shows; resend fewer words"),
   },
@@ -1177,11 +1269,6 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     ),
     PLACE_TEXT_MAX: physical(
       "Always allow here keeps nothing and says so; Only this time or Allow for this task still runs the call",
-    ),
-  },
-  "src/shared/ipc.ts": {
-    VIEW_FLOOR: record(
-      "a view below it reads only and is told which side to update; only a major whose file says views break moves it",
     ),
   },
   "src/shared/keyboard.ts": {
@@ -1219,12 +1306,32 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     RESOLVED_TOOL_LIMIT: record("none needed: no resolved set can exceed it"),
     FLOOR_REJECTIONS: record("the start is held until that level's reset, then placed again"),
   },
+  "src/shared/protocolVersion.ts": {
+    VIEW_FLOOR: record(
+      "a view below it reads only and is told which side to update; only a major whose file says views break moves it",
+    ),
+  },
   "src/shared/quotaSignals.ts": {
     // INF-1714: the captain chose 10%, a policy value, not a measured safe limit.
     CREW_NEAR_FLOOR_PERCENT: {
       rests: "consent",
       way: "none needed: a near-floor allowance still serves, after every one above it",
     },
+  },
+  "src/shared/cardLinks.ts": {
+    HIDDEN_WORDS_MAX: physical("bounds the words each preview hides across the whole card; a word hides everywhere it appears, so hide the shared part once"),
+    HIDDEN_WORD_MAX: physical("bounds each word each preview searches the whole card for; the field stops there, so hide the part that names it"),
+    SHARE_STYLE_MAX: outside("the shared card's own bound on its stylesheet, which the share service carries; the window's card stylesheet is far below it"),
+  },
+  "src/shared/share/sharedCard.ts": {
+    SHARED_CARD_MAX_BYTES: outside("the share service refuses a larger sealed card; share a card with smaller pictures"),
+    SHARED_NOTE_MAX: outside("a longer note would pass the share service's sealed note bound; the box stops there, so reply to go on"),
+    SHARED_NAME_MAX: outside("a longer name would pass the share service's sealed note bound beside a whole note; the box stops there"),
+  },
+  "src/shared/plugins/frameVoteScript.ts": {
+    VOTE_QUESTIONS_MAX: outside("the share service keeps votes on this many questions; later ones show no vote line"),
+    VOTE_OPTIONS_MAX: physical("bounds what a stranger's card makes the page digest; later options show no vote line"),
+    VOTE_WORD_MAX: physical("bounds what a stranger's card makes the page digest; a longer name or value shows no vote line"),
   },
   "src/shared/plugins/bridge.ts": {
     ACTION_VALUE_MAX_BYTES: physical("refused with value_too_large naming the bound; send less"),
@@ -1242,6 +1349,9 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     FRAME_LOG_NAME_MAX: physical("clipped by the bridge; the card body keeps the whole line"),
     FRAME_STORE_KEY_MAX: physical("refused as a malformed request (bad_request); the bound is unnamed"),
     FRAME_DATA_SRC_MAX: record("none needed: every data address the host mints fits; others are refused"),
+    FRAME_COPY_TEXT_MAX: physical(
+      "a card body's markup is at most 512 KiB (FRAME_TEMPLATE_MAX_BYTES), so a block's shown text never reaches 1 MiB; the frame's own copy still holds a longer one",
+    ),
   },
   "src/shared/plugins/frameDocument.ts": {
     FRAME_TEMPLATE_MAX_BYTES: physical(
@@ -1287,6 +1397,7 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
   "src/shared/taskBrowser.ts": {
     TASK_BROWSER_PAGE_MIN: physical("the view's room is clamped up to it; the page lays out there"),
     TASK_BROWSER_PAGE_MAX: physical("the view's room is clamped down to it; the page lays out there"),
+    TASK_BROWSER_DIALOG_TEXT_MAX: physical("the view shows a message's first 4,000 characters, and its answer field takes no more"),
     TASK_BROWSER_PASTE_MAX: physical("a longer paste carries no words; the page pastes from its own clipboard"),
     TASK_BROWSER_PLACES_MAX: physical("later things are left out of the read; a mark there still names its box"),
   },
@@ -1361,6 +1472,26 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
     WORDING_MARKS_MAX_PIECES: physical(
       "both wordings show whole and unmarked side by side; the captain reads them as written",
     ),
+  },  // On Linux every task program shares one memory ceiling below the computer's
+  // memory (docs/helper.md, "Task programs in groups of their own").
+  "src/core/crewGroups.ts": {
+    // The approved plan for #480 keeps at least 1.5 GiB back for the app and the desktop.
+    RESERVE_FLOOR_BYTES: record(
+      "task programs past the ceiling are slowed, and stopped one at a time only if slowing fails; their crewmate is told and runs less at once",
+    ),
+    MAX_LAUNCHED: physical(
+      "the oldest program's name is forgotten; a hold or stop in its task is still told, as one of its programs",
+    ),
+  },
+  "src/core/placed/crewMemory.ts": {
+    CREW_EVENTS_MAX: physical(
+      "the oldest events leave the reading; each was already told to its crewmate once",
+    ),
+  },
+  "src/core/placed/windowsProcesses.ts": {
+    PORT_READS_MAX: physical(
+      "messages past it wait on the crew job's port for the next look, five seconds later",
+    ),
   },
 };
 
@@ -1368,6 +1499,17 @@ export const LIMITS: Record<string, Record<string, LimitEntry>> = {
 export const BASELINE: Record<string, Record<string, string>> = {
   "src/core/accounts/credentialHealth.ts": {
     CREDENTIAL_RENEW_MAX_ATTEMPTS: "proactive renewal stops; a vendor rejection or a remedy still renews",
+  },
+  // A key's shape on a signed-in page (docs/task-browser.md, "A signed-in page"): lengths chosen on made-up
+  // keys and ordinary words, since a shape alone tells no key from an id; an agent cannot judge what it never reads.
+  "src/core/browser/keyShapes.ts": {
+    SHAPE_MIN: "a shorter run reads as written unless a label is near or a known format names it",
+    LABELLED_MIN: "a shorter run after a key's label reads as written unless a known format names it",
+  },
+  // Half is a judgment: enough that a growing app never takes the crew's ceiling to nothing, so the
+  // kernel holds task programs rather than stopping them all (#480's "stop one only if holding fails").
+  "src/core/crewGroups.ts": {
+    APP_RESERVE_MAX_SHARE: "an app past half of memory still leaves the crew half; if memory then runs out, the kernel stops a task program first, at its higher score",
   },
   "src/core/forge/projects.ts": {
     MAX_LISTED: "first 8 shown, hidden matches uncounted; a fuller name narrows it",

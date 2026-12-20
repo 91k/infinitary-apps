@@ -135,7 +135,15 @@ it("reports work locations on the same real filesystem once, in bytes", async ()
         freeBytes: expect.any(Number),
       },
     ],
+    placed: [
+      { location: { kind: "app-data" }, mountIdentity: expect.any(String) },
+      { location: { kind: "work-area" }, mountIdentity: expect.any(String) },
+    ],
   });
+  // Both folders are placed on the one volume, so a task's working copy finds its disk.
+  expect(new Set(actual.placed?.map(({ mountIdentity }) => mountIdentity))).toEqual(
+    new Set([actual.volumes[0]?.mountIdentity]),
+  );
   const free = [before, after].map(({ bavail, bsize }) => Number(bavail * bsize));
   // Other work can allocate blocks between the two native observations.
   const tolerance = 16 * 1024 * 1024;
@@ -243,6 +251,25 @@ it("delivers a steady-low warning after the only work root disappears", async ()
   ]);
   watch.acknowledge({ epoch: "d46b67d1-a5e2-41a2-aec4-4373fbc33d9e", through: 2, volumes: [1] });
   expect(watch.observe(absent, [], 32_000, 3, processes).volumes).toEqual([]);
+});
+
+it("reads a journey's stand-in free space on a real volume, never this computer's own", async () => {
+  // A nearly full Mac's Disk low line split a journey's counted download lines (devices.spec.ts).
+  const root = scratchDir("infinitary-disk-stand-in-");
+  const roots = [{ path: root, location: { kind: "app-data" as const } }];
+  const watch = new DiskWatch({
+    roots,
+    tasks: () => [],
+    discovery: await realMounts([root]),
+    freeBytes: 214_748_364_800,
+  });
+  const space = await watch.space([]);
+  expect(space.volumes).toHaveLength(1);
+  expect(space.volumes[0]?.freeBytes).toBe(214_748_364_800);
+  const processes = { processes: [], owners: new Map<number, string>() };
+  const [volume] = watch.observe(space, [], 0, 1, processes).volumes;
+  expect(volume?.freeBytes).toBe(214_748_364_800);
+  expect(volume?.state).not.toBe("low");
 });
 
 it("retains five minutes of rates and its cleanup selector across two roots on one filesystem", async () => {

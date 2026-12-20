@@ -1,3 +1,4 @@
+import { type CardPlace, keepsCaptainTurn, ON_STACK, shownToCaptain } from "@shared/cardPlace";
 import { type Card, cardWord } from "@shared/cards";
 import type { ProofAwaitingReader } from "@shared/liveValidation";
 import { answeringAgainLine, providerOutageFold } from "@shared/plainProblem";
@@ -48,7 +49,6 @@ import { type IdleRule, type IdleTurn, idleTurn, reworking, type Witnesses } fro
 import { wakeBuiltOn } from "./reportWakes";
 import { asksAbout } from "./reviewCard";
 import { proofAwaitingReaderOf } from "./reviewCarry";
-import { keepsCaptainTurn, type StackHold } from "./stackHold";
 import { carryWaitsOn } from "./startWakes";
 import { waitingGuidance } from "./waitingGuidance";
 import type { TypedWake, WakeFacts, WakeTask } from "./wakes";
@@ -153,7 +153,8 @@ export type IdleLadderHost = Pick<
   oldestRunningJob?: (taskId: string) => RunningJob | undefined;
   oldestBoundJob?: (taskId: string, now: number) => BoundJob | undefined;
   openCards(): Iterable<Card>;
-  stackHold?(id: string): StackHold | undefined;
+  /** Where a card stands for the captain (`CardService.place`); on the stack when absent. */
+  place?(id: string): CardPlace | undefined;
   heldMerge?(record: TaskRecord): HeldMergeFact | undefined;
   /** A saved marked answer waits for explicit Done even after it was read. */
   answerNoteForTask?(taskId: string): Card | undefined;
@@ -279,8 +280,13 @@ export class IdleLadder {
 
   private readonly accountHolds: AccountHolds;
 
+  /** The idle clocks the pass under way starts, written together as it ends (`reconcileIdle`). */
+  private clocksToStart: string[] | undefined;
+
   constructor(private readonly host: IdleLadderHost) {
-    this.nextMove = new NextMove(host, STALL_WAKE_MS);
+    this.nextMove = new NextMove(host, STALL_WAKE_MS, (taskId, now) =>
+      this.jobInBound(taskId, now),
+    );
     this.steers = new DependencySteers(host, (record) => this.liveWaits(record));
     this.accountHolds = new AccountHolds(host);
   }
@@ -303,7 +309,7 @@ export class IdleLadder {
     const waitingOnCaptain = reportingWait ?? Boolean(record?.delivery?.captainWait);
     const screen = idleCardFacts(
       this.host.openCards(),
-      (id) => this.host.stackHold?.(id),
+      (id) => this.placeOf(id),
       this.host.tasks,
       taskId,
       gate,
@@ -383,9 +389,10 @@ export class IdleLadder {
   /**
    * Recorded proof no review is open to read (INF-6536 finding 3): any
    * open review reads it, an idle one kept for the proof read included.
-   * A review's own record holds no proof of its own.
+   * A review's own record holds no proof of its own. The report's sort and
+   * the crew status read it.
    */
-  private proofUnread(record: TaskRecord): ProofAwaitingReader | undefined {
+  proofUnread(record: TaskRecord): ProofAwaitingReader | undefined {
     if (record.shape?.kind === "review") return undefined;
     if (this.reviewReading(record)) return undefined;
     const proof = proofAwaitingReaderOf(record.delivery);
@@ -711,7 +718,9 @@ export class IdleLadder {
   private noteFor(taskId: string): WakeNote | undefined {
     const notes = [...this.host.openCards()].filter(
       (card) =>
-        card.taskId === taskId && cardWord(card) === "note" && !this.host.stackHold?.(card.id),
+        card.taskId === taskId &&
+        cardWord(card) === "note" &&
+        shownToCaptain(this.placeOf(card.id)),
     );
     const note = newestCard(notes);
     return note ? { id: note.id, title: note.title } : undefined;
@@ -731,6 +740,10 @@ export class IdleLadder {
     );
   }
 
+  private placeOf(id: string): CardPlace | undefined {
+    return this.host.place ? this.host.place(id) : ON_STACK;
+  }
+
   private cardOpen(id: string): boolean {
     for (const card of this.host.openCards()) if (card.id === id) return true;
     return false;
@@ -744,7 +757,7 @@ export class IdleLadder {
         cardEmitter(card.id, card.taskId ?? taskId) !== "crewmate"
       )
         continue;
-      if (keepsCaptainTurn(this.host.stackHold?.(card.id))) return true;
+      if (keepsCaptainTurn(this.placeOf(card.id))) return true;
     }
     return false;
   }
@@ -775,8 +788,32 @@ export class IdleLadder {
     // read composed the whole record again, its saved delivery facts
     // parsed anew each time (INF-3412). A write inside clears it.
     this.host.tasks.readProjection(() => {
+      // Every live task: the started ones the loop reads, and the open parts,
+      // their parents and the work waiting on them the next-move check reads.
+      const live = [...this.host.tasks.listOpen(), ...this.host.tasks.listActive()];
+      this.host.tasks.readAhead(live.map((record) => record.id));
       this.checkCutOffs();
-      for (const record of this.host.tasks.listActive()) this.reconcileIdleTask(record.id, now);
+      // A clock this pass starts is its task's last act in the pass, and no
+      // other task's reconcile reads it, so the pass writes them in one
+      // commit: one each, at the start after a quit cut every turn short,
+      // ran every task-change listener the app wires once per started task.
+      const clocks: string[] = [];
+      this.clocksToStart = clocks;
+      try {
+        for (const record of this.host.tasks.listActive()) this.reconcileIdleTask(record.id, now);
+      } finally {
+        this.clocksToStart = undefined;
+        // A turn that began later in the pass ended the stretch a clock would
+        // start. Read before the first write, which clears the projection.
+        const idle = clocks.filter(
+          (id) =>
+            this.host.tasks.get(id)?.idleSince == null && this.host.runtime(id)?.turn.busy !== true,
+        );
+        if (idle.length > 0)
+          this.host.tasks.together(() => {
+            for (const id of idle) this.host.tasks.turns.markIdle(id, { at: now });
+          });
+      }
       this.nextMove.reconcile(now);
     });
   }
@@ -1088,7 +1125,8 @@ export class IdleLadder {
     if (idleSince == null) {
       // Idle with no clock: a record from before the clock, or one a quit
       // interrupted mid-turn. Its clock starts here.
-      this.host.tasks.turns.markIdle(record.id, { at: now });
+      if (this.clocksToStart) this.clocksToStart.push(record.id);
+      else this.host.tasks.turns.markIdle(record.id, { at: now });
       return;
     }
     const rung = record.recoveryRung ?? 0;

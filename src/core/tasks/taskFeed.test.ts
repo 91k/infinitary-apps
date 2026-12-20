@@ -38,8 +38,22 @@ describe("task feed updates", () => {
     ["dispatched", null, "Started"],
     ["report", null, "Reported: The update itself."],
     ["report", { summary: "The chosen headline." }, "Reported: The chosen headline."],
-    ["failed", null, "Failed: something went wrong - try again"],
-    ["failed", { fatal: false }, "Problem: something went wrong - try again"],
+    // INF-14703: a crewmate's task that fails closes, so nobody is told to try again.
+    ["failed", null, "Failed: something went wrong - your first mate is told"],
+    // INF-14709: a failure on a task that lives on, which the honest retry did not
+    // take, tells the first mate too, so it never asks anyone to try again.
+    ["failed", { fatal: false }, "Problem: something went wrong - your first mate is told"],
+    // INF-14931: a named line the honest retry did not take says who heard it too.
+    [
+      "failed",
+      { fatal: false, error: "Connection error." },
+      "Problem: could not reach the provider - your first mate is told",
+    ],
+    [
+      "failed",
+      { error: "429 Too Many Requests" },
+      "Failed: the provider asked to slow down - your first mate is told",
+    ],
     ["landed", null, "Merged"],
     ["merged", null, "Merged"],
     // INF-1845: the merge's own line, the change and where it went in.
@@ -123,6 +137,25 @@ describe("task feed updates", () => {
     expect(taskFeedLine(record, event("report", { summary: record.title }))?.text).toBe(
       `Reported: ${record.title}`,
     );
+  });
+
+  // INF-14703: a program's task has no crewmate; its failure goes to whoever started the program.
+  it("says only that a program's task failed, never who is told or to try again", () => {
+    expect(taskFeedLine({ ...record, assignee: null }, event("failed"))?.text).toBe(
+      "Failed: something went wrong",
+    );
+    // INF-14931: a named line too, which keeps what happened and drops its ask.
+    expect(
+      taskFeedLine({ ...record, assignee: null }, event("failed", { error: "fetch failed" }))?.text,
+    ).toBe("Failed: could not reach the provider");
+  });
+
+  // INF-14709: a task that goes back to the queue loses its assignee, but the first
+  // mate still heard the failure its crewmate's turn left.
+  it("keeps naming the first mate on a Problem line once its task went back to the queue", () => {
+    expect(
+      taskFeedLine({ ...record, assignee: null }, event("failed", { fatal: false }))?.text,
+    ).toBe("Problem: something went wrong - your first mate is told");
   });
 
   it("keeps built-in-place and unassigned close updates without a title", () => {

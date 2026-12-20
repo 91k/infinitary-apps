@@ -11,7 +11,7 @@ source:
   "#a-crewmate-is-waiting":
     "cc82fce1890bbc60"
   "#the-checks-failed-on-a-pull-request":
-    "d463089ee3437801"
+    "573940ba47c96c3d"
   "#another-computer-is-out-of-reach":
     "d9438a4e80f53599"
   "#a-computer-is-listed-twice":
@@ -19,9 +19,9 @@ source:
   "#the-window-stops-answering":
     "a961dd55a956a04f"
   "#infinitary-could-not-start":
-    "4fe5c8eebae5340b"
+    "82b30c6b83923d17"
   "#reset-from-a-terminal":
-    "86d79a4f756d1371"
+    "196f96bf9df428dd"
   "#macos-asks-about-other-apps-data":
     "200e1559573a7d1b"
   "#claude-code-is-missing":
@@ -89,7 +89,7 @@ Wenn die Überprüfungen fehlschlagen, behebt das Crewmitglied, das den Pull Req
 Eine Karte zum Zusammenführen bietet dann **Nach dem Beheben der Fehler zusammenführen** an.
 Wenn du es drückst, bleibt dein Zusammenführen vorgemerkt: „Dein Zusammenführen wartet auf eine Korrektur: Die Überprüfungen sind fehlgeschlagen.“
 Es läuft, sobald die Überprüfungen der Korrektur erfolgreich sind, oder das Crewmitglied fragt dich auf einer neuen Karte erneut, wenn die Korrektur die Arbeit verändert hat.
-Bei einer Aufgabe, die selbst zusammenführt, wird eine Korrektur, die die Arbeit verändert hat, zusammengeführt, sobald ihre Überprüfungen erfolgreich sind, ohne dich erneut zu fragen.
+Bei einer Aufgabe, die selbst zusammenführt, oder wenn eine deiner dauerhaften Anweisungen für die Korrektur gilt, wird eine Korrektur, die die Arbeit verändert hat, zusammengeführt, sobald ihre Überprüfungen erfolgreich sind, ohne dich erneut zu fragen.
 
 ## Ein anderer Computer ist außer Reichweite {#another-computer-is-out-of-reach}
 
@@ -134,7 +134,7 @@ Der Bildschirm sagt: „Es wurde zweimal beendet, bevor es fertig gestartet war.
 - **Erneut versuchen** startet Infinitary noch einmal.
 - **Infinitary zurücksetzen** fängt wie frisch installiert neu an.
   Es fragt zuerst, mit **Alles behalten** zum Zurückgehen, und dein Computer bestätigt dann, dass du es bist.
-  Es löscht alles, was Infinitary auf diesem Computer aufbewahrt, während Projekte in deinen eigenen Ordnern jede Datei und jeden Commit behalten.
+  Es löscht alles, was Infinitary auf dem Computer aufbewahrt, den du gerade nutzt, während Projekte in deinen eigenen Ordnern jede Datei und jeden Commit behalten.
 - **Beenden** schließt den Bildschirm, der beim nächsten Start von Infinitary wieder erscheint.
 
 Auch die Bildschirme, die Infinitary zeigt, wenn es deine gespeicherte Arbeit nicht öffnen kann, bieten **Infinitary zurücksetzen** an.
@@ -150,7 +150,7 @@ infinitary reset
 
 Auf einem Mac tippst du `/Applications/Infinitary.app/Contents/MacOS/Infinitary` statt `infinitary`, und bei einem AppImage den Pfad der Datei.
 Dein Computer bestätigt, dass du es bist, und der Befehl antwortet: „Infinitary ist zurückgesetzt. Beim nächsten Mal öffnet es sich mit dem Willkommensbildschirm.“
-Solange Infinitary auf diesem Computer geöffnet ist oder wenn du nicht bestätigst, sagt der Befehl, dass nichts zurückgesetzt wurde.
+Solange Infinitary auf dem Computer geöffnet ist oder wenn du nicht bestätigst, sagt der Befehl, dass nichts zurückgesetzt wurde.
 
 ## macOS fragt nach Daten anderer Apps {#macos-asks-about-other-apps-data}
 

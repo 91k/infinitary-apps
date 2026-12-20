@@ -124,8 +124,13 @@ export function ambientStyleIn(
   return own?.some((style) => style.id === saved) ? (saved as string) : ambientStyleOf(saved);
 }
 
-/** How the crew animation groups the crew: by computer, the default, or by project. */
-export const crewGroupingSchema = z.enum(["computer", "project"]);
+/**
+ * How the crew animation groups the crew: by computer, the default, by
+ * project, or not at all, every crewmate in reach on the first mate's ring
+ * (`none`, which a computer or phone without `crew-grouping-none` reads as
+ * by computer).
+ */
+export const crewGroupingSchema = z.enum(["computer", "project", "none"]);
 export type CrewGrouping = z.infer<typeof crewGroupingSchema>;
 
 /**
@@ -136,9 +141,18 @@ export const crewLabelsSchema = z.enum(["model", "key", "short", "off"]);
 export type CrewLabels = z.infer<typeof crewLabelsSchema>;
 
 /**
+ * What crew labels show on a fresh install, and on a look that was on Model
+ * before this became the default: each store moves such a look here once
+ * (docs/saved-data-compatibility.md, "What crew labels show").
+ */
+export const DEFAULT_CREW_LABELS = "short" satisfies CrewLabels;
+
+/**
  * The crew labels a look shows. `showCrewModelNames` false is Off whatever
  * else is saved: it is the switch an older build still reads and writes, so
- * its off wins. Otherwise the saved choice, else Model.
+ * its off wins. Otherwise the saved choice, else Model: a look without a
+ * choice means Model to every older build and view, so it keeps meaning that
+ * here, and the stores save Short title, the default, as a choice of its own.
  */
 export function crewLabelsOf(
   look: Pick<Appearance, "crewLabels" | "showCrewModelNames">,
@@ -194,17 +208,19 @@ export const appearanceSchema = z.strictObject({
    */
   showCrewModelNames: z.boolean().optional(),
   /**
-   * What crew labels show (`crewLabelsOf`). Missing means Model, on a fresh
-   * install and an older one. The core keeps Task key and Short title in a
-   * row of its own and Off and Model as `showCrewModelNames`, so an older
-   * build never meets it.
+   * What crew labels show (`crewLabelsOf`). Missing means Model, as every
+   * older build and view reads it. The core keeps Task key and Short title in
+   * a row of its own and Off and Model as `showCrewModelNames`, so an older
+   * build never meets it; a fresh install and a look on Model move to Short
+   * title once (`DEFAULT_CREW_LABELS`).
    */
   crewLabels: crewLabelsSchema.optional(),
   /**
    * How the crew animation groups the crew (docs/crew-orbits.md, "Grouping
-   * by project"): by the computer each runs on, or by project. Missing means
-   * by computer, on a fresh install and an older one. The core keeps it in a
-   * row of its own, so an older build never meets it.
+   * the crew"): by the computer each runs on, by project, or not at all.
+   * Missing means by computer, on a fresh install and an older one. The core
+   * keeps it in a row of its own, so an older build never meets it, and each
+   * computer and phone keeps its own.
    */
   crewGrouping: crewGroupingSchema.optional(),
   /**

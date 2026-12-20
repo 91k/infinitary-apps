@@ -63,6 +63,7 @@
   for (const el of document.querySelectorAll("[data-record-word]")) {
     el.textContent = word(el.getAttribute("data-record-word") ?? "");
   }
+  sizeAgeColumn();
   const noteEl = /** @type {HTMLElement} */ (must(document.querySelector("[data-record-note]")));
   const contentEl = /** @type {HTMLElement} */ (
     must(document.querySelector("[data-record-content]"))
@@ -198,12 +199,34 @@
 
   /** The activity gutter's short form, as the feed paints its ages. @param {number} at */
   function short(at) {
-    const minutes = Math.max(0, Math.floor((Date.now() - at) / 60_000));
+    return shortAge(Math.max(0, Math.floor((Date.now() - at) / 60_000)));
+  }
+
+  /** @param {number} minutes */
+  function shortAge(minutes) {
     if (minutes < 1) return word("recordAgeShortNow");
     if (minutes < 60) return word("recordAgeShortMinutes", { minutes: String(minutes) });
     if (minutes < 1440)
       return word("recordAgeShortHours", { hours: String(Math.floor(minutes / 60)) });
     return word("recordAgeShortDays", { days: String(Math.floor(minutes / 1440)) });
+  }
+
+  /**
+   * Sizes Activity's age column (record.html, `--record-age`) to the widest
+   * short age this language writes: now, 59 minutes, 23 hours and 999 days,
+   * one per line in a hidden ruler. Its digits are the mono face's, all one
+   * width. The ruler is read again whenever its width changes, as when the
+   * page is first laid out or the typeface arrives after the fallback face.
+   */
+  function sizeAgeColumn() {
+    const ruler = must(document.querySelector("[data-record-age-ruler]"));
+    ruler.textContent = [0, 59, 23 * 60, 999 * 1440].map(shortAge).join("\n");
+    if (typeof ResizeObserver !== "function") return;
+    new ResizeObserver(() => {
+      const width = ruler.getBoundingClientRect().width;
+      // Unlaid out (a hidden frame) it reads 0: the last width stands.
+      if (width > 0) root.style.setProperty("--record-age-ruler", `${Math.ceil(width)}px`);
+    }).observe(ruler);
   }
 
   /**
@@ -460,6 +483,9 @@
    * @param {Detail["cards"]} cards
    */
   function paintCards(cards) {
+    // Every kind holds both kinds' words, one per line and unseen, so every
+    // line's kind column takes the wider one's width (record.html).
+    const kinds = [word("recordCardDecision"), word("recordCardNote")].join("\n");
     cardsEl.replaceChildren(
       ...cards.map((card) => {
         const node = document.createElement("div");
@@ -481,11 +507,12 @@
           const text = card.ending ?? word("recordCardClosed");
           aged(how, card.at, (at) => `${text} · ${short(at)}`);
         }
-        node.append(
-          span("mono", card.kind === "note" ? word("recordCardNote") : word("recordCardDecision")),
-          link,
-          how,
+        const kind = span(
+          "mono",
+          card.kind === "note" ? word("recordCardNote") : word("recordCardDecision"),
         );
+        kind.setAttribute("data-record-kinds", kinds);
+        node.append(kind, link, how);
         return node;
       }),
     );

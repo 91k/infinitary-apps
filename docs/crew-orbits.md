@@ -41,6 +41,7 @@ The explicit `ring` mode remains available for the historical comparison and reg
 Production uses the first orbit even for a small roster; the historical single-ring geometry survives only in explicit `ring` mode.
 Geometry, radius and angular slots follow the existing springs, so an orbit that widens or shrinks glides there.
 A settled boot roster is placed on its planes immediately, without re-emitting already active crewmates.
+The window reads that roster from the whole board at start, on each catch-up and each time its link to the first mate comes back, so a window whose first read was refused while the link was down seats the whole crew once the link returns (`readBoard`, `src/renderer/src/app/store.ts`; `tests/browser/crew-link-back.test.tsx`).
 Waits and tasks with parts come from the board the Tasks panel reads (`tasks.board` through the read executor), so the folded deltas move them as a whole board does, and a gap reads the board again.
 The same board is the roster's last word: a crewmate it no longer lists as active work drifts away, once the board's `seq` has reached the `task_changed` that sent it out (`reconcileCrew`), so a task a failed start erased, which closes with no event of its own, leaves the ring as it leaves the phone's.
 Reduced motion snaps the formation and lifecycle clips to their settled state.
@@ -197,16 +198,18 @@ All clusters and their controls hide with the character frame under cards.
 `tests/e2e/computer-clusters.spec.ts` drives actual saved placement through boot, keyboard inspection and record opening, minimum-width fitting and overflow paging, with every remote crewmate clear of the home crew and, at the minimum width, inside the window.
 `src/renderer/src/character/crew/computers.test.ts` holds the single-computer boundary: one computer draws the stage it drew before, with no names or paging.
 
-## Grouping by project
+## Grouping the crew
 
-Settings → Appearance's **Group crew animation by project** switch (the captain's INF-6955 plan, off by default) seats the crew by project instead of by computer, whichever computer runs each crewmate.
-It is one saved choice of the computer where the first mate lives, in its own settings row (`crew-grouping`, kept only while it is on), so every window and the phone follow it; a computer that controls the first mate from elsewhere keeps its own look and its own switch.
-The row shows while the project pill does (two projects or more, `docs/project-focus.md`) and stays while the switch is on.
-Command search's Group crew animation by project or by computer (`crew-grouping.toggle`, no default key) and the first mate's `crew-grouping` appearance action turn it too.
+Settings → Appearance's **Group crew animation** (the captain's INF-6955 and INF-14053 plans) seats the crew By computer (the default), By project, whichever computer runs each crewmate, or with No grouping, every crewmate on the first mate's ring.
+Each device keeps its own choice, so different devices draw different groupings: the computer where the first mate lives keeps its choice in its own settings row (`crew-grouping`, kept only while it is other than By computer) for its windows; a computer that controls the first mate from elsewhere keeps its own in its look (`docs/view.md`); each phone keeps its own beside its Theme and never sends it (`docs/ios.md`, `docs/android.md`, "Grouping the crew").
+The row's line reads "Which crew orbit together in the crew animation" and then "Set on this computer only", and the row shows with two projects of the person's own (the project pill, `docs/project-focus.md`), a second computer that runs work, or a choice other than By computer (`useCrewGroupingShown`); it is one Tab stop of three pills whose left and right arrows move the choice.
+Command search's Group crew animation by computer, by project and No grouping in crew animation (`crew-grouping.computer`, `crew-grouping.project`, `crew-grouping.none`, no default key) and the first mate's `crew-grouping` appearance action set it on this computer too; a key saved under the retired `crew-grouping.toggle` runs By project.
+A computer or phone without `crew-grouping-none` is never sent No grouping and reads By computer (`src/shared/contract-changes/crew-grouping-none.md`).
 
 The rule is `groupPlanOf` and `groupOf` in `character/crew/crewGroups.ts`, pure so the phone replays its own readings; `ComputerOrbits.setGrouping` hands it to the stage:
 
-- A crewmate whose computer is away (out of reach, updating, connecting or removed) stays in that computer's frozen group, as above.
+- A crewmate whose computer is away (out of reach, updating, connecting or removed) stays in that computer's frozen group, as above, whatever the grouping (the captain's answer A on INF-14053).
+- With No grouping, every other crewmate sits on the first mate's ring, which has no name (the captain: "everything grouped under the default first mate cluster"); no board is needed, and the rest of this list is By project's.
 - The built-in projects, Scratch and the app's own workspace (`builtInProject`: no repository, or a `personal` one), always sit with the first mate (the captain: "the default built-in projects should always stay with first mate").
 - So does the middle project: the only project of the person's own with crew outside an away computer's frozen group, else the window's focused project, else none (the captain's written-in answer).
 - A starting crewmate takes its project's group from its first frame: its start's change (`task_changed`'s `projectId`) names its project ahead of the board, which is pushed after it, and the stage prefers the change's word (`ComputerOrbits.setProject`).
@@ -218,10 +221,10 @@ The rule is `groupPlanOf` and `groupOf` in `character/crew/crewGroups.ts`, pure 
 A group is a cluster as above: the same wings, seats, half-size formation, paging, names, sparks and falls home, and a program whose parts run on two computers draws once in its project's group.
 A spark still flies from the first mate; the page controls and their commands in command search read Previous projects and Next projects.
 A project group whose last crewmate is leaving stays on the stage until its fall home lands, so its cue reaches the first mate (`ComputerOrbits.computers`).
-With one group of the person's own and nothing away, everyone sits on the first mate's ring and the stage is the single-computer one.
-Until the board names any project, as before the first board or with an older home, the stage stays grouped by computer.
-While a crewmate's summary is open, the light falls on its computer's crew across every group (the captain's answer: "Its computer's crew, across every group"; `restedLight` with the stage's `computerOf`), in place of its project's.
-`crewGroups.test.ts` holds the rule and the stage: one project across two computers in one group, an away computer's frozen group, a starting crewmate seated in its project's group from its start's change, a crewmate whose project is not named yet and its late placement, one the board stops naming as it closes in a project group or on the first mate's ring, a stage of one group, a program drawn once, a leaving group's fall home, switching off, and the rest light.
+With one group of the person's own, or No grouping, and nothing away, everyone sits on the first mate's ring and the stage is the single-computer one.
+Until the board names any project, as before the first board or with an older home, By project stays grouped by computer.
+By project, while a crewmate's summary is open, the light falls on its computer's crew across every group (the captain's answer: "Its computer's crew, across every group"; `restedLight` with the stage's `computerOf`), in place of its project's.
+`crewGroups.test.ts` holds the rule and the stage: one project across two computers in one group, an away computer's frozen group, a starting crewmate seated in its project's group from its start's change, a crewmate whose project is not named yet and its late placement, one the board stops naming as it closes in a project group or on the first mate's ring, a stage of one group, a program drawn once, a leaving group's fall home, switching off, the rest light, No grouping's single unnamed ring beside an away computer's group, and a seeded check of No grouping's rule over generated rosters on the real stage.
 
 ## Visible seats
 
@@ -431,13 +434,13 @@ Each crewmate's label shows one thing, the captain's choice in Settings → Appe
 
 | Choice | The label |
 | --- | --- |
-| Model, the default | the current model's display name; empty before a model is assigned |
+| Short title, the default | the task's short title as its author wrote it, else its title's first three words with an ellipsis (`taskShortTitle`, `docs/task-record.md`, "A task's short title"), from the crewmate's arrival; a reviewer's reads `Review: ` before its builder's short title while the builder is on the task board, else its own |
+| Model | the current model's display name; empty before a model is assigned |
 | Task key | the task's key, such as `INF-12`, in the code font, from the crewmate's arrival |
-| Short title | the task's short title as its author wrote it, else its title's first three words with an ellipsis (`taskShortTitle`, `docs/task-record.md`, "A task's short title"), from the crewmate's arrival |
 | Off | no label |
 
 Captain-approved after the playable prototype: the label follows each crewmate’s painted frame, 4 px above its glyph sphere, in secondary 11 px text with a 128 px maximum width.
-It follows the sequenced task board (including reroutes and title changes) and, for Model, the available catalog, including by-name offerings (`crewLabelNames`, `crew/useCrewBoard.ts`).
+It follows the sequenced task board (including reroutes, title changes and a builder's new short title on its reviewer's label) and, for Model, the available catalog, including by-name offerings (`crewLabelNames`, `crew/useCrewBoard.ts`).
 An unknown model falls back to its ID; before assignment a model label stays empty (captain: “when it's not assigned yet, just leave it empty”).
 Known OpenRouter maker prefixes are removed for display by the namespace-keyed exact map in `src/shared/modelDisplayName.ts`.
 Unknown/custom labels remain unchanged; catalog labels, provider/model identity and routing are untouched.
@@ -458,11 +461,12 @@ Labels hide with the character’s mounted, inert frame behind cards and do not 
 The last turn above the input is separate (`docs/composer.md` "The last turn").
 
 Settings → Appearance → Crew labels is four pills, Model, Task key, Short title and Off, and writes the core-owned appearance record through ShellPreferencesService (`crewLabels`).
-It reads Model on a fresh install and an older one, and Off where the older Crew model names switch was turned off: the look keeps that switch (`showCrewModelNames`) false for Off and true for every other choice, so an older build still shows or hides model names as the choice says (`crewLabelsOf`, `docs/saved-data-compatibility.md`).
+It reads Short title on a fresh install, and Off where the older Crew model names switch was turned off: the look keeps that switch (`showCrewModelNames`) false for Off and true for every other choice, so an older build still shows or hides model names as the choice says (`crewLabelsOf`, `docs/saved-data-compatibility.md`).
+Short title is the default, at the captain's ask "including swapping users who have been on the current default to the new default": a look on Model, chosen or never chosen, moves to Short title once, Task key and Off stay, and a Model picked afterwards stays (`DEFAULT_CREW_LABELS`).
 Automatic orbit visibility never changes that stored choice.
 The choice takes effect at once and survives a restart with a fresh window profile; theme and wash writes preserve it.
 A computer that shows another's first mate keeps its own choice, as it keeps the rest of its look (`docs/view.md`).
-The first mate changes it through the `crew-labels` line when asked; a panel reads and changes `crew-labels`, and still reads and changes the older `crew-model-names`, whose visible means anything but Off and whose turning on keeps a chosen key or short title (`docs/ui-plugins.md`).
+The first mate changes it through the `crew-labels` line when asked; a panel reads and changes `crew-labels`, and still reads and changes the older `crew-model-names`, whose visible means anything but Off and whose turning on shows Short title after Off and keeps any other choice (`docs/ui-plugins.md`).
 The phone apps draw no crew labels and have no such row.
 
 A crewmate's state word ("Working" while ember, "Idle" once cyan) is a second line on the same anchors, 4 px under the solid, drawn for someone new until each word has been seen in full (docs/first-launch.md "The crewmate's state words").
@@ -536,7 +540,7 @@ Once the record's read answers, the whole projection is that read's, the same on
 | FIRST MATE | the first mate's verdict on a crew filing left for Start, wrapping in full, under Tags; absent on any other task (`docs/task-record.md`, "A task waiting to start") | `tasks.board` `crewFiling.verdict` |
 | NOW | the crewmate's own newest doing - its own row, its newest action or its last sentence - and that doing's short age (`docs/task-record.md`, "The Now line") | `tasks.detail` `activityLog` and `said`, read only while that crewmate is pointed at, live while open |
 | MODEL (strip) | the full model display name, ending in an ellipsis before the row would wrap; absent before assignment | the one model-name lookup (`modelNames`, `src/shared/modelDisplayName.ts`) the labels, the record and the core's `ModelSlots.nameOf` use |
-| DIFFICULTY (strip) | how hard the task is, the level its routing asked for, as the `SlotBadge` Settings → Models draws it (Premium, Hard, Normal, Simple); the served level when the record cannot say; absent before routing | the routing decision's `asked` (`modelReason`), else `tasks.board` `tier`, the level the crewmate's solid shows |
+| DIFFICULTY (strip) | how hard the task is, the level its routing asked for, as the `SlotBadge` Settings → Models draws it (On demand, Hard, Normal, Simple); the served level when the record cannot say; absent before routing | the routing decision's `asked` (`modelReason`), else `tasks.board` `tier`, the level the crewmate's solid shows |
 | PULL REQUEST, REVIEW (strip) | the pull request (or branch) by its label as plain text, then its checks as the merge card's dot and one state with how long they have run or took (`running for 11m`, `passed in 14m`), and on a second row a review's verdict; absent until the task has a change or a checks reading, except that a task with no change shows the newest run it started by hand and the app watched in a CHECKS cell (`docs/forge.md`, "The checks cell's time") | `tasks.board` `delivery`, the state through `currentCheckState` (`not read for this version` for a reading of an earlier version) |
 | PRIORITY (strip) | the record's word for a priority other than normal (Urgent, High, Low), first on the strip's second row before a review; absent at normal | `tasks.board` `priority`, through `taskPriorityWords` (`src/shared/taskFacts.ts`) |
 | Reasoning, footnote, check counts, watch schedules (record only) | the reasoning its session opened at, why it is lower than its level asks, every check state's count, a refusal's reason and each watch's next read; the summary never shows them (INF-2528) | `tasks.detail` `reasoning` (`docs/routing.md` "Reasoning effort"), `delivery`, `waits` |

@@ -1118,7 +1118,7 @@ describe("the Crewmate tab's transcript", () => {
     db.close();
   });
 
-  it("shows what the session holds as the Claude client's own file and the app's copy of it stand in for each other", () => {
+  it("shows what the session holds as the Claude client's own file and the app's copy of it stand in for each other", async () => {
     // Wired as the app wires it (services.ts): the resolver reads the
     // client's own file while it holds more than the app's copy, else the
     // copy, which the host's clock and each turn's end bring up to it.
@@ -1174,7 +1174,7 @@ describe("the Crewmate tab's transcript", () => {
     );
     expect(kinds(transcripts.of(record, [], false).lines)).toEqual(["brief", "card"]);
     // The host's clock brings the copy up to the client's file.
-    copy.mirror(SESSION, client);
+    await copy.mirror(SESSION, client);
     expect(kinds(transcripts.of(record, [], false).lines)).toEqual(["brief", "card"]);
     // The captain types a line; the client queues it.
     expect(transcripts.of(record, [typed], false).lines.at(-1)).toMatchObject({ queued: true });
@@ -1211,7 +1211,7 @@ describe("the Crewmate tab's transcript", () => {
         claude.block(10, "m4", { type: "text", text: "done" }),
       ]),
     );
-    copy.mirror(SESSION, client);
+    await copy.mirror(SESSION, client);
     const after = transcripts.of(record, [typed], false);
     expect(kinds(after.lines)).toEqual(["brief", "card", "plan", "sent", "report", "said"]);
     expect(ofKind(after.lines, "sent")).toEqual([
@@ -1392,12 +1392,20 @@ describe("the Crewmate tab's transcript", () => {
           name: "Bash",
           input: { command: "ls -la src" },
         }),
+        // INF-15280: under a sandbox policy the same line rides the crewmate's command tool.
+        claude.block(5, "m3", {
+          type: "tool_use",
+          id: "fill2",
+          name: "mcp__infinitary__app_command",
+          input: { command: "infinitary-browser-axi fill @g1:e3 'Sam Lee'" },
+        }),
       ]),
     );
     const calls = ofKind(transcripts.of(task(), [], false).lines, "tool");
     expect(calls.map(({ name, target }) => ({ name, target }))).toEqual([
       { name: "Bash", target: "infinitary-browser-axi fill" },
       { name: "Bash", target: "ls -la src" },
+      { name: "app_command", target: "infinitary-browser-axi fill" },
     ]);
     expect(JSON.stringify(calls)).not.toContain("Sam Lee");
   });

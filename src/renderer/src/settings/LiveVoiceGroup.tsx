@@ -8,6 +8,7 @@ import {
   liveVoiceSourceName,
 } from "@shared/liveVoice";
 import { useEffect, useState } from "react";
+import { useShellStore } from "../app/store";
 import { Button, Input, RowMenu, type RowMenuItem, StatusDot } from "../design";
 import { ConsentDialog } from "../design/core/ConsentDialog";
 import { MODELS_WORDS } from "./modelsWords";
@@ -28,7 +29,7 @@ type Dialog = { kind: "approve"; model: LiveVoiceModel } | { kind: "key" };
 /**
  * The Live voice group (docs/live-voice.md, "Settings"): the model a call
  * with the first mate talks through, picked from the models the person's
- * sign-ins and Gemini key reach. A first pick of a source goes through its
+ * sign-ins and keys reach. A first pick of a source goes through its
  * approval screen, and every new pick holds one short test call before it
  * is kept. The Gemini key has its own write-only form; nothing here reads
  * one back.
@@ -38,10 +39,24 @@ function modelsApi() {
   return window.infinitary.models;
 }
 
+/** A model and its provider, since two providers may offer the same model. */
+function lineOf(model: LiveVoiceModel): string {
+  return m.settingsLiveVoiceLine({
+    model: model.name,
+    provider: liveVoiceSourceName(model.source),
+  });
+}
+
 export function LiveVoiceGroup() {
+  const callsShown = useShellStore((s) => s.callsShown);
   const [view, setView] = useState<LiveVoiceView | null>(null);
   const [picking, setPicking] = useState(false);
   const [checking, setChecking] = useState<LiveVoiceModel | null>(null);
+  /**
+   * The model the newest test call tried. A failed test call keeps the earlier
+   * pick, so the line names this model, never the pick.
+   */
+  const [checked, setChecked] = useState<LiveVoiceModel | null>(null);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   /** The key as it is typed, cleared once sent or the dialog closes. */
   const [keyDraft, setKeyDraft] = useState("");
@@ -59,6 +74,9 @@ export function LiveVoiceGroup() {
   }, []);
 
   if (!view) return null;
+  const keyKept = view.geminiKey === "kept" || view.geminiKey === "rejected";
+  // Secrets sends a person here to remove a key kept on an alpha, whatever build runs now.
+  if (!callsShown && !keyKept) return null;
 
   const pickRow = view.pick
     ? view.models.find((row) => row.source === view.pick?.source && row.model === view.pick.model)
@@ -66,10 +84,7 @@ export function LiveVoiceGroup() {
   const pickName = pickRow?.name ?? view.pick?.model;
   const line =
     view.state === "ready" && pickRow
-      ? m.settingsLiveVoiceLine({
-          model: pickRow.name,
-          provider: liveVoiceSourceName(pickRow.source),
-        })
+      ? lineOf(pickRow)
       : view.pick && pickName
         ? m.settingsLiveVoiceUnavailable({ model: pickName })
         : view.models.length
@@ -79,6 +94,7 @@ export function LiveVoiceGroup() {
 
   const choose = (model: LiveVoiceModel, approve: boolean) => {
     setChecking(model);
+    setChecked(model);
     setProblem(null);
     void modelsApi()
       .setLiveVoice({
@@ -96,8 +112,15 @@ export function LiveVoiceGroup() {
   const approved = (model: LiveVoiceModel) =>
     (view.approvals[model.source] ?? 0) >= view.approvalVersion;
 
-  const keyKept = view.geminiKey === "kept" || view.geminiKey === "rejected";
-  const menu: RowMenuItem[] = [
+  const removeKey: RowMenuItem = {
+    id: "remove-key",
+    label: m.settingsLiveVoiceRemoveKey(),
+    onSelect: () =>
+      void modelsApi()
+        .removeLiveVoiceKey()
+        .then(setView, () => {}),
+  };
+  const actions: RowMenuItem[] = [
     ...(view.models.length
       ? [
           {
@@ -128,19 +151,10 @@ export function LiveVoiceGroup() {
             onSelect: () => setDialog({ kind: "key" }),
           },
         ]),
-    ...(keyKept
-      ? [
-          {
-            id: "remove-key",
-            label: m.settingsLiveVoiceRemoveKey(),
-            onSelect: () =>
-              void modelsApi()
-                .removeLiveVoiceKey()
-                .then(setView, () => {}),
-          },
-        ]
-      : []),
+    ...(keyKept ? [removeKey] : []),
   ];
+
+  const menu = callsShown ? actions : [removeKey];
 
   const closeDialog = () => {
     setKeyDraft("");
@@ -149,11 +163,9 @@ export function LiveVoiceGroup() {
   const checkLine =
     checking !== null
       ? m.settingsLiveVoiceChecking({ model: checking.name })
-      : view.check && pickRow
-        ? liveVoiceCheckLine(view.check, pickRow)
-        : view.check && view.pick
-          ? liveVoiceCheckLine(view.check, { name: view.pick.model })
-          : undefined;
+      : view.check && checked
+        ? liveVoiceCheckLine(view.check, checked)
+        : undefined;
 
   return (
     <div
@@ -226,19 +238,14 @@ export function LiveVoiceGroup() {
               variant="ghost"
               size="sm"
               disabled={checking !== null}
-              aria-label={m.settingsLiveVoiceTalkThrough({ model: model.name })}
+              aria-label={m.settingsLiveVoiceTalkThrough({ model: lineOf(model) })}
               onClick={() => {
                 if (approved(model)) choose(model, false);
                 else setDialog({ kind: "approve", model });
               }}
             >
               <span style={{ display: "flex", flexDirection: "column", alignItems: "start" }}>
-                <span>
-                  {m.settingsLiveVoiceLine({
-                    model: model.name,
-                    provider: liveVoiceSourceName(model.source),
-                  })}
-                </span>
+                <span>{lineOf(model)}</span>
                 {model.refused && (
                   <span style={{ fontSize: "var(--text-xs)", color: "var(--fg-3)" }}>
                     {m.settingsLiveVoiceCannotCall()}

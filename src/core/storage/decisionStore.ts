@@ -1,4 +1,5 @@
 import type { QuotaBudget } from "@shared/budget";
+import { RISK_DIMENSIONS, riskDeclarationSchema } from "@shared/cards";
 import {
   type DecisionAnswer,
   decisionAnswerSchema,
@@ -38,7 +39,14 @@ import { prepared } from "./statements";
  * or new.
  */
 
-export type DecisionKind = "routing" | "account" | "sort" | "correction" | "merge";
+export type DecisionKind =
+  | "routing"
+  | "account"
+  | "sort"
+  | "correction"
+  | "merge"
+  | "merge-reading"
+  | "merge-reading-told";
 
 const mergeReceiptSchema = z.object({
   outcome: decisionOutcomeSchema.optional(),
@@ -48,8 +56,56 @@ const mergeReceiptSchema = z.object({
   contextSha: z.string(),
   choice: z.string(),
   direction: z.object({ id: z.string(), revision: z.number(), words: z.string() }).optional(),
+  /** The card's words the question read, so it can be asked again at the same version. */
+  card: z
+    .object({
+      title: z.string(),
+      text: z.string(),
+      // A reading another version saved in a shape this one cannot read drops
+      // alone, so the receipt and its words stay readable.
+      risk: riskDeclarationSchema.optional().catch(undefined),
+    })
+    .optional(),
+  /**
+   * The model's own answer before the readings were applied: its option, how
+   * it came about, who answered, a failure's word and the model's detail
+   * (a native model's certainty, or that the adapter answered in its place),
+   * so a later look can tell an abstention from a merge a reading stopped.
+   */
+  answer: z
+    .object({
+      value: z.string(),
+      outcome: decisionOutcomeSchema,
+      source: z.string().optional(),
+      reason: z.string().optional(),
+      detail: z.string().optional(),
+    })
+    .optional()
+    .catch(undefined),
+  /** The direction whose unclear or missing risk reading stopped the model's merge answer. */
+  stoppedBy: z.string().optional().catch(undefined),
+  /** Each fact the question read, digested apart, so a later reading can name what changed. */
+  digest: z
+    .object({
+      parts: z.record(z.string(), z.string()),
+      directions: z.array(z.object({ id: z.string(), revision: z.number(), sha: z.string() })),
+    })
+    .optional(),
 });
+/** A kept reading another build wrote in a shape this one cannot read is not kept here. */
+const radarReadingSchema = z.enum([
+  "none",
+  "merge-all-low",
+  "merge-no-high",
+  "ask-any-high",
+  "ask-not-all-low",
+  ...RISK_DIMENSIONS.map((dimension) => `ask-high-${dimension}` as const),
+  "unsure",
+]);
+type RadarReading = z.infer<typeof radarReadingSchema>;
+
 export type MergeReceipt = z.infer<typeof mergeReceiptSchema> & { row: number };
+export type MergeFactsDigest = NonNullable<MergeReceipt["digest"]>;
 
 const correctionFactsSchema = z.object({
   version: z.literal(1),
@@ -415,6 +471,73 @@ export class DecisionStore {
     return facts.success ? { ...facts.data, row: row.id } : undefined;
   }
 
+  /**
+   * A direction's risk radar reading kept for its words (`MergeReadings`): one
+   * row per answer, under kind `merge-reading`, its direction's id as `wake`,
+   * the words' digest and reading question version as `rule`, and the reading
+   * as `verdict`. Turning the merge use off keeps it, since it reads no change.
+   */
+  recordMergeReading(
+    at: number,
+    kept: { directionId: string; wordsSha: string; version: string; reading: string },
+    answeredVersion: string,
+    model?: string,
+  ): void {
+    prepared(
+      this.db,
+      // i18n-exempt: the decision ledger’s prepared SQL
+      `INSERT INTO decisions (kind,task_id,at,wake,rule,verdict,model,facts_json) VALUES ('merge-reading','',?,?,?,?,?,?)`,
+    ).run(
+      at,
+      kept.directionId,
+      `${kept.wordsSha}:${kept.version}`,
+      kept.reading,
+      model ?? null,
+      JSON.stringify({ ...kept, answeredVersion }),
+    );
+  }
+
+  mergeReading(
+    directionId: string,
+    wordsSha: string,
+    version: string,
+  ): { directionId: string; wordsSha: string; version: string; reading: RadarReading } | undefined {
+    const row = prepared(
+      this.db,
+      // i18n-exempt: the decision ledger’s prepared SQL
+      `SELECT verdict FROM decisions WHERE kind='merge-reading' AND wake=? AND rule=? ORDER BY id DESC LIMIT 1`,
+    ).get(directionId, `${wordsSha}:${version}`) as { verdict: string | null } | undefined;
+    const reading = radarReadingSchema.safeParse(row?.verdict);
+    return reading.success ? { directionId, wordsSha, version, reading: reading.data } : undefined;
+  }
+
+  /**
+   * That the person was told a direction's words could not be read
+   * (`MergeReadings`): one row under kind `merge-reading-told`, keyed as a
+   * kept reading is, so the feed tells once per words and reading question
+   * version across restarts.
+   */
+  recordMergeReadingTold(
+    at: number,
+    told: { directionId: string; wordsSha: string; version: string },
+  ): void {
+    prepared(
+      this.db,
+      // i18n-exempt: the decision ledger’s prepared SQL
+      `INSERT INTO decisions (kind,task_id,at,wake,rule,facts_json) VALUES ('merge-reading-told','',?,?,?,?)`,
+    ).run(at, told.directionId, `${told.wordsSha}:${told.version}`, JSON.stringify(told));
+  }
+
+  mergeReadingTold(directionId: string, wordsSha: string, version: string): boolean {
+    return (
+      prepared(
+        this.db,
+        // i18n-exempt: the decision ledger’s prepared SQL
+        `SELECT 1 FROM decisions WHERE kind='merge-reading-told' AND wake=? AND rule=? LIMIT 1`,
+      ).get(directionId, `${wordsSha}:${version}`) !== undefined
+    );
+  }
+
   /** Run a decision + its effect atomically (the store-first guarantee). */
   transaction<T>(fn: () => T): T {
     return this.db.transaction(fn)();
@@ -639,11 +762,13 @@ export class DecisionStore {
       params.push(...options.taskIds);
     }
     if (options.chosen) where.push("provider IS NOT NULL");
-    const rows = this.db
-      .prepare(
-        `SELECT ${ROUTING_COLUMNS} FROM decisions WHERE ${where.join(" AND ")} ORDER BY at ASC, id ASC`,
-      )
-      .all(...params) as RoutingRow[];
+    // Each count of task ids keeps a statement of its own; the callers ask
+    // for one task or every one. A `json_each` list would keep one statement
+    // but sorts every read in a temporary tree instead of seeking the index.
+    const rows = prepared(
+      this.db,
+      `SELECT ${ROUTING_COLUMNS} FROM decisions WHERE ${where.join(" AND ")} ORDER BY at ASC, id ASC`,
+    ).all(...params) as RoutingRow[];
     return rows.map(fromRoutingRow);
   }
 

@@ -36,6 +36,7 @@ import { RUNS_ON_SOURCE_WORDS, type TaskRunsOn } from "@shared/taskPolicies";
 import type { TaskPlace } from "@shared/tasks";
 import { resolveWorkComputer, takesNoNewWorkWords } from "@shared/workComputer";
 import { ANTIGRAVITY_ON_COMPUTERS } from "../antigravity/placedContract";
+import { seatTool } from "../axi/appToolWords";
 import { contractChange } from "../connection/contractChanges";
 import { providerWord } from "../placed/placedAccounts";
 import type { PreparedRouteOptions, RouteOptions, RouteResult, Router } from "../routing/router";
@@ -250,12 +251,25 @@ export class TaskPlacement {
    * computer.
    */
   async routesOnLadder(deviceId: string, shape: WorkShape, taskId?: string): Promise<boolean> {
+    return (await this.ladderChoice(deviceId, shape, taskId)) !== undefined;
+  }
+
+  /**
+   * The model, as `provider/id`, that work of this shape would route to on
+   * its usual ladder where it runs now, by the same dry run as
+   * `routesOnLadder`; undefined when nothing would take it. A failed start's
+   * retry reads it as the room it would start on (`RoomRetries`).
+   */
+  async ladderChoice(
+    deviceId: string,
+    shape: WorkShape,
+    taskId?: string,
+  ): Promise<string | undefined> {
     const route = taskId === undefined ? {} : { taskId };
     const prepared = await this.prepared(deviceId === LOCAL_MACHINE_ID ? null : deviceId, route);
-    return (
-      prepared?.router.preview("", shape, { ...prepared.options, ...route }).result.choice !==
-      undefined
-    );
+    const choice = prepared?.router.preview("", shape, { ...prepared.options, ...route }).result
+      .choice;
+    return choice ? `${choice.provider}/${choice.id}` : undefined;
   }
 
   /**
@@ -377,6 +391,20 @@ export class TaskPlacement {
         !record.sessionFile &&
         (record.placement ||
           (!this.runsOnlyHere(record) && this.runsOnFor(record) === AUTOMATIC_COMPUTER)),
+    );
+  }
+
+  /**
+   * Whether a started task's place still follows Automatic: no computer
+   * named for it, its parent or its project, and nothing that keeps it on
+   * this Mac. The hours in a direction move only such a task
+   * (docs/helper.md, "When the hours in a direction end").
+   */
+  followsAutomatic(record: PlacementRecord): boolean {
+    return Boolean(
+      this.options.automaticPlacement &&
+        !this.runsOnlyHere(record) &&
+        this.runsOnFor(record) === AUTOMATIC_COMPUTER,
     );
   }
 
@@ -566,6 +594,7 @@ export class TaskPlacement {
         const ownName = machines?.ownNameOf?.(id);
         return { id, name: machines?.nameOf(id) ?? id, ...(ownName ? { ownName } : {}) };
       }),
+      seatTool("app_state"),
     );
     if (resolved !== AUTOMATIC_COMPUTER && resolved !== RUNS_ON_THIS_MAC && machines)
       if (!this.takesNewWork(resolved))
@@ -589,7 +618,7 @@ export class TaskPlacement {
       ask !== RUNS_ON_THIS_MAC &&
       !this.options.machines?.computers().includes(ask)
     )
-      return "No computer that runs work has that deviceId. Look with app_state.";
+      return `No computer that runs work has that deviceId. Look with ${seatTool("app_state")}.`;
     if (ask !== AUTOMATIC_COMPUTER && ask !== RUNS_ON_THIS_MAC && !this.takesNewWork(ask))
       return takesNoNewWorkWords(this.options.machines?.nameOf(ask) ?? ask);
     return undefined;
@@ -992,14 +1021,18 @@ export class TaskPlacement {
           : "sign-in"
         : waitFor.kind;
     const wait = this.placedWaits.get(key);
+    // A project's task waiting for that computer's own GitHub sign-in raises
+    // the GitHub card every time it is held, not only the first: the card
+    // comes down once no task waits (`ForgeSignInWaits`), so a task held
+    // again after a Start that failed needs it back. Its feed line keeps its
+    // own once-per-subject rule in `deviceForgeSignInNeeded`.
+    if (waitFor?.kind === "forge") {
+      if (wait?.on !== on) this.placedWaits.set(key, { since: now, dayTold: false, on });
+      this.deviceForgeSignInNeeded(device, waitFor.host, subject);
+      return;
+    }
     if (wait?.on !== on) {
       this.placedWaits.set(key, { since: now, dayTold: false, on });
-      // A project's task waiting for that computer's own GitHub sign-in
-      // raises the GitHub card too, unless its setup card already asks.
-      if (waitFor?.kind === "forge") {
-        this.deviceForgeSignInNeeded(device, waitFor.host, subject);
-        return;
-      }
       // The wait begins: the Update card returns, even after Not now.
       if (older) this.options.recallUpdateCard?.(device);
       this.options.broadcastEvent({
@@ -1041,8 +1074,8 @@ export class TaskPlacement {
     const device = record.deviceId;
     const subject = this.waitSubject(record);
     // An Automatic task held on another computer's own sign-in is not bound
-    // to it: starting elsewhere ends that wait unsaid, so the next wait for
-    // that sign-in raises its card again.
+    // to it: starting elsewhere ends that wait unsaid, so a later start
+    // there is not said as the end of that wait.
     for (const [key, wait] of [...this.placedWaits])
       if (
         wait.on === "forge" &&

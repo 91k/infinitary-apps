@@ -6,7 +6,7 @@
  * project already, so it is counted once, as a file rule.
  */
 import { expect, it } from "vitest";
-import { moveImpact, type RepositoryMove } from "./repositoryMove";
+import { moveFingerprint, moveImpact, type RepositoryMove } from "./repositoryMove";
 
 const move: RepositoryMove = {
   repos: [
@@ -29,4 +29,25 @@ it("counts every moving repository's file rules apart from an emptied project's 
   // Coast empties: its 3 automations, the lighthouse rule among them, which
   // is counted once, with harbour's 2, as the file rules that arrive off.
   expect(impact).toMatchObject({ automations: 2, fileRules: 3 });
+});
+
+// INF-14675's approved plan, part 1: a move takes a repository's runbooks along, arriving off, so the
+// card counts every moving repository's, and says nothing where there are none.
+it("counts every moving repository's runbooks, and none where no repository brings one", () => {
+  const reach = { tasksJoining: () => [], automationsAbout: () => 0 };
+  const counts: Record<string, number> = { "repo-harbour": 2, "repo-lighthouse": 1 };
+  expect(moveImpact(move, { ...reach, runbooksOf: (id) => counts[id] ?? 0 }).runbooks).toBe(3);
+  expect(moveImpact(move, { ...reach, runbooksOf: () => 0 })).not.toHaveProperty("runbooks");
+});
+
+// INF-14675's approved plan, part 2: a move takes a repository's panels along, arriving off, so the card
+// counts every moving repository's, and a card shown before the count differs from one shown after.
+it("counts every moving repository's panels, and none where no repository brings one", () => {
+  const reach = { tasksJoining: () => [], automationsAbout: () => 0 };
+  const counts: Record<string, number> = { "repo-harbour": 1, "repo-lighthouse": 2 };
+  const impact = moveImpact(move, { ...reach, panelsOf: (id) => counts[id] ?? 0 });
+  expect(impact.panels).toBe(3);
+  const none = moveImpact(move, { ...reach, panelsOf: () => 0 });
+  expect(none).not.toHaveProperty("panels");
+  expect(moveFingerprint(move, impact)).not.toBe(moveFingerprint(move, none));
 });

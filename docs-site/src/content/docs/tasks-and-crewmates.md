@@ -24,6 +24,9 @@ Tasks, on the right of the window, lists your tasks by where they stand:
 
 A row may add a word after its title, such as "blocked", "held", "checks" or "could not start".
 A task that could not start offers **Try again**.
+Its row says why.
+When the computer it runs on had no subscription with room, it starts again by itself once one there has room.
+A task you asked to keep waiting behind another task comes back to your first mate, who asks you about it, once that task closes.
 
 Click a row to open the task.
 If a card on it waits for you, that card comes forward first.
@@ -179,6 +182,11 @@ Each project has its own Rigor, in Settings → Projects.
 For one task, say how careful to be when you ask, such as "be careful with this one".
 On a merge card, **Review carefully** raises that task to Careful.
 
+A [standing direction](/knowledge/) can set Rigor from the risk drawing on a merge card, such as "a change rated high on Sensitivity gets a careful review" or "a change rated low on everything can run at Default".
+The crewmate checks its own ratings against your directions before it publishes, and your first mate changes that task's Rigor, naming the direction.
+A direction that lowers Rigor never lowers it on a task where you asked for that Rigor yourself or another direction set it.
+A rating the crewmate left out never counts as low, and with no such direction the drawing changes nothing.
+
 ### When a new review runs
 
 At Careful, the independent review and the proof cover the version they read.
@@ -222,7 +230,7 @@ A task that has started can switch to another model and keep going where it is.
 It keeps its key, its branch, its working copy, its record and its pull request; only the model doing the work changes.
 
 On the task's **Info** tab, press the **Model** value, or run **Switch the task's model** from command search.
-The menu lists the four Difficulty levels, Premium, Hard, Normal and Simple.
+The menu lists the four Difficulty levels, On demand, Hard, Normal and Simple.
 Each level opens a list beside it:
 
 - **Auto** names the model the app would pick at that level now; choose it to let the app pick.

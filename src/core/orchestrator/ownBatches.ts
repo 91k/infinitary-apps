@@ -118,15 +118,31 @@ export function createOwnBatches(owners: {
       ...(entry.notRun ? { notRun: entry.notRun } : {}),
     };
   };
+  // The approvals whose run was started to ask their question again, by approval and answer row.
+  const rechecking = new Set<string>();
   const covers = (record: TaskRecord | undefined, kept: MergeAuthorization, head: string) => {
     const pinned = offerHead(kept);
     if (!pinned) return true;
     if (!record || pinned !== head) return false;
     const reading = owners.mergeDecision?.(record, kept.review?.id, head);
     if (reading === "checking") return reading;
-    return kept.issuer === "direction"
-      ? !!kept.direction && kept.direction.head === head && kept.direction.row === reading?.row
-      : !reading?.choice.startsWith("ask:");
+    if (kept.issuer !== "direction") return !reading?.choice.startsWith("ask:");
+    if (!kept.direction || kept.direction.head !== head) return false;
+    if (kept.direction.row === reading?.row) return true;
+    // The answer no longer matches, as when the directions changed: the kept
+    // merge's run asks again at this version and keeps or ends the approval,
+    // and the batch waits for that rather than leaving the change out.
+    const asked = `${kept.id}:${kept.direction.row}`;
+    if (!rechecking.has(asked)) {
+      rechecking.add(asked);
+      void owners
+        .late()
+        .settling.kept.runMergeAuthorization(record.id)
+        .catch((caught: unknown) => {
+          console.warn("[batches] a kept merge approval could not run:", caught);
+        });
+    }
+    return "checking" as const;
   };
   const batches = new Batches({
     repos: owners.repos,
@@ -492,6 +508,38 @@ export function createOwnBatches(owners: {
             members: open.members.map((member) => tasks.get(member.taskId)?.key ?? member.taskId),
           },
           once: `batch-no-checks:${repo.id}:${open.head}`,
+        },
+        "agent",
+      ),
+    // A batch whose checks passed and that has not merged half an hour later reaches the first
+    // mate once for its version (#1941; docs/forge.md, "A batch whose checks passed"); each pass
+    // past the half hour tells it again and the inbox's once rule drops a repeat.
+    unmerged: ({ repo, open, waitedMs, tries, said, readiness }) =>
+      owners.firstmate()?.notifyOp(
+        {
+          facts: {
+            kind: "batch-unmerged",
+            project: { id: repo.id, name: repo.name },
+            change:
+              open.number === undefined
+                ? // i18n-exempt: a wake's words served to the first mate, never shown to a person
+                  "its pull request"
+                : forgeFor(repo).label({
+                    number: open.number,
+                    branch: open.branch,
+                    headSha: open.head,
+                    url: null,
+                  }),
+            ...(open.url ? { url: open.url } : {}),
+            place: forgeFor(repo).place ?? null,
+            head: open.head,
+            waitedMs,
+            tries,
+            ...(said ? { said } : {}),
+            readiness,
+            members: open.members.map((member) => tasks.get(member.taskId)?.key ?? member.taskId),
+          },
+          once: `batch-unmerged:${repo.id}:${open.head}`,
         },
         "agent",
       ),

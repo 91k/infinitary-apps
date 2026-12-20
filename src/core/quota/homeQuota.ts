@@ -23,6 +23,7 @@ import {
 import type { LimitRefusal } from "@shared/signIns";
 import { claudeFolderOf, type OwnAccounts } from "../accounts/ownAccounts";
 import { ANTIGRAVITY_MODELS } from "../antigravity/antigravityModels";
+import { seatWords } from "../axi/appToolWords";
 import type { ClaudeRateLimit } from "../claude/claudeEvents";
 import { CLAUDE_MODELS } from "../claude/claudeModels";
 import { defaultClaudeConfigDir } from "../claude/claudeQuota";
@@ -42,6 +43,7 @@ import {
   effectiveFromProvider,
   heldReadingNote,
   limitingResetOf,
+  modelGroupRooms,
 } from "./catalog";
 import { stampSnapshot } from "./creditsSwitch";
 import { createFixtureRefresh } from "./fixture";
@@ -641,10 +643,22 @@ function lineParts(
     .filter((provider) => provider.status === "ok")
     .flatMap((provider) => {
       const effective = effectiveFromProvider(provider, now);
-      if (typeof effective.effectivePercentRemaining !== "number") return [];
       const subject = `${
         provider.accountLabel ? `${provider.provider}/${provider.accountLabel}` : provider.provider
       }${on}`;
+      if (typeof effective.effectivePercentRemaining !== "number") {
+        // Every limit names its models, so each group's room stands alone.
+        const groups = modelGroupRooms(provider, now).map(({ group, percent, resetsAtMs }) => {
+          const reset =
+            percent <= 0 && resetsAtMs !== undefined
+              ? // i18n-exempt: the first mate's context, read by its model, never shown as is.
+                ` (resets ${formatServedLocalTime(resetsAtMs, zone)})`
+              : "";
+          // i18n-exempt: the first mate's context, read by its model, never shown as is.
+          return `${group} models ${Math.round(percent)}%${reset}`;
+        });
+        return groups.length > 0 ? [`${subject} ${groups.join(", ")}`] : [];
+      }
       const priority =
         typeof effective.spendPriority === "number"
           ? ` (spend priority ${effective.spendPriority.toFixed(2)})`
@@ -670,7 +684,7 @@ function lineParts(
       `${subject} not measured (account ${id}: ${detail}`,
       // A time, never an age, so the line changes with the fact and not the clock.
       refused !== undefined ? `, refused for its limit at ${new Date(refused).toISOString()}` : "",
-      `, reader offer ${offer ? offer.state : "none"}; ${READER_OFFER_WHEN})`,
+      `, reader offer ${offer ? offer.state : "none"}; ${seatWords(READER_OFFER_WHEN)})`,
     ].join("");
   };
   const unreadClaude = providers

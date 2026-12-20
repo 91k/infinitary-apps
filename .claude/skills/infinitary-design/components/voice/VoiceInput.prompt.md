@@ -99,8 +99,11 @@ Tab is never captured.
 There is no setting for the Enter key.
 
 Chips live in the chip row inside the shell, never above it.
-Every paste over 20 lines or 2,000 characters becomes a file chip: mono thumbnail, first non-blank line, “file · N lines · N KB”, and remove only (“Remove file, N lines”).
-The chip shows no path; clicking it does not restore text inline.
+Every paste over 20 lines or 2,000 characters becomes a file chip: mono thumbnail, first non-blank line, “file · N lines · N KB”, and Remove (“Remove file, N lines”).
+The chip's icon and words are one button named "Open" and the paste's first line, or a text file's name: a press, Enter or Space opens the whole text read-only over the window ([PictureViewer](../cards/PictureViewer.prompt.md), "Text not sent yet"), with Remove from message in its header; Esc returns the focus to the button.
+The focus ring goes around the button, inside the chip, with `--space-1` between the words and the ring.
+The chip shows no path, and nothing puts its text back inline.
+A file that is neither a picture nor text has no button: its chip only removes.
 Shorter pastes stay inline with normalized line endings.
 Files keep exact clipboard text in memory until send, when the app writes the whole text to its overflow folder and appends its first 2,000 characters and a full-text pointer to the typed words.
 Four files per message, 5 MB UTF-8 each; the same chips and caps apply in card replies.
@@ -171,3 +174,33 @@ A narrow input shows its shorter forms, "press ⌃X m to write" and then "⌃X m
 While speech is being transcribed, "transcribing what you said" (or the narrow form "transcribing") takes precedence over that return-key hint, even while the message is unfocused.
 The focused message, the first-launch gate and a map without such keys keep their existing hints.
 When a letter can run a shortcut and the field holds a draft, the [Continue writing hint](../core/TypingMark.prompt.md) sits at the far end of the field; an empty field shows only its placeholder.
+
+## On a call
+
+The captain picked this look (INF-13681's plan, look 1, "in the message box") and the Mute control: the call sits where they talk and type.
+It is the desktop app's; the first mate has no pose of its own for a call and keeps its listening one, and its working one while it works.
+The accent is the call, ember only the first mate at work, red only End, and a pressed Mute is neutral.
+
+**Call button**: Lucide's `phone` in an `IconButton` at the end of the one-line pill, where Submit comes once there is something to send.
+Its label is "Call your first mate" with its key.
+It is not drawn while there is a draft, while any field records, behind the first-launch gate or during a call.
+
+**The row**: during a call the pill keeps its text line, wears the recording shell (`--line-2`, `--glow-accent`) and grows by one 32 px row under it: End call (Lucide's `phone-off`, danger), the voice level, the time, and Mute (`mic`, or `mic-off` while muted), its two buttons 26 px.
+The field stays open, its hint "talk, or type".
+The time is `--text-xs` in mono, as a phone writes it (0:07, 1:02:09).
+The voice level is 24 px tall and shows one speaker: the captain's bars, which taper at both ends as dictation's do; the first mate's one smooth line; or, while the first mate works and nobody speaks, a flat `--hot` line with one dot crossing it.
+"Connecting…" or "Muted · right ⌥ opens the microphone" stands in its place in `--text-xs --fg-3`; the second names the dictation key and leaves it out where there is none.
+Mute keeps its name, and `aria-pressed` with `--bg-3` and a `--line-2` ring says it is on.
+
+**The words**: what was heard and what the first mate says stand in the last turn's newest round as they come, in its bubble and reply line.
+The voice mark, Lucide's `audio-lines` at 11 px in `--fg-3`, stands before words the captain spoke, there and in the conversation, and reads "Said on a call".
+
+**The chip**: while Settings or a maximized card covers the pill, the top bar holds the call in a 26 px pill (`--line-2`, `--glow-accent`): a 7 px dot, the time, four bars that follow whoever speaks, Mute and End at 22 px.
+"Connecting…", "Working…" or "Muted" stands in the bars' place; the dot is `--accent`, `--hot` at work, and hollow in `--idle` while connecting.
+It is never drawn beside the row.
+
+**A call that ended by itself**: one notice under the pill with one secondary button, such as "The call dropped." and Call again, which is off while a recording runs.
+
+**Keys**: every control is a Tab stop with the focus ring and is in command search; Esc never ends a call.
+When a control goes away while it holds focus, focus goes to the field, or in the top bar to the control beside the chip.
+**Reduced motion**: the bars rest and the working dot stands at the line's middle; only the time changes.

@@ -5,10 +5,11 @@ import type { WebSocket } from "ws";
 import { claimedPort } from "../../../tests/helpers/claimedPort";
 import {
   ANOTHER_USER,
+  closeWhenTestEnds,
   home as homeAt,
-  open,
   standInCore,
 } from "../../../tests/helpers/connectionHome";
+import { keepCrewGroupsOff } from "../../../tests/helpers/crewGroupsOff";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { startConnection } from "../connection/connection";
 import { dialHome } from "../devices/dial";
@@ -20,6 +21,8 @@ import { lockFolder } from "./lock";
 import { type HelperRun, startHelper } from "./run";
 import { helperWords } from "./words";
 import { setUpWork } from "./workSetup";
+
+keepCrewGroupsOff();
 
 /**
  * The work folder's record on a Windows PC (docs/windows.md, "Joining
@@ -306,7 +309,7 @@ async function moveHome(at: Awaited<ReturnType<typeof homeAt>>, name: () => stri
   await at.connection.close();
   const port = await claimedPort();
   const connection = startConnection({ ...standInCore(), name, devices: at.pairing, port });
-  open.push(connection);
+  closeWhenTestEnds(connection);
   const there = `127.0.0.1:${port}`;
   const { link } = at.pairing.invite({ kind: "work", at: there });
   await connection.settled();

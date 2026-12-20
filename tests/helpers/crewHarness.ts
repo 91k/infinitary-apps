@@ -274,6 +274,8 @@ export type SetupExtras = {
    * "Automatic starts"); nothing asks those computers anything here.
    */
   automatic?: Pick<AutomaticPlacement, "choose">;
+  /** Whether Automatic follows a direction's hours now; absent, not. */
+  automaticReadsHours?: () => boolean;
   reasoningChoice?: import("@core/routing/router").Router["reasoningChoice"];
   accounts?: AccountAttachment;
   routedModel?: { provider: string; id: string };
@@ -332,6 +334,10 @@ export type SetupExtras = {
     taskId: string,
   ) => { jobId: string; command: string; startedAt: number } | undefined;
   killJobs?: (taskId: string) => void;
+  /** The purge's holds on folders kept across a quit, over the harness's own database. */
+  purgedFolders?: (
+    db: ReturnType<typeof openInMemoryDatabase>,
+  ) => NonNullable<CrewSupervisorOptions["purgedFolders"]>;
   /** The close's sweep of what a task left running (docs/leftover-programs.md). */
   leftovers?: CrewSupervisorOptions["leftovers"];
   /** The runner that times each part of a task's close (docs/freeze-recorder.md). */
@@ -375,6 +381,8 @@ export type SetupExtras = {
   summaryPoint?: CrewSupervisorOptions["summaryPoint"];
   /** Where the captain's input comes from (docs/devices.md, "Where the captain is"). */
   captainPlaces?: CrewSupervisorOptions["captainPlaces"];
+  /** The captain's time zone a crewmate's turns name; absent, as in most tests, they name none. */
+  captainTimeZone?: CrewSupervisorOptions["captainTimeZone"];
   /** The commit name a crewmate session's shell carries (`workspace/commitName.ts`). */
   commitName?: CrewSupervisorOptions["commitName"];
   /** A panel's held call was answered: the panel hears the choice (`HomeIntegrations`). */
@@ -697,6 +705,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.knowledge ? { knowledge: extras.knowledge(repos) } : {}),
     ...(extras.reviewerChooser ? { reviewerChooser: extras.reviewerChooser } : {}),
     ...(router ? { router: router as unknown as import("@core/routing/router").Router } : {}),
+    ...(extras.automaticReadsHours ? { automaticReadsHours: extras.automaticReadsHours } : {}),
     ...(extras.automatic
       ? {
           automaticPlacement: extras.automatic as AutomaticPlacement,
@@ -742,6 +751,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
     ...(extras.oldestLineJob ? { oldestLineJob: extras.oldestLineJob } : {}),
     ...(extras.lineRun ? { lineRun: extras.lineRun } : {}),
     ...(extras.killJobs ? { killJobs: extras.killJobs } : {}),
+    ...(extras.purgedFolders ? { purgedFolders: extras.purgedFolders(db) } : {}),
     ...(extras.leftovers ? { leftovers: extras.leftovers } : {}),
     ...(extras.step ? { step: extras.step } : {}),
     ...(extras.mergePullRequest ? { mergePullRequest: extras.mergePullRequest } : {}),
@@ -760,6 +770,7 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
       : {}),
     ...(extras.sendWriteAsk ? { sendWriteAsk: extras.sendWriteAsk } : {}),
     ...(extras.captainPlaces ? { captainPlaces: extras.captainPlaces } : {}),
+    ...(extras.captainTimeZone ? { captainTimeZone: extras.captainTimeZone } : {}),
     ...(extras.panelAskAnswered ? { panelAskAnswered: extras.panelAskAnswered } : {}),
     ...(extras.checkCi ? { checkCi: extras.checkCi } : {}),
     ...(extras.runbooks ? { runbooks: extras.runbooks } : {}),

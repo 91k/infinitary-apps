@@ -12,6 +12,7 @@ import {
   FORGE_AXI_COMMAND,
   TASK_AXI_COMMAND,
 } from "../src/core/axi/appToolRegistry";
+import { ruleSentence } from "../src/core/axi/appToolSwitch";
 import { runTaskAxiCli } from "../src/core/axi/cli";
 import { claudeToolServer } from "../src/core/claude/claudeTaskTools";
 import { renderRigorSection } from "../src/core/orchestrator/intentBrief";
@@ -25,6 +26,8 @@ import {
   type CrewmateComputers,
   type CrewmateLanguage,
   type CrewmateProcedureFacts,
+  crewmateComputersNote,
+  crewmateTimeZoneNote,
 } from "../src/core/pi/piResources";
 import { piToolsOf } from "../src/core/pi/toolSpec";
 import { CLAUDE_TOOL_DESCRIPTION_CAP } from "../src/core/prompts/cardContract";
@@ -36,6 +39,7 @@ import {
 import { bindTools } from "../src/core/session/tools";
 import {
   appToolCommandLines,
+  CREWMATE_COMMANDS,
   NON_BRIDGED_CREWMATE_TOOLS,
   renderCommandHelp,
   servedCommandHelp,
@@ -115,6 +119,7 @@ const TASK_SOURCE: SelfSourceFacts = {
   availability: "available",
 };
 
+/** Its prompt, then what its first turn carries beside the brief: the computers paragraph and the time zone. */
 function promptFor(
   runtime: CrewmateBackend | undefined,
   kind: CrewmateProcedureFacts | undefined,
@@ -123,7 +128,6 @@ function promptFor(
     runtime,
     TASK_EVIDENCE_DIR,
     TASK_CARD_BODIES_DIR,
-    TASK_TIME_ZONE,
     true,
     kind,
     TASK_TEMP_DIR,
@@ -134,7 +138,7 @@ function promptFor(
     "use",
     true,
     TASK_LANGUAGE,
-  )}\n${sourceContext(TASK_SOURCE, sourceIdentity(TASK_SOURCE))}`;
+  )}\n${sourceContext(TASK_SOURCE, sourceIdentity(TASK_SOURCE))}\n\n${crewmateComputersNote(TASK_COMPUTERS)}\n\n${crewmateTimeZoneNote(TASK_TIME_ZONE)}`;
 }
 
 type Schema = { description?: string; properties?: Record<string, Schema> };
@@ -290,6 +294,14 @@ async function textOf(
  * served words it names, waits for the captain's approval.
  */
 const PROTECTED: { intent: ProtectedIntent; rule: string; home: Home; says: string }[] = [
+  // INF-14952 part C: "moving a task should not break continuity of anything. it should be
+  // almost not perceivable by the user".
+  {
+    intent: "what reaches the captain",
+    rule: "a move to another computer never reaches the captain from a crewmate",
+    home: "prompt",
+    says: "A move of this task to another computer is the app's own step: never mention it on a card, in a thread, or in a report's text or summary, which the captain reads as your outcome, and never ask anyone to clear or cancel it.",
+  },
   {
     intent: "consent",
     rule: "a check uses a named sign-in only through what holds it",
@@ -441,9 +453,9 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
 
   it("counts the bridged command lines and stays under budget in command mode (INF-9584 part 4)", () => {
     const lines = appToolCommandLines();
-    expect(lines).toHaveLength(APP_TOOL_COMMANDS.length);
+    expect(lines).toHaveLength(CREWMATE_COMMANDS.length);
     const block = lines.join("\n");
-    for (const def of APP_TOOL_COMMANDS) {
+    for (const def of CREWMATE_COMMANDS) {
       expect(block).toContain(def.command);
     }
     const lineTokens = Math.ceil(block.length / 4);
@@ -453,12 +465,24 @@ describe("the crewmate's fixed context (INF-416 piece J)", () => {
     // command lines keep their own 720. INF-13677's approved plan, part
     // `commands-words-less-output`, makes each placeholder its field's short rule, about 110
     // tokens across all templates, and the captain raised the cap from 600 to keep it, since its
-    // screening round measured lower output and cost with the longer templates.
-    const described = APP_TOOL_COMMANDS.flatMap((def) =>
-      (def.verbs as readonly AppToolVerbDef[]).filter((verb) => verb.describedWhole),
-    ).map((verb) => CREWMATE_TOOLS.find((tool) => tool.name === verb.tool)?.description ?? "");
-    const describedTokens = Math.ceil(described.join("\n    ").length / 4);
-    expect(lineTokens).toBeLessThan(720 + describedTokens);
+    // screening round measured lower output and cost with the longer templates. INF-9709's
+    // approved plan, part `command-templates`, shows the flags sessions looked up after a help read
+    // and puts emit's two action rules under its template; the rules are the tool's own text,
+    // counted with the described descriptions, and the captain raised the templates' cap from 720
+    // to 900, since its screening round measured help reads per trial falling from 0.33 to 0.19 on
+    // Claude and from 0.52 to 0.40 on Codex with no case passing less often.
+    const verbs = CREWMATE_COMMANDS.flatMap((def) => def.verbs as readonly AppToolVerbDef[]);
+    const toolOf = (verb: AppToolVerbDef) => CREWMATE_TOOLS.find((tool) => tool.name === verb.tool);
+    const described = verbs
+      .filter((verb) => verb.describedWhole)
+      .map((verb) => toolOf(verb)?.description ?? "");
+    const rules = verbs.flatMap((verb) => {
+      const tool = toolOf(verb);
+      return tool ? (verb.rulesUnder ?? []).flatMap((rule) => ruleSentence(tool, rule) ?? []) : [];
+    });
+    const describedTokens = Math.ceil([...described, ...rules].join("\n    ").length / 4);
+    expect(rules).toHaveLength(2);
+    expect(lineTokens).toBeLessThan(900 + describedTokens);
 
     const rows = RUNTIMES.flatMap((runtime) =>
       KINDS.map((kind) => {

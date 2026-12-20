@@ -60,7 +60,7 @@ When the checks fail, the crewmate that made the pull request fixes them and bri
 A merge card then offers **Merge after fixing errors**.
 If you press it, your merge is kept: "Your merge waits for a fix: its checks failed."
 It runs once the fix's checks pass, or the crewmate asks you again on a new card if the fix changed the work.
-On a task that merges on its own, a fix that changed the work merges once its checks pass, without asking you again.
+On a task that merges on its own, or when one of your standing directions covers the fix, a fix that changed the work merges once its checks pass, without asking you again.
 
 ## Another computer is out of reach
 
@@ -105,7 +105,7 @@ The screen says "It stopped twice before it finished starting. Your saved work h
 - **Try again** starts Infinitary once more.
 - **Reset Infinitary** starts over as if just installed.
   It asks first, with **Keep everything** to go back, and your computer then confirms it is you.
-  It deletes everything Infinitary keeps on this computer, while projects in your own folders keep every file and commit.
+  It deletes everything Infinitary keeps on the computer you are using, while projects in your own folders keep every file and commit.
 - **Quit** closes the screen, which shows again the next time Infinitary starts.
 
 The screens Infinitary shows when it cannot open your saved work offer **Reset Infinitary** too.
@@ -121,7 +121,7 @@ infinitary reset
 
 On a Mac, type `/Applications/Infinitary.app/Contents/MacOS/Infinitary` in place of `infinitary`, and for an AppImage, type the file's path.
 Your computer confirms it is you, and the command answers "Infinitary is reset. It opens on the welcome screen next time."
-While Infinitary is open on this computer, or when you do not confirm, the command says that nothing was reset.
+While Infinitary is open on that computer, or when you do not confirm, the command says that nothing was reset.
 
 ## macOS asks about other apps' data
 

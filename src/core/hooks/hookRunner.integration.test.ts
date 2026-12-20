@@ -3,7 +3,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HookRun } from "@shared/hooks";
 import { describe, expect, it } from "vitest";
+import { belowTaskScore } from "../../../tests/helpers/belowTaskScore";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { configureGitRoute } from "../hostEnv";
+import { TASK_OOM_SCORE_ADJ } from "../taskPrograms";
 import { afterCall, beforeCall, type CrewHooks } from "./hookStep";
 
 /**
@@ -13,7 +16,7 @@ import { afterCall, beforeCall, type CrewHooks } from "./hookStep";
  * on. Each hook runs through the real system shell: sh on a Mac or Linux,
  * and on Windows cmd.exe, which answers a missing program with exit 1, the
  * code a hook's own failure gives. The Windows cases run in the Windows
- * check's build job (.github/workflows/windows.yml).
+ * check's tests job (.github/workflows/windows.yml).
  */
 
 const windows = process.platform === "win32";
@@ -153,9 +156,43 @@ describe.skipIf(windows)("a hook under sh", () => {
     await expectWent(`${absent}; exit 0`);
   });
 
+  // #480: on Linux a hook is a task's program, which the kernel's out-of-memory killer stops before the app.
+  it.runIf(process.platform === "linux")(
+    "runs the hook at a task program's out-of-memory score",
+    async () => {
+      belowTaskScore();
+      await expectWent(
+        `cat >/dev/null; echo "score $(cat /proc/self/oom_score_adj)" >&2; exit 1`,
+        `score ${TASK_OOM_SCORE_ADJ}`,
+      );
+    },
+  );
+
   it("still stops the call on exit 2", async () => {
     const pre = await before(`echo "no bulk deletes" >&2; exit 2`);
     expect(pre.stop).toMatchObject({ answer: "deny" });
     expect(pre.stop?.words).toContain("no bulk deletes");
+  });
+});
+
+// docs/forge.md, "Crew git through the app": a hook runs for its task, so
+// its git carries that task's key to the app's git endpoint, as the task's
+// shell does, never the key every other child carries.
+describe.runIf(!windows)("a hook's git", () => {
+  it("carries its task's key for the app's git endpoint", async () => {
+    configureGitRoute({
+      endpoint: "http://127.0.0.1:9",
+      helper: "/helper",
+      hosts: () => ["github.com"],
+      resetHosts: () => ["github.com"],
+      taskKey: (taskId) => `/keys/${taskId}.key`,
+      fetchKey: () => "/keys/fetch.key",
+      operationKey: () => ({ file: "/keys/operation.key", done: () => {} }),
+    });
+    try {
+      await expectWent('printf "key %s" "$INFINITARY_GIT_KEY" >&2; exit 1', "key /keys/task-1.key");
+    } finally {
+      configureGitRoute(undefined);
+    }
   });
 });

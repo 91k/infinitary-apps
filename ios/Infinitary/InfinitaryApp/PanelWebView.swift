@@ -40,6 +40,8 @@ import SwiftUI
     /// stops and its copy goes with this page.
     let files = PhoneCardFileOpening()
     private let session: ReadOnlySession
+    /// The name of the computer the panel's page runs on, which a file still on its way names.
+    var computer: String { session.mac.name }
     private let library: (String) async throws(PhonePanelFailure) -> PhonePanelLibrary
     /// One of the app's own panels' files by id and version, kept on the device (`PhonePanelsModel.appFiles`).
     private let appFiles: (String, String) async throws(PhonePanelFailure) -> PhonePanelFiles
@@ -311,7 +313,7 @@ import SwiftUI
     /// The channels the parent page may ask on: what the panel reads and does, never the files, the list or the status
     /// mark's buttons, which native code asks for itself.
     private static let pageAsks = Set(PhonePanelRequest.allCases).subtracting([
-        .pluginsFiles, .pluginsLibrary, .pluginsRetry, .pluginsUpdate, .pluginsAskAgain, .pluginsAskFirstmate, .pluginsPersonalList,
+        .pluginsFiles, .pluginsLibrary, .pluginsRetry, .pluginsUpdate, .pluginsAllow, .pluginsAskAgain, .pluginsAskFirstmate, .pluginsPersonalList,
         .shellPreferences, .pluginsAppPanels, .pluginsAppPanelFiles, .pluginsKeptFile,
     ])
 

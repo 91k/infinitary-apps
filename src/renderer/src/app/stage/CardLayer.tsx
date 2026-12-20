@@ -1,4 +1,5 @@
 import { cardCornerOf } from "@shared/cardLeave";
+import { cardShareable } from "@shared/cardLinks";
 import { placeKey } from "@shared/cardNotes";
 import { isDrawingSource, withDrawingFaces } from "@shared/cardPictures";
 import { cardTakesReplies } from "@shared/cards";
@@ -34,6 +35,9 @@ import { usePastCard } from "../../cards/PastCard";
 import type { ExpandRequest } from "../../cards/PrototypeBody";
 import { setDemoSounding, stopAnyCardSound } from "../../cards/playingSound";
 import { scrollCardBody } from "../../cards/SurfaceReveal";
+import { CardShareMenu } from "../../cards/share/CardShareMenu";
+import { useCardSharingOff } from "../../cards/share/cardLinksView";
+import { LinkInputCount } from "../../cards/share/LinkInputPanel";
 import {
   markStage,
   type PreparedDrawing,
@@ -59,6 +63,7 @@ import { cardWidth, THREAD_CARD_MAX, THREAD_STAGE_MARGIN } from "../../cards/thr
 import { useSeenReport } from "../../cards/useSeenReport";
 import { CardStack } from "../../design";
 import type { CardFind } from "../../design/cards/CardFind";
+import { CardMenu } from "../../design/cards/CardMenu";
 import { type CardSize, CardSizeContext } from "../../design/cards/CardSize";
 import type { CardViewSwitch } from "../../design/cards/CardStack";
 import { cardFace } from "../../design/cards/drawingFaces";
@@ -214,6 +219,7 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
   const nextKeys = useCommandKeys("cards.next");
   const newKeys = useCommandKeys("cards.next-new");
   const maximizeKeys = useCommandKeys("cards.maximize");
+  const sharingOff = useCardSharingOff();
   const minimizeKeys = useCommandKeys("cards.minimize");
   const minimizeAllKeys = useCommandKeys("cards.minimize-all");
   const findKeys = useCommandKeys("cards.find");
@@ -1102,9 +1108,31 @@ export function CardLayer({ onEmptied }: { onEmptied: () => void }) {
     corner: cardCornerOf("window-panel"),
     minimize: { run: closeConversation },
   };
+  // Share in the card's own menu (docs/card-links.md, "The Share panel"): an open card a person could share, or a past
+  // card, which the first mate's computer judges from its kept card as the menu opens since a past card's buttons
+  // reach the window without their effects; never another held view, and never while the administrator turned
+  // sharing off. What came in from a card's links counts beside the menu even while sharing is off, since it came
+  // in before (docs/card-links.md, "What came in from the link").
+  const shareCardId =
+    card?.pastCardId ??
+    (card !== undefined && !isHeldEntry(card) && cardShareable(card, false) ? card.id : undefined);
   const cardSize: CardSize | null = cardId
     ? {
         maximized,
+        ...(shareCardId
+          ? {
+              menu: (before) => (
+                <>
+                  <LinkInputCount key={`input-${shareCardId}`} cardId={shareCardId} />
+                  {sharingOff ? (
+                    before.length > 0 && <CardMenu items={before} />
+                  ) : (
+                    <CardShareMenu key={shareCardId} cardId={shareCardId} before={before} />
+                  )}
+                </>
+              ),
+            }
+          : {}),
         corner: isHeldEntry(card)
           ? cardCornerOf(card.recordTaskId ? "record" : "window-panel")
           : (card.corner ?? cardCornerOf("note")),

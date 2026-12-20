@@ -97,11 +97,13 @@ On the first mate's computer, its own built-in Tailscale is a row of Ways to rea
 Every other connected desktop computer's row adds, under its facts and above a `--line-1` rule, the same row titled "Tailscale on MacBook Air", with its switch, sign-in link, status and Sign out, set on that computer through the first mate's computer.
 On a computer that controls the first mate, that computer's own row draws "Tailscale on this computer" in its place, read and set on this computer itself; it never stands under `CONTROLLING`, which holds only what happens on the other computer.
 It shows wherever this computer's row shows, and so waits with the rest of the list while the first mate's computer is too old to answer it.
+While it waits for sign-in, with a `warn` dot, its `--text-sm` line follows Tailscale: with the sign-in link, "Sign in on Tailscale's page to add this computer to your network." and a secondary Sign in to Tailscale button; with no link yet, "Waiting for Tailscale's sign-in page…" and nothing to press; with no link and Tailscale's sign-in error, "This computer could not reach Tailscale's sign-in service.", then a `details` "What Tailscale said" in `--fg-2` holding Tailscale's own words in mono `--text-xs` `--fg-3`, and a secondary Try again button that turns it on again (outside issue #2113).
+Another computer's row names it: "Mac mini could not reach Tailscale's sign-in service."
 Under its switch, a Tailscale row says where its device stands in one `--text-sm` line, with no status line of its own while it is off: "Not on Tailscale.
 On another network, Linux Box cannot reach this computer." in `--warn` with a `warn` dot (the first mate's computer's own row: "your other devices cannot reach this computer"), "On another Tailscale network, work.example.org. …" in `--warn` when it runs on another tailnet, and "On Tailscale through the Tailscale app.
 Built-in Tailscale is not needed there." in `--fg-2` with an `ok` dot when it holds the Tailscale app's address; a phone or computer too old to say reads nothing.
 A phone's row adds the same row titled "Tailscale on iPhone" with no switch, since only the phone turns it on: "On Tailscale in Infinitary." or the Tailscale app's line with an `ok` dot, or, with a `warn` dot, "Not on Tailscale.
-On another network, iPhone cannot reach this computer." then "Turn it on in Infinitary on iPhone, under Settings, Devices.", each in `--warn`.
+On another network, iPhone cannot reach this computer." then "Turn it on in Infinitary on iPhone, on the page for Mac mini in Settings.", each in `--warn`.
 While the first mate's computer cannot answer the list at all, such as while it is out of reach, this computer's row stands alone under the first mate's ways, named "This computer" with the mono line "Your other devices show once MacBook Pro answers.", and "Tailscale on this computer" under it, since built-in Tailscale is how this computer reaches the first mate from another network (the captain's pick on INF-10169's review).
 
 **What it can do** (the captain's ask: "every connected machine to toggle a few independent settings: can control first mate ... can take work"; their pick "in-view": the switches sit in view on the selected row, with the question asked in place).
@@ -363,6 +365,8 @@ Your other connected computers, windows and phones dial the same addresses meanw
 Move now still goes.", with the same mono rows of each address and why under it; and "Not checked: iPhone and Old laptop.
 Each is not connected now, or runs an Infinitary that cannot check whether it reaches Mac mini."
 Move now stays enabled whatever those notes say.
+Under the lines, `--space-3` apart, one native checkbox in `--accent`, ticked, with its label at `--text-sm --fg-1`: "Start the first mate when Mac mini signs in".
+It stands above the actions, also in the panel of a move that failed or was cancelled, and is left out for a computer that cannot set it; Space toggles it, and the pick goes with Move now.
 The actions are a primary "Move now", disabled while any gap blocks, and a ghost "Not now", focused so Enter never moves.
 Where the Secrets go along, their note says so before the click ("Your Secrets go along, sealed with Mac mini's own lock, once you confirm on this computer at Move now."), adding where Mac mini takes the approving devices too "Your approving devices go along, and this computer becomes one.
 Saved choices start empty there.", and Move now asks this computer's own Touch ID, password or polkit prompt once, naming Mac mini, before anything crosses; nothing is asked on Mac mini.
@@ -567,7 +571,7 @@ A Linux or Windows home looks at its own firewall, reading only what any user ma
   To let them in, run this once in a terminal:" over `sudo ufw allow 47623/tcp`.
 - firewalld running, unless it answers that the port is open or its zone is Fedora Workstation's own, which lets every port from 1025 in: "The firewall on this computer may keep your other computers out.
   To let them in, run this once in a terminal:" over `sudo firewall-cmd --permanent --add-port=47623/tcp && sudo firewall-cmd --reload`.
-- NixOS's own firewall on: "The firewall on this computer may keep your other computers out.
+- NixOS's own firewall on, with either backend, unless its rules accept the port on every interface: "The firewall on this computer may keep your other computers out.
   To let them in, add this to your NixOS configuration and rebuild it:" over `networking.firewall.allowedTCPPorts = [ 47623 ];`.
 - Windows Defender Firewall keeping the port closed on a network profile in use, as it does where its person did not let Infinitary in when Windows asked: "The firewall on this computer may keep your other computers out.
   To let them in, run this once in PowerShell as an administrator:" over one line that adds a rule letting Infinitary's program in at the port on those profiles, first removing a rule that blocks it, or letting rules apply where the profile blocks every incoming connection.

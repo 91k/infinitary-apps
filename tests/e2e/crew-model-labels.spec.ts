@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { modelDisplayName } from "../../src/shared/modelDisplayName";
+import { shortTaskTitle } from "../../src/shared/taskTitle";
 import {
   crewModelName,
   crewModelNameLayout,
@@ -32,8 +33,11 @@ const LONG_TITLE = "Plan crewmate labels: model, task key or short description";
 // LONG_TITLE's first three words, cut where a task has no short title of its own.
 const LONG_TITLE_CUT = "Plan crewmate labels…";
 const SHORT_TITLE = "Crew label choice";
+const SHORT_TITLE_BUILDER_TITLE = "Let a person choose what the crew labels show";
 
-test("crew labels default to model names, change at once and survive restart independently of window storage", async () => {
+// Short title is the default (the captain's words: "let's make the "short
+// title" the default crew label in the animation area").
+test("crew labels default to short titles, change at once and survive restart independently of window storage", async () => {
   const fixture = await crewRoster(6, {
     title: (index) => (index === 1 ? LONG_TITLE : `Label example ${index + 1}`),
     shortTitle: (index) => (index === 0 ? SHORT_TITLE : undefined),
@@ -46,8 +50,8 @@ test("crew labels default to model names, change at once and survive restart ind
   try {
     const { page } = app;
     await expect(crewModelNames(page)).toHaveCount(6);
-    await expect(crewModelName(page, "label-crew-0")).toHaveText(expected[0]);
-    await expect(crewModelName(page, "label-crew-1")).toHaveText(expected[1]);
+    await expect(crewModelName(page, "label-crew-0")).toHaveText(SHORT_TITLE);
+    await expect(crewModelName(page, "label-crew-1")).toHaveText(LONG_TITLE_CUT);
     const view = await page.evaluate(() => window.infinitary.models.slots());
     const rows = [...view.models, ...view.byName];
     for (const model of fixture.models)
@@ -104,8 +108,12 @@ test("crew labels default to model names, change at once and survive restart ind
     await page.getByRole("tab", { name: "Appearance", exact: true }).click();
     const choice = (on: Page, label: string) =>
       on.locator('[data-setting="crew-labels"]').getByRole("radio", { name: label, exact: true });
-    await expect(choice(page, "Model")).toBeChecked();
+    await expect(choice(page, "Short title")).toBeChecked();
     await page.keyboard.press("Escape");
+    await chooseLabels(page, "Model");
+    await page.keyboard.press("Escape");
+    await expect(crewModelName(page, "label-crew-0")).toHaveText(expected[0]);
+    await expect(crewModelName(page, "label-crew-1")).toHaveText(expected[1]);
     // A task key shows in the code font, as keys do everywhere.
     await chooseLabels(page, "Task key");
     await expect
@@ -221,6 +229,37 @@ test("crew labels default to model names, change at once and survive restart ind
     await app.page.screenshot({
       animations: "disabled",
       path: test.info().outputPath("crew-model-labels/restored-light.png"),
+    });
+  } finally {
+    await app.close();
+  }
+});
+
+// A review's title is the host's own, "Review: " before its builder's title cut
+// to fit, so its short title read the same three words cut (INF-15093). The
+// captain chose a label saying it is a review and naming the builder's short
+// title: "Review: Draft PR send".
+test("a reviewer's short-title label names the builder it reviews by that builder's short title", async () => {
+  const builders = [SHORT_TITLE_BUILDER_TITLE, LONG_TITLE];
+  const fixture = await crewRoster(4, {
+    title: (index) => builders[index] ?? shortTaskTitle(`Review: ${builders[index - 2]}`),
+    shortTitle: (index) => (index === 0 ? SHORT_TITLE : undefined),
+    reviewOf: (index) => (index >= 2 ? index - 2 : undefined),
+  });
+  const app = await launchApp({ ...fixture, withMockProvider: true });
+  try {
+    const { page } = app;
+    const board = await page.evaluate(() => window.infinitary.tasks.board());
+    const reviewOf = (id: string) => board.tasks.find((task) => task.id === id)?.reviewOf;
+    expect(reviewOf("label-crew-2")).toBe("label-crew-0");
+    expect(reviewOf("label-crew-3")).toBe("label-crew-1");
+    await chooseLabels(page, "Short title");
+    await page.keyboard.press("Escape");
+    await expect(crewModelName(page, "label-crew-2")).toHaveText(`Review: ${SHORT_TITLE}`);
+    await expect(crewModelName(page, "label-crew-3")).toHaveText(`Review: ${LONG_TITLE_CUT}`);
+    await page.screenshot({
+      animations: "disabled",
+      path: test.info().outputPath("crew-model-labels/reviewer-short-title.png"),
     });
   } finally {
     await app.close();

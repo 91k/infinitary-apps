@@ -20,7 +20,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import java.io.File
 import com.getinfinitary.app.MainActivity
 import org.junit.Assert.assertEquals
@@ -67,9 +69,13 @@ class StylusJourney {
         compose.onNode(reply).performScrollTo()
         stroke(bounds(reply))
         waitFor("a stylus stroke takes the card's reply") { focused(reply) }
-        assertTrue("Written in by a stylus, the box stays at the top", boxTop() < cardTop())
         picture("stylus-card-reply")
         endWriting()
+        // While the keyboard is up for a card's reply the box steps aside, its frame empty at the window's top, and the card
+        // rises above where the box stood (docs/android.md, "Home"). The keyboard comes up at no set moment after the focus,
+        // so a box read before it and the card read after it put the card above the box. With the keyboard down the layout
+        // holds still and the box shows where the stylus left it.
+        assertTrue("Written in by a stylus, the box stays at the top", boxTop() < cardTop())
 
         // A finger on the message box puts it back at the foot.
         compose.onNodeWithTag("message-input").performClick()
@@ -104,7 +110,11 @@ class StylusJourney {
     }
 
     private fun openAppearance() {
+        windowHoldsFocus()
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
+        // Settings opens on its First mate side; Appearance is on the This phone side (INF-14041).
+        waitFor("Settings' side switch") { exists(hasTestTag("settings-side-phone")) }
+        compose.onNodeWithTag("settings-side-phone").performClick()
         waitFor("Settings' Appearance row") { exists(hasTestTag("settings-appearance")) }
         compose.onNodeWithTag("settings-appearance").performClick()
     }
@@ -124,7 +134,22 @@ class StylusJourney {
         waitFor("Settings to close") { !exists(hasTestTag("settings-sheet")) }
         // The sheet's window leaves a moment after its content does; a key sent before the workspace's window takes focus
         // back goes to the leaving sheet and is lost.
-        waitFor("the workspace's window to hold focus again") { compose.runOnUiThread { compose.activity.hasWindowFocus() } }
+        windowHoldsFocus()
+    }
+
+    /**
+     * Waits for the workspace's window to hold the system's input focus, which a key from a hardware keyboard goes to. The
+     * window can be shown and resumed without it, and Compose's own clicks never give it: a key sent then reaches no window
+     * of the app and is lost. A wait that ends without it names the window the system has focused instead.
+     */
+    private fun windowHoldsFocus() {
+        try {
+            compose.waitUntil(WAIT_MS) { compose.runOnUiThread { compose.activity.hasWindowFocus() } }
+        } catch (_: ComposeTimeoutException) {
+            val focus = UiDevice.getInstance(instrumentation).executeShellCommand("dumpsys window").lineSequence()
+                .map { it.trim() }.filter { it.startsWith("mCurrentFocus=") || it.startsWith("mFocusedApp=") }.distinct().joinToString("; ")
+            throw AssertionError("Timed out waiting for the app's window to hold the input focus; the system's focus: $focus")
+        }
     }
 
     private fun toggled(): Boolean? = runCatching<Boolean?> {
@@ -134,15 +159,34 @@ class StylusJourney {
     }.getOrNull()
 
     /**
-     * While the keyboard's handwriting session lasts, its ink window over the screen takes every stylus stroke, so a stroke
-     * on another field reaches the app only once the session ends. Ctrl+Shift+K puts the keyboard down and ends it, as a
-     * pause in writing does.
+     * While the keyboard's handwriting session lasts, the system's handwriting window over the screen takes every stylus
+     * stroke for the keyboard's ink, so a stroke on another field reaches the app only once the session ends. Ctrl+Shift+K
+     * puts the keyboard down, and the keyboard ends its session on its own up to seconds later: a stroke sent once the
+     * keyboard's insets had gone but before that end was written into the old session, and its field never took focus.
      */
     private fun endWriting() {
         waitFor("the keyboard comes up for the handwriting") { keyboardShown() }
         key(KeyEvent.KEYCODE_K, KeyEvent.META_CTRL_ON or KeyEvent.META_SHIFT_ON)
-        waitFor("Ctrl+Shift+K puts the keyboard and its handwriting down") { !keyboardShown() }
+        waitFor("Ctrl+Shift+K puts the keyboard down") { !keyboardShown() }
+        waitFor("the keyboard's handwriting session to end, its window back to watching strokes") {
+            handwritingWindowFlags()?.contains("SPY") == true
+        }
     }
+
+    /**
+     * The input flags of the system's handwriting window, read from the input dispatcher's window list, or null while the
+     * list holds no such window. Between sessions the window only watches stylus strokes, flagged SPY; once the keyboard
+     * takes a stroke the window loses that flag and passes to the keyboard's process, and the session's end makes a new
+     * watching window (Android's HandwritingEventReceiverSurface and HandwritingModeController). The keyboard's own
+     * onStartStylusHandwriting is no sign of a session: it runs before the system checks the stroke is still under way.
+     * No public call tells an app whether a session is on.
+     */
+    private fun handwritingWindowFlags(): Set<String>? =
+        UiDevice.getInstance(instrumentation).executeShellCommand("dumpsys input").lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.contains("name=$HANDWRITING_WINDOW") && it.contains("inputConfig=") }
+            ?.substringAfter("inputConfig=")?.substringBefore(",")
+            ?.split("|")?.map { it.trim() }?.toSet()
 
     private fun keyboardShown(): Boolean = compose.runOnUiThread {
         compose.activity.window.decorView.rootWindowInsets?.let {
@@ -186,6 +230,7 @@ class StylusJourney {
     /** A stylus stroke across the left half of a field, past the slop that starts handwriting. */
     private fun stroke(field: Rect) {
         val (left, top) = origin()
+        val at = System.currentTimeMillis()
         val y = top + field.center.y
         val from = left + field.left + field.width * 0.2f
         val start = SystemClock.uptimeMillis()
@@ -195,7 +240,44 @@ class StylusJourney {
         }
         inject(stylusEvent(start, start + (STROKE_STEPS + 1) * 16L, MotionEvent.ACTION_UP, from + field.width * 0.3f, y))
         compose.waitForIdle()
+        closeStylusLesson(at)
     }
+
+    /**
+     * A stroke the keyboard never took for handwriting reaches its field as a stylus tap, which happens now and then on a
+     * busy emulator. On such a tap Gboard may open its own stylus lesson, "Try out your stylus", over the app a second or
+     * two later, a window whose own text field then takes every key, so Ctrl+Shift+K never reaches the app. A stroke ends
+     * in the keyboard's handwriting session, which takes the handwriting window's SPY flag away (`handwritingWindowFlags`),
+     * or in Gboard's answer to the tap: the lesson, closed here with its Cancel, or a line in its log saying it shows none.
+     * No public call tells an app either, and only the log tells when Gboard has decided against the lesson.
+     */
+    private fun closeStylusLesson(strokeAt: Long) {
+        waitFor("the stroke to start a handwriting session or Gboard to answer the stylus tap") {
+            handwritingWindowFlags()?.contains("SPY") == false || stylusLessonCancel() != null || lessonDeclinedSince(strokeAt)
+        }
+        stylusLessonCancel()?.let { cancel ->
+            cancel.click()
+            waitFor("Gboard's stylus lesson closes") { stylusLessonCancel() == null }
+        }
+    }
+
+    /**
+     * Whether Gboard logged, since `at` (the device's wall clock in milliseconds), that it shows no stylus lesson: handwriting
+     * started, the lesson's wait was cancelled, or it was not shown. A tap that schedules the lesson logs "Schedule" first.
+     */
+    private fun lessonDeclinedSince(at: Long): Boolean {
+        val lines = UiDevice.getInstance(instrumentation).executeShellCommand("logcat -d -v epoch -s $LESSON_LOG:I").lineSequence()
+            .filter { line -> line.trim().substringBefore(" ").toDoubleOrNull()?.let { it * 1000 >= at } == true }
+            .toList()
+        val scheduled = lines.indexOfLast { "Schedule to show" in it }
+        return lines.withIndex().any { (index, line) ->
+            index > scheduled && LESSON_DECLINED.any { it in line }
+        }
+    }
+
+    /** The Cancel of Gboard's stylus lesson, the one Gboard window that names a dialog's close button, or null. */
+    private fun stylusLessonCancel(): UiObject2? =
+        UiDevice.getInstance(instrumentation).findObject(By.pkg(GBOARD).res("android:id/closeButton"))
 
     private fun stylusEvent(down: Long, at: Long, action: Int, x: Float, y: Float): MotionEvent {
         val properties = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS })
@@ -237,5 +319,11 @@ class StylusJourney {
         /** Longer than the box's move takes to show, so a box that would move has moved. */
         const val STILL_MS = 2_000L
         const val STROKE_STEPS = 8
+        /** The name Android gives the handwriting window on the default display. */
+        const val HANDWRITING_WINDOW = "stylus-handwriting-event-receiver-0"
+        const val GBOARD = "com.google.android.inputmethod.latin"
+        /** Gboard's log tag for its stylus lesson, and its words when it shows none. */
+        const val LESSON_LOG = "StylusEducationPopupDialog"
+        val LESSON_DECLINED = listOf("not shown", "future cancelled")
     }
 }

@@ -15,13 +15,13 @@ source:
   "#stable-or-alpha":
     "0f0cd436ad84740e"
   "#your-other-computers-and-your-phone":
-    "47feb8e1e1005954"
+    "e3ab4e6eccfaba41"
   "#remove-infinitary":
-    "6e29f8f528dc984c"
+    "6659f0c5d2ba7679"
   "#what-deletes-your-saved-work":
     "349e8a9a01aed78c"
   "#reset-infinitary":
-    "a7ac295a17a2ec48"
+    "bf371e77913486ab"
 title: Infinitary aktualisieren und entfernen
 description: Wie jede Art von Installation eine neue stabile Version bekommt und wie du Infinitary entfernst, ohne deine gespeicherte Arbeit zu verlieren.
 ---
@@ -117,7 +117,7 @@ Wenn er sich nicht von selbst aktualisieren kann, etwa weil das Update dort nach
 Ein Ubuntu- oder Fedora-Computer, dessen Updates sich ohne Passwort installieren, wie oben unter Linux, aktualisiert sich von selbst.
 Bis er aktualisiert ist, wartet eine Aufgabe, die dort die neuere Version braucht: Sie bleibt offen, die Aktivität sagt einmal, dass sie auf das Update jenes Computers wartet, und sie geht von selbst weiter, sobald er aktualisiert ist.
 In Einstellungen → **Geräte** zeigt ein Computer mit einer anderen Version in seiner Zeile **Angleichen**.
-Drück darauf, um ihn auf die Version dieses Computers zu bringen, ob diese Version neuer oder älter ist.
+Drück darauf, um ihn auf die Version des Computers zu bringen, auf dem dein erster Offizier lebt, ob diese Version neuer oder älter ist.
 
 Die App, die auf einem Computer geöffnet ist, der deinen ersten Offizier steuert, folgt derselben Version.
 Wenn sie älter ist, holt sie sich diese Version von selbst und startet damit neu, sobald niemand sie dort benutzt.
@@ -127,18 +127,22 @@ Eine Kopie von Homebrew führt ihr Homebrew-Upgrade aus, sobald Homebrew diese V
 Auf einem Windows-PC behält die Arbeit ab ihrem ersten Update eine eigene Kopie von Infinitary, getrennt von der installierten App; die App dort führt dann ihr Installationsprogramm aus, und diese Arbeit läuft weiter.
 Wenn sich diese App nicht von selbst aktualisieren kann, etwa eine Kopie aus einem .deb- oder .rpm-Paket, das nach einem Passwort fragt, sagen ihre Zeile und eine Karte, was dort zu tun ist.
 
-Von einem Computer aus, der deinen ersten Offizier steuert, kannst du auch den Computer aktualisieren, auf dem dein erster Offizier lebt.
-Einstellungen → **Allgemein** hat eine Zeile für Infinitary auf jenem Computer.
-Wenn jener Computer ein Update bereit hat, drück die Schaltfläche mit seinem Namen und **aktualisieren**.
-Infinitary fragt zuerst: Es nennt die laufende Arbeit, die vor dem Neustart fertig wird, und sagt, dass jemand an jenem Computer sein muss, falls die neue Version nicht startet.
+Auf einem Computer, der deinen ersten Offizier steuert, beginnen Updates auf dem Computer, auf dem dein erster Offizier lebt, denn jeder andere Computer folgt dann seiner Version.
+Am Ende von Einstellungen → **Allgemein** beginnt der Update-Bereich mit der Zeile jenes Computers, markiert mit **Erster Offizier**: seine Version, wo sein Update steht und wann er zuletzt gesucht hat.
+**Nach Updates suchen** daneben sucht jetzt für jenen Computer, ebenso **Nach Updates suchen** in der Befehlssuche, **Nach Updates suchen …** im Infinitary-Menü und die runde Schaltfläche oben rechts.
+Wenn er ein Update bereit hat, drück die Schaltfläche mit seinem Namen und **aktualisieren**.
+Infinitary schaut noch einmal nach und fragt dann zuerst: Es nennt die Version, die Computer, die ihm folgen, die laufende Arbeit, die vor dem Neustart fertig wird, und sagt, dass jemand an jenem Computer sein muss, falls die neue Version nicht startet.
 Während diese Arbeit gespeichert wird, verschiebt **Später aktualisieren** das Update.
-Auch dein Telefon kann dieses Update starten, nachdem es dich zuerst gefragt hat.
+Darunter zeigt eine Zeile für jeden deiner anderen Computer seine Version und wie weit er gefolgt ist; der Computer, an dem du bist, ist mit **Dieser Computer** markiert, und ein Computer, der dich vor Ort braucht, bietet **Geräte öffnen** an.
+Auf dem Computer, an dem du bist, stellt **Update-Kanal** den Kanal des Computers ein, auf dem dein erster Offizier lebt und dem jeder andere Computer folgt.
+Der Computer, an dem du bist, bietet oder installiert nie eine neuere Version als die des Computers, auf dem dein erster Offizier lebt.
+Auch dein Telefon kann nach diesem Update suchen und es starten, nachdem es dich zuerst gefragt hat.
 Siehe [Deine anderen Computer](/de/your-other-computers/) und [iPhone und iPad](/de/iphone-and-ipad/).
 
 ## Infinitary entfernen {#remove-infinitary}
 
 Wenn du die App entfernst, bleibt deine gespeicherte Arbeit erhalten, sodass du beim erneuten Installieren von Infinitary dort weitermachst, wo du aufgehört hast.
-Wenn dieser Computer Arbeit für einen anderen ausführt, drück vorher **Verlassen** in Einstellungen → **Geräte**.
+Wenn der Computer, von dem du es entfernst, Arbeit für einen anderen ausführt, drück vorher **Verlassen** in Einstellungen → **Geräte**.
 
 - **Eine Mac-Kopie von der Download-Seite**: Beende Infinitary und zieh es aus „Programme“ in den Papierkorb.
 - **Eine Mac-Kopie von Homebrew**: Führ `brew uninstall --cask infinitary` im Terminal aus.
@@ -164,8 +168,8 @@ Siehe [Ein Computer steht zweimal in der Liste](/de/troubleshooting/#a-computer-
 
 ## Infinitary zurücksetzen {#reset-infinitary}
 
-**Infinitary zurücksetzen**, eine Zeile in Einstellungen → **Allgemein**, setzt Infinitary auf diesem Computer in den Zustand direkt nach der Installation zurück und behält die App.
-Es löscht alles, was Infinitary auf diesem Computer aufbewahrt, darunter Aufgaben, Anmeldungen, Geheimnisse, Einstellungen und gekoppelte Geräte.
+**Infinitary zurücksetzen**, eine Zeile in Einstellungen → **Allgemein**, setzt Infinitary auf dem Computer, den du gerade nutzt, in den Zustand direkt nach der Installation zurück und behält die App.
+Es löscht alles, was Infinitary dort aufbewahrt, darunter Aufgaben, Anmeldungen, Geheimnisse, Einstellungen und gekoppelte Geräte.
 Projekte in deinen eigenen Ordnern behalten jede Datei und jeden Commit.
 Um nur Aufgaben zu löschen, nutze **Aufgabendaten endgültig löschen**, die Zeile darüber.
 

@@ -19,6 +19,7 @@ import { withoutRunnerSession } from "../helpers/runnerSession";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedMockModelCatalog } from "./accountFixtures";
 import { keysWaitForCards } from "./cardArrival";
+import { CLOSED_PROVIDERS_ENV, closedProvidersScript } from "./closedProviders";
 import { launchDiagnostics } from "./launchDiagnostics";
 import { readInMain, rememberApp } from "./mainProcess";
 import { type MockClaudeTurns, writeMockClaudeClient } from "./mockClaudeClient";
@@ -108,13 +109,27 @@ export function packagedEntry(appDir = builtAppDir(), devFlavor = false, version
     const nativePlatform = process.platform;
     // The host's composition reads Linux, so its Keychain stays inert; every
     // other reader - the window, its keys, its menu - reads this computer's.
+    // Electron's own modules read this computer's too, even when the host
+    // composition calls them: they pick native calls by it, and the power
+    // monitor's first listener calls a shutdown hook that exists only in
+    // Linux's Electron, which elsewhere throws and stops the start.
     Object.defineProperty(process, "platform", {
       configurable: true,
-      get: () => (/\\bcreateElectronHost\\b/.test(new Error().stack ?? "") ? "linux" : nativePlatform),
+      get: () => {
+        const stack = new Error().stack ?? "";
+        // Line 0 is the error, line 1 this getter, line 2 what read the platform.
+        const reader = stack.split("\\n")[2] ?? "";
+        return /\\bcreateElectronHost\\b/.test(stack) && !reader.includes("node:electron/")
+          ? "linux"
+          : nativePlatform;
+      },
     });
     app.getAppPath = () => ${JSON.stringify(metadataDir)};
     ${version === undefined ? "" : `app.getVersion = () => ${JSON.stringify(version)};`}
     BrowserWindow.prototype.show = function () {};
+    // A packaged app reads no stand-in address, so its made-up sign-ins'
+    // requests move to the closed port here (tests/e2e/closedProviders.ts).
+    ${closedProvidersScript()}
     await import(${JSON.stringify(pathToFileURL(join(appDir, "out/main/index.js")).href)});
   `,
   );
@@ -517,26 +532,9 @@ export function hermeticEnv(input: {
     // the live pi.dev model catalog (docs/architecture.md §16.3); e2e must
     // stay hermetic, so the suite runs the static-fallback path instead.
     PI_OFFLINE: "1",
-    // A seeded Grok API key's allowance read goes to a port nothing
-    // listens on (9, discard), never to xAI with a made-up key; a spec
-    // that serves the read names its own stub in `env`.
-    INFINITARY_GROK_KEY_URL: "http://127.0.0.1:9/v1/api-key",
-    // So do a seeded Codex, Grok subscription and Kimi Code sign-in's reads,
-    // never to ChatGPT, Grok or Kimi with a made-up token.
-    INFINITARY_CODEX_USAGE_URL: "http://127.0.0.1:9/backend-api/wham/usage",
-    INFINITARY_GROK_USAGE_URL:
-      "http://127.0.0.1:9/grok_api_v2.GrokBuildBilling/GetGrokCreditsConfig",
-    INFINITARY_KIMI_USAGE_URL: "http://127.0.0.1:9/coding/v1/usages",
-    // A seeded Claude login's allowance read goes there too, never to
-    // Anthropic with a made-up token, whose answer (a 429 or a 401) would
-    // make the row depend on the network.
-    INFINITARY_CLAUDE_USAGE_URL: "http://127.0.0.1:9/api/oauth/usage",
-    // A seeded Copilot sign-in's allowance read goes there too, never to
-    // GitHub with a made-up token, whose answer would make the row depend on
-    // the network; a spec that serves the read names its own stub in `env`.
-    INFINITARY_COPILOT_USAGE_URL: "http://127.0.0.1:9/copilot_internal/user",
-    // An OpenCode Go key's allowance read goes there too, never to OpenCode.
-    INFINITARY_OPENCODE_GO_USAGE_URL: "http://127.0.0.1:9/inference/go/v1/usage",
+    // Every made-up sign-in's turns and allowance reads go to a port nothing
+    // listens on (9, discard), never to the provider (`closedProviders.ts`).
+    ...CLOSED_PROVIDERS_ENV,
     // A decision asked of Gemini Decision 1 goes there too, never to Google
     // with a made-up key; a spec that serves it names its own stub in `env`.
     INFINITARY_GEMINI_DECISIONS_URL: "http://127.0.0.1:9/gemini-decisions",
@@ -549,6 +547,14 @@ export function hermeticEnv(input: {
     // port, never to Infinitary's real relay (docs/phone-push.md); a spec that
     // tests pushes names its own stand-in in `env`.
     INFINITARY_PUSH_RELAY_URL: "http://127.0.0.1:9/v1/push",
+    // A card menu's sharing read and every card link go to the same unused port, never to
+    // Infinitary's share service (docs/card-links.md); a spec that shares a card serves its stand-in in `env`.
+    INFINITARY_SHARE_SERVICE_URL: "http://127.0.0.1:9",
+    // Git the app's git endpoint passes on to a code host goes to the same
+    // unused port, never to the host with a made-up sign-in; a spec that
+    // serves a stand-in host names it in `env` (docs/forge.md, "Crew git
+    // through the app").
+    INFINITARY_GIT_UPSTREAM_URL: "http://127.0.0.1:9",
     // A task browser resolves only the names a spec gives it, so no page
     // reaches a real network (docs/task-browser.md, "Where a page may go").
     INFINITARY_TASK_BROWSER_HOSTS: "{}",
@@ -562,10 +568,15 @@ export function hermeticEnv(input: {
     INFINITARY_BRAVE_SEARCH_URL: "http://127.0.0.1:9/res/v1/web/search",
     INFINITARY_EXA_SEARCH_URL: "http://127.0.0.1:9/search",
     // A call's live voice and a Gemini key's model list go to the same
-    // unused port, never to xAI or Google; a spec that holds a call names
+    // unused port, never to a provider; a spec that holds a call names
     // the stand-in voice in `env` (docs/live-voice.md, "Stand-ins").
     INFINITARY_LIVE_VOICE_GROK_URL: "ws://127.0.0.1:9/v1/realtime",
     INFINITARY_LIVE_VOICE_GEMINI_URL: "http://127.0.0.1:9",
+    INFINITARY_LIVE_VOICE_OPENAI_URL: "ws://127.0.0.1:9/v1",
+    INFINITARY_LIVE_VOICE_OPENROUTER_URL: "ws://127.0.0.1:9/api/alpha/realtime",
+    // A journey's call waits on the window and the first mate, so a quiet
+    // close at the real 30 s could land between its steps; an hour never does.
+    INFINITARY_LIVE_VOICE_QUIET_MS: "3600000",
     // Only an explicit Chrome trial may use an installed browser.
     INFINITARY_TASK_BROWSER_ENGINE:
       process.env.INFINITARY_TASK_BROWSER_ENGINE === "chrome" ? "chrome" : "built-in",
@@ -582,6 +593,17 @@ export function hermeticEnv(input: {
     // the first mate, which with no signed-in model puts up a sign-in card
     // the journey never asked for. A spec names another level in `env`.
     INFINITARY_MEMORY_PRESSURE: "normal",
+    // Every runtime's crewmates and first mate are served the app's tools, not
+    // commands, unless the spec names another setting (docs/axi-commands.md,
+    // "The switch"): a journey runs at a release version, where Claude crewmates
+    // are served commands, and the stand-in models script tool calls. A spec
+    // that reads the shipped switch names an empty setting.
+    INFINITARY_APP_TOOL_COMMANDS: "none",
+    // Every disk's free space is the spec's 200 GiB, never this computer's
+    // own (docs/heavy-runs.md, "A disk filling"): a nearly full runner's Disk
+    // low line lands among the lines a journey counts in Activity. A spec
+    // names another amount in `env`.
+    INFINITARY_DISK_FREE_GIB: "200",
     // The computer's size is the common 16 GB, eight-processor one's, never
     // the runner's own (src/core/browser/browserLimit.ts): it runs four task
     // browsers, where a small runner would run one or two. A spec names

@@ -13,6 +13,10 @@
     {
       "name": "Bundled files",
       "why": "Ships with the app for the crew and a crewmate's shell to read or run"
+    },
+    {
+      "name": "Web",
+      "why": "Runs in the browser of anyone with a shared card's link"
     }
   ],
   "parts": [
@@ -57,6 +61,12 @@
       "path": "tailscale-helper",
       "about": "Small Go tsnet program that joins Tailscale as this computer's own device and forwards raw streams",
       "group": "Desktop app"
+    },
+    {
+      "name": "share page",
+      "path": "src/share-page",
+      "about": "The page a shared card's link opens: unseals the card, frames it, and carries votes and notes",
+      "group": "Web"
     },
     {
       "name": "ios",
@@ -151,6 +161,10 @@
     {
       "name": "search services you add",
       "about": "Brave Search and Exa, reached with the person's own API key once they add them to Web search"
+    },
+    {
+      "name": "share service",
+      "about": "The service that keeps sealed shared cards and relays their votes and notes"
     }
   ],
   "links": [
@@ -207,7 +221,7 @@
     {
       "from": "main",
       "to": "the system",
-      "why": "keeps secrets, notifies and starts at login"
+      "why": "keeps secrets, notifies, starts at login and keeps a working computer from idle sleep"
     },
     {
       "from": "main",
@@ -262,7 +276,7 @@
     {
       "from": "core",
       "to": "GitHub, GitLab and Bitbucket",
-      "why": "opens changes, reads checks, merges and files /feedback reports"
+      "why": "opens changes, reads checks, merges, passes git with the sign-in added and files /feedback reports"
     },
     {
       "from": "core",
@@ -322,7 +336,7 @@
     {
       "from": "ios",
       "to": "core",
-      "why": "reads a paired Mac over the connection, and asks a computer that keeps a copy to take over"
+      "why": "reads a paired Mac over the connection, calls its first mate, and asks a computer that keeps a copy to take over"
     },
     {
       "from": "ios",
@@ -383,6 +397,21 @@
       "from": "runbooks",
       "to": "renderer",
       "why": "the batches panel draws with the design library"
+    },
+    {
+      "from": "share page",
+      "to": "shared",
+      "why": "seals and unseals, builds the card's frame, words"
+    },
+    {
+      "from": "share page",
+      "to": "share service",
+      "why": "reads the sealed card, live votes and notes, reports"
+    },
+    {
+      "from": "core",
+      "to": "share service",
+      "why": "sends a card the person shares as a link, sealed, reads its votes and notes as the owner, and ends its link"
     }
   ]
 }

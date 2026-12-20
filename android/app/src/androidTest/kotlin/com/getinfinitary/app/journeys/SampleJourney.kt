@@ -8,7 +8,9 @@ import android.view.KeyEvent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
@@ -30,6 +32,7 @@ import com.getinfinitary.app.JoinedStore
 import com.getinfinitary.app.MainActivity
 import com.getinfinitary.app.PhoneKeys
 import com.getinfinitary.kit.PhoneKeptMacs
+import com.getinfinitary.kit.PhoneMessages
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,9 +47,9 @@ import java.security.KeyStore
  * The first screen's sample (docs/android.md, "The sample"; the iPhone's `testSample`): made-up cards, tasks and
  * Activity drawn by the app's own views, with no computer joined. Data: the sample's own English words from the
  * catalog. Completion: the first screen says the app needs Infinitary on a computer and links the downloads page; a
- * hardware keyboard opens the sample; a message and a reply get the sample's fixed answer; an answered card leaves and
- * its task is done; a started task's Crewmate tab reads; pinning a task from its row's long press is refused in the
- * sample's words; Settings names the sample; Your computer and the line under the bar each leave to the first screen;
+ * hardware keyboard opens the sample; a card's Report sends nothing and says so; a message and a reply get the sample's
+ * fixed answer; an answered card leaves and its task is done; a started task's Crewmate tab reads; pinning a task from
+ * its row's long press is refused in the sample's words; Settings names the sample; Your computer and the line under the bar each leave to the first screen;
  * and the phone keeps no joined computer and makes no key. The `sample` part of the Android check
  * (scripts/android-test-plan.ts). The emulator starts with the app's data cleared, so nothing is joined.
  */
@@ -93,6 +96,21 @@ class SampleJourney {
         waitFor("the sample's photo card") { exists(photo) }
         compose.onNodeWithText("This is a sample with made-up work.").assertExists()
         compose.onNodeWithTag("leave-sample").assertExists()
+
+        // Report sits in the top bar of a card a model wrote (docs/sharing.md, "A report of a model's words"): Send waits for
+        // a reason, and the sample's Send says it sent nothing, then points to /feedback; the head's Done closes the sheet.
+        compose.onNode(hasTestTag("card-report") and hasAnyAncestor(photo)).performClick()
+        waitFor("the Report sheet") { exists(hasTestTag("report-sheet")) }
+        compose.onNodeWithTag("report-send").assertIsNotEnabled()
+        compose.onNodeWithTag("report-reason-offensive").performScrollTo().performClick()
+        compose.onNodeWithTag("report-send").performScrollTo().assertIsEnabled().performClick()
+        waitFor("the sample's line under Send") {
+            exists(hasTestTag("report-line") and hasText("This is the sample, so nothing was sent."))
+        }
+        compose.onNodeWithTag("report-more").assertExists()
+        compose.onNodeWithTag("report-send").assertDoesNotExist()
+        compose.onNodeWithTag("viewer-done").performClick()
+        waitFor("the Report sheet to close") { !exists(hasTestTag("report-sheet")) }
 
         // A message to the first mate gets the sample's one fixed reply, and stays on this phone.
         compose.onNodeWithTag("message-input").performTextInput("When is the plant swap?")
@@ -151,9 +169,16 @@ class SampleJourney {
         // Settings' Your computer row names the sample and says it is one, rather than a reach.
         key(KeyEvent.KEYCODE_COMMA, KeyEvent.META_CTRL_ON)
         waitFor("Settings' Your computer row") { exists(hasTestTag("settings-computer")) }
-        assertTrue("The row names the sample", exists(hasAnyAncestor(hasTestTag("settings-computer")) and hasText("Sample computer · Sample", substring = true)))
+        assertTrue("The row names the sample", exists(hasAnyAncestor(hasTestTag("settings-computer")) and hasText("Sample computer")))
+        assertTrue("The row says it is the sample", exists(hasAnyAncestor(hasTestTag("settings-computer")) and hasText("Sample")))
         // The sheet's window takes focus a moment after the sheet composes; a key sent before then reaches the workspace.
         waitFor("the Settings sheet to hold focus") { exists(isFocused() and hasAnyDescendant(hasTestTag("settings-computer"))) }
+        // The sample sets up no notifications, so This phone's side has no Notifications row (INF-14041).
+        compose.onNodeWithTag("settings-side-phone").performClick()
+        waitFor("This phone's side") { exists(hasTestTag("settings-about")) }
+        assertFalse("The sample offers no Notifications", exists(hasTestTag("settings-notifications")))
+        compose.onNodeWithTag("settings-side-computer").performClick()
+        waitFor("the First mate side") { exists(hasTestTag("settings-computer")) }
         key(KeyEvent.KEYCODE_ESCAPE)
         waitFor("Settings to close") { !exists(hasTestTag("settings-computer")) }
         // The sheet's window leaves a moment after its content does; a key sent before the workspace's window takes focus
@@ -164,6 +189,10 @@ class SampleJourney {
         key(KeyEvent.KEYCODE_I, KeyEvent.META_CTRL_ON)
         waitFor("Your computer") { exists(hasTestTag("home-name")) }
         compose.onNode(hasTestTag("home-name") and hasText("Sample computer")).assertExists()
+        // Under the sample, what this phone may do and that the conversation stays there, with no Tailscale (INF-14041).
+        compose.onNodeWithTag("this-phone-capability").assertExists()
+        compose.onNodeWithText(PhoneMessages.`phoneSettingsConversationStays`(`computer` = PhoneMessages.`phoneSampleComputer`())).assertExists()
+        assertFalse("The sample offers no Tailscale", exists(hasTestTag("tailscale-section")))
         assertFalse("The sample's page leaves no computer", exists(hasTestTag("computer-leave")))
         waitFor("Leave the sample to take focus") { exists(hasTestTag("computer-leave-sample") and isFocused()) }
         key(KeyEvent.KEYCODE_ENTER)

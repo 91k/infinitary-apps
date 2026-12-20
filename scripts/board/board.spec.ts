@@ -317,10 +317,8 @@ for (let s = 0; s < ${COVER_LIMIT_S}; s++) $.NSRunLoop.currentRunLoop.runUntilDa
  * starts the built app (`tests/e2e/launch.ts`, `shippedChromiumEntry`, is
  * the same kind of entry). It gives the app its own version too, as
  * Electron does for an app it starts from the app's folder: started from this
- * entry, the window would read Electron's version instead, keep its compiled
- * code apart from the background run's, which reads the app's, and each would
- * remove the other's (src/main/compileCache.ts), so every launch after a run
- * started would compile all its code again.
+ * entry, the window would read Electron's version instead of the one the
+ * background run reads.
  */
 function boardEntry(): string {
   const appDir = process.cwd();
@@ -524,10 +522,9 @@ async function requestsFor(
 }
 
 /**
- * The read question is answered once its crewmate has ended its turn; the
- * requests it caused are those until then. The first mate hears the
- * crewmate's report later, at a time of the app's own choosing, so a wake
- * after the answer is not counted.
+ * The read question is answered once the first mate has ended the turn that
+ * read the files and showed its answer; the requests it caused are those
+ * until then, so a later wake of the first mate is not counted.
  */
 async function readAnswered(
   provider: MockProviderServer,
@@ -539,21 +536,33 @@ async function readAnswered(
     await wait(1_000);
   }
   const asked = provider.allRequestBodies().map((body) => requestReading(body).kind);
-  throw new Error(`The read question's crewmate never finished. Requests: ${asked.join(", ")}.`);
+  throw new Error(`The read question's answer never finished. Requests: ${asked.join(", ")}.`);
 }
+
+/** The first mate's commands on, as an alpha build serves them (docs/axi-commands.md, "The switch"). */
+const COMMANDS_ON = { INFINITARY_APP_TOOL_COMMANDS: "all" };
 
 /**
  * The requests a hello and the read question cost, with the first mate on
  * the seat named: Claude through its own client, or the stand-in's own
- * provider through Pi.
+ * provider through Pi, its commands on, since only then does it read a
+ * project itself.
  */
 async function messages(seat: "claude" | "pi") {
   const question = readQuestion();
   const provider = await startMockProvider({ scenarios: [hello(), question.scenario] });
   const open = (userDataDir?: string) =>
     seat === "claude"
-      ? launchClaudeSeat({ mockProvider: provider, ...(userDataDir ? { userDataDir } : {}) })
-      : launchApp({ reuseMockProvider: provider, ...(userDataDir ? { userDataDir } : {}) });
+      ? launchClaudeSeat({
+          mockProvider: provider,
+          env: COMMANDS_ON,
+          ...(userDataDir ? { userDataDir } : {}),
+        })
+      : launchApp({
+          reuseMockProvider: provider,
+          env: COMMANDS_ON,
+          ...(userDataDir ? { userDataDir } : {}),
+        });
   try {
     // The first launch makes the profile, and the seat; the project is
     // added while the app is closed, as its one writer requires.
@@ -565,7 +574,7 @@ async function messages(seat: "claude" | "pi") {
     seedReadProject(userDataDir);
     const launched =
       seat === "claude"
-        ? await launchClaudeSeat({ mockProvider: provider, userDataDir, homeDir })
+        ? await launchClaudeSeat({ mockProvider: provider, userDataDir, homeDir, env: COMMANDS_ON })
         : await open(userDataDir);
     try {
       const hello = await requestsFor(launched.page, provider, HELLO);

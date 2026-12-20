@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.content.contentReceiver
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -24,10 +25,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -73,6 +77,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -83,6 +88,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import com.getinfinitary.kit.PhoneCardLinks
 import com.getinfinitary.kit.PhoneError
 import com.getinfinitary.kit.PhoneIntent
 import com.getinfinitary.kit.PhoneLastRound
@@ -90,6 +96,7 @@ import com.getinfinitary.kit.PhoneConversation
 import com.getinfinitary.kit.PhoneConversationRound
 import com.getinfinitary.kit.PhoneLimits
 import com.getinfinitary.kit.PhoneMessages
+import com.getinfinitary.kit.PhoneOutputReport
 import com.getinfinitary.kit.PhonePictureBudget
 import com.getinfinitary.kit.PhoneRequest
 import com.getinfinitary.kit.PhoneSession
@@ -116,6 +123,8 @@ private const val READING_MS = 15_000L
  * keyboard's own. A copied picture pastes in as one more photo. For a minute after the computer names the newest
  * message, a revert icon beside it takes it back, and a long press on it (or the context-menu key) offers Revert and
  * Edit, whose send replaces it (docs/android.md, "The message box and the Conversation").
+ * Call takes Send's place while there is nothing to send, and during a call the box grows by the call's row
+ * (PhoneCallViews.kt).
  * While the box holds the software keyboard, the keyboard-down button sits just before send, on send's center line.
  *
  * `onItsSide` is a phone on its side, where the box draws no last rounds, as the iPhone's composer on its side, so the
@@ -139,6 +148,7 @@ fun MessageBox(
      * Send beside its first line, where the words start.
      */
     onTop: Boolean = false,
+    call: () -> Unit = {},
 ) {
     val palette = LocalPalette.current
     val context = LocalContext.current
@@ -161,7 +171,12 @@ fun MessageBox(
     val loading = adding > 0
     var sending by remember { mutableStateOf<String?>(null) }
     var focused by remember { mutableStateOf(false) }
+    // Report on the first mate's reply opens its sheet over the box (docs/sharing.md, "A report of a model's words").
+    var reportingReply by rememberSaveable { mutableStateOf(false) }
     val hides = focused && WindowInsets.isImeVisible
+    val onCall by session.call.shown.collectAsState()
+    // Call stands where Send does while there is nothing to send.
+    val callInSendsPlace = offersCall(session) && !onCall.on && text.isBlank() && photos.isEmpty() && !loading
 
     val rounds by session.stripRounds.collectAsState()
     // The sent words stand as the newest round until the computer's own last turn moves past the mark taken at the tap.
@@ -283,6 +298,7 @@ fun MessageBox(
         )
         val mark = TurnMark.of(lastTurn)
         field.clearText(); photos.clear(); problem = null; replacing = null
+        session.call.dismissProblem()
         sending = words.trim().ifEmpty { PhoneMessages.`phoneComposerPictureOnly`() }
         sentFrom = mark
         lost = false
@@ -308,7 +324,22 @@ fun MessageBox(
         Modifier.fillMaxWidth().widthIn(max = 720.dp).padding(horizontal = PhoneTheme.space4).padding(bottom = PhoneTheme.space2),
         verticalArrangement = Arrangement.spacedBy(PhoneTheme.space2),
     ) {
-        if (!onItsSide) LastRounds(rounds, sending, busy, cardUp || onTop, openConversation, revertible, revert = { ask -> session.launch { takeBack(ask) } }, edit = ::edit)
+        if (!onItsSide) {
+            val caption = onCall.caption
+            if (caption != null) {
+                // The round recorded before what is being said stands above it, as any older one does.
+                if (!cardUp && !onTop) rounds.firstOrNull()?.let { before ->
+                    Round(
+                        before, "last-turn-older", Modifier.alpha(0.5f), busy = false, sending = false, open = openConversation,
+                        report = if (PhoneOutputReport.reportable(before.reply)) { { reportingReply = true } } else null,
+                    )
+                }
+                PhoneCallCaptionLines(caption, working = onCall.working || busy)
+            } else LastRounds(
+                rounds, sending, busy, cardUp || onTop, openConversation, revertible, revert = { ask -> session.launch { takeBack(ask) } }, edit = ::edit,
+                report = { reportingReply = true },
+            )
+        }
         // The Mac's mark on a recalled draft: an Edit put the newest message's words back, and the next send replaces it;
         // the cross drops the mark and keeps the words, so the next send goes as a new message.
         if (replaces != null) {
@@ -325,33 +356,41 @@ fun MessageBox(
             }
         }
         Column(
-            Modifier.fillMaxWidth().floating(haze, RoundedCornerShape(24.dp), palette, frosted, over).padding(PhoneTheme.space2)
+            Modifier.fillMaxWidth().floating(haze, RoundedCornerShape(24.dp), palette, frosted, over)
+                .then(if (onCall.on) Modifier.border(1.dp, palette.accent.copy(alpha = 0.5f), RoundedCornerShape(24.dp)) else Modifier).padding(PhoneTheme.space2)
                 .testTag(if (aside) "message-box-aside" else "message-box"),
         ) {
             if (photos.isNotEmpty()) {
                 PhotoChips(photos, "photo-chip") { photos.remove(it) }
                 Spacer(Modifier.size(PhoneTheme.space2))
             }
-            Row(verticalAlignment = if (onTop) Alignment.Top else Alignment.CenterVertically) {
+            // At the top, four lines tall, the first line centers on Photos and Send, which stand beside it: each control's
+            // middle and the first line's middle share one line, at any font size.
+            val firstLine = with(LocalDensity.current) { PhoneFonts.body.lineHeight.roundToPx() }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val middle = if (onTop) Modifier.alignBy { it.measuredHeight / 2 } else Modifier
                 if (canChange) {
                     IconButton(
                         onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                         enabled = !loading && PhonePictureBudget.hasRoom(photos.map { it.data.size }, sets),
-                        modifier = Modifier.size(44.dp).testTag("photos-button")
+                        modifier = middle.size(44.dp).testTag("photos-button")
                             .semantics { contentDescription = PhoneMessages.`phoneComposerPhotos`() },
                     ) { Icon(PhoneIcons.image, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(20.dp)) }
                 }
-                // At the top the first line centers on Photos and Send, which stand beside it.
-                Box(Modifier.weight(1f).padding(horizontal = PhoneTheme.space2).padding(top = if (onTop) 6.dp else 0.dp), contentAlignment = if (onTop) Alignment.TopStart else Alignment.CenterStart) {
-                    if (text.isEmpty()) Text(PhoneMessages.`phoneComposerPlaceholder`(), style = PhoneFonts.body, color = palette.muted, maxLines = 1,
+                Box(
+                    Modifier.weight(1f).then(if (onTop) Modifier.alignBy { firstLine / 2 } else Modifier).padding(horizontal = PhoneTheme.space2),
+                    contentAlignment = if (onTop) Alignment.TopStart else Alignment.CenterStart,
+                ) {
+                    if (text.isEmpty()) Text(if (onCall.on) PhoneMessages.`phoneCallPlaceholder`() else PhoneMessages.`phoneComposerPlaceholder`(), style = PhoneFonts.body, color = palette.muted, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                     BasicTextField(
                         state = field,
                         textStyle = PhoneFonts.body.copy(color = palette.text), cursorBrush = SolidColor(palette.accent),
                         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = if (onTop) 4 else 1, maxHeightInLines = if (short) 2 else 6),
+                        decorator = LinesCentered,
                         // A computer that lets the phone only read takes words alone, so there a copied picture offers no Paste.
                         modifier = (if (canChange) Modifier.contentReceiver { takePictures(it, ::addPhotos) } else Modifier)
-                            .fillMaxWidth().heightIn(min = 32.dp).focusRequester(input).testTag("message-input").tabLeavesField().stylusField(LocalStylus.current)
+                            .fillMaxWidth().focusRequester(input).testTag("message-input").tabLeavesField().stylusField(LocalStylus.current)
                             .onFocusChanged { focused = it.isFocused }
                             .onPreviewKeyEvent { event ->
                                 if (event.type == KeyEventType.KeyDown && PhoneKeyCommand.Send.matches(event)) {
@@ -362,14 +401,18 @@ fun MessageBox(
                 }
                 // Send's circle is drawn 48 dp wide, Material's minimum touch size, 4 dp past each side of its 40 dp box, so 12 dp
                 // of room beside this circle leaves 8 dp between the two circles.
-                if (hides) HideKeyboardButton(circle = 40.dp, width = 40.dp + PhoneTheme.space3 * 2, height = 40.dp)
-                IconButton(
+                if (hides) Box(middle) { HideKeyboardButton(circle = 40.dp, width = 40.dp + PhoneTheme.space3 * 2, height = 40.dp) }
+                if (callInSendsPlace) Box(middle) { PhoneCallButton(call) } else IconButton(
                     onClick = ::send, enabled = canSend,
-                    modifier = Modifier.size(40.dp).background(if (canSend) palette.accent else palette.raised, CircleShape)
+                    modifier = middle.size(40.dp).background(if (canSend) palette.accent else palette.raised, CircleShape)
                         .testTag("send-button").semantics { contentDescription = PhoneMessages.`phoneCommonSend`() },
                 ) { Icon(PhoneIcons.send, contentDescription = null, tint = if (canSend) palette.onAccent else palette.muted, modifier = Modifier.size(18.dp)) }
+                // A phone on its side has no height to spare, so there the call's row stands beside the words.
+                if (onCall.on && onItsSide) PhoneCallRow(session.call, Modifier.width(260.dp))
             }
+            if (onCall.on && !onItsSide) PhoneCallRow(session.call)
         }
+        onCall.problem?.let { PhoneCallNotice(it, session.mac.collectAsState().value.name, call) }
         val line = when {
             loading -> PhoneMessages.`phoneComposerAddingPhotos`()
             problem != null -> problem
@@ -380,6 +423,17 @@ fun MessageBox(
         // The computer's own update, while the versions differ or it moves on (docs/android.md, "Updating the computer").
         if (!session.isSample && !short) HomeUpdateControls(session)
     }
+    if (reportingReply) ReportSheet(session, PhoneOutputReport.Target.Reply) { reportingReply = false }
+}
+
+/**
+ * The message box field's lines, at least 32 dp tall and centered in that height. Compose sets a field's lines at the top
+ * of its height, while the box centers the hint beside them, so centering them here keeps the cursor and a one-line
+ * message level with the hint. The lines keep the field's whole width, so a line written right to left still starts at
+ * the field's right edge.
+ */
+private val LinesCentered = TextFieldDecorator { lines ->
+    Box(Modifier.fillMaxWidth().heightIn(min = 32.dp).wrapContentHeight(), propagateMinConstraints = true) { lines() }
 }
 
 /**
@@ -402,6 +456,7 @@ private fun LastRounds(
     revertible: String?,
     revert: (String) -> Unit,
     edit: (PhoneConversationRound, String) -> Unit,
+    report: () -> Unit,
 ) {
     val newest = sending?.let { PhoneConversationRound.held(PhoneLastRound(it, null), "sending") } ?: rounds.firstOrNull() ?: return
     val older = when {
@@ -418,10 +473,14 @@ private fun LastRounds(
     }
     val olderAlpha by animateFloatAsState(if (faded) 0f else 0.5f, tween(700), label = "older-round")
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PhoneTheme.space3)) {
-        older?.let { Round(it, "last-turn-older", Modifier.alpha(olderAlpha), busy = false, sending = false, open = if (faded) null else open) }
+        older?.let {
+            Round(it, "last-turn-older", Modifier.alpha(olderAlpha), busy = false, sending = false, open = if (faded) null else open,
+                report = report.takeIf { _ -> !faded && PhoneOutputReport.reportable(it.reply) })
+        }
         val moves = revertible?.takeIf { sending == null && newest.card == null && it == newest.askId }
             ?.let { ask -> TakeBackMoves(revert = { revert(ask) }, edit = { edit(newest, ask) }) }
-        Round(newest, "last-turn", Modifier, busy = busy && sending == null, sending = sending != null, open = open, moves = moves)
+        Round(newest, "last-turn", Modifier, busy = busy && sending == null, sending = sending != null, open = open, moves = moves,
+            report = report.takeIf { sending == null && PhoneOutputReport.reportable(newest.reply) })
     }
 }
 
@@ -442,14 +501,18 @@ private fun Round(
     sending: Boolean,
     open: (() -> Unit)?,
     moves: TakeBackMoves? = null,
+    report: (() -> Unit)? = null,
 ) {
     val palette = LocalPalette.current
     var menu by remember { mutableStateOf(false) }
+    var replyMenu by remember { mutableStateOf(false) }
     val press = if (open != null) Modifier.clickable(onClick = open) else Modifier
-    // The context-menu key, and Shift+F10, open the newest message's Revert and Edit from a keyboard.
-    val keys = if (moves == null) Modifier else Modifier.onPreviewKeyEvent { event ->
+    // The context-menu key, and Shift+F10, open the newest message's Revert and Edit from a keyboard, with Report beside
+    // them for its reply; a round with only a reply to report opens Report alone.
+    val keys = if (moves == null && report == null) Modifier else Modifier.onPreviewKeyEvent { event ->
         if (event.type == KeyEventType.KeyDown && (event.key == Key.Menu || (event.key == Key.F10 && event.isShiftPressed))) {
-            menu = true; true
+            if (moves != null) menu = true else replyMenu = true
+            true
         } else false
     }
     val card = round.card
@@ -477,7 +540,7 @@ private fun Round(
                             maxLines = 1, softWrap = false, modifier = Modifier.testTag("$tag-reverted"))
                         Box(Modifier.weight(1f, fill = false)) {
                             Bubble(round, tag, open, moves?.let { { menu = true } })
-                            moves?.let { TakeBackMenu(menu, { menu = false }, it) }
+                            moves?.let { TakeBackMenu(menu, { menu = false }, it, report) }
                         }
                     }
                 }
@@ -488,17 +551,25 @@ private fun Round(
             Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).background(if (working) palette.hot else palette.accent, CircleShape))
                 Spacer(Modifier.size(PhoneTheme.space2))
-                Text(
-                    when {
-                        reply != null -> reply.shown
-                        sending -> PhoneMessages.`phoneCommonSendingEllipsis`()
-                        else -> PhoneMessages.`phoneComposerWorking`()
-                    },
-                    style = PhoneFonts.subheadline,
-                    color = when { reply?.problem == true -> palette.danger; reply != null -> palette.secondary; else -> palette.muted },
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag(if (sending && reply == null) "last-turn-sending" else "$tag-reply"),
-                )
+                Box {
+                    val tap by rememberUpdatedState(open)
+                    // A long press on words a model wrote offers Report; a tap still opens the Conversation.
+                    val reports = if (report == null) Modifier else Modifier
+                        .pointerInput(Unit) { detectTapGestures(onTap = { tap?.invoke() }, onLongPress = { replyMenu = true }) }
+                        .semantics { onLongClick { replyMenu = true; true } }
+                    Text(
+                        when {
+                            reply != null -> reply.shown
+                            sending -> PhoneMessages.`phoneCommonSendingEllipsis`()
+                            else -> PhoneMessages.`phoneComposerWorking`()
+                        },
+                        style = PhoneFonts.subheadline,
+                        color = when { reply?.problem == true -> palette.danger; reply != null -> palette.secondary; else -> palette.muted },
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.then(reports).testTag(if (sending && reply == null) "last-turn-sending" else "$tag-reply"),
+                    )
+                    report?.let { ReplyMenu(replyMenu, { replyMenu = false }, it, tag) }
+                }
             }
         } else if (card == null) {
             Spacer(Modifier.fillMaxWidth().height(24.dp))
@@ -571,19 +642,25 @@ private fun Bubble(round: PhoneConversationRound, tag: String, open: (() -> Unit
     val gestures = if (menu == null) Modifier else Modifier
         .pointerInput(Unit) { detectTapGestures(onTap = { tap?.invoke() }, onLongPress = { hold?.invoke() }) }
         .semantics { onLongClick { hold?.invoke(); true } }
-    Text(
-        if (round.kind == PhoneConversationRound.Kind.choice) PhoneMessages.`shellConversationChose`(`label` = round.cue) else round.cue,
-        style = PhoneFonts.subheadline.copy(textDecoration = if (struck) TextDecoration.LineThrough else null),
-        color = if (struck) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.background(if (struck) palette.background else palette.raised, shape)
+    Row(
+        Modifier.background(if (struck) palette.background else palette.raised, shape)
             .then(if (struck) Modifier.background(palette.text.copy(alpha = 0.04f), shape) else Modifier)
-            .then(gestures).padding(horizontal = PhoneTheme.space3, vertical = 6.dp).testTag("$tag-you"),
-    )
+            .then(gestures).padding(horizontal = PhoneTheme.space3, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (round.spoken) PhoneSpokenMark()
+        Text(
+            if (round.kind == PhoneConversationRound.Kind.choice) PhoneMessages.`shellConversationChose`(`label` = round.cue) else round.cue,
+            style = PhoneFonts.subheadline.copy(textDecoration = if (struck) TextDecoration.LineThrough else null),
+            color = if (struck) palette.muted else palette.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag("$tag-you"),
+        )
+    }
 }
 
-/** The long press's menu on the newest message: Revert, then Edit, as the iPhone's. */
+/** The long press's menu on the newest message: Revert, then Edit, as the iPhone's, then Report for its reply when it has one. */
 @Composable
-private fun TakeBackMenu(open: Boolean, close: () -> Unit, moves: TakeBackMoves) {
+private fun TakeBackMenu(open: Boolean, close: () -> Unit, moves: TakeBackMoves, report: (() -> Unit)?) {
     val palette = LocalPalette.current
     // A menu is a window of its own, so it says again that its tags are its views' names.
     DropdownMenu(open, onDismissRequest = close, containerColor = palette.panel, modifier = Modifier.semantics { testTagsAsResourceId = true }) {
@@ -599,7 +676,29 @@ private fun TakeBackMenu(open: Boolean, close: () -> Unit, moves: TakeBackMoves)
             onClick = { close(); moves.edit() },
             modifier = Modifier.testTag("last-turn-menu-edit"),
         )
+        report?.let { ReportItem(close, it, "last-turn-menu-report") }
     }
+}
+
+/** The long press's menu on the first mate's reply: Report, as the iPhone's. */
+@Composable
+private fun ReplyMenu(open: Boolean, close: () -> Unit, report: () -> Unit, tag: String) {
+    val palette = LocalPalette.current
+    // A menu is a window of its own, so it says again that its tags are its views' names.
+    DropdownMenu(open, onDismissRequest = close, containerColor = palette.panel, modifier = Modifier.semantics { testTagsAsResourceId = true }) {
+        ReportItem(close, report, "$tag-reply-report")
+    }
+}
+
+@Composable
+private fun ReportItem(close: () -> Unit, report: () -> Unit, tag: String) {
+    val palette = LocalPalette.current
+    DropdownMenuItem(
+        text = { Text(PhoneMessages.`phoneReportReply`(), style = PhoneFonts.body, color = palette.text) },
+        leadingIcon = { Icon(PhoneIcons.flag, contentDescription = null, tint = palette.secondary, modifier = Modifier.size(18.dp)) },
+        onClick = { close(); report() },
+        modifier = Modifier.testTag(tag),
+    )
 }
 
 /**
@@ -617,6 +716,12 @@ class MessageDraft(val text: TextFieldState, val replacing: MutableState<String?
     /** Words a starter or a panel points with go in front of what is typed, as the iPhone's composer puts a draft. */
     fun put(words: String) {
         text.setTextAndPlaceCursorAtEnd(if (text.text.isEmpty()) words else "$words ${text.text}")
+        puts.intValue++
+    }
+
+    /** A quote goes after what is typed, a blank line between them, as the Mac's message box takes Use in my reply. */
+    fun quote(words: String) {
+        text.setTextAndPlaceCursorAtEnd(PhoneCardLinks.putInReply(text.text.toString(), words))
         puts.intValue++
     }
 

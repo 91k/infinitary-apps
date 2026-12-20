@@ -9,6 +9,8 @@ import {
   type DecisionUseSwitches,
 } from "@shared/decisionUses";
 import { describe, expect, it, vi } from "vitest";
+import { CLASSIFIER_MAX_OUTPUT_TOKENS } from "../orchestrator/seat";
+import type { SessionSpec } from "../session/session";
 import { type AppDatabase, openInMemoryDatabase } from "../storage/db";
 import { UsageStore } from "../storage/usageStore";
 import { ACTION_REVIEW_QUESTION } from "./actionReview";
@@ -22,9 +24,12 @@ import {
   type DecisionRun,
   failedAnswer,
   parseOption,
+  parseTogether,
   questionVersion,
+  reasonedOption,
   renderAdapterInstruction,
   renderAdapterState,
+  renderTogetherInstruction,
 } from "./decisionModel";
 import { EVENT_SCREEN_QUESTION } from "./eventScreen";
 
@@ -80,6 +85,125 @@ describe("parseOption", () => {
   });
 });
 
+// A reasoned question lets the model reason before its option, which stands
+// alone on the last line (INF-14691, the merge question's hillclimb).
+describe("reasonedOption", () => {
+  const merge = ["merge:d:d-meter-low", "ask:d:d-meter-low", "none", "unsure"];
+
+  it("reads the option on the last line after the reasoning", () => {
+    const reply =
+      "d:d-meter-low decides: its risk_condition_met is true.\nThe card names nothing it asks about.\nmerge:d:d-meter-low";
+    expect(reasonedOption(reply, merge)).toBe("merge:d:d-meter-low");
+  });
+
+  it("skips a trailing line with no words, as a model's stray markup", () => {
+    expect(reasonedOption("No direction applies to this change.\nnone\n</br>", merge)).toBe("none");
+  });
+
+  it("reads the option after a label on its line", () => {
+    expect(reasonedOption("Nothing here names a rating.\n**Answer:** none", merge)).toBe("none");
+  });
+
+  it("reads nothing when the last line is reasoning that names one option", () => {
+    const reading = ["none", "merge-all-low", "ask-any-high", "unsure"];
+    expect(
+      reasonedOption("The words name no rule.\nso the answer is not none", reading),
+    ).toBeUndefined();
+    expect(
+      reasonedOption("It merges at a level.\nit is not merge-all-low", reading),
+    ).toBeUndefined();
+  });
+
+  it("reads nothing when the last line is still reasoning", () => {
+    expect(
+      reasonedOption("d:d-meter-low might apply.\nIt is hard to say which.", merge),
+    ).toBeUndefined();
+  });
+});
+// A reasoned reply runs to a few sentences before its option, so a Pi-served
+// model must not get a single word's output allowance (INF-14691's review).
+describe("a reasoned question on a Pi-served model", () => {
+  async function opened(question: DecisionQuestion, reply = "The words name no rating.\nnone") {
+    const specs: SessionSpec[] = [];
+    const session = {
+      subscribe: (listener: (event: unknown) => void) => {
+        session.listener = listener;
+        return () => {};
+      },
+      listener: (_event: unknown) => {},
+      prompt: async () => {
+        session.listener({ type: "turn_end", taskId: "task-9" });
+        session.listener({ type: "turn_closed", taskId: "task-9", text: reply });
+      },
+      abort: async () => {},
+      dispose: () => {},
+    };
+    const adapted = new AdaptedDecisionModel({
+      homeDir: "/synthetic",
+      availableModels: () => [{ provider: "xai", id: "grok-cheap", slot: "low" }],
+      quotaModels: () => undefined,
+      selectAccount: () => "acct_a",
+      flagshipAccountId: () => null,
+      runtimeFor: async () => ({}) as never,
+      sessions: {
+        pi: {
+          backend: "pi",
+          controlProfile: {
+            steer: "native",
+            interruptGranularity: "turn",
+            quotaEvents: false,
+            backgroundWork: "host",
+            failureSignals: "text",
+          },
+          open: async (spec) => {
+            specs.push(spec);
+            return session as never;
+          },
+        },
+      },
+    });
+    const run = await adapted.decide(
+      { purpose: "merge-reading" },
+      { facts: { direction: "Merge test-only changes once checks pass." } },
+      { q: question },
+      new AbortController().signal,
+    );
+    return { spec: specs[0], answer: run.answers.q };
+  }
+  const reading: DecisionQuestion = {
+    type: "choice",
+    version: "reading-test",
+    instructions: "Which rule do these words name?",
+    criteria: {
+      none: "No rating is named.",
+      "merge-all-low": "Merges when every dimension is low.",
+    },
+    abstain: "unsure",
+  };
+
+  it("opens without the word cap and reads the option after the reasoning", async () => {
+    const { spec, answer } = await opened({ ...reading, reasoned: true });
+    expect(spec?.bounds?.request?.maxOutputTokens).toBeUndefined();
+    expect(answer).toMatchObject({ value: "none", outcome: "answered" });
+  });
+
+  // INF-15759: a reading question offers unsure as an option of its own, and
+  // a reasoning model's unsure is an answer the reading keeps, as a native
+  // model's confident choice of it is.
+  it("records unsure as an answer when the question offers it as an option", async () => {
+    const reply = "The list names a rating for one item only.\nunsure";
+    const offered = await opened({ ...reading, reasoned: true, explicitAbstention: true }, reply);
+    expect(offered.answer).toMatchObject({ value: "unsure", outcome: "answered" });
+    const declined = await opened({ ...reading, reasoned: true }, reply);
+    expect(declined.answer).toMatchObject({ value: "unsure", outcome: "abstained" });
+  });
+
+  it("keeps the word cap on a question answered in one word", async () => {
+    const { spec } = await opened(reading);
+    expect(spec?.bounds?.request?.maxOutputTokens).toBe(CLASSIFIER_MAX_OUTPUT_TOKENS);
+  });
+});
+
 describe("rendering a question the consumer did not pin", () => {
   it("serves the instructions, every option with what it means, and the closed list", () => {
     const served = renderAdapterInstruction(WITH_ABSTAIN);
@@ -100,6 +224,32 @@ describe("rendering a question the consumer did not pin", () => {
 
   it("serves pinned state text verbatim instead", () => {
     expect(renderAdapterState({ facts: { a: "one" }, adapterText: "[work]\na" })).toBe("[work]\na");
+  });
+});
+
+/**
+ * INF-14679: the computer question's signals have the model work out the
+ * hours in lines of its own before answering; the answers read as before.
+ */
+describe("a set asked together with working lines first", () => {
+  const set = { door: WITH_ABSTAIN, window: WITH_ABSTAIN };
+
+  it("asks for the working first, then one line per question", () => {
+    const served = renderTogetherInstruction(set, "say which way each one faces.");
+    expect(served).toContain(
+      'First write a few short lines, each starting "working:", in which you say which way each one faces. Then write exactly 2 more lines',
+    );
+    expect(renderTogetherInstruction(set)).toContain("Reply with exactly 2 lines and nothing else");
+  });
+
+  it("reads the answers and passes over the working", () => {
+    const reply = [
+      "working: the door faces the hall, so left.",
+      "working: window: left looked likely, but it is away from the hall.",
+      "door: left",
+      "window: right",
+    ].join("\n");
+    expect(parseTogether(reply, set)).toEqual({ door: "left", window: "right" });
   });
 });
 
@@ -250,6 +400,37 @@ describe("DecisionModels", () => {
     expect(answers.q?.detail).toBe(
       "decision model jev failed: rate-limited; answered by adapted:adapted/v1",
     );
+  });
+
+  // The person's ruling on the merge readings fix: "drop. don't fallback".
+  // A native model that cannot tell keeps its abstention; only a failed call
+  // reaches the person's own model.
+  it("keeps a native abstention without asking the adapter", async () => {
+    const abstaining = model("jev", true, (questions) => ({
+      answers: Object.fromEntries(
+        Object.keys(questions).map((key) => [
+          key,
+          {
+            value: "unsure",
+            outcome: "abstained" as const,
+            source: "jev/v1",
+            version: "q1-abc",
+            detail: "p=0.41 below 0.6",
+          },
+        ]),
+      ),
+      usage: [],
+    }));
+    const adapted = answering("adapted", false, "left");
+    const decide = vi.spyOn(adapted, "decide");
+    const answers = await serviceWith(adapted, abstaining, NATIVE_SETTINGS).decide(
+      { purpose: "merge-reading", use: "merge" },
+      { facts: {} },
+      { q: WITH_ABSTAIN },
+      new AbortController().signal,
+    );
+    expect(answers.q).toMatchObject({ value: "unsure", outcome: "abstained", source: "jev/v1" });
+    expect(decide).not.toHaveBeenCalled();
   });
 
   it("never throws: a model that does is still an abstention with a reason", async () => {

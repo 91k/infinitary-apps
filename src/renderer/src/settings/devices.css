@@ -77,6 +77,35 @@
   margin-block-start: 6px;
 }
 
+/* Tailscale's own words behind a sign-in that never got its page
+   (components/devices/DevicesTab, "Built-in Tailscale on a row"). */
+.fm-devices-tailscale-said {
+  margin-block-start: 6px;
+  font-size: var(--text-sm);
+  color: var(--fg-2);
+}
+
+.fm-devices-tailscale-said summary {
+  cursor: pointer;
+  inline-size: fit-content;
+}
+
+.fm-devices-tailscale-said summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-s);
+}
+
+.fm-devices-tailscale-said-words {
+  display: block;
+  margin-block-start: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
 .fm-devices-tailscale-warn {
   display: flex;
   flex-wrap: wrap;
@@ -600,6 +629,22 @@ select.fm-runs-on {
 .fm-devices-move-gaps li[data-level="blocks"],
 .fm-devices-move-gaps li[data-tone="warn"] {
   color: var(--warn);
+}
+
+/* The Ready list's one choice, between its lines and Move now. */
+.fm-devices-move-login {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--fg-1);
+  cursor: pointer;
+}
+
+.fm-devices-move-login input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
 }
 
 /* Under the line saying the computer answered at none of its addresses: each

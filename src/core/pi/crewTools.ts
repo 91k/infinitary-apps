@@ -7,6 +7,7 @@ import type { RepoDelivery } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import { CLASSIFIABLE_KINDS, type WorkKind, type WorkShapeAsk } from "@shared/routingPolicy";
 import { Type } from "typebox";
+import { seatTool, seatWords } from "../axi/appToolWords";
 import type { CiReadingFact } from "../orchestrator/ciFact";
 import type { LaneHold, SteerDelivery } from "../orchestrator/crewRuntime";
 import { crewHoldWays, type HoldRefusal, renderHold } from "../orchestrator/holds";
@@ -188,8 +189,13 @@ export type CrewStatusEntry = {
     calls?: { tool: string; since: number; step?: string }[];
     steersUnread?: number;
     steersSince?: number;
-    /** When its waiting heavy run joined its computer's line, on this computer's clock. */
-    line?: { since: number; computer: string; ahead: number };
+    /**
+     * When its waiting heavy run joined its computer's line, on this computer's
+     * clock. No place in line: the count moves with every run admitted ahead,
+     * and each move would resend the whole crew row (INF-14700); crew_status's
+     * `line` words and the line-wait wake keep the count.
+     */
+    line?: { since: number; computer: string };
   };
 };
 
@@ -293,6 +299,8 @@ export type CrewDelegate = {
     leaveBehind?: boolean,
     asked?: { fromCard?: string; why?: string },
   ): Promise<{ ok: boolean; text: string }>;
+  /** move_task's `stay_from`: the captain's keep of a task in its computer's heavy-run line. */
+  keepInLine?(taskId: string, from: string): { ok: boolean; text: string };
   /**
    * Records a task started with `repairs_batch` as the repair of its
    * project's held batch; answers why not in words, or nothing.
@@ -425,17 +433,17 @@ const SHAPE_FIELD_RULES = {
   ongoing:
     "True for work continuing across turns until explicitly finished; routine personal-workspace turns commit without waking the first mate.",
   intelligence:
-    "Low, medium or high; premium needs the captain's premium ask. To the captain a level is its difficulty: high Hard, medium Normal, low Simple, premium Premium.",
+    "Low, medium or high; premium needs the captain's premium ask. To the captain a level is its difficulty: high Hard, medium Normal, low Simple, premium On demand.",
   kind: "Declare kind: read-only answers use plan/retrieval/research/reproduce; changes use implement/fix/chore. The classifier sorts what you omit; review is host-owned.",
   delivery_ask:
     "Only when the user asked in words for this task to ship as a pull request or stay local. The repository default is unchanged.",
   basis: BASIS_DESCRIPTION,
   premium_ask:
-    'True only when the user asked for premium or the best model in words, or clicked your "Try a premium model" action. Never your own judgment.',
+    'True only when the user asked for an on demand (premium) model or the best model in words, or clicked your "Try an on demand model" action. Never your own judgment.',
   override_speed: "As update_task.crew_speed.",
   override_reasoning: "As update_task.reasoning.",
   override_model_id:
-    'The user-named model, as a key from models_by_intelligence_bucket or app_state read models.offered, provider-qualified if the provider matters. Map their everyday name ("Neon") to that key; when no placed model fits, read the off models first. Two names that fit equally: ask on a card. Only when named by the user; it wins when available; otherwise the task waits for a computer serving it. Omit for normal routing.',
+    "The user-named model, as the task-settings guide says. Only when named by the user; it wins when available; otherwise the task waits for a computer serving it. Omit for normal routing.",
   escalate_from:
     "Task (id or key) whose result the user rejected, only under the escalation rule. The host stops that attempt, keeps its branch and report, and runs this one a tier up.",
   rigor_ask: "Only when the user said in words how careful to be.",
@@ -451,7 +459,7 @@ const SHAPE_FIELD_RULES = {
   review_of:
     "Task whose committed work an independent reviewer checks read-only; its fields: the delivery guide. On a planning task it critiques the ready plan card instead.",
   repairs_batch:
-    "True only on the one task you start to repair a project's held batch: the host records it as that batch's repair, which the captain sees.",
+    "True only on the one task you start to repair a project's held batch, as its wake says.",
 } as const satisfies Record<keyof typeof SHAPE_FIELDS, string>;
 
 /** What each wait in spawn_crewmate's `start_after` group means, on the group (v4.13). */
@@ -632,13 +640,16 @@ export function heldSteerText(taskId: string, hold?: LaneHold): string {
     case "model":
       switch (hold.cause) {
         case "update":
-          return `Task ${taskId}'s model is on no level in Settings any more, and the computer it runs on must be updated before its conversation can leave that model, ${kept} once it is. ${softHoldWords("model-levels", "firstmate")} ${tail}`;
+          return `Task ${taskId}'s model is on no level in Settings any more, and the computer it runs on must be updated before its conversation can leave that model, ${kept} once it is. ${seatWords(softHoldWords("model-levels", "firstmate"))} ${tail}`;
         case "unread":
           return `Task ${taskId}'s subscriptions have not said yet which models they serve, ${kept} once they have. ${tail}`;
         default:
-          return `Task ${taskId}'s model is on no level in Settings any more and no other model there can take it, ${kept} once one can. ${softHoldWords("model-levels", "firstmate")} ${tail}`;
+          return `Task ${taskId}'s model is on no level in Settings any more and no other model there can take it, ${kept} once one can. ${seatWords(softHoldWords("model-levels", "firstmate"))} ${tail}`;
       }
     case "account":
+      if (hold.model && hold.limit !== undefined)
+        // i18n-exempt: served to the first mate, never shown to a person
+        return `Task ${taskId}'s model ${hold.model} is in its provider's ${hold.limit} group, whose own limit is used up, ${kept} once a reading shows room in that limit again or it resets; you will hear when it does. ${tail}`;
       if (hold.model)
         // i18n-exempt: served to the first mate, never shown to a person
         return `Task ${taskId}'s model ${hold.model} needs usage credits that are used up, ${kept} once a reading shows credits again or it resets; you will hear when it does. ${tail}`;
@@ -649,6 +660,9 @@ export function heldSteerText(taskId: string, hold?: LaneHold): string {
       return `The computer task ${taskId} runs on is out of reach or still catching up, ${kept} once it is back and caught up. ${tail}`;
     case "local-yes":
       return `${hold.computer}, where task ${taskId} runs, waits for the person there to say yes, as its administrator's policy asks, ${kept} once they do. ${tail}`;
+    case "hours":
+      // i18n-exempt: served to the first mate, never shown to a person
+      return `Task ${taskId} is paused on ${hold.computer}, because the standing directions keep it off that computer now, ${kept} once they let a computer take it, read again each quarter hour. Moving it with ${seatTool("move_task")} on the captain's word also ends the pause. ${tail}`;
     default:
       return `Task ${taskId} cannot take messages right now, ${kept} when it can. ${tail}`;
   }
@@ -1078,14 +1092,10 @@ export function createCrewTools(delegate: CrewDelegate) {
     name: "move_task",
     label: "Move task",
     description:
-      "Moves started work to another work computer or this Mac at a safe pause: " +
-      "its crewmate's turn and running commands finish first, and a heavy run still waiting in its " +
-      "computer's line leaves it, for its crewmate to run again there, unless the task's own review is open, which may need those runs. It keeps " +
-      "its key, branch, uncommitted work, files and record, and continues in a new conversation " +
-      "there on the same model. Only on the captain's ask, never to balance load. cancel stops a " +
-      "move before crossing starts. Files git ignores stay behind and go with the old copy unless keep names them. " +
+      "Moves started work to another work computer or this computer at a safe pause; what it waits for and keeps: the task-settings guide. " +
+      "Only on the captain's ask, never to balance load. " +
       "Off a computer out of reach it refuses, saying what stays behind; leave_behind, only once " +
-      "the captain heard that and said yes, continues from the commit the first mate's computer holds.",
+      "the captain heard that and said yes, continues from the commit this computer holds.",
     parameters: Type.Object({
       task_id: Type.String(),
       computer: Type.Optional(
@@ -1111,8 +1121,22 @@ export function createCrewTools(delegate: CrewDelegate) {
       ),
       // The description above is the one home of its rule.
       leave_behind: Type.Optional(Type.Boolean()),
+      stay_from: Type.Optional(
+        Type.String({
+          description:
+            "Instead of a move, alone: the captain keeps this task where its run waits, by the card or d: id its wake names. The app records it in the feed, and later line waits leave the task off the move card until it closes; a move the captain asks for still goes.",
+        }),
+      ),
     }),
     run: async (params) => {
+      const stayFrom = params.stay_from?.trim();
+      if (stayFrom) {
+        if (params.cancel || params.computer?.trim())
+          return { text: "Pass stay_from alone, without computer or cancel." };
+        if (!delegate.keepInLine)
+          return { text: "Keeping a task in its computer's line is not available." };
+        return { text: delegate.keepInLine(params.task_id, stayFrom).text };
+      }
       if (!delegate.moveTask)
         return { text: "Moving a task to another computer is not available." };
       if (!params.cancel && !params.computer?.trim())

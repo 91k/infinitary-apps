@@ -5,7 +5,7 @@ import { deliveryFactsOf } from "@shared/deliveryFacts";
 import { liveValidationSummary } from "@shared/liveValidationSummary";
 import { providerLabel, slotSchema } from "@shared/modelSlots";
 import { personalReadOf } from "@shared/personalSet";
-import { crewProblem, typedFailureOf } from "@shared/plainProblem";
+import { failureProblem } from "@shared/plainProblem";
 import { isAllowanceProvider, servedProviderOf } from "@shared/quota";
 import { type Reasoning, reasoningSchema } from "@shared/reasoning";
 import { type TaskHold, taskHoldWords } from "@shared/taskHold";
@@ -19,6 +19,7 @@ import { askReceipt } from "../storage/askStore";
 import { currentChange, taskPullRequestsOf } from "../storage/changeProjection";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
+import { deliveryViewOf } from "./deliveryView";
 import { standingDependencyWaits } from "./dependencyWaits";
 import { openWorkUnderFinished, settlePartsStatus } from "./partsStatus";
 import { type ConcernedEventView, condenseActivity } from "./recordActivity";
@@ -139,9 +140,11 @@ export function taskDetailOf(
   const reasoning = reasoningOf(record, timeline);
   const browser = options.browser?.(id);
   const cost = options.cost?.(record);
-  const time = options.time?.(record, timeline);
+  // One read of the task's card evidence serves its time, timeline and Cards row (#2092).
+  const evidence = options.cards.observationsForTask?.(id);
+  const time = options.time?.(record, timeline, evidence);
   const hold = holdOf(record);
-  const cards = options.cards.forTask?.(id, cardIdsOf(timeline)) ?? [];
+  const cards = options.cards.forTask?.(id, cardIdsOf(timeline), evidence) ?? [];
   const cardTitle = (cardId: string) => cards.find((card) => card.id === cardId)?.title;
   // Other tasks' events that concern this one, each naming the task that
   // wrote it (docs/task-record.md, "Whom an event concerns").
@@ -201,11 +204,12 @@ export function taskDetailOf(
   // listed only on the record's read (INF-2490).
   const pullRequests = taskPullRequestsOf(tasks.changesFor(id), finishingChange(options, record));
   // The record keeps a reader's words marked for the agents that read it; the person reads them bare.
+  // The row leaves the goal and most of the delivery to this read (`board-rows-slim`).
+  const delivery = deliveryViewOf(record.delivery);
   return withoutReaderMarksIn({
     ...view,
-    ...(view.delivery && pullRequests.length > 0
-      ? { delivery: { ...view.delivery, pullRequests } }
-      : {}),
+    goal: record.goal,
+    delivery: delivery && pullRequests.length > 0 ? { ...delivery, pullRequests } : delivery,
     ...(origin
       ? {
           filing: {
@@ -246,7 +250,9 @@ export function taskDetailOf(
     ...(reasoning ? { reasoning } : {}),
     cards,
     events,
-    ...(options.timeline ? { timeline: options.timeline.history(id) } : {}),
+    ...(options.timeline
+      ? { timeline: options.timeline.history(id, evidence, { own: timeline, concerning }) }
+      : {}),
     ...(time ? { time } : {}),
     activityLog: condenseActivity(events, modelLabel, {
       cardTitle,
@@ -257,7 +263,7 @@ export function taskDetailOf(
     said: options.said?.(record) ?? null,
     plan: planOf(timeline),
     closing: closingOf(record, events, tasks.graph.carriedOn(id)),
-    problem: problemOf(events),
+    problem: problemOf(events, record),
     ...(hold ? { hold: taskHoldWords(hold) } : {}),
     asks: tasks.capture.asksFor(id).flatMap((ask) => {
       const text = askReceipt(ask);
@@ -441,12 +447,14 @@ function holdOf(record: TaskRecord): TaskHold | undefined {
  * vocabulary's words for its error (never the raw text), an interruption as
  * the stop it was.
  */
-function problemOf(events: readonly TaskEventView[]): string | null {
+function problemOf(events: readonly TaskEventView[], record: TaskRecord): string | null {
   const last = events.findLast((event) => event.kind === "failed" || event.kind === "interrupted");
   if (!last) return null;
   if (last.kind === "interrupted") return "Its turn was stopped before it finished.";
-  const error = typeof last.data?.error === "string" ? last.data.error : last.text;
-  const words = crewProblem(error, typedFailureOf(last.data ?? {}));
+  // Who heard it, as its Activity line says (`taskFeedLine`): only a crewmate's
+  // turn or merge leaves a failure on a task that lives on.
+  const crewmate = last.data?.fatal === false || Boolean(record.assignee);
+  const words = failureProblem(last.data, last.text, crewmate);
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
 }
 

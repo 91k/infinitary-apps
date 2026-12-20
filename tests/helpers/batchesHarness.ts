@@ -6,6 +6,7 @@ import {
   LEFT_OUT_WORDS,
   type MergedBase,
 } from "../../src/core/batches/combine";
+import type { BatchUnmerged } from "../../src/core/batches/unmerged";
 import type {
   Forge,
   ForgeChange,
@@ -155,6 +156,11 @@ function standInHost(ways: MergeWays) {
     notes: [] as { number: number; note: string }[],
     /** The host's own words for refusing the next merges. */
     refusal: undefined as string | undefined,
+    /**
+     * The host's words for failing the next merges with a passing error, such as its server
+     * error: nothing merges, and the next pass may send the merge again.
+     */
+    mergeFails: undefined as string | undefined,
     /** The default branch has GitHub's merge queue: a merge request is taken into it, never merged at once. */
     mergeQueue: false,
     /** The pull requests that queue holds now. */
@@ -170,6 +176,11 @@ function standInHost(ways: MergeWays) {
     unconfirmNext: undefined as { task?: string } | undefined,
     /** The merge references whose merge the host says failed. */
     refusedTasks: new Set<string>(),
+    /**
+     * The host's own words for the merges it took and then failed, by its reference to each;
+     * null for one whose result the host no longer keeps.
+     */
+    failedTasks: new Map<string, string | null>(),
     /** Each cancel of a closed pull request's running checks the host took, by number and version. */
     cancels: [] as { number: number; head: string; state: "open" | "closed" }[],
     /** The host's words for refusing to cancel a pull request's running checks. */
@@ -364,6 +375,7 @@ function standInHost(ways: MergeWays) {
         ...(change.squashMessage ? { body: change.squashMessage } : {}),
       });
       if (host.refusal) throw new ForgeError("refused", host.refusal);
+      if (host.mergeFails) throw new ForgeError("transient", host.mergeFails);
       const unconfirmed = host.unconfirmNext;
       if (unconfirmed) {
         host.unconfirmNext = undefined;
@@ -381,6 +393,7 @@ function standInHost(ways: MergeWays) {
       };
     },
     mergeTaskRefused: async (_number: number, task: string) => host.refusedTasks.has(task),
+    mergeTaskFailed: async (_number: number, task: string) => host.failedTasks.get(task),
     inHostQueue: async (number: number) => {
       host.queueReads += 1;
       return host.queued.has(number);
@@ -519,6 +532,8 @@ export function setup(
     sentBack: [] as { taskId: string; reason: string }[],
     addressMoved: [] as { taskId: string; reason: string }[],
     held: [] as BatchHeld[],
+    /** Each pass that found a batch whose checks passed unmerged past `BATCH_UNMERGED_WAKE_MS`. */
+    unmerged: [] as BatchUnmerged[],
     /** Each failure of a held batch's early run with its fix: the fix's task and the checks that failed. */
     trialFailed: [] as { task: string; failed: string[] | undefined }[],
     /** Each early run with a confirmed fix that did not start, though nothing was left out. */
@@ -615,6 +630,7 @@ export function setup(
       // A former address's change leaves the line with its approval ended, and no send-back.
       addressMoved: (change, reason) => heard.addressMoved.push({ taskId: change.taskId, reason }),
       held: (held) => heard.held.push(held),
+      unmerged: (facts) => heard.unmerged.push(facts),
       trialFailed: ({ trial }) =>
         heard.trialFailed.push({ task: trial.task, failed: trial.failed }),
       trialNotStarted: ({ taskId, head, reason }) =>

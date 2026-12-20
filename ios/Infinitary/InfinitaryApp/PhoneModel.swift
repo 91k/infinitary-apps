@@ -224,6 +224,12 @@ struct AddressJoin: Equatable {
         !protectedDataAvailable() || (error as? CocoaError)?.code == .fileReadNoPermission
     }
 
+    /// Why forgetting a computer failed, naming it; a kept record too damaged to hold a name says your computer.
+    private func forgetProblem(_ error: Error, computer: String?) -> String {
+        let name = computer.flatMap { $0.isEmpty ? nil : $0 } ?? PhoneMessages.phoneJoinYourComputer()
+        return needsUnlock(error) ? PhoneMessages.phoneModelForgetUnlock(computer: name) : PhoneMessages.phoneModelForgetRetry(computer: name)
+    }
+
     private func discardDamagedMac() -> Bool {
         guard protectedDataAvailable() else {
             problem = PhoneMessages.phoneModelReadSavedUnlock()
@@ -238,8 +244,7 @@ struct AddressJoin: Equatable {
             openTapped()
             return true
         } catch {
-            problem = needsUnlock(error) ? PhoneMessages.phoneModelForgetUnlock()
-                : PhoneMessages.phoneModelForgetRetry()
+            problem = forgetProblem(error, computer: kept.shown?.name)
             return false
         }
     }
@@ -247,6 +252,8 @@ struct AddressJoin: Equatable {
     /// INF-5265: a link proposes another computer while one is shown too; joining it keeps the one shown.
     func propose(_ text: String) {
         guard !busy else { return }
+        // A pasted download address says where the joining link is; any other text keeps JoinLink's own words.
+        if JoinText(text) == .download { problem = PhoneMessages.phoneJoinPasteAppLink(); return }
         do { proposal = try JoinLink(text); problem = nil }
         catch { problem = error.localizedDescription }
     }
@@ -294,7 +301,7 @@ struct AddressJoin: Equatable {
                 keptPushes()
                 proposal = nil; removed = false; failedTailscaleJoinLink = nil; CharacterCues.greetOnNextSight(); showKept()
                 connection?.noteUsage(.ftueJoined)
-            } catch { problem = error.localizedDescription }
+            } catch { if let words = PhoneJoinFailure.words(error) { problem = words } }
         }
     }
 
@@ -470,7 +477,7 @@ struct AddressJoin: Equatable {
             guard kept.others.contains(where: { $0.pin == pin }) else { return }
             var next = kept; next.forget(other: pin)
             do { try files.save(next) } catch {
-                problem = needsUnlock(error) ? PhoneMessages.phoneModelForgetUnlock() : PhoneMessages.phoneModelForgetRetry()
+                problem = forgetProblem(error, computer: kept.others.first { $0.pin == pin }?.name)
                 return
             }
             kept = next
@@ -480,6 +487,7 @@ struct AddressJoin: Equatable {
             return
         }
         let pin = kept.shown?.pin
+        let name = kept.shown?.name
         do {
             try forget()
             close()
@@ -488,8 +496,7 @@ struct AddressJoin: Equatable {
             removed = false; proposal = nil; problem = nil
             showKept()
         } catch {
-            problem = needsUnlock(error) ? PhoneMessages.phoneModelForgetUnlock()
-                : PhoneMessages.phoneModelForgetRetry()
+            problem = forgetProblem(error, computer: name)
         }
     }
 
@@ -572,7 +579,8 @@ struct AddressJoin: Equatable {
             connection?.noteUsage(.opened)
             if let pushes { Task { await pushes.opened() } }
         }
-        else { nearby.stop(); keepThroughBackgroundTime() }
+        // Infinitary plays no sound in the background, so iOS would suspend a call with it: the call ends as the app leaves.
+        else { nearby.stop(); connection?.call.left(); keepThroughBackgroundTime() }
     }
 
     /// INF-1528: a short trip away keeps the connection, so the app comes back in reach. It stays open for the
@@ -640,7 +648,7 @@ struct AddressJoin: Equatable {
             let pin = session.mac.pin
             do { try forget(); glance.none() } catch {
                 // Not forgotten: the removed screen stays on this computer, and its Forget tries again.
-                problem = PhoneMessages.phoneModelForgetTryLeave(); removed = true; return
+                problem = PhoneMessages.phoneModelForgetTryLeave(computer: session.mac.name); removed = true; return
             }
             // INF-5265: while another computer is kept, it shows, and a line says this one removed the phone. The last
             // one lets go of its pushes now too, not only once the Removed screen's Forget is pressed.

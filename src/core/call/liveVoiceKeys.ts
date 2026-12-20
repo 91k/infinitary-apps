@@ -12,7 +12,7 @@ import type { SettingsStore } from "../storage/settingsStore";
  * key"): kept in Secrets as a hidden entry of the `live-voice` consumer and
  * spent only through this broker, which sends it to Google's own address
  * for one of two requests: the list of live models, and a one-session token
- * that opens one call. The key never leaves Secrets; the token opens one
+ * for each session a call opens. The key never leaves Secrets; the token opens one
  * session and expires. A computer without Secrets offers no Gemini model.
  */
 
@@ -24,7 +24,8 @@ export const GEMINI_API_URL = "https://generativelanguage.googleapis.com";
 
 /** A token opens its session within two minutes and holds it for at most thirty. */
 const NEW_SESSION_MS = 2 * 60_000;
-const TOKEN_LIFE_MS = 30 * 60_000;
+/** How long a one-session token holds; a call moves to a new session before then. */
+export const TOKEN_LIFE_MS = 30 * 60_000;
 
 /** The largest answer read from Google: a model list runs to tens of kilobytes. */
 const MAX_REPLY_BYTES = 2 * 1024 * 1024;
@@ -59,7 +60,7 @@ export type LiveVoiceKeys = {
   remove(): Promise<void>;
   /** The live models the key reaches, from Google's own list. */
   models(): Promise<KeyedOutcome<GeminiLiveModel[]>>;
-  /** A one-session token for a call. */
+  /** A one-session token for one session of a call. */
   token(): Promise<KeyedOutcome<string>>;
 };
 
@@ -127,7 +128,18 @@ function rejectedKey(status: number, body: string): boolean {
   return status === 400 && body.includes("API_KEY_INVALID");
 }
 
-/** The live models in Google's list: those that take a bidirectional session. */
+/**
+ * Words in a live model's ID by which Google names a model made for one job
+ * other than a conversation, or one needing a field the call setup never
+ * sends. Google's list has no field that tells them apart, and on Google's
+ * own address each closes the app's test call with code 1007: transcribe and
+ * robotics models refuse its audio replies at setup, translate models accept
+ * the setup and refuse the typed card note every call sends next, and an
+ * extended-thinking model refuses a setup with no thinking level.
+ */
+const NOT_A_CALL = ["transcribe", "translate", "robotics", "extended-thinking"];
+
+/** The live models in Google's list that can hold a call: those that take a bidirectional session, less `NOT_A_CALL`'s. */
 export function geminiLiveModels(body: unknown): GeminiLiveModel[] {
   const models = (body as { models?: unknown[] } | undefined)?.models ?? [];
   return models.flatMap((entry) => {
@@ -139,6 +151,7 @@ export function geminiLiveModels(body: unknown): GeminiLiveModel[] {
     if (typeof row.name !== "string" || !Array.isArray(row.supportedGenerationMethods)) return [];
     if (!row.supportedGenerationMethods.includes("bidiGenerateContent")) return [];
     const model = row.name.replace(/^models\//, "");
+    if (NOT_A_CALL.some((word) => `-${model}-`.includes(`-${word}-`))) return [];
     return [
       {
         model,

@@ -40,6 +40,27 @@ type Row = {
   holds_merge: number;
 };
 
+/**
+ * One type's links from a task's list of every type. Both orders are total
+ * for one task (the primary key or rowid ends them), so the list of one type
+ * keeps the order the typed statement gives.
+ */
+function ofType(links: readonly TaskLink[], type: TaskLinkType | undefined): TaskLink[] {
+  return type ? links.filter((link) => link.type === type) : [...links];
+}
+
+function sharedList(
+  lists: Map<string, TaskLink[]>,
+  id: string,
+  read: () => TaskLink[],
+): TaskLink[] {
+  const known = lists.get(id);
+  if (known) return known;
+  const links = read();
+  lists.set(id, links);
+  return links;
+}
+
 function fromRow(row: Row): TaskLink {
   return {
     fromId: row.from_id,
@@ -51,8 +72,22 @@ function fromRow(row: Row): TaskLink {
   };
 }
 
+/**
+ * Each task's links in and out, every type, as one synchronous read has
+ * read them so far (the task writer's read projection). A write hides both
+ * maps from its own reads and empties them when it ends, so what they hold
+ * is never older than the read that holds them.
+ */
+export type SharedLinkReads = {
+  linksTo: Map<string, TaskLink[]>;
+  linksFrom: Map<string, TaskLink[]>;
+};
+
 export class TaskLinkStore {
-  constructor(private readonly db: AppDatabase) {}
+  constructor(
+    private readonly db: AppDatabase,
+    private readonly shared: () => SharedLinkReads | undefined = () => undefined,
+  ) {}
 
   /**
    * Idempotent: the same edge twice is one row. A repeat that promises a
@@ -98,15 +133,23 @@ export class TaskLinkStore {
     return byTask;
   }
 
-  /** `listFrom` of each of these tasks with one type, in one read, each list in the same order. */
-  listFromEach(fromIds: readonly string[], type: TaskLinkType): Map<string, TaskLink[]> {
+  /** `listFrom` of each of these tasks, of one type or every one, in one read, each list in the same order. */
+  listFromEach(fromIds: readonly string[], type?: TaskLinkType): Map<string, TaskLink[]> {
     const byTask = new Map<string, TaskLink[]>(fromIds.map((id) => [id, []]));
     if (fromIds.length === 0) return byTask;
-    const rows = prepared(
-      this.db,
-      // i18n-exempt: SQL, never shown to a person
-      "SELECT * FROM task_links WHERE from_id IN (SELECT value FROM json_each(?)) AND type = ? ORDER BY created_at, to_id, type",
-    ).all(JSON.stringify(fromIds), type) as Row[];
+    const rows = (
+      type
+        ? prepared(
+            this.db,
+            // i18n-exempt: SQL, never shown to a person
+            "SELECT * FROM task_links WHERE from_id IN (SELECT value FROM json_each(?)) AND type = ? ORDER BY created_at, to_id, type",
+          ).all(JSON.stringify(fromIds), type)
+        : prepared(
+            this.db,
+            // i18n-exempt: SQL, never shown to a person
+            "SELECT * FROM task_links WHERE from_id IN (SELECT value FROM json_each(?)) ORDER BY created_at, to_id, type",
+          ).all(JSON.stringify(fromIds))
+    ) as Row[];
     for (const link of rows.map(fromRow)) byTask.get(link.fromId)?.push(link);
     return byTask;
   }
@@ -119,6 +162,16 @@ export class TaskLinkStore {
    * batched reads above must give the same.
    */
   listTo(toId: string, type?: TaskLinkType): TaskLink[] {
+    const shared = this.shared();
+    if (shared)
+      return ofType(
+        sharedList(shared.linksTo, toId, () => this.readTo(toId)),
+        type,
+      );
+    return type ? this.readTo(toId, type) : this.readTo(toId);
+  }
+
+  private readTo(toId: string, type?: TaskLinkType): TaskLink[] {
     const rows = (
       type
         ? prepared(
@@ -138,6 +191,30 @@ export class TaskLinkStore {
    * `listTo` is: a tasks listing reads it several times for every row (INF-3412).
    */
   listFrom(fromId: string, type?: TaskLinkType): TaskLink[] {
+    const shared = this.shared();
+    if (shared)
+      return ofType(
+        sharedList(shared.linksFrom, fromId, () => this.readFrom(fromId)),
+        type,
+      );
+    return type ? this.readFrom(fromId, type) : this.readFrom(fromId);
+  }
+
+  /**
+   * Reads every link in and out of these tasks into the current read's
+   * shared lists, two statements for the lot, where `listTo` and `listFrom`
+   * find them; outside such a read it reads nothing.
+   */
+  prime(ids: readonly string[]): void {
+    const shared = this.shared();
+    if (!shared) return;
+    const to = ids.filter((id) => !shared.linksTo.has(id));
+    for (const [id, links] of this.listToEach(to)) shared.linksTo.set(id, links);
+    const from = ids.filter((id) => !shared.linksFrom.has(id));
+    for (const [id, links] of this.listFromEach(from)) shared.linksFrom.set(id, links);
+  }
+
+  private readFrom(fromId: string, type?: TaskLinkType): TaskLink[] {
     const rows = (
       type
         ? prepared(

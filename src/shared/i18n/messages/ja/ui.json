@@ -1,5 +1,14 @@
 {
   "uiButtonPending": "処理中...",
+  "uiCallConnecting": "接続中…",
+  "uiCallControls": "一等航海士との通話",
+  "uiCallEnd": "通話を終了",
+  "uiCallMute": "ミュート",
+  "uiCallMuted": "ミュート中",
+  "uiCallMutedKey": "ミュート中 · 右 {key} でマイクが入ります",
+  "uiCallSpoken": "通話で話した言葉",
+  "uiCallStart": "一等航海士に電話をかける",
+  "uiCallUnmute": "ミュートを解除",
   "uiCardFind": "このカード内を検索",
   "uiCardFindClose": "検索を閉じる",
   "uiCardFindCount": "{current} / {total}",
@@ -9,6 +18,7 @@
   "uiCardFindPrevious": "前の一致",
   "uiCardKindAttention": "要確認",
   "uiCardKindDecision": "判断",
+  "uiCardKindEnded": "終了",
   "uiCardKindNote": "お知らせ",
   "uiCardKindTask": "タスク",
   "uiCardListAside": {
@@ -96,7 +106,7 @@
   "uiSlotHigh": "難しい",
   "uiSlotLow": "簡単",
   "uiSlotMedium": "普通",
-  "uiSlotPremium": "プレミアム",
+  "uiSlotPremium": "オンデマンド",
   "uiSubscriptionPinModel": "モデルを固定",
   "uiSubscriptionUnpinModel": "モデルの固定を解除",
   "uiTaskFactsAllDone": "すべて完了",
@@ -140,6 +150,7 @@
   "uiTaskPriorityNormal": "通常",
   "uiTaskPriorityUrgent": "緊急",
   "uiTaskResourceRun": "実行",
+  "uiTaskResourceRunDisk": "ディスクの空き待ち · 空き {space} GB",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "次に実行 · 空き {processors} プロセッサ・{memory} GB"

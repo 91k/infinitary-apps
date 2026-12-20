@@ -47,6 +47,7 @@
   "batchesPanelHoldMergeWay": "Приостановлен с {time}: настройки слияния вашего проекта не разрешают такой способ слияния",
   "batchesPanelHoldRefused": "Приостановлен с {time}: слияние отклонено ({detail})",
   "batchesPanelHoldRules": "Приостановлен с {time}: правила веток вашего проекта не разрешают слияние",
+  "batchesPanelHoldUnconfirmed": "Приостановлен с {time}: там, где размещён ваш проект, слияние не подтверждено, и пул-реквест всё ещё открыт",
   "batchesPanelHours": "{hours} ч {minutes} мин",
   "batchesPanelInQueue": "в очереди слияния",
   "batchesPanelLastDay": "Последние сутки",
@@ -64,6 +65,7 @@
   "batchesPanelMembersLabel": "Изменения в этом пакете",
   "batchesPanelMerged": "слит",
   "batchesPanelMergedNumber": "#{number} слит",
+  "batchesPanelMerging": "сливается {duration}",
   "batchesPanelMinutes": {
     "plural": "count",
     "one": "{count} мин",
@@ -178,6 +180,14 @@
   "batchesPanelStartNow": "Запустить сейчас",
   "batchesPanelStateChecking": "Проверяется с {time}",
   "batchesPanelStateCombining": "Изменения заново объединяются на самой новой основной ветке",
+  "batchesPanelStateMergeFailing": {
+    "plural": "count",
+    "one": "Проверки пройдены; сливается с {time}. Слияние не удалось {count} раз там, где размещён проект; приложение продолжает пытаться ({detail})",
+    "few": "Проверки пройдены; сливается с {time}. Слияние не удалось {count} раза там, где размещён проект; приложение продолжает пытаться ({detail})",
+    "many": "Проверки пройдены; сливается с {time}. Слияние не удалось {count} раз там, где размещён проект; приложение продолжает пытаться ({detail})",
+    "other": "Проверки пройдены; сливается с {time}. Слияние не удалось {count} раза там, где размещён проект; приложение продолжает пытаться ({detail})"
+  },
+  "batchesPanelStateMerging": "Проверки пройдены; сливается с {time}",
   "batchesPanelStateOpening": "Открывается пул-реквест пакета",
   "batchesPanelStateQueue": "Проверки пройдены, пакет ждёт в очереди слияния вашего проекта",
   "batchesPanelStateWaitsForWords": "Проверки пройдены; с {time} ждёт, пока член экипажа {key} ответит на ваши новые слова",
@@ -253,5 +263,6 @@
   "batchesPanelWhoRule": "Его задерживает правило там, где размещён ваш проект, например обязательное ревью.",
   "batchesPanelWhoSentBack": "Задача {key} убрала непройденные изменения и исправляет остальное.",
   "batchesPanelWhoStalled": "Этот пакет никто не двигает: задача {key} остановилась, и проверки не выполняются.",
+  "batchesPanelWhoUnconfirmed": "Там, где размещён ваш проект, слияние не подтвердили. Повторно ничего не отправлено: «Повторить» отправит новое слияние.",
   "batchesReadWords": "ваши пакеты одобренных изменений"
 }

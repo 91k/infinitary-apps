@@ -95,6 +95,9 @@ export const PLACED_SPEC_FIELDS = {
   clientSearch: {
     home: "only the app's one-shot search opens with it, and the home refuses a one-shot before it sends (`refuseUnheld`)",
   },
+  promptCache: {
+    home: "only a one-shot question opens with it, and the home refuses a one-shot before it sends (`refuseUnheld`)",
+  },
   personalResources: { carries: ["personalResources"] },
   personalRoot: {
     stays: "owns",
@@ -106,9 +109,14 @@ export const PLACED_SPEC_FIELDS = {
   runbooks: { carries: ["runbooks"] },
   tools: { carries: ["tools"] },
   appCommands: { carries: ["appCommands", "tools"] },
+  appCommandTool: { carries: ["appCommandTool", "tools"] },
   shape: { carries: ["resume", "reattach", "fresh"] },
   bounds: { carries: ["retries"] },
   compaction: { carries: ["compaction"] },
+  summaryInstructions: {
+    stays: "one-record",
+    why: "only the first mate's seat sets it, which the home alone holds; a crewmate's conversation keeps the client's default summary",
+  },
   approval: { carries: ["approval"] },
   actionGate: {
     stays: "owns",

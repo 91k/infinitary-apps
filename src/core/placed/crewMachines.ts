@@ -466,10 +466,15 @@ export type CrewMachines = {
   retireMoved?(machine: string, taskId: string): Promise<void>;
   /**
    * A moved task's conversation starts over where it runs now: what this Mac
-   * kept of its conversation on the computer it left - the newest event, the
-   * callbacks answered - is set aside, so the new one's numbers start fresh.
+   * kept of an earlier conversation on a computer that runs work - the newest
+   * event, the callbacks answered - is set aside, so the new one's numbers
+   * start fresh. Asked at every move, one off this Mac included, just
+   * before its commit: it refuses while that conversation is still held
+   * here, and answers the step that sets the place aside, taken only once
+   * the commit is written. A move that does not commit keeps the place, so
+   * the computer it stays on is read on from its next event.
    */
-  forgetExecution?(taskId: string): void;
+  forgetExecution?(taskId: string): () => void;
   /**
    * A closed task's working copy there retired now, for a close that waits
    * on it (`PlacedSessions.retireClosedCopy`); `discard` is the person's own.
@@ -559,9 +564,11 @@ export type CrewMachines = {
   servingAccount(session: ModelSession): string | undefined;
   /**
    * The same account for a task, keyed as the cut-off contract names an
-   * account (`<account>@<computer>`, never one of this Mac's ids): from its
-   * open conversation, else the computer's roster. Undefined when it names
-   * none, or nothing has said yet.
+   * account (`<account>@<computer>`, never one of this Mac's ids), as that
+   * computer last said it: from its open conversation; else, while its
+   * roster is read, the one a conversation this Mac let go since that read
+   * was bound to, else that roster's row, read once at each contact's start.
+   * Undefined when it names none, or nothing has said yet.
    */
   accountOf(machine: string, taskId: string): string | undefined;
   /**
@@ -581,7 +588,10 @@ export type CrewMachines = {
    * `accountOf` keyed (docs/quota.md, "A hold on one model"), until its
    * reset; undefined for none, and for a key of this Mac's own.
    */
-  modelHeldOf?(account: string, model: string): { since: number; resetsAt: number } | undefined;
+  modelHeldOf?(
+    account: string,
+    model: string,
+  ): { since: number; resetsAt: number; limit?: string } | undefined;
   /**
    * Whether that computer has said anything of its sign-ins since this Mac
    * started, so a cut-off on the account is known to stand or to be over;

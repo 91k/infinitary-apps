@@ -1,5 +1,7 @@
+import { OPENROUTER_PROVIDER_ID } from "@shared/budgetProviders";
 import type { FmUsage } from "@shared/events";
 import {
+  GPT_LIVE_MODEL,
   GROK_VOICE_MODEL,
   GROK_VOICE_NAME,
   LIVE_VOICE_APPROVAL_VERSION,
@@ -12,33 +14,53 @@ import {
   type LiveVoiceSettings,
   type LiveVoiceView,
   liveVoiceApproved,
+  NOVA_VOICE_MODELS,
+  OPENAI_VOICE_MODELS,
+  OPENROUTER_GROK_VOICE_MODEL,
 } from "@shared/liveVoice";
+import { BEDROCK_PROVIDER_ID } from "@shared/providers";
+import type { BedrockVoicePlace, ConnectNova } from "../pi/bedrockVoice";
+import type { OpenAiVoice } from "../pi/openAiVoiceSocket";
 import type { ModelRuntime } from "../pi/types";
 import { CALL_SETUP, TEST_CALL_RESULT, TEST_CALL_WORDS } from "../prompts/liveVoiceCall";
 import { requestHeaders } from "../quota/http";
 import type { SettingsStore } from "../storage/settingsStore";
-import type { GeminiLiveModel, LiveVoiceKeys } from "./liveVoiceKeys";
+import { openGptLiveVoice } from "./gptLiveVoice";
+import { type GeminiLiveModel, type LiveVoiceKeys, TOKEN_LIFE_MS } from "./liveVoiceKeys";
+import { openNovaVoice } from "./novaVoice";
+import { openQuietVoice, type QuietTimes, type VoiceLimits } from "./quietSession";
+import type { SpeechDetector } from "./speechDetector";
 import {
+  type Carry,
+  GROK_REALTIME,
+  OPENAI_REALTIME,
   type OpenSocket,
   openGeminiVoice,
-  openGrokVoice,
+  openRealtimeVoice,
+  openSocket,
   REFUSED_SETUP,
+  type Socket,
   type VoiceEvents,
   VoiceRefused,
   type VoiceSession,
   type VoiceSetup,
   VoiceUnreachable,
+  XAI_REALTIME,
 } from "./voiceSession";
 
 /**
  * Live voice models (docs/live-voice.md): the list Settings shows, built
- * from this computer's Grok subscription sign-ins and the Gemini key kept
- * for Live voice; the pick, kept only after its approval and one test call;
- * and the session a call opens on it.
+ * from this computer's Grok subscription sign-ins, the Gemini key kept for
+ * Live voice, and its Amazon Bedrock, OpenAI and OpenRouter accounts; the
+ * pick, kept only after its approval and one test call; and the session a
+ * call opens on it.
  */
 
 /** xAI's realtime address, or a stand-in's. */
 export const XAI_REALTIME_URL = "wss://api.x.ai/v1/realtime";
+
+/** OpenRouter's realtime address, or a stand-in's. */
+export const OPENROUTER_REALTIME_URL = "wss://openrouter.ai/api/alpha/realtime";
 
 /** Gemini Live's address for a one-session token, under Google's API host. */
 export const GEMINI_LIVE_PATH =
@@ -47,10 +69,41 @@ export const GEMINI_LIVE_PATH =
 /** How long a test call may take to speak and call work. */
 export const TEST_CALL_MS = 20_000;
 
+/**
+ * How long a test call's first try may go with neither speech nor work. A
+ * voice answers within a few seconds, and GPT-Live lets the opening words of
+ * about one session in ten pass in silence for good.
+ */
+export const SILENT_TRY_MS = 8_000;
+
 /** The usage purpose a test call's tokens land under (docs/usage.md). */
 export const LIVE_VOICE_CHECK_PURPOSE = "live-voice-check";
 
-/** A Grok account as the list reads it: signed in to a subscription, on, here. */
+/**
+ * How long each voice's sessions may last and its handles resume, from each
+ * provider's own pages (docs/live-voice.md, "A quiet call"). Nova Sonic moves
+ * to a new stream itself before its eight minutes, and OpenAI names no limit
+ * for GPT-Live.
+ */
+export function voiceLimits(pick: LiveVoicePick): VoiceLimits {
+  switch (pick.source) {
+    case "xai":
+      // xAI drops a conversation after 30 quiet minutes; a few to spare.
+      return { sessionMs: 120 * 60_000, resumeMs: 25 * 60_000 };
+    case "openrouter":
+      return { sessionMs: 30 * 60_000 };
+    case "openai":
+      return pick.model === GPT_LIVE_MODEL ? {} : { sessionMs: 60 * 60_000 };
+    case "gemini":
+      // A session holds as long as its one-session token. A handle resumes for
+      // two hours after the session, one on Google's newest model.
+      return { sessionMs: TOKEN_LIFE_MS, resumeMs: 50 * 60_000 };
+    case "bedrock":
+      return {};
+  }
+}
+
+/** An account as the list reads it: what it signs in with, on or off, here. */
 export type VoiceAccount = { id: string; enabled: boolean; kind: string; connected?: boolean };
 
 export type LiveVoiceModelsOptions = {
@@ -65,6 +118,24 @@ export type LiveVoiceModelsOptions = {
   bindGrok(accountId: string): Promise<Pick<ModelRuntime, "getAuth" | "isUsingOAuth">>;
   /** xAI's realtime address, or a stand-in's. */
   grokUrl?: string;
+  /** This computer's Amazon Bedrock accounts, and the stream Nova Sonic talks on. */
+  bedrock: {
+    accounts(): VoiceAccount[];
+    /** Where the account's own AWS sign-in opens one, if anywhere. */
+    place(accountId: string): Promise<BedrockVoicePlace | undefined>;
+    connect(place: BedrockVoicePlace, model: string): ConnectNova;
+  };
+  /** The connections to OpenAI with a key, whose owner opens each voice so the key stays there. */
+  openAi: {
+    accounts(): string[];
+    socket(accountId: string, voice: OpenAiVoice): Promise<Socket>;
+  };
+  openRouter: {
+    accounts(): VoiceAccount[];
+    key(accountId: string): Promise<string | undefined>;
+    /** OpenRouter's realtime address, or a stand-in's. */
+    url?: string;
+  };
   /** Google's API host, as `https://…`, whose WebSocket address the call opens. */
   geminiUrl: string;
   openSocket?: OpenSocket;
@@ -75,6 +146,14 @@ export type LiveVoiceModelsOptions = {
     usage: FmUsage;
   }): void;
   testCallMs?: number;
+  silentTryMs?: number;
+  /**
+   * A speech detector for each call, which closes a quiet call's session and
+   * reopens it on speech; without one a call keeps its session open.
+   */
+  speech?: () => Promise<SpeechDetector | undefined>;
+  /** Tests shorten a quiet call's stretches. */
+  quietTimes?: QuietTimes;
 };
 
 /** A session opened on the pick, and who pays for it. */
@@ -91,11 +170,15 @@ export class NoVoice extends Error {
   }
 }
 
+const inUse = (account: VoiceAccount) => account.enabled && account.connected !== false;
+
 const refusalKey = (pick: LiveVoicePick) => `${pick.source}/${pick.model}`;
 
 export class LiveVoiceModels {
   private geminiModels: GeminiLiveModel[] = [];
   private geminiKey: LiveVoiceKeyState = "none";
+  /** The Bedrock account Nova Sonic talks on, as its saved settings last read. */
+  private bedrock: { accountId: string; place: BedrockVoicePlace } | undefined;
   private lastCheck: LiveVoiceCheck | undefined;
   private writes = 0;
 
@@ -105,14 +188,32 @@ export class LiveVoiceModels {
   private grokAccounts(): VoiceAccount[] {
     return this.options
       .grokAccounts()
-      .filter(
-        (account) =>
-          account.enabled && account.kind === "subscription_oauth" && account.connected !== false,
-      );
+      .filter((account) => inUse(account) && account.kind === "subscription_oauth");
   }
 
-  /** Reads Google's list of live models again with the kept key; never throws. */
-  async refreshGemini(): Promise<void> {
+  private openRouterAccount(): VoiceAccount | undefined {
+    return this.options.openRouter.accounts().find(inUse);
+  }
+
+  /** Reads again what the list needs from outside this process's memory; never throws. */
+  async refresh(): Promise<void> {
+    await Promise.all([this.refreshGemini(), this.refreshBedrock()]);
+  }
+
+  /** The first Bedrock account in use whose AWS sign-in opens a stream. */
+  private async refreshBedrock(): Promise<void> {
+    let found: typeof this.bedrock;
+    for (const account of this.options.bedrock.accounts().filter(inUse)) {
+      const place = await this.options.bedrock.place(account.id).catch(() => undefined);
+      if (!place) continue;
+      found = { accountId: account.id, place };
+      break;
+    }
+    this.bedrock = found;
+  }
+
+  /** Google's list of live models, read with the kept key. */
+  private async refreshGemini(): Promise<void> {
     if (!this.options.keys.available()) {
       this.geminiKey = "unavailable";
       this.geminiModels = [];
@@ -145,6 +246,19 @@ export class LiveVoiceModels {
       ...this.geminiModels.map((row) =>
         mark({ source: "gemini", model: row.model, name: row.name }),
       ),
+      ...(this.options.openAi.accounts().length > 0
+        ? OPENAI_VOICE_MODELS.map((row) => mark({ source: "openai", ...row }))
+        : []),
+      ...(this.bedrock ? NOVA_VOICE_MODELS.map((row) => mark({ source: "bedrock", ...row })) : []),
+      ...(this.openRouterAccount()
+        ? [
+            mark({
+              source: "openrouter",
+              model: OPENROUTER_GROK_VOICE_MODEL,
+              name: GROK_VOICE_NAME,
+            }),
+          ]
+        : []),
     ];
   }
 
@@ -238,48 +352,174 @@ export class LiveVoiceModels {
     const pick = settings.pick;
     if (!pick) throw new NoVoice("no-model");
     if (!liveVoiceApproved(settings, pick.source)) throw new NoVoice("unavailable");
-    return this.openOn(pick, setup, events);
+    const detector = await this.options.speech?.().catch(() => undefined);
+    if (!detector) return this.openOn(pick, setup, events);
+    let first: OpenedVoice | undefined;
+    const session = await openQuietVoice({
+      open: async (carry, sessionEvents) => {
+        const opened = await this.openOn(pick, setup, sessionEvents, carry);
+        first ??= opened;
+        return opened.session;
+      },
+      limits: voiceLimits(pick),
+      detector,
+      events,
+      ...(this.options.quietTimes ? { times: this.options.quietTimes } : {}),
+    });
+    if (!first) throw new NoVoice({ outcome: "unreachable", reason: "network" });
+    return { ...first, session };
   }
 
-  private async openOn(
+  private openOn(
     pick: LiveVoicePick,
     setup: VoiceSetup,
     events: VoiceEvents,
+    carry?: Carry,
   ): Promise<OpenedVoice> {
-    if (pick.source === "xai") {
-      const account = this.grokAccounts()[0];
-      if (!account) throw new NoVoice({ outcome: "unreachable", reason: "no-account" });
-      const runtime = await this.options.bindGrok(account.id);
-      if (!runtime.isUsingOAuth(LIVE_VOICE_GROK_PROVIDER))
-        throw new NoVoice({ outcome: "unreachable", reason: "sign-in" });
-      const auth = (await runtime.getAuth(LIVE_VOICE_GROK_PROVIDER))?.auth;
-      if (typeof auth?.apiKey !== "string" || !auth.apiKey)
-        throw new NoVoice({ outcome: "unreachable", reason: "sign-in" });
-      const headers = requestHeaders({
-        apiKey: auth.apiKey,
-        headers: Object.fromEntries(
-          Object.entries(auth.headers ?? {}).flatMap(([key, value]) =>
-            typeof value === "string" ? [[key, value] as const] : [],
-          ),
-        ),
-        usingOAuth: true,
-      });
-      const session = await this.guard(() =>
-        openGrokVoice({
-          url: this.options.grokUrl ?? XAI_REALTIME_URL,
-          model: pick.model,
-          headers,
-          setup,
-          events,
-          ...(this.options.openSocket ? { open: this.options.openSocket } : {}),
-        }),
-      );
-      return {
-        session,
-        model: { provider: LIVE_VOICE_GROK_PROVIDER, id: pick.model },
-        accountId: account.id,
-      };
+    switch (pick.source) {
+      case "xai":
+        return this.openGrok(pick.model, setup, events, carry);
+      case "gemini":
+        return this.openGemini(pick.model, setup, events, carry);
+      case "bedrock":
+        return this.openNova(pick.model, setup, events, carry);
+      case "openai":
+        return this.openOpenAi(pick.model, setup, events, carry);
+      case "openrouter":
+        return this.openOpenRouter(pick.model, setup, events, carry);
     }
+  }
+
+  private async openNova(
+    model: string,
+    setup: VoiceSetup,
+    events: VoiceEvents,
+    carry?: Carry,
+  ): Promise<OpenedVoice> {
+    await this.refreshBedrock();
+    const held = this.bedrock;
+    if (!held) throw new NoVoice({ outcome: "unreachable", reason: "no-account" });
+    const session = await this.guard(() =>
+      openNovaVoice({
+        connect: this.options.bedrock.connect(held.place, model),
+        setup,
+        events,
+        ...(carry ? { carry } : {}),
+      }),
+    );
+    return {
+      session,
+      model: { provider: BEDROCK_PROVIDER_ID, id: model },
+      accountId: held.accountId,
+    };
+  }
+
+  private async openOpenAi(
+    model: string,
+    setup: VoiceSetup,
+    events: VoiceEvents,
+    carry?: Carry,
+  ): Promise<OpenedVoice> {
+    const accountId = this.options.openAi.accounts()[0];
+    if (!accountId) throw new NoVoice({ outcome: "unreachable", reason: "no-account" });
+    const open = (voice: OpenAiVoice) => this.options.openAi.socket(accountId, voice);
+    const session = await this.guard(async () =>
+      model === GPT_LIVE_MODEL
+        ? openGptLiveVoice({
+            socket: await open({ protocol: "live" }),
+            model,
+            setup,
+            events,
+            ...(carry ? { carry } : {}),
+          })
+        : openRealtimeVoice({
+            socket: await open({ protocol: "realtime", model }),
+            dialect: OPENAI_REALTIME,
+            setup,
+            events,
+            ...(carry ? { carry } : {}),
+          }),
+    );
+    return { session, model: { provider: "openai", id: model }, accountId };
+  }
+
+  private async openOpenRouter(
+    model: string,
+    setup: VoiceSetup,
+    events: VoiceEvents,
+    carry?: Carry,
+  ): Promise<OpenedVoice> {
+    const account = this.openRouterAccount();
+    if (!account) throw new NoVoice({ outcome: "unreachable", reason: "no-account" });
+    const key = await this.options.openRouter.key(account.id).catch(() => undefined);
+    if (!key) throw new NoVoice({ outcome: "unreachable", reason: "sign-in" });
+    const url = `${this.options.openRouter.url ?? OPENROUTER_REALTIME_URL}?model=${encodeURIComponent(model)}`;
+    const session = await this.guard(() =>
+      openRealtimeVoice({
+        socket: (this.options.openSocket ?? openSocket)(
+          url,
+          requestHeaders({ apiKey: key, headers: {}, usingOAuth: false }),
+        ),
+        dialect: GROK_REALTIME,
+        setup,
+        events,
+        ...(carry ? { carry } : {}),
+      }),
+    );
+    return {
+      session,
+      model: { provider: OPENROUTER_PROVIDER_ID, id: model },
+      accountId: account.id,
+    };
+  }
+
+  private async openGrok(
+    model: string,
+    setup: VoiceSetup,
+    events: VoiceEvents,
+    carry?: Carry,
+  ): Promise<OpenedVoice> {
+    const account = this.grokAccounts()[0];
+    if (!account) throw new NoVoice({ outcome: "unreachable", reason: "no-account" });
+    const runtime = await this.options.bindGrok(account.id);
+    if (!runtime.isUsingOAuth(LIVE_VOICE_GROK_PROVIDER))
+      throw new NoVoice({ outcome: "unreachable", reason: "sign-in" });
+    const auth = (await runtime.getAuth(LIVE_VOICE_GROK_PROVIDER))?.auth;
+    if (typeof auth?.apiKey !== "string" || !auth.apiKey)
+      throw new NoVoice({ outcome: "unreachable", reason: "sign-in" });
+    const headers = requestHeaders({
+      apiKey: auth.apiKey,
+      headers: Object.fromEntries(
+        Object.entries(auth.headers ?? {}).flatMap(([key, value]) =>
+          typeof value === "string" ? [[key, value] as const] : [],
+        ),
+      ),
+      usingOAuth: true,
+    });
+    const resume = carry?.resume ? `&conversation_id=${encodeURIComponent(carry.resume)}` : "";
+    const url = `${this.options.grokUrl ?? XAI_REALTIME_URL}?model=${encodeURIComponent(model)}${resume}`;
+    const session = await this.guard(() =>
+      openRealtimeVoice({
+        socket: (this.options.openSocket ?? openSocket)(url, headers),
+        dialect: XAI_REALTIME,
+        setup,
+        events,
+        ...(carry ? { carry } : {}),
+      }),
+    );
+    return {
+      session,
+      model: { provider: LIVE_VOICE_GROK_PROVIDER, id: model },
+      accountId: account.id,
+    };
+  }
+
+  private async openGemini(
+    model: string,
+    setup: VoiceSetup,
+    events: VoiceEvents,
+    carry?: Carry,
+  ): Promise<OpenedVoice> {
     const token = await this.options.keys.token();
     if (!token.ok) {
       if (token.why === "rejected") this.geminiKey = "rejected";
@@ -300,14 +540,15 @@ export class LiveVoiceModels {
     const session = await this.guard(() =>
       openGeminiVoice({
         url: `${this.options.geminiUrl.replace(/^http/, "ws")}${GEMINI_LIVE_PATH}`,
-        model: pick.model,
+        model,
         token: token.value,
         setup,
         events,
+        ...(carry ? { carry } : {}),
         ...(this.options.openSocket ? { open: this.options.openSocket } : {}),
       }),
     );
-    return { session, model: { provider: "google", id: pick.model } };
+    return { session, model: { provider: "google", id: model } };
   }
 
   /** A failed setup, read as one of the fixed outcomes. */
@@ -320,13 +561,17 @@ export class LiveVoiceModels {
       if (error instanceof VoiceRefused)
         throw new NoVoice({ outcome: "unreachable", reason: "network" });
       const words = error instanceof Error ? error.message : "";
-      if (error instanceof VoiceUnreachable && words === REFUSED_SETUP)
+      // A provider that does not know the model or its request says so before any call.
+      if (
+        (error instanceof VoiceUnreachable && words === REFUSED_SETUP) ||
+        /\b(400|404)\b/.test(words)
+      )
         throw new NoVoice({ outcome: "refused" });
       throw new NoVoice({
         outcome: "unreachable",
         reason: /\b(401|403)\b/.test(words)
           ? "sign-in"
-          : /\b429\b/.test(words)
+          : /\b(402|429)\b/.test(words)
             ? "limited"
             : words === "timeout"
               ? "timeout"
@@ -337,12 +582,26 @@ export class LiveVoiceModels {
 
   /**
    * One test call with fixed words: the model passes once it both spoke and
-   * called work. It carries nothing of the person's; its tokens land under
+   * called work. A silent first try says nothing about the model, so it gets
+   * one more. It carries nothing of the person's; its tokens land under
    * `live-voice-check`.
    */
   async testCall(pick: LiveVoicePick): Promise<LiveVoiceCheck> {
+    const limit = this.options.testCallMs ?? TEST_CALL_MS;
+    const first = await this.tryTestCall(pick, limit, this.options.silentTryMs ?? SILENT_TRY_MS);
+    const check = first === "silent" ? await this.tryTestCall(pick, limit, limit) : first;
+    return check === "silent" ? { outcome: "unreachable", reason: "timeout" } : check;
+  }
+
+  /** One session; `silent` when `silentMs` went by with neither speech nor work. */
+  private async tryTestCall(
+    pick: LiveVoicePick,
+    limitMs: number,
+    silentMs: number,
+  ): Promise<LiveVoiceCheck | "silent"> {
     let spoke = false;
     let worked = false;
+    let refused = false;
     let settle: () => void = () => {};
     const done = new Promise<void>((resolve) => {
       settle = resolve;
@@ -371,10 +630,13 @@ export class LiveVoiceModels {
             usage,
           });
       },
-      closed: () => settle(),
+      closed: (how) => {
+        refused = how === "provider-refused";
+        settle();
+      },
     };
     try {
-      opened = await this.openOn(pick, CALL_SETUP, events);
+      opened = await this.openOn(pick, { ...CALL_SETUP, typed: TEST_CALL_WORDS }, events);
     } catch (error) {
       return error instanceof NoVoice && typeof error.why !== "string"
         ? error.why
@@ -382,19 +644,27 @@ export class LiveVoiceModels {
     }
     session = opened.session;
     session.setCard(undefined);
-    session.sendText(TEST_CALL_WORDS);
-    let late = false;
-    const timer = setTimeout(() => {
-      late = true;
+    session.sendText?.(TEST_CALL_WORDS);
+    let silent = false;
+    const runOut = () => {
+      silent = !spoke && !worked;
       settle();
-    }, this.options.testCallMs ?? TEST_CALL_MS);
+    };
+    const timer = setTimeout(runOut, limitMs);
+    const quiet = setTimeout(() => {
+      if (!spoke && !worked) runOut();
+    }, silentMs);
     await done;
     clearTimeout(timer);
+    clearTimeout(quiet);
     session.close();
     if (spoke && worked) return { outcome: "passed" };
-    // A call that ended or ran out with neither speech nor work says nothing
-    // about the model, so it marks nothing.
-    if (!spoke && !worked) return { outcome: "unreachable", reason: late ? "timeout" : "network" };
+    // Unlike any other close, a refusal of what the call sent is about the model, so it marks it.
+    if (refused) return { outcome: "refused" };
+    if (silent) return "silent";
+    // A call that ended with neither speech nor work says nothing about the
+    // model, so it marks nothing.
+    if (!spoke && !worked) return { outcome: "unreachable", reason: "network" };
     return { outcome: "refused" };
   }
 }

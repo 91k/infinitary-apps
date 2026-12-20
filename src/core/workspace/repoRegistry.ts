@@ -41,6 +41,7 @@ import {
   noChecksRecordSchema,
   type ProjectsFolderView,
   type RepoDelivery,
+  type RepoHost,
   type RepoKind,
   type RepoMoveTarget,
   type RepoPolicyPatch,
@@ -58,6 +59,7 @@ import {
 } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import { workingBranchSchema } from "@shared/workingBranch";
+import { seatTool } from "../axi/appToolWords";
 import { PERSONAL_WORKSPACE_NAME } from "../paths";
 import { folderLinkType } from "../platform";
 import { CostLimitStore } from "../storage/costLimitStore";
@@ -169,6 +171,17 @@ const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
 const ROW_COLUMNS =
   "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json, review_gate_json, decision_cards, working_branch";
 
+/** A project's id, name and folder (`RepoRegistry.nameAndPath`). */
+type RepoNaming = Pick<RepoView, "id" | "name" | "path">;
+
+function hostOf(row: Pick<Row, "origin" | "forge_kind" | "forge_host">): RepoHost {
+  // Where the project lives is stamped at insert or approved address change; a row
+  // written without it reads its origin the same way the stamp would.
+  return repoHostFrom(
+    row.forge_kind ? { kind: row.forge_kind, host: row.forge_host } : forgeOf(row.origin),
+  );
+}
+
 function fromRow(
   row: Row,
   readBatch: (json: string) => { batch?: BatchRecord } = batchOf,
@@ -184,11 +197,7 @@ function fromRow(
     setupKind: row.setup_kind,
     kind: row.kind,
     origin: row.origin,
-    // Where the project lives is stamped at insert or approved address change; a row
-    // written without it reads its origin the same way the stamp would.
-    host: repoHostFrom(
-      row.forge_kind ? { kind: row.forge_kind, host: row.forge_host } : forgeOf(row.origin),
-    ),
+    host: hostOf(row),
     delivery: row.delivery,
     autonomy: row.autonomy === 1,
     rigor: row.rigor,
@@ -474,12 +483,51 @@ export class RepoRegistry {
     return prepared(this.db, any).get() !== undefined;
   }
 
+  /**
+   * A project's id, name and folder from those columns alone. Directions read
+   * a project this way several times for each saved direction, and building
+   * its whole view each time (its batch, cost limit and settings) held the
+   * window (INF-15070).
+   */
+  nameAndPath(id: string): RepoNaming | undefined {
+    // i18n-exempt: a database statement, read by no person
+    const one = "SELECT id, name, path FROM repos WHERE id = ?";
+    return prepared(this.db, one).get(id) as RepoNaming | undefined;
+  }
+
+  /** Every project's id, name and folder, in `list` order, never building a view. */
+  namesAndPaths(): RepoNaming[] {
+    // i18n-exempt: a database statement, read by no person
+    const all = "SELECT id, name, path FROM repos ORDER BY added_at";
+    return prepared(this.db, all).all() as RepoNaming[];
+  }
+
+  /**
+   * Where each project lives, in `list` order, never building a view: every
+   * git start reads the hosts its sign-in answers for (`gitSignInEnv`), and a
+   * whole view of each project per start held the window (INF-15070).
+   */
+  hosts(): { id: string; host: RepoHost }[] {
+    // i18n-exempt: a database statement, read by no person
+    const all = "SELECT id, origin, forge_kind, forge_host FROM repos ORDER BY added_at";
+    const rows = prepared(this.db, all).all() as Pick<
+      Row,
+      "id" | "origin" | "forge_kind" | "forge_host"
+    >[];
+    return rows.map((row) => ({ id: row.id, host: hostOf(row) }));
+  }
+
   list(): RepoView[] {
     const rows = this.db
       .prepare(`SELECT ${ROW_COLUMNS} FROM repos ORDER BY added_at`)
       .all() as Row[];
     const offered = this.readOffered();
-    return rows.map((row) => this.viewOf(row, offered));
+    return rows.map((row) => {
+      const view = this.viewOf(row, offered);
+      // A later `get` in this read takes the view just built, as it would build the same.
+      if (this.projection && !this.projection.has(row.id)) this.projection.set(row.id, view);
+      return view;
+    });
   }
 
   /**
@@ -1247,7 +1295,7 @@ export class RepoRegistry {
     const repo = this.get(id);
     if (repo?.name === PERSONAL_WORKSPACE_NAME) {
       throw new Error(
-        "The personal workspace is the app's own and stays managed; remove a panel with personalize instead.",
+        `The personal workspace is the app's own and stays managed; remove a panel with ${seatTool("personalize")} instead.`,
       );
     }
     if (repo) {

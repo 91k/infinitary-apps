@@ -1,0 +1,208 @@
+import { sep } from "node:path";
+import { pathFold } from "./workingFolders";
+
+/**
+ * Which open task a machine counts as (docs/helper.md, "A task's machines"). A
+ * machine is a program that runs a whole guest system, such as a Linux
+ * container's or virtual machine's, which the system's own launcher starts, so
+ * it sits outside every task's process tree. What ties it to a task is read
+ * from the files it holds open, never from its arguments or environment.
+ */
+
+/**
+ * A runtime's folder of machines: the folder named after `parent` is one
+ * machine's, and its name is that machine's name. A runtime that keeps one
+ * machine for every user of it, such as Docker Desktop's, has no entry, so its
+ * machine is tied only by a task's folder.
+ */
+export type MachineFolder = { kind: string; parent: RegExp };
+
+export const MACHINE_FOLDERS: readonly MachineFolder[] = [
+  { kind: "apple-container", parent: /\/com\.apple\.container\/containers\/([^/]+)\// },
+  { kind: "tart", parent: /\/\.tart\/vms\/([^/]+)\// },
+  { kind: "lima", parent: /\/(?:\.lima|\.colima\/_lima)\/([^/]+)\// },
+  { kind: "utm", parent: /\/([^/]+)\.utm\// },
+  { kind: "ios-simulator", parent: /\/com\.apple\.CoreSimulator\.SimDevice\.([0-9A-Fa-f-]{36})\// },
+  { kind: "android-avd", parent: /\/([^/]+)\.avd\// },
+];
+
+/** The machines whose own folders hold `file`, by runtime and name. */
+export function machineNames(
+  file: string,
+  places: readonly MachineFolder[] = MACHINE_FOLDERS,
+): string[] {
+  return places.flatMap(({ parent }) => {
+    const name = parent.exec(file)?.[1];
+    return name && name !== "." && name !== ".." ? [name] : [];
+  });
+}
+
+/** One open task here and what can tie a machine to it. */
+export type TaskTies = {
+  taskId: string;
+  /** Its key, such as INF-1361, where this computer knows it. */
+  key?: string;
+  /** Its working copy and temporary folder, in their own spellings and real paths. */
+  prefixes: readonly string[];
+  /** Its registered stops' commands (docs/leftover-programs.md, "Registering a stop"). */
+  stops: readonly string[];
+};
+
+export type MachineTie =
+  | { status: "task"; taskId: string }
+  /** Several tasks tie it: it counts as no task's, as a shared program does. */
+  | { status: "shared"; taskIds: string[] }
+  | { status: "none" };
+
+/**
+ * `word` stands in `text` with no letter or digit beside it, and for a machine
+ * name no character a name can hold either, so `proof` is not found in `proof-2`.
+ */
+function holdsWord(text: string, word: string, nameCharacters: RegExp): boolean {
+  if (!word) return false;
+  const folded = text.toLowerCase();
+  const wanted = word.toLowerCase();
+  for (let at = folded.indexOf(wanted); at >= 0; at = folded.indexOf(wanted, at + 1)) {
+    const before = folded[at - 1];
+    const after = folded[at + wanted.length];
+    if (
+      (before === undefined || !nameCharacters.test(before)) &&
+      (after === undefined || !nameCharacters.test(after))
+    )
+      return true;
+  }
+  return false;
+}
+
+const NAME_CHARACTER = /[a-z0-9._-]/;
+const WORD_CHARACTER = /[a-z0-9]/;
+
+/**
+ * Each task folder, folded as `under` compares it, and the tasks it is a folder
+ * of. Built once a reading, so a machine's open files are looked up by their
+ * parent folders instead of each one being tested against every task's folders,
+ * which cost thousands of open files times every open task's folders a reading.
+ */
+export type FolderIndex = { separator: string; tasks: ReadonlyMap<string, readonly TaskTies[]> };
+
+export function folderIndex(tasks: readonly TaskTies[], separator: string = sep): FolderIndex {
+  const fold = pathFold(separator);
+  const index = new Map<string, TaskTies[]>();
+  for (const task of tasks)
+    for (const prefix of task.prefixes) {
+      const at = fold(prefix);
+      const holders = index.get(at);
+      if (!holders) index.set(at, [task]);
+      else if (!holders.includes(task)) holders.push(task);
+    }
+  return { separator, tasks: index };
+}
+
+/**
+ * The tasks one of whose folders holds one of `files`: the file itself or any
+ * text before one of its separators, the cases where `under` finds a folder
+ * equal to the file or the file starting with the folder and a separator.
+ */
+export function tasksHoldingFiles(files: readonly string[], index: FolderIndex): Set<TaskTies> {
+  const held = new Set<TaskTies>();
+  if (index.tasks.size === 0) return held;
+  const fold = pathFold(index.separator);
+  const add = (folder: string) => {
+    for (const task of index.tasks.get(folder) ?? []) held.add(task);
+  };
+  for (const file of files) {
+    const folded = fold(file);
+    add(folded);
+    for (
+      let at = folded.indexOf(index.separator);
+      at >= 0;
+      at = folded.indexOf(index.separator, at + 1)
+    )
+      add(folded.slice(0, at));
+  }
+  return held;
+}
+
+/** Whether one task ties the machine by its registered stop or its name, whose machine names are `names`. */
+function tiesByName(task: TaskTies, names: readonly string[]): boolean {
+  // Its registered stop names the machine, which that stop shuts down at the close.
+  if (names.some((name) => task.stops.some((stop) => holdsWord(stop, name, NAME_CHARACTER))))
+    return true;
+  // Its name holds the task's key or code.
+  const marks = [task.key, task.taskId].filter((mark): mark is string => Boolean(mark));
+  return names.some((name) => marks.some((mark) => holdsWord(name, mark, WORD_CHARACTER)));
+}
+
+/**
+ * The task a machine counts as: the one open task that ties it, by its task
+ * folder, its registered stop or its name. A machine more than one task ties
+ * is shared and counts as no task's; one no task ties stays unclaimed.
+ */
+export function tieMachine(
+  files: readonly string[],
+  tasks: readonly TaskTies[],
+  places: readonly MachineFolder[] = MACHINE_FOLDERS,
+  folders: FolderIndex = folderIndex(tasks),
+): MachineTie {
+  const names = [...new Set(files.flatMap((file) => machineNames(file, places)))];
+  // Its task folder: a disk, a shared folder or any file it holds lies in one.
+  const held = tasksHoldingFiles(files, folders);
+  const taskIds = [
+    ...new Set(
+      tasks.filter((task) => held.has(task) || tiesByName(task, names)).map((task) => task.taskId),
+    ),
+  ];
+  if (taskIds.length === 1 && taskIds[0]) return { status: "task", taskId: taskIds[0] };
+  if (taskIds.length > 1) return { status: "shared", taskIds };
+  return { status: "none" };
+}
+
+/** The runtime and name of the machine whose own folder one of `files` lies in; a bare machine when none does. */
+export function machineIdentity(
+  files: readonly string[],
+  places: readonly MachineFolder[] = MACHINE_FOLDERS,
+): { kind: string; name?: string } {
+  for (const file of files)
+    for (const { kind, parent } of places) {
+      const name = parent.exec(file)?.[1];
+      if (name && name !== "." && name !== "..") return { kind, name };
+    }
+  return { kind: "machine" };
+}
+
+/**
+ * A machine program some open task ties: its runtime, its name where its
+ * folder gives one, and the tasks that tie it. One task means it counts as
+ * that task's; two or more mean it is shared and counts as no task's.
+ */
+export type MachineHolding = { pid: number; kind: string; name?: string; taskIds: string[] };
+
+/** Each machine program one or more open tasks tie; unclaimed ones are left out. */
+export function tiedMachines(
+  machines: ReadonlyMap<number, readonly string[]>,
+  tasks: readonly TaskTies[],
+  places: readonly MachineFolder[] = MACHINE_FOLDERS,
+  separator: string = sep,
+): MachineHolding[] {
+  if (tasks.length === 0) return [];
+  const folders = folderIndex(tasks, separator);
+  return [...machines].flatMap(([pid, files]) => {
+    const tie = tieMachine(files, tasks, places, folders);
+    if (tie.status === "none") return [];
+    const taskIds = tie.status === "task" ? [tie.taskId] : tie.taskIds;
+    return [{ pid, ...machineIdentity(files, places), taskIds }];
+  });
+}
+
+/** Each machine program's number and the task it counts as; shared and unclaimed ones are left out. */
+export function machineOwners(
+  machines: ReadonlyMap<number, readonly string[]>,
+  tasks: readonly TaskTies[],
+  places: readonly MachineFolder[] = MACHINE_FOLDERS,
+): Map<number, string> {
+  return new Map(
+    tiedMachines(machines, tasks, places).flatMap(({ pid, taskIds: [taskId, ...rest] }) =>
+      taskId && rest.length === 0 ? [[pid, taskId] as const] : [],
+    ),
+  );
+}

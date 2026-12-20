@@ -1,10 +1,10 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { changedPaths, PROBE_FILES } from "./affected-probes.ts";
-import { ownHoldPayload, passHold, takeHeavyRunPlace, thisRun, vitestRunNeeds } from "./heavy-run-place.ts";
+import { ownHoldPayload, passHold, takeHeavyRunPlace, thisRun, unitRepeatsNeeds } from "./heavy-run-place.ts";
 import { MAC_UNIT_FILES } from "./mac-unit-tests.ts";
 import { prRuns } from "./pr-paths.ts";
 import { workingTree } from "./rebase-recheck.ts";
@@ -15,7 +15,9 @@ import {
   readShardTimings,
   type ShardTimings,
 } from "./shard-balance.ts";
-import { directUnitReach, unitFiles, VITEST_FILE } from "./unit-reach.ts";
+import { unitFiles, VITEST_FILE } from "./unit-files.ts";
+import { directUnitReach } from "./unit-reach.ts";
+import { PNPM_LOCKFILE } from "./unit-reach-links.ts";
 import {
   narrowToPass,
   type RecordedPass,
@@ -59,9 +61,13 @@ export type Selection = { repeat: string[]; onMac: string[] };
 export type LocalSelection = Selection & { once: string[] };
 
 /** Edited tests own three rounds; unedited direct readers own just one. */
-export function selectLocalUnits(changed: readonly string[], root = ROOT): LocalSelection {
+export function selectLocalUnits(
+  changed: readonly string[],
+  root = ROOT,
+  lockfilePatch = "",
+): LocalSelection {
   const edited = selectRepeats(changed, (file) => existsSync(join(root, file)));
-  const once = directUnitReach(changed, unitFiles(root), root);
+  const once = directUnitReach(changed, unitFiles(root), root, lockfilePatch);
   const mac = new Set<string>(MAC_UNIT_FILES);
   return {
     ...edited,
@@ -93,7 +99,11 @@ export const REACH_PROJECTS = ["pure", "unit", "unit-isolated", "integration", "
 
 export type LinuxReach = { run: string[]; elsewhere: { file: string; where: string }[] };
 
-export function selectLinuxReach(changed: readonly string[], root = ROOT): LinuxReach {
+export function selectLinuxReach(
+  changed: readonly string[],
+  root = ROOT,
+  lockfilePatch = "",
+): LinuxReach {
   const mac = new Set<string>(MAC_UNIT_FILES);
   const probes = new Set<string>(PROBE_FILES);
   // The paths step's own verdict on the same change (scripts/pr-paths.ts).
@@ -102,7 +112,7 @@ export function selectLinuxReach(changed: readonly string[], root = ROOT): Linux
   const browserStep = prRuns(changed).browser;
   const reach: LinuxReach = { run: [], elsewhere: [] };
   const edited = new Set(selectRepeats(changed, (file) => existsSync(join(root, file))).repeat);
-  const readers = directUnitReach(changed, unitFiles(root), root);
+  const readers = directUnitReach(changed, unitFiles(root), root, lockfilePatch);
   for (const file of [...new Set([...edited, ...readers])].toSorted()) {
     // Linux runs every file, a Mac-listed one's portable cases included
     // (scripts/mac-unit-tests.ts), so an edited one runs here too: #1420's
@@ -440,6 +450,12 @@ export function runLocalUnits(
   return runRepetitions(selection.repeat, shard, run, report, workers);
 }
 
+/** The one place every local round of `runLocalUnits` runs in, sized to its widest round. */
+export function localRunNeeds(selection: LocalSelection, workers?: number): ReturnType<typeof unitRepeatsNeeds> {
+  const gates = selection.once.filter((file) => SELECTOR_GATES.includes(file)).length;
+  return unitRepeatsNeeds(Math.max(selection.repeat.length, gates, selection.once.length - gates), workers);
+}
+
 /**
  * The local rounds, then `keep` the pass only when every round passed and the run was not one shard of several, which
  * proves only its own part: a failed, stopped or interrupted run keeps nothing, so the next run still measures from
@@ -536,7 +552,8 @@ async function main(): Promise<void> {
         ["### Unit-file repeats", "", ...lines, ""].join("\n"),
       );
   };
-  const changed = changedPaths(base, value("--head", "HEAD"));
+  const comparedHead = value("--head", "HEAD");
+  const changed = changedPaths(base, comparedHead);
   if (changed === undefined) {
     console.error(
       `The change's base ${base} cannot be read, so its edited test files are unknown.`,
@@ -544,8 +561,24 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
+  const lockfilePatch = changed.includes(PNPM_LOCKFILE)
+    ? execFileSync(
+        "git",
+        [
+          "diff",
+          "--no-ext-diff",
+          "--no-textconv",
+          "--no-color",
+          "-U0",
+          `${base}...${comparedHead}`,
+          "--",
+          PNPM_LOCKFILE,
+        ],
+        { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+      )
+    : "";
   if (args.includes("--reach")) {
-    const { run, elsewhere } = selectLinuxReach(changed);
+    const { run, elsewhere } = selectLinuxReach(changed, ROOT, lockfilePatch);
     const timings = reachTimings();
     const parts = reachParts(run, timings);
     const seconds = (files: readonly string[]) =>
@@ -614,7 +647,7 @@ async function main(): Promise<void> {
     );
     return;
   }
-  const whole = selectLocalUnits(changed);
+  const whole = selectLocalUnits(changed, ROOT, lockfilePatch);
   const shard = args.includes("--shard") ? value("--shard", "") : undefined;
   const workers = args.includes("--workers") ? value("--workers", "") : undefined;
   // The tree as the run starts: an edit made while it runs differs from it, so the next run runs what that edit reaches.
@@ -641,8 +674,7 @@ async function main(): Promise<void> {
   const requestedWorkers = workers !== undefined ? Number(workers) : undefined;
   if (requestedWorkers !== undefined && (!Number.isInteger(requestedWorkers) || requestedWorkers < 1))
     throw new Error(`Invalid worker count: ${workers}`);
-  const maxFiles = Math.max(selection.repeat.length, selection.once.length);
-  const sized = vitestRunNeeds(maxFiles, requestedWorkers);
+  const sized = localRunNeeds(selection, requestedWorkers);
   const place = await takeHeavyRunPlace("unit-repeats", { needs: sized.needs, rerun: thisRun() });
   try {
     const effectiveWorkers = place.needs || place.hold ? String(sized.workers) : workers;

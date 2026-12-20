@@ -57,8 +57,10 @@ import { checkOpenable, decidePageRequest, headersOf, originKey, pageBlock } fro
 import { PageDiagnostics } from "./diagnostics";
 import { captainEngineRefusal } from "./engineRefusal";
 import { saveDownload } from "./evidenceFiles";
+import { onGoogleRefusal } from "./googleRefusal";
 import { RefBook } from "./outline";
 import { PageActions } from "./pageActions";
+import { PageDialogs } from "./pageDialogs";
 import { PageEvents } from "./pageEvents";
 import { downloadsOffWords, PageNotices, refusalWords } from "./pageNotices";
 import { PageOutages } from "./pageOutages";
@@ -256,6 +258,7 @@ export class TaskBrowsers {
   private readonly actions: PageActions;
   private readonly grants: SavedSignInGrants;
   private readonly asks: SiteAsks;
+  private readonly dialogs: PageDialogs;
   private readonly outages: PageOutages;
   private readonly captain: CaptainInput;
   private readonly control: BrowserControl;
@@ -315,14 +318,19 @@ export class TaskBrowsers {
       get asks() {
         return asks;
       },
+      get dialogs() {
+        return dialogs;
+      },
     };
     const commands = new CrewmateCommands(core);
     const grants = new SavedSignInGrants(core);
     const asks = new SiteAsks(core);
+    const dialogs = new PageDialogs(core);
     this.commands = commands;
     this.actions = new PageActions(core);
     this.grants = grants;
     this.asks = asks;
+    this.dialogs = dialogs;
     this.outages = new PageOutages(core);
     this.captain = new CaptainInput(core);
     this.control = new BrowserControl(core);
@@ -445,6 +453,7 @@ export class TaskBrowsers {
             },
           }
         : {}),
+      ...this.dialogs.factOf(browser),
       ...(browser.control === "captain" && browser.told?.kind === "passkey"
         ? { told: browser.told }
         : {}),
@@ -458,6 +467,9 @@ export class TaskBrowsers {
           }
         : {}),
       ...this.blockOf(browser),
+      ...(onGoogleRefusal(addressOf(browser, browser.current), browser.pages[0]?.page.engine)
+        ? { googleRefused: true as const }
+        : {}),
       ...(this.rules().httpLocked ? { httpLocked: true as const } : {}),
       session: this.session,
       generation: browser.generation,
@@ -726,9 +738,14 @@ export class TaskBrowsers {
     }
   }
 
-  /** Whether the captain's window is on the computer the task's browser runs on. */
-  captainAt(taskId: string, here: boolean): void {
+  /**
+   * Whether the captain's window is on the computer the task's browser runs
+   * on, and, when the caller can say, whether it shows a page's dialog
+   * (docs/task-browser.md, "A page's dialog").
+   */
+  captainAt(taskId: string, here: boolean, showsDialogs?: boolean): void {
     this.asks.captainAt(taskId, here);
+    if (showsDialogs !== undefined) this.dialogs.captainShows(taskId, showsDialogs);
   }
 
   /** The captain's answer to what the task's page asks now. */
@@ -1328,6 +1345,7 @@ export class TaskBrowsers {
   private dropPage(taskId: string, browser: Browser, entry: PageEntry): void {
     const index = browser.pages.indexOf(entry);
     if (index <= 0) return;
+    this.dialogs.end(browser, entry);
     browser.pages.splice(index, 1);
     if (browser.current === entry) this.select(taskId, browser, browser.pages[0] as PageEntry);
     this.options.onChange?.(taskId);
@@ -1353,6 +1371,7 @@ export class TaskBrowsers {
     if (!browser) return;
     const fact = why ? this.fact(taskId) : undefined;
     this.browsers.delete(taskId);
+    this.dialogs.end(browser);
     // The captain's Stop browser and the task's close end what it may use; any other stop
     // keeps it. A page the captain's own click opened used none of it, so its Return
     // control (`returned`) leaves the task's as it was.

@@ -2,11 +2,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LIST_RULES } from "../../../tests/fixtures/policyListRules";
+import { NOT_STARTED, TIMED_OUT } from "../../../tests/fixtures/policyProgramAnswers";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import {
   POLICY_REGISTRY_KEY,
   type PolicyIo,
   type PolicyPlaces,
+  type ProgramAnswer,
   policyPlacesFor,
   powershellEnv,
   readPolicySources,
@@ -118,26 +120,39 @@ describe("the policy file and its drop-in folder", () => {
   });
 
   it.each([
-    ["not JSON", "{ disableBrowser: true"],
-    ["not an object", "[true]"],
-    ["a known key that is a string", '{"disableBrowser": "true"}'],
-    ["a known key that is a number", '{"disableRemoteAccess": 1}'],
-  ])("reads a file that is %s as unreadable, with nothing taken from it", async (_, text) => {
-    const folder = scratchDir("policy-broken-");
-    writeFileSync(join(folder, "managed-policy.json"), text);
-    expect(await readPolicySources({ folders: [folder] }, systemPolicyIo())).toEqual([
-      {
-        kind: "file",
-        location: join(folder, "managed-policy.json"),
-        state: "unreadable",
-        values: {},
-        unknownKeys: [],
-        unknownValues: [],
-      },
-    ]);
-  });
+    ["not JSON", "{ disableBrowser: true", {}],
+    ["not an object", "[true]", {}],
+    [
+      "a known key that is a string",
+      '{"disableBrowser": "true"}',
+      { problemKey: "disableBrowser" },
+    ],
+    [
+      "a known key that is a number",
+      '{"disableRemoteAccess": 1}',
+      { problemKey: "disableRemoteAccess" },
+    ],
+  ])(
+    "reads a file that is %s as unreadable, not policy, with nothing taken from it",
+    async (_, text, fault) => {
+      const folder = scratchDir("policy-broken-");
+      writeFileSync(join(folder, "managed-policy.json"), text);
+      expect(await readPolicySources({ folders: [folder] }, systemPolicyIo())).toEqual([
+        {
+          kind: "file",
+          location: join(folder, "managed-policy.json"),
+          state: "unreadable",
+          values: {},
+          unknownKeys: [],
+          unknownValues: [],
+          problem: "not-policy",
+          ...fault,
+        },
+      ]);
+    },
+  );
 
-  it("reads a policy file it cannot open as unreadable", async () => {
+  it("reads a policy file it cannot open as unreadable, refused", async () => {
     const folder = scratchDir("policy-folder-");
     // A folder where the file should be: present, and no read gives its text.
     mkdirSync(join(folder, "managed-policy.json"));
@@ -149,6 +164,7 @@ describe("the policy file and its drop-in folder", () => {
         values: {},
         unknownKeys: [],
         unknownValues: [],
+        problem: "refused",
       },
     ]);
   });
@@ -174,20 +190,25 @@ describe.each(["disableDiagnostics", "disableUsageConnection"] as const)("the ke
     ]);
   });
 
-  it.each(['"true"', "1", "null"])("reads a file setting it to %s as unreadable", async (text) => {
-    const folder = scratchDir("policy-key-broken-");
-    writeFileSync(join(folder, "managed-policy.json"), `{"${key}": ${text}}`);
-    expect(await readPolicySources({ folders: [folder] }, systemPolicyIo())).toEqual([
-      {
-        kind: "file",
-        location: join(folder, "managed-policy.json"),
-        state: "unreadable",
-        values: {},
-        unknownKeys: [],
-        unknownValues: [],
-      },
-    ]);
-  });
+  it.each(['"true"', "1", "null"])(
+    "reads a file setting it to %s as unreadable at that key",
+    async (text) => {
+      const folder = scratchDir("policy-key-broken-");
+      writeFileSync(join(folder, "managed-policy.json"), `{"${key}": ${text}}`);
+      expect(await readPolicySources({ folders: [folder] }, systemPolicyIo())).toEqual([
+        {
+          kind: "file",
+          location: join(folder, "managed-policy.json"),
+          state: "unreadable",
+          values: {},
+          unknownKeys: [],
+          unknownValues: [],
+          problem: "not-policy",
+          problemKey: key,
+        },
+      ]);
+    },
+  );
 
   it.each([
     ["0x1", true],
@@ -213,7 +234,7 @@ describe.each(["disableDiagnostics", "disableUsageConnection"] as const)("the ke
     ]);
   });
 
-  it("reads a REG_DWORD of 2 as unreadable", async () => {
+  it("reads a REG_DWORD of 2 as unreadable at that key", async () => {
     const io = registryIo({
       [MACHINE_POLICIES]: policies("HKEY_LOCAL_MACHINE", "Infinitary"),
       [USER_POLICIES]: policies("HKEY_CURRENT_USER"),
@@ -230,6 +251,8 @@ describe.each(["disableDiagnostics", "disableUsageConnection"] as const)("the ke
         values: {},
         unknownKeys: [],
         unknownValues: [],
+        problem: "not-policy",
+        problemKey: key,
       },
     ]);
   });
@@ -298,7 +321,7 @@ describe("the Windows policy keys", () => {
     expect(io.asked.map((asked) => asked[2])).toEqual([MACHINE_POLICIES, USER_POLICIES]);
   });
 
-  it("reads a hive whose Policies neither reg nor PowerShell can list as unreadable", async () => {
+  it("reads a hive whose Policies neither reg nor PowerShell can list as unreadable, refused", async () => {
     const io = registryIo({
       [USER_POLICIES]: policies("HKEY_CURRENT_USER"),
     });
@@ -310,11 +333,12 @@ describe("the Windows policy keys", () => {
         values: {},
         unknownKeys: [],
         unknownValues: [],
+        problem: "refused",
       },
     ]);
   });
 
-  it("reads a key Policies lists but neither reg nor PowerShell could read as unreadable", async () => {
+  it("reads a key Policies lists but neither reg nor PowerShell could read as unreadable, refused", async () => {
     const io = registryIo({
       "HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies": policies(
         "HKEY_LOCAL_MACHINE",
@@ -331,6 +355,7 @@ describe("the Windows policy keys", () => {
         values: {},
         unknownKeys: [],
         unknownValues: [],
+        problem: "refused",
       },
     ]);
   });
@@ -480,6 +505,140 @@ describe("the Windows policy keys", () => {
       disableBrowser: false,
       allowRemoteAccess: ["phones"],
     });
+  });
+});
+
+// Outside issue #2124 (part B) and docs/managed-policy.md, "Reading each
+// source": a reg stopped at its time limit is no refusal, so it never sends a
+// later read to PowerShell alone; only a reg that refuses or cannot start
+// does. In every read a key neither reg nor PowerShell answers stays
+// unreadable, so a broken policy still fails closed.
+describe("a reg that gives no answer in time", () => {
+  type RegOutcome = "answers" | "refuses" | "times out" | "cannot start";
+  type ReadPlan = {
+    reg: Record<"HKLM" | "HKCU", RegOutcome>;
+    powershell: "answers" | "times out";
+  };
+  const HIVES = ["HKLM", "HKCU"] as const;
+  const REG_OUTCOMES: RegOutcome[] = ["answers", "refuses", "times out", "cannot start"];
+  const PLANS: ReadPlan[] = REG_OUTCOMES.flatMap((machine) =>
+    REG_OUTCOMES.flatMap((user) =>
+      (["answers", "times out"] as const).map((powershell) => ({
+        reg: { HKLM: machine, HKCU: user },
+        powershell,
+      })),
+    ),
+  );
+  const READS = 3;
+
+  // A PC whose machine key turns the browser off and whose account has no key.
+  const REG_ANSWERS: RegAnswers = {
+    [MACHINE_POLICIES]: policies("HKEY_LOCAL_MACHINE", "Microsoft", "Infinitary"),
+    [USER_POLICIES]: policies("HKEY_CURRENT_USER", "Microsoft"),
+    [MACHINE]: {
+      code: 0,
+      stdout: ["", MACHINE, "    disableBrowser    REG_DWORD    0x1", ""].join("\r\n"),
+    },
+  };
+  const POWERSHELL_HIVES = {
+    HKLM: { state: "read", values: { disableBrowser: { kind: "DWord", value: "1" } }, lists: {} },
+    HKCU: { state: "absent" },
+  };
+  const REG_FAILURES: Record<Exclude<RegOutcome, "answers">, ProgramAnswer> = {
+    refuses: BLOCKED,
+    "times out": TIMED_OUT,
+    "cannot start": NOT_STARTED,
+  };
+  const MACHINE_READ = {
+    kind: "windows-machine",
+    location: MACHINE,
+    state: "read",
+    values: { disableBrowser: true },
+    unknownKeys: [],
+    unknownValues: [],
+  };
+  // No answer only where every program asked for the key was stopped at its
+  // time limit (INF-15837's plan, part policy-read-reason).
+  const unreadable = (kind: string, location: string, problem: "no-answer" | "refused") => ({
+    kind,
+    location,
+    state: "unreadable",
+    values: {},
+    unknownKeys: [],
+    unknownValues: [],
+    problem,
+  });
+
+  /** A stand-in reg and Windows PowerShell answering each read as its plan says. */
+  function plannedIo() {
+    const io = {
+      readText: async () => null,
+      list: async () => null,
+      plutil: "/usr/bin/plutil",
+      reg: "C:\\Windows\\System32\\reg.exe",
+      powershell: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      plan: PLANS[0] as ReadPlan,
+      started: [] as string[],
+      run: async (file: string, args: readonly string[]) => {
+        if (file === io.powershell) {
+          io.started.push("powershell");
+          if (io.plan.powershell === "times out") return TIMED_OUT;
+          const script = args.at(-1) ?? "";
+          const named = HIVES.filter((hive) =>
+            script.includes(`Registry::HKEY_${hive === "HKLM" ? "LOCAL_MACHINE" : "CURRENT_USER"}`),
+          );
+          const answer = Object.fromEntries(named.map((hive) => [hive, POWERSHELL_HIVES[hive]]));
+          return { code: 0, stdout: `${JSON.stringify(answer)}\r\n` };
+        }
+        io.started.push("reg");
+        const asked = args[1] ?? "";
+        const outcome = io.plan.reg[asked.startsWith("HKEY_LOCAL_MACHINE") ? "HKLM" : "HKCU"];
+        return outcome === "answers" ? (REG_ANSWERS[asked] ?? NOT_FOUND) : REG_FAILURES[outcome];
+      },
+    };
+    return io;
+  }
+
+  it(`asks reg again after it timed out and reads unreadable only a key neither answered, saying why, in every run of ${READS} reads`, async () => {
+    let runs: ReadPlan[][] = [[]];
+    for (let read = 0; read < READS; read++)
+      runs = runs.flatMap((run) => PLANS.map((plan) => [...run, plan]));
+    const wrong: unknown[] = [];
+    for (const run of runs) {
+      const io = plannedIo();
+      let regRefusedBefore = false;
+      for (const [read, plan] of run.entries()) {
+        io.plan = plan;
+        io.started.length = 0;
+        const sources = await readPolicySources(REGISTRY, io);
+        const regAsked = !regRefusedBefore;
+        const regRead = (hive: "HKLM" | "HKCU") => regAsked && plan.reg[hive] === "answers";
+        const keyRead = (hive: "HKLM" | "HKCU") => regRead(hive) || plan.powershell === "answers";
+        const why = (hive: "HKLM" | "HKCU") =>
+          (!regAsked || plan.reg[hive] === "times out") && plan.powershell === "times out"
+            ? "no-answer"
+            : "refused";
+        const expected = {
+          regAsked,
+          powershellStarted: HIVES.some((hive) => !regRead(hive)),
+          sources: [
+            keyRead("HKLM") ? MACHINE_READ : unreadable("windows-machine", MACHINE, why("HKLM")),
+            ...(keyRead("HKCU") ? [] : [unreadable("windows-user", USER, why("HKCU"))]),
+          ],
+        };
+        const actual = {
+          regAsked: io.started.includes("reg"),
+          powershellStarted: io.started.includes("powershell"),
+          sources,
+        };
+        if (JSON.stringify(actual) !== JSON.stringify(expected))
+          wrong.push({ run: run.slice(0, read + 1), expected, actual });
+        if (regAsked && HIVES.some((hive) => ["refuses", "cannot start"].includes(plan.reg[hive])))
+          regRefusedBefore = true;
+      }
+    }
+    expect(runs).toHaveLength(32 ** READS);
+    expect(wrong.slice(0, 3)).toEqual([]);
   });
 });
 

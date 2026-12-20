@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   callAudioSchema,
+  callMovedSchema,
   callStartedSchema,
   callStartSchema,
   liveVoiceSetSchema,
@@ -47,6 +48,14 @@ export const callChannels = {
     request: z.tuple([]),
     response: liveVoiceViewSchema,
   },
+  /** Whether the first mate's computer offers calls: every build does but a stable build from before calls left alpha. */
+  "inf:call:shown": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.object({ shown: z.boolean() }),
+  },
   /** Starts a call on the picked model; its window hears it on `inf:call:live`. */
   "inf:call:start": {
     effect: "change",
@@ -69,6 +78,14 @@ export const callChannels = {
     surface: "core",
     reach: "views",
     request: z.tuple([callIdSchema, z.string().min(1).max(128).nullable()]),
+    response: okSchema,
+  },
+  /** What the window's run of a voice move came to, which the voice says. */
+  "inf:call:moved": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([callIdSchema, z.string().min(1).max(128), callMovedSchema]),
     response: okSchema,
   },
   "inf:call:end": {

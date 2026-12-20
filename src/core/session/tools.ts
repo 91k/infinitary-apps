@@ -721,6 +721,13 @@ export type BoundTool<N extends string = string, T extends TObject = TObject> = 
   description: string;
   parameters: T;
   run: ToolRun;
+  /**
+   * Words a schema refusal adds, by top-level parameter, when the check
+   * refuses that parameter: what its value is for and what to send instead,
+   * which its type alone cannot say. They reach the model only on a refusal,
+   * so the served schema and its fixed context stay as they are.
+   */
+  refusalHints?: Readonly<Record<string, string>>;
 };
 
 export type ToolCallOf<Tool> = Tool extends { name: infer N; parameters: infer T extends TObject }
@@ -737,12 +744,14 @@ export function boundTool<const N extends string, T extends TObject>(spec: {
   description: string;
   parameters: T;
   run: (params: Static<T>, signal?: AbortSignal) => ToolOutput | Promise<ToolOutput>;
+  refusalHints?: Readonly<Record<string, string>>;
 }): BoundTool<N, T> {
   return {
     name: spec.name,
     label: spec.label,
     description: spec.description,
     parameters: spec.parameters,
+    ...(spec.refusalHints ? { refusalHints: spec.refusalHints } : {}),
     run: async (params, signal) => {
       try {
         return await (signal === undefined
@@ -952,6 +961,7 @@ export const FIRSTMATE_TOOLS: readonly { name: string; module: string }[] = [
   { name: "integrations", module: "src/core/pi/integrationTools.ts" },
   { name: "use_integration", module: "src/core/pi/integrationTools.ts" },
   { name: "ask_secret", module: "src/core/pi/secretTools.ts" },
+  { name: "say_on_call", module: "src/core/pi/callTool.ts" },
   { name: "correction_case", module: "src/core/pi/correctionTool.ts" },
   { name: "app_state", module: "src/core/pi/appTools.ts" },
   { name: "app_change", module: "src/core/pi/appTools.ts" },

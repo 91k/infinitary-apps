@@ -128,7 +128,7 @@ class TalkDraftsJourney : Journey() {
         val older = "Sent to an older computer"
         type(older)
         switchHome("older-home")
-        lineSays(PhoneMessages.`phoneSessionHearsComputer`(), "The line says the first mate still hears this phone, naming the computer")
+        lineSays(PhoneMessages.`phoneSessionHearsComputer`(`computer` = "Test Mac mini"), "The line says the first mate still hears this phone, naming the computer")
         expect(photosOff(), "Reading only, a message carries words alone")
         picture("older-home-draft")
         requireVisible(sendOn(), "A view newer than the home's reach still messages its first mate", 20_000)
@@ -207,7 +207,9 @@ class TalkDraftsJourney : Journey() {
         cardTitle(home("hero-card").getString("title"))
         val text = home("talk-fixture").getString("text")
         type(text)
-        tap(By.res("send-button"))
+        // The message box can draw Send again between its find and the click. A click on a Send gone that way throws before
+        // any touch is sent, so finding it again never sends the words twice.
+        tapRedrawn(By.res("send-button"))
         val sent = home("talk-sent")
         if (sent.optJSONObject("lastTurn")?.optString("you") != text) fail("The computer's last turn is the sent words: $sent\n${dump()}")
         requireVisible(By.res("last-turn-you"), "The last turn shows the sent words")

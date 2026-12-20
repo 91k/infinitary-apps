@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
-import { SKILL_TEXT } from "@core/axi/captainCommands";
+import { SKILL_TEXT } from "@core/axi/skillText";
 import { hostEnv } from "@core/hostEnv";
 import { INFINITARY_COMMAND } from "@core/integrations/commandWords";
 import { removeAll } from "@core/removeWhole";
@@ -47,7 +47,7 @@ import { accountKeychainPath } from "../runEnvironment";
  * reaches any of it; an isolated or chosen folder has none of these.
  */
 
-const SLOTS: readonly CustodySlot[] = ["root", "authority-head", "post-quantum"];
+const SLOTS: readonly CustodySlot[] = ["root", "authority-head", "post-quantum", "forge-sign-ins"];
 
 /** macOS's own folder names under a home folder, the same in every language. */
 const MAC_FOLDERS = {

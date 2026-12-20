@@ -58,6 +58,7 @@ import { heldForPremium, PremiumUnasked, stopUnaskedPremium } from "./premiumHol
 import { heldForGo, keepAskedGo } from "./readyGo";
 import { ReasoningHolds } from "./reasoningHolds";
 import { RequestedStarts } from "./requestedStarts";
+import { RoomRetries } from "./roomRetries";
 import { heldForSourceHome, SourceNotHome, stopForSourceHome } from "./sourceHomeHold";
 import { noModelHere, noModelThere, SpentStarts } from "./spentStarts";
 import { StartFailure, StartSettle, startFailureReason } from "./startSettle";
@@ -128,7 +129,7 @@ export function downgradeLine(
   served: RouteResult["bucket"],
   routed: Pick<RouteResult, "bucket" | "withheld" | "picturesUnread">,
 ): string {
-  const lead = `"${title}" is a ${levelName(routed.bucket)} task on ${levelModel(served)}`;
+  const lead = `"${title}" is ${routed.bucket === "premium" ? "an" : "a"} ${levelName(routed.bucket)} task on ${levelModel(served)}`;
   const withheld = routed.withheld;
   if (!withheld && routed.picturesUnread) {
     return `${lead}. None of your ${levelModels(routed.bucket)} can read the pictures it carries.`;
@@ -241,6 +242,7 @@ export class CrewStarts {
   private readonly settle: StartSettle;
   readonly reasoning: ReasoningHolds;
   readonly spent: SpentStarts;
+  private readonly rooms: RoomRetries;
   private readonly startsBehind: StartsBehind;
   private readonly requested: RequestedStarts;
 
@@ -248,6 +250,7 @@ export class CrewStarts {
     this.settle = new StartSettle(core, this.lostAt);
     this.reasoning = new ReasoningHolds(core);
     this.spent = new SpentStarts(core);
+    this.rooms = new RoomRetries(core);
     this.startsBehind = new StartsBehind(core, this.settle, this.spent, this);
     this.requested = new RequestedStarts(core, this.settle, this.captainStarts, this);
   }
@@ -1240,6 +1243,7 @@ export class CrewStarts {
     const gate = record.gate;
     // A start the first mate asked for, which its answer already named.
     const asked = options.requested?.behind === true && options.requested.by !== "captain";
+    if (options.requested) this.settle.beginAttempt(taskId);
     const blockers = this.core.options.tasks.graph.blockers(taskId);
     try {
       await this.classifyQueued(record);
@@ -1292,7 +1296,7 @@ export class CrewStarts {
               repo,
               this.queuedBrief(record, shape),
               shape,
-              { ignoreAsk, images },
+              { ignoreAsk, images, captainStart: this.captainStarts.has(taskId) },
             )
           : undefined;
       const selected = choice && "computerId" in choice ? choice : undefined;
@@ -1565,25 +1569,35 @@ export class CrewStarts {
       if (!this.spent.failed(taskId, caught))
         this.core.routeCrewEvent(
           taskId,
-          {
-            facts: {
-              kind: "queued-start-failed",
+          this.settle.failedWake(
+            {
               task: { id: taskId, title: record?.title ?? originalTitle },
               error: capWithOverflow(
                 options.requested?.behind ? startFailureReason(caught) : message,
                 "queue-start-failure",
               ),
-              ...(options.requested?.by === "captain" ? { by: "captain" as const } : {}),
-              ...(options.requested?.behind ? { asked: true as const } : {}),
-              ...(asked && current?.status === "open" ? { open: true as const } : {}),
+              ...(options.requested?.by === "captain" ? { by: "captain" } : {}),
+              ...(options.requested?.behind ? { asked: true } : {}),
+              ...(asked && current?.status === "open" ? { open: true } : {}),
             },
-          },
+            caught,
+          ),
           "agent",
         );
       this.core.facts.broadcastCrewCounts();
       return true;
     }
     this.core.facts.broadcastCrewCounts();
+  }
+
+  /**
+   * An allowance reading for a computer: failed starts that found no room
+   * there are weighed first (`RoomRetries`), so a task queued to start again
+   * is no longer one a spent allowance's group tells the first mate to start.
+   */
+  async allowanceRead(deviceId: string): Promise<void> {
+    await this.rooms.read(deviceId);
+    await this.spent.allowanceRead(deviceId);
   }
 
   /** update_task start_now and the captain's Start (`requestedStarts.ts`). */

@@ -65,6 +65,9 @@ Before you send, each picture waits in the box with a preview, its name and its 
 Rest the pointer on the preview, or press Tab to reach it, to see the picture larger just above the box.
 Click it or press Enter to open it large: the arrow keys go through the other pictures waiting, **Remove from message** takes the one shown out of your message, and Esc closes it.
 
+A long paste or a text file waiting in the box opens too: click its name, or reach it with Tab and press Enter, to read all of it before you send.
+Its lines and size show at the top, with **Remove from message**, and Esc closes it; other files, such as a PDF, do not open from the box.
+
 ### Talk instead of typing
 
 Press or hold the dictation key to talk.
@@ -73,6 +76,33 @@ On Linux and Windows the key is right Ctrl.
 What you say is turned into text on your computer, and you can edit it before sending.
 You can talk for as long as you need: every two minutes or so, the words so far go into the message while Infinitary keeps listening. After 20 minutes it stops listening, keeps every word and says so under the message box; the press you meant as stop starts nothing new.
 To change the key, or turn dictation off, use **Dictation** in [Settings → General](/settings/#general).
+
+### Call your first mate
+
+On a call you talk with your first mate out loud, and it answers out loud.
+It knows which card is in front of you and does what you ask, as it would for a typed message.
+On a call from your computer, it also moves through your cards the moment you ask: the next, previous or next new card, a card by its title, scrolling the card in front, maximizing it, its thread and a task card's tabs, and putting the card in front aside or bringing every card back.
+It also answers the card in front for you: it picks options, types into its fields and reply box, replies in its thread, and presses a button, saying the button's words as it does; a button that waits for your click, such as a merge, stays yours to press.
+This works with every live voice model but GPT-Live, which only talks.
+
+First pick a live voice model in Settings → **Intelligence** → **Models** → **Live voice**.
+It lists the voices your sign-ins reach: Grok Voice with a Grok subscription, Gemini's live models with a Gemini key you add there, GPT-Live and GPT-Realtime with a [custom API](/subscriptions-and-quota/#custom-api) that uses your OpenAI key at `https://api.openai.com/v1`, Nova Sonic with an Amazon Bedrock account, and Grok Voice through OpenRouter.
+Your first pick from each provider shows what goes to it and who bills the call.
+Each pick then holds one short test call, and the model is kept only if that call works.
+**Turn calls off** in the same place forgets the pick.
+
+To call, press the phone at the end of the empty message box, or press ⌥⌘C (Ctrl+Alt+C on Linux and Windows).
+While the call is on:
+
+- The message box grows a row with **End call**, the voice level, the call's time and **Mute**, and you can still type.
+- Tap the dictation key to mute or unmute; while muted, hold it to talk.
+- When Settings or a [maximized card](/cards-and-decisions/#maximizing-a-card) covers the message box, the top bar keeps the call's time, **Mute** and **End call**.
+- What you said and what your first mate says back show above the message box, and stay in the conversation as text; the sound is never kept.
+
+Press **End call**, or ⌥⌘C again, to hang up; Esc never ends a call.
+If a call drops or cannot start, a line under the message box says why, with a button for what to do next.
+The iPhone, iPad and Android apps call your first mate the same way, through your computer ([iPhone and iPad](/iphone-and-ipad/#talk-to-your-first-mate)).
+What a call sends, and to whom, is in [What leaves your computer](/what-leaves-your-computer/#calls-with-your-first-mate).
 
 ### Answer it on a card
 
@@ -109,6 +139,8 @@ Your first mate answers through one of your subscriptions.
 To choose which model, open Settings → Intelligence and use **First mate model**.
 **Auto (from subscriptions)** lets Infinitary pick from what your subscriptions offer.
 A change applies the next time your first mate is idle.
+Moving between two models of your Claude subscription, or between two of your other subscriptions such as Codex and GitHub Copilot, keeps its conversation.
+Moving between your Claude subscription and another one starts a new conversation there: your first mate gets a short summary of its last few turns, and the Activity panel says it starts a new conversation.
 
 If you have two accounts with the same provider, the row reads **First mate model and account**, and you can pick the account too.
 Your crew's work can prefer another account: use **Prefer for crew work** in that account's menu.

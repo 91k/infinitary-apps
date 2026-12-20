@@ -1,6 +1,6 @@
 import { type CardNote, pointedAtLines } from "@shared/cardNotes";
 import { typedWords } from "@shared/servedFrame";
-import { type AppToolWordsMode, appTool } from "../axi/appToolWords";
+import { type AppToolWordsMode, appTool, seatTool } from "../axi/appToolWords";
 
 /**
  * The captain's own moves as a lane hears them: a card's choice, close or
@@ -24,11 +24,12 @@ import {
 import { COMPUTER, HERE } from "@shared/deviceNames";
 import type { ProjectSetupOutcome, ProjectSetupRowOutcome } from "@shared/projectSetup";
 import { SAVED_SIGN_IN_FAILED_WORDS, UNKNOWN_OUTCOME_WORDS } from "@shared/taskBrowser";
-import type { Through } from "@shared/through";
+import type { MarkedThrough } from "@shared/through";
 import type { WriteAskOutcome } from "@shared/writeAsk";
 import { browserCommand } from "../browser/commandWords";
 import type { CaptainInputPlace } from "../devices/captainPlaces";
-import { FROM_THE_COMMAND } from "../integrations/commandWords";
+import { fromWords } from "../integrations/commandWords";
+import type { MessageFile } from "../overflow";
 import { appCardThreadPreamble } from "../prompts/appCardThread";
 import { browserSlotFreeWords } from "../prompts/browserSlotFree";
 import {
@@ -47,6 +48,12 @@ import { pageUnansweredWords } from "../prompts/pageUnanswered";
 import { morePicturesOnChoiceHint } from "./handedPictures";
 import { readerSavedLine, withReaderDataReminder } from "./readerData";
 import type { KindWords, TypedWake, WakeFacts, WakeLane } from "./wakes";
+
+/**
+ * A captain's reply's files on their way to its task's hand-over folder: each kept copy, and the
+ * block that names them as `crewmateFiles` (messageHandover.ts) takes it.
+ */
+export type ReplyFilesCrossing = { block: string; files: MessageFile[] };
 
 export type CaptainFacts =
   | {
@@ -128,8 +135,8 @@ export type CaptainFacts =
        * had stopped, or it ended when the app quit.
        */
       browserGone?: "stopped" | "quit";
-      /** The choice came from the captain's own command, `infinitary-axi` (INF-3898 piece 2). */
-      through?: Through;
+      /** The choice came from the captain's own command, `infinitary-axi` (INF-3898 piece 2), or a call's voice. */
+      through?: MarkedThrough;
       /**
        * The app already carried out the choice - a merge, a discard, an app
        * card's own button - and its author hears nothing of what the card's
@@ -272,6 +279,12 @@ export type CaptainFacts =
        * the record cite as theirs, so a file's content is never quoted as something they typed.
        */
       files?: string;
+      /**
+       * The files `files` still waits for while they cross into the task's hand-over folder, and
+       * the block that names them, kept until `files` carries them, so a launch after a quit
+       * copies them again (`CrewSteer.resumeCrossing`).
+       */
+      filesCrossing?: ReplyFilesCrossing;
       /** The computer or phone whose window they wrote from, as `card-choice` names it. */
       from?: string;
       /**
@@ -528,6 +541,8 @@ export type AutomaticChoiceMark = {
  * carried (inline decisions, contract 4.22).
  */
 export type WakeChoice = {
+  /** The chrome press requested review, not a merge or proof the host accepted it. */
+  draftOnly?: true;
   id: string;
   label: string;
   value?: string;
@@ -712,7 +727,7 @@ function standingSendWords(sent: WriteAskOutcome): string {
 function standingText(facts: Extract<WakeFacts, { kind: "card-choice" }>): string {
   if (!facts.standing || !facts.card.id) return "";
   // i18n-exempt: served to the first mate
-  return ` The captain's click ${standingSendWords(facts.standing.sent)} and asked to make that yes standing for project ${facts.standing.project.name} (${facts.standing.project.id}), in the words the card showed: "${facts.standing.covers}". Keep them now as one of that project's directions: app_change direction, op add, scope ${facts.standing.project.id}, those words as text, from ${facts.card.id}. Revise a direction of that project that already says the same instead of adding a second.`;
+  return ` The captain's click ${standingSendWords(facts.standing.sent)} and asked to make that yes standing for project ${facts.standing.project.name} (${facts.standing.project.id}), in the words the card showed: "${facts.standing.covers}". Keep them now as one of that project's directions: ${seatTool("app_change")} direction, op add, scope ${facts.standing.project.id}, those words as text, from ${facts.card.id}. Revise a direction of that project that already says the same instead of adding a second.`;
 }
 
 /**
@@ -887,21 +902,32 @@ function renderAnswerMissing(facts: Extract<WakeFacts, { kind: "answer-missing" 
       : "";
   const refused = facts.refusal
     ? facts.refusal === "crewmate-owns"
-      ? ` Your card was refused because ${facts.ownedBy ? `the crewmate's card ${facts.ownedBy}` : "the crewmate's card"} is already on screen for that work: write on it with emit_card and its id.`
+      ? ` Your card was refused because ${facts.ownedBy ? `the crewmate's card ${facts.ownedBy}` : "the crewmate's card"} is already on screen for that work: write on it with ${seatTool("emit_card")} and its id.`
       : " Your card was refused."
     : "";
+  // A message typed outside any card has no thread line, so answers_message
+  // has nothing to name. Left unsaid, the first mate fills it with the
+  // message's open_asks id, unquoted, and the model client refuses the call
+  // as unreadable before any app tool or refusal sees it, on every try. The
+  // id is named with the field it belongs in, quoted as the string it is, so
+  // the two id-like fields are told apart; this turn has read the message, so
+  // ask_id accepts it.
+  // i18n-exempt: a wake served to the first mate, never shown to a person
+  const noNumber = facts.aboutCard
+    ? ""
+    : ` It was not a reply under a card, so it has no number for answers_message: leave answers_message out, and name the message with ask_id "${facts.askId}".`;
   if (facts.workEnded?.length) {
     const work = facts.workEnded.map((task) => `${task.id} "${task.title}"`).join(", ");
-    return `[fm-op] ${ANSWER_MISSING_ENDED_OPENING}: ${work}, so they have no answer yet. Their words, verbatim: "${facts.excerpt}".${about} Show them the answer the work found now with emit_card and answering true, from its record. If another task took the work over, link it as the replacement with link_tasks instead. Starting, steering, stopping or closing work and changing settings are refused this turn.`;
+    return `[fm-op] ${ANSWER_MISSING_ENDED_OPENING}: ${work}, so they have no answer yet. Their words, verbatim: "${facts.excerpt}".${about} Show them the answer the work found now with ${seatTool("emit_card")} and answering true, from its record.${noNumber} If another task took the work over, link it as the replacement with ${seatTool("link_tasks")} instead. Starting, steering, stopping or closing work and changing settings are refused this turn.`;
   }
   // Under a card, its thread is the one place for the answer (INF-5202):
   // a wake naming two places had the first mate answer in both. A refused
   // card already names where its answer goes.
   const answer =
     facts.aboutCard && !facts.refusal
-      ? ` Answer it once, in that card's thread: emit_card with id ${facts.aboutCard.id}, reply and answers_message ${facts.aboutCard.messageId ?? "naming their message"}. Change the card itself only when the answer changes what it says. A reaction may stand in only when the message asks for nothing.`
-      : " Show them the answer now with emit_card and answering true, or answer in the card's thread; a reaction may stand in only when the message asks for nothing.";
-  return `[fm-op] ${ANSWER_MISSING_OPENING}, so they have no answer yet. Their words, verbatim: "${facts.excerpt}".${about}${refused}${answer} Starting, steering, stopping or closing work and changing settings are refused this turn.`;
+      ? ` Answer it once, in that card's thread: ${seatTool("emit_card")} with id ${facts.aboutCard.id}, reply and answers_message ${facts.aboutCard.messageId ?? "naming their message"}. Change the card itself only when the answer changes what it says. A reaction may stand in only when the message asks for nothing.`
+      : ` Show them the answer now with ${seatTool("emit_card")} and answering true, or answer in the card's thread; a reaction may stand in only when the message asks for nothing.`;
+  return `[fm-op] ${ANSWER_MISSING_OPENING}, so they have no answer yet. Their words, verbatim: "${facts.excerpt}".${about}${refused}${answer}${noNumber} Starting, steering, stopping or closing work and changing settings are refused this turn.`;
 }
 
 export const ANSWER_MISSING_ENDED_OPENING =
@@ -951,6 +977,10 @@ function readerCardWords(cardId: string, reader: true | undefined): (words: stri
   return (words) => (reader ? readerSavedLine(`card:${cardId}`, words) : words);
 }
 
+// i18n-exempt: the card-choice wake instructs the model, not the person who pressed it.
+const DRAFT_CHOICE_WORDS =
+  "The captain requested review only, not a merge. Check the recorded outcome. Merging needs a separate decision.";
+
 export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
   "card-action-undone": (facts) => {
     const words = readerCardWords(facts.card.id, facts.readerCard);
@@ -998,11 +1028,11 @@ export const CAPTAIN_WORDS: KindWords<CaptainFacts> = {
       const about = `card "${facts.card.title}"${facts.card.id ? ` (${facts.card.id})` : ""}${facts.card.taskId ? ` on task ${facts.card.taskId}` : ""}`;
       return facts.source === "frame"
         ? `[fm-op] a script chose "${facts.choice.label}" (${facts.choice.id}) on ${about}.${valueText(facts.choice)}${answersText(facts.choice, facts.source)}`
-        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${FROM_THE_COMMAND}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${standingText(facts)}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried, "firstmate")}`;
+        : `[user]\n${facts.choice.label}\nChoice on ${about}${facts.through ? `, ${fromWords(facts.through)}` : ""}.${declined}${declinedStepText(facts.declinedStep)}${facts.carriedOut ? ` ${CARRIED_OUT_WORDS}` : ""}${standingText(facts)}${valueText(facts.choice)}${answersText(facts.choice)}${carriedText(facts.choice.carried, "firstmate")}`;
     }
     if (facts.browserGone) return renderBrowserGone(facts);
     if (facts.automatic) return renderAutomaticChoice(facts, facts.automatic);
-    return `Card "${facts.card.title}": ${facts.source === "frame" ? "a script" : "the user"} chose "${facts.choice.label}" (${facts.choice.id}).${fromText(facts.from, "chose it")}${declined}${facts.carriedOut ? ` ${CARRIED_OUT_ASKER_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice, facts.source)}${carriedText(facts.choice.carried)}`;
+    return `Card "${facts.card.title}": ${facts.source === "frame" ? "a script" : "the user"} chose "${facts.choice.label}" (${facts.choice.id}).${fromText(facts.from, "chose it")}${declined}${facts.choice.draftOnly ? ` ${DRAFT_CHOICE_WORDS}` : ""}${facts.carriedOut ? ` ${CARRIED_OUT_ASKER_WORDS}` : ""}${valueText(facts.choice)}${answersText(facts.choice, facts.source)}${carriedText(facts.choice.carried)}`;
   },
   "card-closed": (facts) =>
     facts.duplicateOf

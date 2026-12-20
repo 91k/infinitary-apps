@@ -24,12 +24,13 @@ import { joinHome } from "../../src/core/helper/join";
 import { type HelperRun, type StartHelperOptions, startHelper } from "../../src/core/helper/run";
 import { type HeldSignIns, startSignIns } from "../../src/core/helper/signIns";
 import type { HostKeychain, HostKeychainQuery } from "../../src/core/host";
-import { configureGitSignIn } from "../../src/core/hostEnv";
+import { configureGitRoute } from "../../src/core/hostEnv";
 import { catalogRefreshesSettled } from "../../src/core/pi/modelRuntime";
 import { WorkDevices } from "../../src/core/placed/workDevices";
 import { SaidPolicies } from "../../src/core/policy/computerPolicies";
 import type { QuotaHttp } from "../../src/core/quota/http";
 import { ModelSlots } from "../../src/core/routing/modelSlots";
+import type { StandbyLockHost } from "../../src/core/standby/lock";
 import { openInMemoryDatabase } from "../../src/core/storage/db";
 import { SettingsStore } from "../../src/core/storage/settingsStore";
 import { claimedPort } from "./claimedPort";
@@ -372,7 +373,7 @@ afterEach(async () => {
   await catalogRefreshesSettled();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
-  configureGitSignIn(undefined);
+  configureGitRoute(undefined);
 });
 
 /**
@@ -385,7 +386,7 @@ export async function joined(
   options: {
     /** Whether the terminal's own Claude login there is signed in. */
     claudeLogin?: "live" | "absent";
-    gitAskpass?: string;
+    gitHelper?: string;
     keychain?: HostKeychain;
     /** That computer's saved passwords, where Claude Code keeps each folder's login. */
     savedPasswords?: ReturnType<typeof standInSavedPasswords>;
@@ -401,6 +402,8 @@ export async function joined(
     onStep?: (signInId: string, step: SignInStep) => void;
     /** The Codex CLI there; none by default, so no test starts the real one. */
     codex?: ReturnType<typeof standInCodex>;
+    /** That computer's native custody, the standby lock's; none by default, so its sign-ins stay in their files. */
+    standbyLock?: StandbyLockHost;
   } = {},
 ) {
   const homeDir = scratchDir("infinitary-signins-home-");
@@ -523,8 +526,9 @@ export async function joined(
     retryMs: [20],
     ...(options.dial ? { dial: options.dial } : {}),
     log: (line) => logs.push(line),
-    ...(options.gitAskpass ? { gitAskpass: options.gitAskpass } : {}),
+    ...(options.gitHelper ? { gitHelper: options.gitHelper } : {}),
     ...(keychain ? { keychain } : {}),
+    ...(options.standbyLock ? { standbyLock: options.standbyLock } : {}),
     signIns: (start) => {
       held = startSignIns({
         ...start,

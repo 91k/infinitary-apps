@@ -8,7 +8,9 @@ import {
   deviceSystemSchema,
   servedAwayWord,
 } from "./devices";
-import { englishOf, type SaidPart, saidPart, saidPartSchema } from "./i18n/said";
+import { directionChangeTextSchema } from "./directionText";
+import { englishOf, type Said, type SaidPart, said, saidPart, saidPartSchema } from "./i18n/said";
+import { loadDemandSchema } from "./load";
 import { computerResourceReadingSchema, RESOURCE_READ_TIMEOUT_MS } from "./resources";
 import { computerSignInsSchema } from "./signIns";
 
@@ -161,6 +163,42 @@ const demandSchema = z.object({
   memoryBytes: z.number().int().nonnegative(),
 });
 const modelSchema = z.object({ provider: z.string().max(256), id: z.string().max(256) });
+
+/** How many characters of a direction a line quotes; the list of directions holds the whole text. */
+const DIRECTION_QUOTE_CHARS = 160;
+
+/**
+ * A standing direction as a wait, Details, Activity and a Devices row quote
+ * it: on one line, less one closing full stop, which the line's own sentence
+ * supplies. A direction can run to a page, so a longer one is quoted by its
+ * opening, cut after a whole word where its language spaces words.
+ */
+export function directionQuote(direction: string): string {
+  const line = direction
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/(?<!\.)[.。]$/, "");
+  const characters = [...line];
+  if (characters.length <= DIRECTION_QUOTE_CHARS) return line;
+  const opening = characters.slice(0, DIRECTION_QUOTE_CHARS - 1).join("");
+  const space = opening.lastIndexOf(" ");
+  const whole = space > opening.length - 40 ? opening.slice(0, space) : opening;
+  return `${whole.replace(/[\s,;:，、；：]+$/, "")}…`;
+}
+
+/**
+ * What the newest computer answer naming a standing direction said of one
+ * computer, for its Settings -> Devices row (docs/helper.md, "Which computer
+ * a new task starts on"): use it, avoid it, or not now. `computerId` null is
+ * the home computer.
+ */
+export const computerDirectedSchema = z.strictObject({
+  computerId: z.string().nullable(),
+  says: z.enum(["use", "avoid", "not-now"]),
+  direction: directionChangeTextSchema,
+});
+export type ComputerDirected = z.infer<typeof computerDirectedSchema>;
+
 /** One bounded historical explanation, saved at commitment, never read as fresh capacity. */
 export const placementSnapshotSchema = z.object({
   version: z.literal(1),
@@ -183,7 +221,13 @@ export const placementSnapshotSchema = z.object({
    * person's standing directions (`src/core/placed/computerChoice.ts`), with
    * the model that answered. Absent when the ordinary rules chose.
    */
-  picked: z.object({ source: z.string().max(256).optional() }).optional(),
+  picked: z
+    .object({
+      source: z.string().max(256).optional(),
+      /** The standing direction that decided, on one line (`directionQuote`). */
+      direction: directionChangeTextSchema.optional(),
+    })
+    .optional(),
   demand: demandSchema,
   model: modelSchema,
   acceptedFallback: z.boolean(),
@@ -236,9 +280,26 @@ export const committedPlacementSchema = z.object({
 });
 export type CommittedPlacement = z.infer<typeof committedPlacementSchema>;
 
+/**
+ * The commitment's reason as a saved fact (docs/i18n.md, "Saved facts"),
+ * where it has one: a pick that names the standing direction that decided.
+ */
+export function placementReasonSaid(
+  snapshot: Pick<PlacementSnapshot, "computerName" | "picked">,
+): Said | undefined {
+  return snapshot.picked?.direction
+    ? said("placeDirectedChose", {
+        computer: snapshot.computerName,
+        direction: snapshot.picked.direction,
+      })
+    : undefined;
+}
+
 export function placementReason(
   snapshot: Pick<PlacementSnapshot, "computerName" | "basis" | "picked">,
 ): string {
+  const fact = placementReasonSaid(snapshot);
+  if (fact) return englishOf(fact);
   if (snapshot.picked)
     return `Automatic chose ${snapshot.computerName}: the decision model picked it, reading your standing directions${snapshot.picked.source ? ` (answered by ${snapshot.picked.source})` : ""}.`;
   const beside = snapshot.basis
@@ -299,12 +360,37 @@ export function placementSourceHomeWait(task: string, computer: string): Placeme
 export const HELD_ROOM_WAIT = waitSaid("room", saidPart("placeHeldRoomWait"));
 /**
  * The wait for the computer the decision model picked from the captain's
- * standing directions: for it to come back in reach, or for room on it.
+ * standing directions: for it to come back in reach, or for room on it,
+ * quoting the direction that decided when the answer named one.
  */
-export function placementPickedWait(computer: string, away: boolean): PlacementWait {
+export function placementPickedWait(
+  computer: string,
+  away: boolean,
+  direction?: string,
+): PlacementWait {
+  if (direction) {
+    const quoted = directionQuote(direction);
+    return away
+      ? waitSaid("other", saidPart("placeDirectedAwayWait", { computer, direction: quoted }))
+      : waitSaid("room", saidPart("placeDirectedRoomWait", { computer, direction: quoted }));
+  }
   return away
     ? waitSaid("other", saidPart("placePickedAwayWait", { computer }))
     : waitSaid("room", saidPart("placePickedRoomWait", { computer }));
+}
+
+/**
+ * The wait of a task the standing directions keep off every computer now,
+ * such as outside the hours they give: it waits for `computer` whatever its
+ * room, quoting the direction that decided when the answer named one.
+ */
+export function placementDirectedHoldWait(computer: string, direction?: string): PlacementWait {
+  return direction
+    ? waitSaid(
+        "other",
+        saidPart("placeDirectedHoldWait", { computer, direction: directionQuote(direction) }),
+      )
+    : waitSaid("other", saidPart("placeHoldWait", { computer }));
 }
 
 /**
@@ -611,6 +697,10 @@ export function placementCandidateLines(snapshot: PlacementSnapshot): string[] {
  * arrived on, which handed its work over (docs/devices.md, "The work
  * already there"): the working copy stayed where it was, so nothing is
  * installed again or removed on `from`, which is gone.
+ * `hours`: the app asked it itself, because the standing directions stopped
+ * allowing `from` (docs/helper.md, "When the hours in a direction end"),
+ * with the direction that decided on one line (`directionQuote`); `by` is
+ * then `firstmate`, which an older app reads without this field.
  */
 export const computerMoveSchema = z.object({
   from: z.string().min(1),
@@ -628,8 +718,49 @@ export const computerMoveSchema = z.object({
   listed: z.literal(true).optional(),
   card: z.string().min(1).optional(),
   joined: z.literal(true).optional(),
+  hours: z.object({ direction: directionChangeTextSchema.optional() }).optional(),
 });
 export type ComputerMove = z.infer<typeof computerMoveSchema>;
+
+/**
+ * A started Automatic task the app watches for the end of the hours a
+ * standing direction gives its computer (docs/helper.md, "When the hours
+ * in a direction end"). `watched`: the computer question's answer for it
+ * depended on the local time or on someone using a computer, so it is
+ * asked again once per local quarter hour. `moved`: the
+ * local quarter hour (`quarterHourOf`) its last move for the hours was
+ * asked in, so it moves at most once a quarter hour. `paused`: it holds
+ * no turn on `on` (a device id, null for the first mate's own computer)
+ * until the directions let a computer take it, quoting `direction`.
+ * Written only by the host; a move the captain asks drops it.
+ */
+export const hoursWatchSchema = z.object({
+  watched: z.literal(true).optional(),
+  moved: z.number().optional(),
+  paused: z
+    .object({
+      on: z.string().min(1).nullable(),
+      direction: directionChangeTextSchema.optional(),
+      at: z.number(),
+    })
+    .optional(),
+});
+export type HoursWatch = z.infer<typeof hoursWatchSchema>;
+
+/**
+ * The captain's keep of a task in a computer's heavy-run line
+ * (docs/heavy-runs.md, "A keep"): `on` the computer it waits on, by its
+ * device id or null for the first mate's own; `from` the card the captain
+ * chose it on, or the `d:` id of the standing direction that already says
+ * where such work runs. Later line waits on `on` leave the task off their
+ * move card; a move the captain asks still goes. Written only by the host.
+ */
+export const lineKeepSchema = z.object({
+  on: z.string().min(1).nullable(),
+  from: z.string().min(1),
+  at: z.number(),
+});
+export type LineKeep = z.infer<typeof lineKeepSchema>;
 
 /**
  * A move cancelled while the computer it waited on had not yet confirmed
@@ -645,6 +776,26 @@ export const moveCancelSchema = z.object({
   at: z.number(),
 });
 export type MoveCancel = z.infer<typeof moveCancelSchema>;
+
+/**
+ * A heavy run that left a computer's line waiting because its task moved,
+ * whose place the home keeps until the move ends (docs/heavy-runs.md, "A task
+ * that moves"): its first join time on the home's clock, absent when that
+ * line never saved one, and the passing window it had used. `due` names the
+ * computer the task continues on once its move ended, `this-mac` for the
+ * home's own, and the place goes to that computer's line until it answers
+ * that it holds it, when the entry goes. Written only by the host.
+ */
+export const linePlaceSchema = z.object({
+  id: z.string().uuid(),
+  demand: loadDemandSchema,
+  joined: z.number().optional(),
+  windowUsedMs: z.number().int().nonnegative().optional(),
+  /** When the home heard it left, on the home's clock: a move's end names the runs that left since it was asked. */
+  left: z.number(),
+  due: z.string().min(1).optional(),
+});
+export type LinePlace = z.infer<typeof linePlaceSchema>;
 
 /**
  * The commit this Mac last brought home of the branch of a task that runs

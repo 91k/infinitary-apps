@@ -54,7 +54,7 @@ import { typeInto } from "./windowKeys";
  * readings (captainSizedRecord.ts), plus the reported nine-start burst and
  * one local-only project whose change merges with a required action.
  * Completion signals: every start and first report, retained window input,
- * and the minute passes the app reports on its own output.
+ * and the minute passes the pass record holds.
  * Prerequisites: none beyond a built app;
  * the recorder works the same on Linux and the Mac. Shared resources: none.
  */
@@ -179,14 +179,11 @@ test("the main thread never spends 250 ms of its own processor time at once on a
     scenarios: [freezeMerge()],
     env: { ...SHORT_TICK, INFINITARY_FREEZE_RECORDER: "1" },
   });
-  // Each pass reports its synchronous run on the app's own output
-  // (docs/architecture.md, "[ticker] <name>"); the idle ladder runs on every one.
-  let passes = 0;
+  // A pass whose synchronous run reaches the freeze line names itself on the
+  // app's own output (docs/architecture.md, "[ticker] <name>").
   const slowPasses: string[] = [];
   app.app.process().stdout?.on("data", (chunk) => {
-    const text = String(chunk);
-    passes += text.split("[ticker] idle-ladder:").length - 1;
-    for (const [pass] of text.matchAll(/\[ticker\] \S+: \d{3,}\.\d+ ms synchronous/g))
+    for (const [pass] of String(chunk).matchAll(/\[ticker\] \S+: \d{3,}\.\d+ ms synchronous/g))
       slowPasses.push(pass);
   });
   try {
@@ -296,18 +293,33 @@ test("the main thread never spends 250 ms of its own processor time at once on a
     const mergeCard = shownCard(page, FREEZE_MERGE_TITLE);
     step("while a change with a required action merged");
     await mergeCard.getByRole("button", { name: MERGE_WORDS.land, exact: true }).click();
-    const board = () => page.evaluate(() => window.infinitary.tasks.board());
-    const gaugeId = (await board()).tasks.find((row) => row.key === gaugeKey)?.id;
+    // Each read hands the journey only what it checks. Chromium's DevTools
+    // layer parses whatever an evaluate returns as JSON on the main thread
+    // this journey grades, and a whole board of a long-running record held
+    // it about 270 ms on Linux, work the app never does for the window.
+    const gaugeId = await page.evaluate(
+      async (key) =>
+        (await window.infinitary.tasks.board()).tasks.find((row) => row.key === key)?.id ?? null,
+      gaugeKey,
+    );
     if (!gaugeId) throw new Error("The gauge task never reached the board.");
     await expect
-      .poll(() => page.evaluate((id) => window.infinitary.tasks.detail(id), gaugeId), {
-        timeout: 30_000,
-      })
-      .toMatchObject({ status: "done" });
+      .poll(
+        () =>
+          page.evaluate(async (id) => (await window.infinitary.tasks.detail(id)).status, gaugeId),
+        { timeout: 30_000 },
+      )
+      .toBe("done");
     // The close filed the captain's action as a task of its own.
     const filed = shortTaskTitle(FREEZE_MERGE_ACTION.title);
     await expect
-      .poll(async () => (await board()).tasks.some((row) => row.title === filed))
+      .poll(() =>
+        page.evaluate(
+          async (title) =>
+            (await window.infinitary.tasks.board()).tasks.some((row) => row.title === title),
+          filed,
+        ),
+      )
       .toBe(true);
     step("while the task board opened");
     await openBoardButton(page).click();
@@ -317,9 +329,10 @@ test("the main thread never spends 250 ms of its own processor time at once on a
     await input.click();
     await typeInto(input, "How is the history coming along", { delay: 20 });
     step("in the minute passes");
-    const after = passes;
+    // The pass record holds a line for each pass once the next one starts.
+    const after = readPasses(passRecordPath).length;
     await expect
-      .poll(() => passes - after, { timeout: 120_000 })
+      .poll(() => readPasses(passRecordPath).length - after, { timeout: 120_000 })
       .toBeGreaterThanOrEqual(MINUTE_PASSES);
 
     let incidents = readFreezes(recordPath);

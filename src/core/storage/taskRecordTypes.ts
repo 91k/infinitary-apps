@@ -134,6 +134,10 @@ export type CompletionOffer = {
   shownFor?: number;
   /** Project address as shown; absence cannot authorize a numbered request. */
   destination?: { repoId: string; origin: string; branch: string };
+  /** These offers can only send the draft. They cannot become merge offers after readback. */
+  sendRound?: string;
+  /** A separate offer made after the draft became ready, never the offer that sent it. */
+  afterDraft?: string;
   /** A move retired this offer; a return to that address cannot revive it. */
   retired?: true;
   /** The merge card declared the task continues after this merge (INF-2744). */
@@ -261,6 +265,8 @@ export type MergeWait =
   | "outcome"
   /** Another refusal the crewmate can fix: a title, a missing version, access. */
   | "refused"
+  /** The task's close rules hold it: a task it waits on, or its own parts, is still open. */
+  | "open-work"
   /** The captain's newer guidance waits for its crewmate to declare its impact. */
   | "guidance"
   /** A batched project's batch has not passed this version yet: its batch check is waiting. The saved name stays. */
@@ -296,6 +302,8 @@ export type MergeAuthorization = {
   /** Even a project-policy fallback from the merge question covers only the offered version. */
   questionHead?: string;
   direction?: DirectionApproval;
+  /** Only a fresh merge click made after this review-only handoff. */
+  afterDraft?: string;
   /**
    * Kept in the captain's name from the captain's words recorded as passing
    * asking first, never from a click (`SettleService.mergeOnCaptainWords`):
@@ -418,8 +426,18 @@ export type MergeAuthorization = {
    * `task` is the host's own reference to a merge it took and has not
    * confirmed, which a later read asks how it ended.
    * `unbound` keeps identity failures read-only even on a host naming a merge version.
+   * `unconfirmed` is a merge the host took and could not confirm (`ForgeMergeUnconfirmed`),
+   * such as GitHub's background merge whose result could not be read: it may still land, so
+   * it is read-only the same way.
    */
-  attempt?: { token: string; head: string; at: number; task?: string; unbound?: true };
+  attempt?: {
+    token: string;
+    head: string;
+    at: number;
+    task?: string;
+    unbound?: true;
+    unconfirmed?: true;
+  };
   /**
    * Merges sent under earlier approvals of the task's other pull requests,
    * or of this one, whose outcome was never read back, kept by pull request
@@ -430,8 +448,12 @@ export type MergeAuthorization = {
     target: MergeAuthorization["target"];
     attempt: NonNullable<MergeAuthorization["attempt"]>;
   }[];
-  /** The merge GitHub confirmed. */
-  receipt?: { head: string; sha?: string; at: number; already?: true };
+  /**
+   * The merge the host confirmed. `from` is where the default branch stood
+   * before a merge that moved it straight to `sha`, as a plain Git host's
+   * push does (`MergeAnswer.from`).
+   */
+  receipt?: { head: string; sha?: string; from?: string; at: number; already?: true };
   /**
    * Approvals of the task's other pull requests, kept while this one
    * stands (INF-2746): a task may ask for many merges, and every merge
@@ -502,6 +524,24 @@ export type TaskDelivery = {
    * ready again under that approval once a person returns it to a draft.
    */
   reviewDraft?: import("@shared/pullReview").ReviewDraft;
+  /** Publication, not a branch lookup, establishes ownership of a review-only handoff. */
+  ownPublishedPull?: { origin: string; branch: string; number: number; head: string; url: string };
+  draftHandoff?: {
+    origin: string;
+    branch: string;
+    number: number;
+    head: string;
+    url: string;
+    draft: boolean;
+    round: string;
+    /** Sent requests whose round was replaced, kept so a later push or re-draft cannot restore autonomy. */
+    earlierSends?: { number: number; url: string; round: string }[];
+    /** A merge card already on offer when a refresh first discovered this draft. */
+    existingOffer?: { cardId: string; offerId: string };
+    asks?: import("@shared/pullReview").PullReviewer[];
+    eligible?: true;
+    attempt?: { offer: string; confirmed: boolean };
+  };
   /**
    * Where the comment reading of the task's pull request stands
    * (docs/forge.md, "Comments on a pull request"): what it last read, so a
@@ -684,8 +724,37 @@ export type TaskDelivery = {
    * of the same change waits for its own merge.
    */
   landedHead?: string;
-  /** The resulting merge, not the proposed branch head. */
+  /** The resulting merge, not the proposed branch head: for a local land, the commit it left its branch at. */
   mergedSha?: string;
+  /**
+   * The commit the default branch stood at before a local land or a plain
+   * Git push the app sent: it brought in every commit from here to
+   * `mergedSha` (`LocalLanding`, `PrOutcome.receipt.from`).
+   */
+  landedFrom?: string;
+  /**
+   * Set when the captain's own merge card click sent a local land, which
+   * the change receipt names as his (`ChangeReceipt.by`). The app's land
+   * under autonomy or a direction, and the first mate's, leave it out;
+   * project files count each of them as his too (docs/project-files.md,
+   * "Which text runs").
+   */
+  landedBy?: "captain";
+  /**
+   * Set when the app itself sent the merge of a pull request that left the
+   * default branch at `mergedSha`, by any sender, as against a merge it
+   * found already made on the host. Project files count such a merge as the
+   * captain's (docs/project-files.md, "Which text runs").
+   */
+  mergedByApp?: true;
+  /**
+   * The pull request and version a merge the app sent with no kept approval
+   * handed to the host's own merge queue, and when: nothing reads the queue
+   * for it, so a merge found made there at that version is the app's own
+   * (`handedToQueueReceipt`, docs/project-files.md, "Which text runs").
+   * A kept approval keeps its own (`MergeAuthorization.handed`).
+   */
+  handedToQueue?: { number: number; head: string; at: number };
   /** Receipt of a merge this app sent under a direction. Evidence only; never read by the merge gate. */
   mergedByDirection?: DirectionApproval;
   /**

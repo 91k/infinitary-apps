@@ -152,6 +152,31 @@ export const taskBrowserAskSchema = z.object({
 export type TaskBrowserAsk = z.infer<typeof taskBrowserAskSchema>;
 
 /**
+ * The dialogs a page raises with `alert`, `confirm` or `prompt`
+ * (docs/task-browser.md, "A page's dialog"): while the captain holds its
+ * browser, one waits at a time for the captain's OK or Cancel.
+ */
+export const TASK_BROWSER_DIALOG_KINDS = ["alert", "confirm", "prompt"] as const;
+export type TaskBrowserDialogKind = (typeof TASK_BROWSER_DIALOG_KINDS)[number];
+
+/** The most of a dialog's message, or of a prompt's answer, that crosses to a view: one frame holds it. */
+export const TASK_BROWSER_DIALOG_TEXT_MAX = 4_000;
+
+/**
+ * The page's one dialog waiting on the captain: its number, its kind, the
+ * site of the frame that raised it, its message and, for a prompt, the
+ * answer the page filled in.
+ */
+export const taskBrowserDialogSchema = z.object({
+  id: z.number().int().positive(),
+  kind: z.enum(TASK_BROWSER_DIALOG_KINDS),
+  site: z.string(),
+  message: z.string().max(TASK_BROWSER_DIALOG_TEXT_MAX),
+  text: z.string().max(TASK_BROWSER_DIALOG_TEXT_MAX).optional(),
+});
+export type TaskBrowserDialog = z.infer<typeof taskBrowserDialogSchema>;
+
+/**
  * A passkey request the browser told the site no to while the captain held
  * it (docs/task-browser.md, "A site's asks"): `engine` when the built-in
  * engine has no passkey to offer, `away` when Chrome would show its prompt
@@ -292,6 +317,8 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
     offer: offeredSignInSchema.optional(),
     /** While the captain holds it, what its page asks the captain now (docs/task-browser.md, "A site's asks"). */
     ask: taskBrowserAskSchema.optional(),
+    /** While the captain holds it, the dialog its page waits on the captain to answer (docs/task-browser.md, "A page's dialog"). */
+    dialog: taskBrowserDialogSchema.optional(),
     /** While the captain holds it, the passkey request it last told the site no to. */
     told: taskBrowserToldSchema.optional(),
     /** While the captain holds it, a move to another app it last refused, when no passkey was told since. */
@@ -324,6 +351,14 @@ export const taskBrowserFactSchema = z.discriminatedUnion("state", [
      * read the fact (`browser-policy-rules.md`).
      */
     policyBlocked: z.literal(true).optional(),
+    /**
+     * The page is Google's refusal of a sign-in in a browser built into an
+     * app, and the browser runs the built-in engine (docs/task-browser.md,
+     * "Google's sign-in"): the view says why and that Google Chrome on the
+     * browser's computer lets task browsers sign in. Read off the page's
+     * address as it is now, so it goes once the page moves on.
+     */
+    googleRefused: z.literal(true).optional(),
     /**
      * The organization turned Open over http off on the browser's computer
      * (`disableBrowserHttpOverride`): the view never offers it.
@@ -423,6 +458,17 @@ export const taskBrowserInputSchema = z.discriminatedUnion("kind", [
    * control or a stop.
    */
   z.object({ kind: z.literal("http"), url: z.string().min(1).max(TASK_BROWSER_PASTE_MAX) }),
+  /**
+   * The captain's OK (`accept`) or Cancel on the page's dialog numbered `id`
+   * (docs/task-browser.md, "A page's dialog"); with OK on a prompt, `text` is
+   * the answer the page gets.
+   */
+  z.object({
+    kind: z.literal("dialog"),
+    id: z.number().int().positive(),
+    accept: z.boolean(),
+    text: z.string().max(TASK_BROWSER_DIALOG_TEXT_MAX).optional(),
+  }),
 ]);
 export type TaskBrowserInput = z.infer<typeof taskBrowserInputSchema>;
 
@@ -777,6 +823,17 @@ export function blockedWords(
         ? m.cardBrowserBlockedInsecureHeld({ site })
         : m.cardBrowserBlockedInsecure({ site });
   }
+}
+
+/**
+ * The view's line while its page is Google's refusal of a sign-in in the
+ * built-in engine (docs/task-browser.md, "Google's sign-in"): why, and that
+ * Google Chrome on the browser's computer is the way, which takes the
+ * captain's return while he holds the page, since only a browser opened
+ * afterwards uses it.
+ */
+export function googleRefusedWords(driver: TaskBrowserDriver): string {
+  return driver === "captain" ? m.cardBrowserGoogleRefusedHeld() : m.cardBrowserGoogleRefused();
 }
 
 /**

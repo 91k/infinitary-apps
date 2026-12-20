@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { awakeOrders } from "./awake";
 import { diskObservationSchema, diskReceiptSchema, diskResourcesSchema } from "./diskResources";
 import { keptFilesOrders } from "./keptFiles";
 import { keptJobOrders } from "./keptJobs";
@@ -106,12 +107,30 @@ const processShareSchema = z.object({
   /** Processor equivalents from cumulative process-time deltas; omitted for new/unreadable processes. */
   cpuCores: z.number().nonnegative().optional(),
 });
+/**
+ * A machine open tasks tie (docs/helper.md, "A task's machines"), such as a
+ * simulator, emulator, container or virtual machine, with the programs it
+ * started. One task means its size is inside that task's share; two or more
+ * mean it is shared and its size is inside `other`.
+ */
+const machineShareSchema = z.object({
+  /** Its runtime, such as `ios-simulator`, `android-avd` or `lima`; `machine` when no runtime's folder names it. */
+  kind: z.string().min(1).max(64),
+  /** Its name in its runtime's folder, such as a simulator's device identifier or an emulator's AVD name. */
+  name: z.string().min(1).max(256).optional(),
+  taskIds: z.array(z.string().min(1)).min(1).max(64),
+  processCount: z.number().int().nonnegative(),
+  residentBytes: bytes,
+});
+export type MachineShare = z.infer<typeof machineShareSchema>;
 export const processResourcesSchema = z.discriminatedUnion("status", [
   z.object({
     status: z.literal("sampled"),
     processCount: z.number().int().nonnegative(),
     tasks: z.array(processShareSchema.extend({ taskId: z.string().min(1) })),
     other: processShareSchema,
+    /** Absent from a computer that predates `memory-warning-machines`, or with no tied machine. */
+    machines: z.array(machineShareSchema).max(256).optional(),
   }),
   z.object({ status: z.literal("unknown") }),
 ]);
@@ -137,6 +156,13 @@ const sampledResourceObservationSchema = z.object({
   disk: diskResourcesSchema.optional(),
   /** macOS system daemon only; absent elsewhere or when its reading is unavailable. */
   fseventsd: fseventsdReadingSchema.optional(),
+  /**
+   * Whether someone is using this computer now: its screen lit and unlocked,
+   * no screen saver, and touched within the last five minutes. Only a Mac or
+   * a Windows PC says it; absent on Linux, an isolated run and an older
+   * computer, where nobody can tell (`computer-directions-hours.md`).
+   */
+  someoneUsing: z.boolean().optional(),
 });
 export const resourceObservationSchema = z.discriminatedUnion("status", [
   sampledResourceObservationSchema,
@@ -200,6 +226,7 @@ export const resourceOrders = {
   ...leftBehindOrders,
   ...keptJobOrders,
   ...keptFilesOrders,
+  ...awakeOrders,
   [DISK_ORDER]: {
     effect: "read",
     request: z.union([z.tuple([]), z.tuple([diskReceiptSchema])]),

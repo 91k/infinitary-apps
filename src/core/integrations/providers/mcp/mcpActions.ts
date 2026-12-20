@@ -7,10 +7,49 @@ import type {
 } from "@modelcontextprotocol/client";
 import { cutText, cutTextEnd } from "@shared/textCut";
 import { z } from "zod";
-import type { IntegrationActionSpec, IntegrationAnswer, IntegrationEventSpec } from "../../binding";
+import {
+  type IntegrationActionSpec,
+  type IntegrationAnswer,
+  type IntegrationAnswerPart,
+  type IntegrationEventSpec,
+  type IntegrationMedia,
+  mediaWords,
+} from "../../binding";
 import { slackChannelScope, slackEffect, slackScoped } from "./slack";
 import { SLACK_EVENTS } from "./slackEvents";
 import type { McpSavedResource, McpSavedServer, McpSavedTool } from "./store";
+import { xEffect, xOffers, xSendScope } from "./x";
+import { X_EVENTS } from "./xEvents";
+
+/**
+ * A service the binding knows by its server's address, whose tools it
+ * reads from a table of its own (docs/integrations.md, "Slack" and "X").
+ */
+export type McpKnownService = "slack" | "x";
+
+/**
+ * The tools a server's row offers: every tool it lists, except at X's
+ * address, where only the tools X's table names (`./x.ts`).
+ */
+export function offeredTools(
+  server: Pick<McpSavedServer, "tools">,
+  service: McpKnownService | undefined,
+): McpSavedTool[] {
+  return service === "x" ? server.tools.filter((tool) => xOffers(tool.tool)) : server.tools;
+}
+
+function effectOf(tool: McpSavedTool, service: McpKnownService | undefined) {
+  if (service === "slack") return slackEffect(tool.tool);
+  if (service === "x") return xEffect(tool.tool);
+  return tool.readOnly ? "reads" : "changes";
+}
+
+function scopeOf(tool: McpSavedTool, service: McpKnownService | undefined) {
+  if (service === "slack" && slackScoped(tool.tool)) return { scope: slackChannelScope };
+  if (service === "x" && xEffect(tool.tool) === "sends")
+    return { scope: (input: unknown) => xSendScope(tool.tool, input) };
+  return {};
+}
 
 /** What an MCP server's lists, tools and resources become as an integration's actions, events and answers. */
 
@@ -87,6 +126,10 @@ export function savedLists(
           : {}),
         ...(tool.description ? { description: tool.description } : {}),
         readOnly: tool.annotations?.readOnlyHint === true,
+        // MCP reads destructiveHint only on a tool that is not read-only.
+        ...(tool.annotations?.readOnlyHint !== true && tool.annotations?.destructiveHint === true
+          ? { destructive: true as const }
+          : {}),
         schema: tool.inputSchema as Record<string, unknown>,
       }),
     ),
@@ -126,21 +169,28 @@ export const looseInput = z.record(z.string(), z.unknown());
 
 /**
  * The server's tools as actions: each reads when the server marks it
- * read-only and changes otherwise, except at Slack's address, where the
- * binding's own table says what each does and a send's yes covers one
- * conversation (`./slack.ts`).
+ * read-only and changes otherwise, except at Slack's and X's addresses,
+ * where the binding's own table says what each does and what a send's yes
+ * covers (`./slack.ts`, `./x.ts`).
  */
-export function actionsOf(server: McpSavedServer, slack: boolean): IntegrationActionSpec[] {
-  const actions: IntegrationActionSpec[] = server.tools.map((tool) => ({
-    name: tool.action,
-    label: clip(tool.title ?? tool.tool, 64),
-    effect: slack ? slackEffect(tool.tool) : tool.readOnly ? "reads" : "changes",
-    description: tool.description ?? `The server's ${tool.tool} tool.`,
-    input: looseInput,
-    schema: tool.schema,
-    mcpTool: tool.tool,
-    ...(slack && slackScoped(tool.tool) ? { scope: slackChannelScope } : {}),
-  }));
+export function actionsOf(
+  server: McpSavedServer,
+  service: McpKnownService | undefined,
+): IntegrationActionSpec[] {
+  const actions: IntegrationActionSpec[] = offeredTools(server, service).map((tool) => {
+    const effect = effectOf(tool, service);
+    return {
+      name: tool.action,
+      label: clip(tool.title ?? tool.tool, 64),
+      effect,
+      description: tool.description ?? `The server's ${tool.tool} tool.`,
+      ...(tool.destructive && effect !== "reads" ? { destructive: true as const } : {}),
+      input: looseInput,
+      schema: tool.schema,
+      mcpTool: tool.tool,
+      ...scopeOf(tool, service),
+    };
+  });
   if (server.resources.length > 0 || server.noResources) {
     const named = server.resources
       .slice(0, RESOURCES_NAMED)
@@ -171,9 +221,9 @@ export function actionsOf(server: McpSavedServer, slack: boolean): IntegrationAc
 
 export function eventsOf(
   server: McpSavedServer,
-  slack: boolean,
+  service: McpKnownService | undefined,
 ): { events?: IntegrationEventSpec[] } {
-  const events = [...(slack ? SLACK_EVENTS : [])];
+  const events = [...(service === "slack" ? SLACK_EVENTS : service === "x" ? X_EVENTS : [])];
   if (server.subscribe && server.resources.length > 0)
     events.push({
       name: MCP_RESOURCE_EVENT,
@@ -197,39 +247,101 @@ export function clip(text: string, length: number): string {
   return text.length <= length ? text : `${cutText(text, length - 1)}…`;
 }
 
-export function toolAnswer(result: CallToolResult | { toolResult: unknown }): IntegrationAnswer {
+/** Endings a media type's own subtype does not give. */
+const MEDIA_ENDINGS: Record<string, string> = {
+  jpeg: "jpg",
+  "svg+xml": "svg",
+  mpeg: "mp3",
+  "x-wav": "wav",
+  plain: "txt",
+  "octet-stream": "bin",
+};
+
+function endingOf(mimeType: string): string {
+  const subtype = (mimeType.split(";")[0]?.split("/")[1] ?? "").trim().toLowerCase();
+  return MEDIA_ENDINGS[subtype] ?? (subtype.replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin");
+}
+
+/** A resource's file name: the last part of its address, given its type's ending when it has none. */
+function resourceFileName(uri: string, mimeType: string): string {
+  const last = uri.split(/[?#]/)[0]?.split("/").filter(Boolean).pop() ?? "";
+  const stem = last.includes(":") ? "" : last;
+  return /\.[A-Za-z0-9]{1,16}$/.test(stem) ? stem : `${stem || "resource"}.${endingOf(mimeType)}`;
+}
+
+function mediaOf(name: string, mimeType: string, base64: string, said: string): IntegrationMedia {
+  return { name, type: mimeType, bytes: Buffer.from(base64, "base64"), said };
+}
+
+function blobOf(resource: { uri: string; mimeType?: string; blob: string }): IntegrationMedia {
+  const type = resource.mimeType ?? "application/octet-stream";
+  return mediaOf(
+    resourceFileName(resource.uri, type),
+    type,
+    resource.blob,
+    `${resource.mimeType ?? "binary"} at ${resource.uri}`,
+  );
+}
+
+function answerOf(parts: IntegrationAnswerPart[]): {
+  text: string;
+  parts?: IntegrationAnswerPart[];
+} {
+  const text = parts.map((part) => (typeof part === "string" ? part : mediaWords(part))).join("\n");
+  return parts.some((part) => typeof part !== "string") ? { text, parts } : { text };
+}
+
+/**
+ * A tool's answer in words, its image and audio blocks and embedded
+ * resources' blobs kept as media for the service to save (`IntegrationAnswer.parts`);
+ * `tool` names the files they are saved as.
+ */
+export function toolAnswer(
+  result: CallToolResult | { toolResult: unknown },
+  tool = "tool",
+): IntegrationAnswer {
   if ("toolResult" in result) return { text: JSON.stringify(result.toolResult) };
-  const parts = (result.content ?? []).map((block) => {
+  let media = 0;
+  const parts = (result.content ?? []).map((block): IntegrationAnswerPart => {
     switch (block.type) {
       case "text":
         return block.text;
       case "resource":
-        return "text" in block.resource
-          ? block.resource.text
-          : `[${block.resource.mimeType ?? "binary"} at ${block.resource.uri}]`;
+        return "text" in block.resource ? block.resource.text : blobOf(block.resource);
       case "resource_link":
         return `[${block.name}: ${block.uri}]`;
       case "image":
       case "audio":
-        return `[${block.type} ${block.mimeType}, not shown]`;
+        media += 1;
+        return mediaOf(
+          `${tool}-${block.type}-${media}.${endingOf(block.mimeType)}`,
+          block.mimeType,
+          block.data,
+          `${block.type} ${block.mimeType}`,
+        );
       default:
         return `[${(block as { type: string }).type}]`;
     }
   });
-  const text =
-    parts.length > 0
-      ? parts.join("\n")
-      : result.structuredContent
-        ? JSON.stringify(result.structuredContent)
-        : "The tool answered with nothing.";
-  return result.isError ? { text: `The tool failed: ${text}`, refused: "refused" } : { text };
+  if (parts.length === 0) {
+    const text = result.structuredContent
+      ? JSON.stringify(result.structuredContent)
+      : "The tool answered with nothing.";
+    return result.isError ? { text: `The tool failed: ${text}`, refused: "refused" } : { text };
+  }
+  const answer = answerOf(parts);
+  // A failed call's media is not saved: the service saves nothing a refusal carries.
+  return result.isError ? { text: `The tool failed: ${answer.text}`, refused: "refused" } : answer;
 }
 
-export function resourceAnswer(result: ReadResourceResult): string {
-  const parts = result.contents.map((content) =>
-    "text" in content && typeof content.text === "string"
-      ? content.text
-      : `[${content.mimeType ?? "binary"} at ${content.uri}, not shown]`,
+export function resourceAnswer(result: ReadResourceResult): IntegrationAnswer {
+  const parts = result.contents.map(
+    (content): IntegrationAnswerPart =>
+      "text" in content && typeof content.text === "string"
+        ? content.text
+        : "blob" in content && typeof content.blob === "string"
+          ? blobOf({ uri: content.uri, mimeType: content.mimeType, blob: content.blob })
+          : `[${content.mimeType ?? "binary"} at ${content.uri}, not shown]`,
   );
-  return parts.length > 0 ? parts.join("\n") : "The resource is empty.";
+  return parts.length > 0 ? answerOf(parts) : { text: "The resource is empty." };
 }

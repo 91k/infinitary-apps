@@ -1,4 +1,4 @@
-import { COMPUTER, HERE } from "@shared/deviceNames";
+import { COMPUTER, HOME } from "@shared/deviceNames";
 import * as m from "@shared/i18n/messages.generated";
 import { ZodError } from "zod";
 
@@ -25,13 +25,17 @@ const PROJECT_CHANGE = {
   prefix: "",
 } as const;
 
+const UPDATE_CHANNEL = {
+  fallback: "Could not save the update channel. Please try again.",
+  prefix: "",
+} as const;
+
 // Only requests whose caught rejection is shown directly to the captain.
 // Other channels retain their existing error contract.
 export const REQUEST_COPY = {
-  "inf:update:channel": {
-    fallback: "Could not save the update channel. Please try again.",
-    prefix: "",
-  },
+  "inf:update:channel": UPDATE_CHANNEL,
+  // The first mate's computer's channel, changed from a window that controls it.
+  "inf:home-update:channel": UPDATE_CHANNEL,
   "inf:models:speed:set": { fallback: "Could not save crew speed. Please try again.", prefix: "" },
   "inf:models:reasoning:set": {
     fallback: "Could not save reasoning. Please try again.",
@@ -69,6 +73,8 @@ export const REQUEST_COPY = {
     fallback: "Could not review this server address. Please try again.",
     prefix: "Could not review this server address: ",
   },
+  // Fetch from server and Save show the refusal itself, such as a computer out of reach.
+  "inf:accounts:custom:address": { fallback: m.accountsCustomApiFetchFailed(), prefix: "" },
   "inf:accounts:custom:connect": {
     fallback: "Could not reach this server. Please try again.",
     prefix: "Could not reach this server: ",
@@ -158,7 +164,7 @@ export const REQUEST_COPY = {
   },
   "inf:devices:reach-at": { fallback: m.settingsControllingReachFailed(), prefix: "" },
   "inf:devices:address:set": {
-    fallback: `Could not change where devices find ${HERE.this}. Please try again.`,
+    fallback: `Could not change where devices find ${HOME.the}. Please try again.`,
     prefix: "",
   },
   "inf:repos:folder:set": {
@@ -224,6 +230,9 @@ export const REQUEST_COPY = {
     fallback: "Could not save this runbook. Please try again.",
     prefix: "",
   },
+  "inf:settings:runbooks:apply": { fallback: m.projectFilesApplyFailed(), prefix: "" },
+  "inf:settings:project-panels:set": { fallback: m.settingsSaveFailed(), prefix: "" },
+  "inf:settings:project-panels:apply": { fallback: m.projectFilesApplyFailed(), prefix: "" },
   "inf:settings:runbooks:remove": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:settings:personal-resources:set": {
     fallback: "Could not save your instructions and skills setting. Please try again.",
@@ -284,6 +293,7 @@ export const REQUEST_COPY = {
   "inf:integrations:add": { fallback: "Could not add this server. Please try again.", prefix: "" },
   "inf:integrations:configure": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:integrations:sign-in": INTEGRATION_SIGN_IN,
+  "inf:integrations:other-account": INTEGRATION_SIGN_IN,
   "inf:integrations:sign-in-again": INTEGRATION_SIGN_IN,
 } as const;
 

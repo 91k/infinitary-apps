@@ -3,7 +3,7 @@ source:
   start:
     "97a4321c6dc93ec5"
   "#a-tasks-own-browser":
-    "d4cc7135831250fe"
+    "3ee678d55900e96f"
   "#how-it-finds-pages":
     "07592330cd06580f"
   "#watch-it-work":
@@ -15,7 +15,7 @@ source:
   "#when-a-page-needs-you":
     "00899ce5117f2c30"
   "#signed-in-sites":
-    "9238972fb5a402e0"
+    "bdf09ef89570d32c"
   "#private-sites":
     "06be0830f254c7a1"
   "#purchases-and-bookings-are-yours":
@@ -23,7 +23,7 @@ source:
   "#files-and-downloads":
     "e5a532ba7dfc59d5"
   "#on-your-other-computers":
-    "74cb53fc5e7c75ef"
+    "3c5b77fe6edff70f"
 title: El navegador de la tripulación
 description: Un tripulante puede abrir sitios web en un navegador propio para su tarea. Míralo trabajar, toma el control cuando una página te necesite y decide cuáles de tus inicios de sesión pueden usar las tareas posteriores.
 ---
@@ -45,6 +45,7 @@ Si el ordenador de trabajo está desconectado cuando el ordenador de casa desact
 El navegador se ejecuta en la computadora donde se ejecuta la tarea, y pertenece solo a esa tarea.
 Empieza vacío y sin sesión iniciada en nada, separado de tu propio navegador, así que nunca usa los inicios de sesión, el historial ni las contraseñas guardadas de tu propio navegador.
 Cuando Google Chrome o Microsoft Edge está instalado en esa computadora, el navegador de la tarea se ejecuta en él, separado de la misma forma; si no, usa el de Infinitary.
+Google rechaza el inicio de sesión en un navegador integrado en una app, así que iniciar sesión en Google en el navegador de una tarea necesita Google Chrome en esa computadora; sin él, la línea bajo el campo de dirección lo dice.
 En una computadora que administra tu organización, su administrador puede exigir Chrome o Edge: entonces cada navegador empieza con un perfil nuevo bajo la política de navegador de la organización y, si ninguno se puede usar, el navegador no se abre, y el tripulante y la pestaña Navegador dicen por qué.
 Su ventana sigue minimizada, y las fotos que el tripulante toma de la página nunca la traen a tu pantalla.
 Puede aparecer un instante cuando un sitio abre una segunda página, y en Linux también cuando se abre el navegador.
@@ -172,8 +173,8 @@ La línea debajo de la página dice cuál es el caso, como «temporal · conserv
 Cada computadora conserva sus propios inicios de sesión, y ninguno se copia a otra computadora ni a un archivo.
 Se quedan en el perfil de navegador de esa computadora, no en el almacenamiento protegido, así que están tan seguros como el inicio de sesión y el disco de esa misma computadora.
 
-En la computadora donde vive tu primer oficial, la lista está en Configuración → **Secretos**, en **Sitios con sesión iniciada**, con los sitios de cada computadora bajo su nombre.
-En una computadora que controla a tu primer oficial desde otro lugar, está en Configuración → **General**, en **Inicios de sesión en sitios web**.
+En cada computadora, incluida una que controla a tu primer oficial desde otro lugar, la lista está en Configuración → **Secretos**, en **Sitios con sesión iniciada**, con los sitios de cada computadora bajo su nombre.
+En una computadora que no guarda secretos protegidos, Secretos solo contiene esta lista.
 Cada sitio muestra cuándo iniciaste sesión, su regla de **Tareas posteriores** y **Quitar**, que cierra su sesión en esa computadora de inmediato.
 **Quitar todo** cierra la sesión de esa computadora en todos los sitios, incluidos los inicios de sesión que nunca se agregaron a la lista.
 
@@ -222,7 +223,7 @@ Un archivo que no tiene te toca darlo a ti: te pregunta en una tarjeta que te en
 ## En tus otras computadoras {#on-your-other-computers}
 
 Una tarea que se ejecuta en otra de tus computadoras tiene su navegador ahí.
-Lo miras y tomas el control desde cualquier ventana, como harías con un navegador en esta computadora.
+Lo miras y tomas el control desde cualquier ventana, como harías con un navegador en la computadora que estás usando.
 Esa computadora conserva sus propios sitios con sesión iniciada, y la lista de [sitios privados](#private-sites) también se aplica ahí.
 Una página ahí que pide un archivo mientras tienes el control espera al tripulante, ya que el selector de archivos de Infinitary no puede alcanzar esa computadora.
 Consulta [Tus otras computadoras](/es/your-other-computers/).

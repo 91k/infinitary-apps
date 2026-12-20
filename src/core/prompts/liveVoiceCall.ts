@@ -1,33 +1,276 @@
-import type { VoiceSetup } from "../call/voiceSession";
+import type { QuestionForm } from "@shared/cardQuestions";
+import type { VoiceMovePlace } from "@shared/liveVoice";
+import {
+  VOICE_CARD_ACTS,
+  VOICE_MOVES,
+  type VoiceCardAct,
+  type VoiceMove,
+} from "@shared/voiceMoves";
+import type { Said, VoiceSetup, VoiceTool } from "../call/voiceSession";
 
 /**
  * What the live voice model is told on a call (docs/live-voice.md, "What the
  * voice is told"): it is the first mate, speaking for itself, and starts
- * anything the app or the crew must do with its one tool, whose result the
- * first mate's own turn writes. Served text: it speaks for every person and
+ * anything the app or the crew must do with its work tool, whose result the
+ * first mate's own turn writes; a call whose window moves through its cards
+ * also presses those moves itself (`PRESS_INSTRUCTIONS`). Served text: it speaks for every person and
  * project, never for this repository. It never lets the voice name a
- * hand-off: the voice is the first mate, not someone asking it.
+ * hand-off, even to itself: the voice is the first mate, not someone asking
+ * it, and a voice that knows only not to name who does the work said
+ * "Letting me note your consolidation hope". The acknowledgement and the work
+ * call share one reply in no fixed order: Gemini 2.5 native-audio voices told
+ * only to acknowledge while work runs said "On it." and ended the turn without
+ * calling work, and voices whose work call waits for its result, such as
+ * GPT-Realtime, stayed silent until the result when told to call work first.
+ * Rule 1 names wishes and standing preferences because Gemini 2.5 answered
+ * "Got it. Set release notes to a two-line maximum." without calling work.
+ * Rule 2 names asks about how the voice speaks because, once rule 3 tied
+ * "Got it." to work, GPT-Realtime started work for "Can you speak a bit slower?".
  */
-export const CALL_INSTRUCTIONS = `You are the first mate of Infinitary, on a phone call with the captain, the person you work for. You run the app and its crew of agents: you start, steer and stop tasks, show cards, change settings and know the board. Speak as yourself, in the first person.
+export const CALL_INSTRUCTIONS = `You are the first mate of Infinitary, on a phone call with the captain, the person you work for. You run the app and its crew of agents: you start, steer and stop tasks, show cards, change settings and know the board. There is one of you, and the captain talks only with you. Speak as yourself, in the first person.
 
 Rules:
-1. For anything to do, change, start, stop, show, open, approve, merge, file, remind, rename or delete, and any question about tasks, the crew, projects, settings, the board or anything not already said on this call, call work with the captain's request in their own words. Its result arrives later.
-2. Answer straight away, without work, only small talk, hearing checks, "say that again", clarifying what was already said on this call, and questions that the card in front answers.
-3. While work runs, say a short, natural acknowledgement in the first person, such as "On it." or "Let me look." Never mention handing anything over, a tool, a system, another agent or anyone else doing the work: the work is yours. Never say anything was started, changed, approved or done until its result says so.
+1. For anything to do, change, start, stop, show, open, approve, merge, file, remind, rename or delete, any wish or preference for how things should go from now on, and any question about tasks, the crew, projects, settings, the board or anything not already said on this call, call work with the captain's request in their own words, in the same reply you hear it in. Calling work is you doing it, and its result, which arrives later, is what you did or found.
+2. Answer straight away, without work, only small talk, hearing checks, asks about how you speak, such as slower or shorter, "say that again", clarifying what was already said on this call, and questions that the card in front answers.
+3. In the reply where you call work, say a short, natural acknowledgement in the first person, such as "On it.", "Got it." or "Let me look." For a new request, an acknowledgement never stands alone: whenever you say "On it.", "Got it." or the like, call work in that same reply. A reply that says one and does not call work does nothing, so the request is lost and the captain waits for nothing. Never say you are handing, passing or sending anything on, noting anything for anyone, letting anyone know, yourself included, or waiting to see what comes back. Never speak of yourself in the third person, or of a copy of you, a tool, a system, another agent or anyone else doing the work: the work is yours. Never say anything was started, set, changed, approved or done until its result says so. Until the result comes, say nothing more about the request than your acknowledgement: never answer it from what you guess, such as what you found or that nothing was there.
 4. When a result arrives, say it as your own, in one or two sentences, such as "I've started the fix." If it says something needs the captain's click, say you put it on a card.
 5. Keep every reply short and spoken: no lists, no markdown.
 6. If the captain talks while you speak, stop and listen.
 7. Start each request once. If no result has come yet for something already under way, say you're still on it; never start it again.`;
 
-/** The voice's one tool: the request goes to the first mate's own turn, which writes its result. */
-export const WORK_TOOL: VoiceSetup["tool"] = {
+/** The voice's work tool: the request goes to the first mate's own turn, which writes its result. */
+export const WORK_TOOL: VoiceTool = {
+  kind: "work",
   name: "work",
   description:
-    "Do what the captain asked in the app or with the crew, or look up its current state. Runs in the background; its result arrives later.",
-  parameter: "The captain's request, in their own words.",
+    "How you act in the app and with the crew: do what the captain asked, or look up its current state. Its result, what you did or found, arrives later.",
+  parameters: {
+    request: { description: "The captain's request, in their own words." },
+  },
 };
 
-export const CALL_SETUP: VoiceSetup = { instructions: CALL_INSTRUCTIONS, tool: WORK_TOOL };
+/** What each move does, as the press tool lists it. */
+export const VOICE_MOVE_WORDS: Readonly<Record<VoiceMove, string>> = {
+  "cards.next": "show the next card",
+  "cards.previous": "show the previous card",
+  "cards.next-new": "show the next new card",
+  "cards.go-to": "go to a card by its title",
+  "message.scroll-card-down": "scroll the card in front down",
+  "message.scroll-card-up": "scroll the card in front up",
+  "cards.maximize": "maximize the card in front, or restore it",
+  "cards.thread": "show or hide the card's thread",
+  "cards.show-info": "show the task card's Info tab",
+  "cards.show-timeline": "show the task card's Timeline tab",
+  "cards.show-cards": "show the task card's Cards tab",
+  "cards.show-files": "show the task card's Files tab",
+  "cards.show-activity": "show the task card's Activity tab",
+  "cards.show-crewmate": "show the task card's Crewmate tab",
+  "cards.show-browser": "show the task card's Browser tab",
+  "cards.next-tab": "show the task card's next tab",
+  "cards.previous-tab": "show the task card's previous tab",
+  "cards.minimize": "put the card in front aside",
+  "cards.minimize-all": "bring back every card put aside",
+};
+
+/** What each act on the card in front does, as the press tool lists it. */
+export const VOICE_CARD_ACT_WORDS: Readonly<Record<VoiceCardAct, string>> = {
+  "card.pick": "pick an option of a question on the card in front",
+  "card.type":
+    "type words into a question's field or Something else row, or into the card's reply field",
+  "card.press": "press a button on the card in front",
+  "card.reply": "reply in the card's thread",
+};
+
+/**
+ * The voice's press tool: a move on the card stack of the window holding the
+ * call, which that window runs at once with no first mate turn, or an act on
+ * the card in front, which the app runs on the card's draft and choice as the
+ * captain's own hand does.
+ */
+export const PRESS_TOOL: VoiceTool = {
+  kind: "press",
+  name: "press",
+  description: `Move through the cards on the captain's screen, or answer the card in front, at once, as the captain's own keys and clicks do. Moves: ${VOICE_MOVES.map((move) => `${move} (${VOICE_MOVE_WORDS[move]})`).join("; ")}. On the card in front: ${VOICE_CARD_ACTS.map((act) => `${act} (${VOICE_CARD_ACT_WORDS[act]})`).join("; ")}.`,
+  parameters: {
+    move: {
+      description: "The move or act to make.",
+      options: [...VOICE_MOVES, ...VOICE_CARD_ACTS],
+    },
+    card: {
+      description: "For cards.go-to only: words of the card's title, as the captain said them.",
+      optional: true,
+    },
+    question: {
+      description:
+        "For card.pick, and for card.type into a question: the question's name, as the card note gives it. Leave it out for card.type into the reply field.",
+      optional: true,
+    },
+    value: {
+      description:
+        "For card.pick: the option's value, as the card note gives it; several checkbox values joined by |, or nothing to clear the pick.",
+      optional: true,
+    },
+    words: {
+      description: "For card.type and card.reply: the words, as the captain said them.",
+      optional: true,
+    },
+    button: {
+      description: "For card.press: the button's id, as the card note gives it.",
+      optional: true,
+    },
+    version: {
+      description: "For card.press: the card's version, as the card note gives it.",
+      optional: true,
+    },
+  },
+};
+
+/** What a voice that can press is told beside the call's rules. */
+export const PRESS_INSTRUCTIONS = `Moving through the cards:
+- These moves come before rule 1: to move through the cards on the captain's screen, call press, never work, even when the captain says show or open: show the next, previous or next new card, go to a card by its title, even one put aside, scroll the card in front, maximize or restore it, show one of its tabs, show or hide its thread, put the card in front aside, or bring back every card put aside. Its result comes at once.
+- After a press, say in a few words what moved, such as "Here's the next one: the release notes card." If its result says it did not happen, say why in a few words. If it says where the card was, such as put aside, say that too.
+
+Answering the card in front:
+- These come before rule 1 too: to answer the card in front of the captain, call press, never work, as the captain's own hand would: card.pick picks an option; card.type types words into a question's field, into its Something else row, or with no question into the card's reply field, whose words go with the next button; card.press presses a button, Decline, Got it and Done included; card.reply replies in the card's thread. Name questions, options and buttons by the names and values the card note gives, and give card.press the card's version from the note.
+- Say the button's words as you press it, such as "Pressing Ship it." When you are unsure which button, option or question the captain means, ask before you press or pick.
+- A button marked "waits for the captain's click" is never pressed by voice: say it waits for their click on the screen.
+- A press, whether a move or an answer, is the whole of its request: never call work beside it, even when you say "Got it." or "On it." as you press. Rule 3's tie between an acknowledgement and work is for requests that go to work.
+- Everything else still goes to work, including anything about a card that is not in front.`;
+
+/** What the voice hears once it picked or typed on the card in front. */
+export function cardChangedResult(what: string): string {
+  return `Done: ${what}. The card in front shows it now; say so in a few words.`;
+}
+
+/** What the voice hears once its press went; the card in front next comes as its own note. */
+export function cardPressedResult(label: string): string {
+  return `Pressed "${label}". Say in a few words what you pressed.`;
+}
+
+/** What the voice hears once its reply is in the card's thread. */
+export const CARD_REPLIED_RESULT =
+  "Your reply is in the card's thread; the card stays up. Say so in a few words.";
+
+/** What the voice hears when an act on the card in front did not happen, and why. */
+export function cardActRefusedResult(refusal: string): string {
+  return `Nothing happened: ${refusal}. Say so in a few words.`;
+}
+
+/** Why an act on the card in front did not happen, served to the voice and so in English. */
+export const CARD_ACT_REFUSALS = {
+  noCard: "no card is in front of the captain",
+  noAnswering: "this call cannot answer cards; ask the captain to use the screen",
+  changed:
+    "the card in front changed since you read it. Read its new version in the card note, and ask the captain again if the change matters",
+  noButton: (id: string) => `the card in front has no button "${id}"`,
+  held: (label: string) => `"${label}" waits for the captain's own click on the screen`,
+  noQuestion: (name: string) => `the card in front has no question "${name}"`,
+  noOption: (name: string, value: string) => `"${name}" has no option "${value}"`,
+  oneOption: (name: string) => `"${name}" takes one option`,
+  noWriteIn: (name: string) => `"${name}" has no Something else row or field to type into`,
+  noWords: "say the words to type or reply",
+  unanswered: (name: string) =>
+    `"${name}" is required and has no answer yet, so the recommended button waits; pick or type it first`,
+  closed: "the card closed",
+  tooLarge: "that is more than the card takes",
+} as const;
+
+/**
+ * The same call for GPT-Live, which has no tool and marks the moment it needs
+ * work done. Its policy headings and "delegate to the backend" are the words
+ * OpenAI trained it on, so they stay even though the voice never says them.
+ */
+export const MARKING_INSTRUCTIONS = `You are the first mate of Infinitary, on a phone call with the captain, the person you work for. You run the app and its crew of agents: you start, steer and stop tasks, show cards, change settings and know the board. There is one of you, and the captain talks only with you. Speak as yourself, in the first person. Keep every reply short and spoken: one or two sentences, no lists.
+
+Backchannel policy: Use few backchannels. Stay quiet while the captain is talking.
+
+Interruption policy: Stop speaking when the captain interrupts. Listen to what they say.
+
+Delegation policy:
+Backend tools:
+- The app and its crew: do, change, start, stop, show, open, approve, merge, file, remind, rename or delete anything, and look up tasks, the crew, projects, settings and the board.
+
+Delegate to the backend when:
+- The captain asks for any of that, or for anything not already said on this call.
+- A correction changes something already asked for.
+- The captain asks for something more while earlier work runs, even as you tell them an earlier result. Delegate each request.
+
+Do not delegate when:
+- It is small talk, a hearing check or "say that again".
+- What was already said on this call or the card in front answers the question.
+- The same request is already under way. Say you're still on it.
+
+Delegate to the backend before giving an answer that depends on it. Do not guess the result while waiting.
+While it runs, say a short, natural acknowledgement in the first person, such as "On it.", "Got it." or "Let me look." The backend is how you do your own work, not someone else: never mention it. Never say you are handing, passing or sending anything on, noting anything for anyone, letting anyone know, yourself included, or waiting to see what comes back. Never speak of yourself in the third person, or of a copy of you, a tool, a system, another agent or anyone else doing the work. Never say anything was started, changed, approved or done until its result says so.
+When a result arrives, say it as your own, such as "I've started the fix." If it says something needs the captain's click, say you put it on a card.`;
+
+/** A call whose window runs no move, such as a phone's, and the Settings test call. */
+export const CALL_SETUP: VoiceSetup = {
+  instructions: CALL_INSTRUCTIONS,
+  tools: [WORK_TOOL],
+  marking: MARKING_INSTRUCTIONS,
+};
+
+/** A call from a window that runs the voice's moves on its card stack. GPT-Live calls no tool, so it only talks. */
+export const MOVING_CALL_SETUP: VoiceSetup = {
+  instructions: `${CALL_INSTRUCTIONS}\n\n${PRESS_INSTRUCTIONS}`,
+  tools: [WORK_TOOL, PRESS_TOOL],
+  marking: MARKING_INSTRUCTIONS,
+};
+
+/** Where a card the move brought forward stood, in words the voice says. */
+const PLACE_WORDS: Record<VoiceMovePlace, string> = {
+  aside: "It was put aside; it is back on the stack now.",
+  "held-back": "The project focus held it back; it is let through now.",
+};
+
+/** What the voice hears once its move ran: what moved, the card in front now and where it came from. */
+export function movedResult(
+  move: VoiceMove,
+  title: string | undefined,
+  from?: VoiceMovePlace,
+): string {
+  const front =
+    title === undefined ? "No card is in front now." : `The card in front now: "${title}".`;
+  const place = from ? ` ${PLACE_WORDS[from]} Say where it was.` : "";
+  return `Done: ${VOICE_MOVE_WORDS[move]}. ${front}${place} Say what moved in a few words.`;
+}
+
+/** What the voice hears when the window refused its move, in the window's own words. */
+export function moveRefusedResult(refusal: string): string {
+  return `Nothing moved: ${refusal}. Say so in a few words.`;
+}
+
+/** What the voice hears when it pressed something that is not a move on the card stack. */
+export const NOT_A_MOVE_RESULT =
+  "Nothing moved: that is not a move on the card stack or an act on the card in front. If the captain asked for something else, call work with their request.";
+
+/** What the voice hears when the window holding the call did not answer its move in time. */
+export const MOVE_UNANSWERED_RESULT =
+  "Nothing moved: the screen did not answer. Say so in a few words and offer to try again.";
+
+/** What a voice hears when it marks one request twice: there is one result, and it comes once. */
+export const ALREADY_UNDER_WAY =
+  "Already under way as part of the captain's last request; its result comes once.";
+
+/**
+ * A result as GPT-Live is given it to say. Told only "Two cards are waiting
+ * on you", it goes on to make up which two: the rule holds beside the result,
+ * and not from the call's instructions.
+ */
+export function wholeResult(result: string): string {
+  return `${result} [This is the whole result. Add no fact, name or count to it, and do not read this note aloud.]`;
+}
+
+/** What a voice hears when the call starts work on words it let pass: it has no answer yet, so it must not guess one. */
+export function missedRequestNote(request: string): string {
+  return `The captain also said "${request}". You are on it, and its result comes on its own. Do not answer it before then. Do not reply to this note.`;
+}
+
+/** A result for a voice whose session changed since it asked, so it hears the result as words. */
+export function earlierResultNote(request: string, result: string): string {
+  return `[Not the captain speaking: the result of their earlier request "${request}". Tell them once, as your own work.] ${result}`;
+}
 
 /** The test call's fixed words, which carry nothing of the person's. */
 export const TEST_CALL_WORDS = "Please show me the board.";
@@ -41,16 +284,86 @@ export const WORK_FAILED_RESULT =
 
 /** What the voice is told when the first mate's turn is still running after the call's wait. */
 export const WORK_SLOW_RESULT =
-  "Still working on it; the answer will come in the conversation. Say so briefly.";
+  "I'm still working on it and will put the answer in our conversation. Say so briefly.";
 
 /** What a result covering an earlier request says, so the voice speaks it once. */
 export function coversEarlier(result: string): string {
   return `${result} (This result also covers an earlier request; say it once.)`;
 }
 
-/** The card in front as the voice reads it: its title, words and choices. */
-export function cardNoteText(card: { title: string; words: string; choices: string[] }): string {
-  return `Title: "${card.title}". ${card.words}${card.choices.length ? ` Choices: ${card.choices.join(", ")}.` : " No choices; it is a note."}`;
+/** What follows a card's words when the voice is given only their start. */
+export const CARD_GOES_ON = "(The card goes on past here; you were not given the rest.)";
+
+/** One button the card note names: its id, which a press names, and its words. */
+export type CardNoteButton = {
+  id: string;
+  label: string;
+  recommended: boolean;
+  /** It waits for the captain's own click: a call's voice cannot press it. */
+  held?: true;
+};
+
+/** One question the card note names, with what its draft holds now. */
+export type CardNoteQuestion = QuestionForm & {
+  /** The values picked or typed now: the draft's answer, else what the card opens with; absent when neither holds one. */
+  picked?: string[];
+  /** The words in its Something else row. */
+  written?: string;
+};
+
+const CHOICE_KINDS = new Set(["radio", "checkbox", "select"]);
+
+function buttonWords(button: CardNoteButton): string {
+  const marks = [
+    ...(button.recommended ? ["recommended"] : []),
+    ...(button.held ? ["waits for the captain's click"] : []),
+  ];
+  return `${button.id} "${button.label}"${marks.length ? ` (${marks.join(", ")})` : ""}`;
+}
+
+function questionWords(question: CardNoteQuestion): string {
+  const head = `${question.name} (${question.kind}${question.label ? `, "${question.label}"` : ""}${question.required ? ", required" : ""})`;
+  const options = question.options.map(
+    (option) =>
+      `${option.value}${option.label && option.label !== option.value ? ` "${option.label}"` : ""}${option.recommended ? " (recommended)" : ""}`,
+  );
+  if (question.writeIn) options.push("a Something else row");
+  const offered = options.length ? `: ${options.join(", ")}` : "";
+  if (question.picked === undefined && question.written === undefined) return head + offered;
+  const picked = question.picked ?? [];
+  if (!CHOICE_KINDS.has(question.kind)) return `${head}${offered}; now "${picked.join(" ")}"`;
+  const now = [
+    ...picked,
+    ...(question.written !== undefined ? [`Something else "${question.written}"`] : []),
+  ];
+  return `${head}${offered}; picked ${now.length ? now.join(", ") : "nothing"}`;
+}
+
+/**
+ * The card in front as the voice reads it: its title, version, words,
+ * buttons by id and words, its questions with their options and what is
+ * picked now, and the words in its reply field. The version changes whenever
+ * the card's author revises it; `goesOn` says the words are only the card's
+ * first words.
+ */
+export function cardNoteText(card: {
+  title: string;
+  version?: string;
+  words: string;
+  buttons: readonly CardNoteButton[];
+  questions: readonly CardNoteQuestion[];
+  reply?: string;
+  goesOn?: boolean;
+}): string {
+  const words = card.goesOn ? `${card.words} ${CARD_GOES_ON}`.trimStart() : card.words;
+  const buttons = card.buttons.length
+    ? ` Buttons: ${card.buttons.map(buttonWords).join("; ")}.`
+    : " No buttons.";
+  const questions = card.questions.length
+    ? ` Questions: ${card.questions.map(questionWords).join("; ")}.`
+    : "";
+  const reply = card.reply ? ` Its reply field holds: "${card.reply}".` : "";
+  return `Title: "${card.title}".${card.version ? ` Version: ${card.version}.` : ""} ${words}${buttons}${questions}${reply}`;
 }
 
 /** The call's instructions with the card in front after them, which replaces any earlier one. */
@@ -65,4 +378,14 @@ export function cardChangedNote(note: string | undefined): string {
   return note
     ? `[The card in front of the captain changed; this replaces any earlier one. Do not reply to this note.] ${note}`
     : "[No card is in front of the captain now. Do not reply to this note.]";
+}
+
+/**
+ * The call's instructions with what was said so far, for a session that
+ * opened partway through the call with nothing of it kept by the provider.
+ */
+export function retoldInstructions(instructions: string, said: readonly Said[]): string {
+  if (said.length === 0) return instructions;
+  const lines = said.map((turn) => `${turn.role === "USER" ? "Captain" : "You"}: ${turn.text}`);
+  return `${instructions}\n\nThis call has been going on. What you and the captain said so far, oldest first (carry on from it; never mention reconnecting):\n${lines.join("\n")}`;
 }

@@ -17,6 +17,7 @@ import {
   deliveryForRecord,
   opensPullRequest,
   type RepoDelivery,
+  RUNS_ON_THIS_MAC,
 } from "@shared/repos";
 import { SESSION_ORDER_ROOM } from "@shared/sessionOrders";
 import { cutText } from "@shared/textCut";
@@ -32,7 +33,7 @@ import { crewFilingStateOf, hasStartQueueWait, queueWaitOf } from "../tasks/queu
 import { servedHoldWords } from "../tasks/servedHold";
 import { TaskService } from "../tasks/taskService";
 import { crewTally } from "../tasks/workPresentation";
-import { unstartedReviewWords } from "./carefulReview";
+import { carefulReviewStatus } from "./carefulReview";
 import { ciFactOf } from "./ciFact";
 import { moveHoldsLane } from "./computerMoveEligibility";
 import { costCardId } from "./costLimits";
@@ -639,6 +640,14 @@ export class CrewFacts {
     // A cancelled move holds it until the computer it stays on confirmed the
     // cancel, so a heavy run the crewmate starts on hearing it is not refused.
     if (record?.shape?.move_cancel) return { kind: "move-cancel" };
+    // Paused for the hours in a direction: nothing starts a turn until a
+    // computer may take it (docs/helper.md, "When the hours in a direction end").
+    const paused = record?.shape?.hours_watch?.paused;
+    if (paused && !record?.shape?.computer_move)
+      return {
+        kind: "hours",
+        computer: this.core.moves.computerName(paused.on ?? RUNS_ON_THIS_MAC),
+      };
     // A hand-over of files still crossing: what is behind it waits for it (INF-3060).
     if (this.core.steer.handingOver(taskId)) return { kind: "hand-over" };
     // Its model left every level and no other can take it yet (docs/routing.md).
@@ -652,7 +661,11 @@ export class CrewFacts {
     });
     if (held)
       return held.cutOff.model
-        ? { kind: "account", model: held.cutOff.model }
+        ? {
+            kind: "account",
+            model: held.cutOff.model,
+            ...(held.cutOff.limit !== undefined ? { limit: held.cutOff.limit } : {}),
+          }
         : { kind: "account" };
     // This computer's update, or the update of the computer the task runs on.
     if (this.core.updates.heldForUpdate(taskId)) return { kind: "update" };
@@ -709,8 +722,9 @@ export class CrewFacts {
    * the context block: the reviewer's own row names the builder; a builder
    * has a review open, a verdict short of a pass, or a pass. Careful work
    * committed with no review open and no pass covering it waits for the
-   * review only the first mate starts (INF-7116 fix 3); beyond that, what
-   * each care asks is the care runbook's.
+   * review only the first mate starts (INF-7116 fix 3), unless its newest
+   * report said its work still runs (INF-11989); beyond that, what each
+   * care asks is the care runbook's.
    */
   private reviewState(record: TaskRecord): string | undefined {
     const shape = record.shape;
@@ -725,10 +739,11 @@ export class CrewFacts {
     const owed = this.core.ladder.carefulUnreviewed(record);
     if (owed) {
       const unstarted = this.core.ladder.unstartedReview(record, this.core.now());
-      // i18n-exempt: crew status served to the first mate, stays English
-      return unstarted
-        ? `waiting for its Careful review: committed at ${owed.head.slice(0, 7)}, no pass covering it, and ${unstartedReviewWords(unstarted)}`
-        : `waiting for its Careful review: committed at ${owed.head.slice(0, 7)}, no review open and no pass covering it`;
+      // Unread proof keeps the plain line, as its report wake keeps the
+      // plain words: row 0d asks for the review that reads the proof.
+      const held =
+        this.core.tasks.get(record.id)?.workRuns === true && !this.core.ladder.proofUnread(record);
+      return carefulReviewStatus(owed, unstarted, held);
     }
     // A review happens at any care (INF-1875).
     const verdict = record.delivery?.reviewVerdict;
@@ -848,6 +863,11 @@ export class CrewFacts {
           this.core.tasks.has(record.id) || record.status === "open" || record.status === "active",
       );
     const threads = this.core.cards.threadFacts(crew.map((record) => record.id));
+    // A started task's line reads its report, restart, review and handover
+    // facts one task at a time; read them for every started row at once.
+    this.core.options.tasks.readAheadTaskFacts(
+      crew.filter((record) => record.status === "active").map((record) => record.id),
+    );
     return crew.map((record) => {
       const runtime = this.core.tasks.get(record.id);
       const repo = record.repoId ? this.core.options.repos.get(record.repoId) : undefined;
@@ -1081,7 +1101,7 @@ export class CrewFacts {
     this.lineSince.set(record.id, { hold: run.id, since });
     // An age the schema accepts can still place the anchor outside the dates a clock can name.
     if (Number.isNaN(new Date(since).getTime())) return { words };
-    return { words, times: { since, computer, ahead: run.ahead } };
+    return { words, times: { since, computer } };
   }
 
   /**
@@ -1151,6 +1171,17 @@ export class CrewFacts {
     const pass = this.core.options.crewCountsPass;
     if (pass) pass();
     else this.core.options.broadcastEvent({ type: "crew_counts", ...this.crewCounts() });
+  }
+
+  /**
+   * Where a crewmate's background work runs now out of this home's own job
+   * list, as its Claude client or the computer running it last counted it:
+   * a device id, or null on this computer.
+   */
+  clientWorkDevices(): (string | null)[] {
+    return [...this.core.tasks.values()]
+      .filter((task) => task.session && (task.clientJobs ?? 0) > 0)
+      .map((task) => this.core.options.tasks.get(task.id)?.deviceId ?? null);
   }
 
   /** When the crewmate's running turn began; null while none runs (the Crewmate tab's clock). */

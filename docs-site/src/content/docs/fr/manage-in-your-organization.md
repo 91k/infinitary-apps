@@ -3,27 +3,27 @@ source:
   start:
     "996347c04e756ac3"
   "#what-you-can-turn-off":
-    "76b616b8e61f2914"
+    "4bb3c12c24754c83"
   "#allow-only-some-kinds-of-remote-connection":
-    "7fd06f337df30086"
+    "b459c032b5882e9b"
   "#ask-the-person-before-another-device-drives-a-computer":
     "afd182ab4ca0e4e3"
   "#approval-modes-and-automatic-review":
-    "66c1a478bc69b9e8"
+    "74c2ed780ebd2606"
   "#the-reviewers-rules":
     "e5a1fb566fedc593"
   "#run-your-organizations-hooks":
-    "b8d462f8e5666041"
+    "74aa58461781c436"
   "#allow-only-some-mcp-servers":
     "43eda37d3572713d"
   "#the-addresses-of-infinitarys-own-mcp-connections":
     "4c5abda72eb12768"
   "#mcp-servers-on-this-computer":
-    "b192c7f15c4bcc97"
+    "eadece9f0b8894eb"
   "#turn-off-skills-and-the-persons-own-resources":
     "5fe18e9916fc6466"
   "#limit-what-the-crews-browser-opens":
-    "4f28b2714f8f4613"
+    "f66158fa7677477e"
   "#keep-sign-ins-to-your-organizations-accounts":
     "e0c30b9396bd948f"
   "#allow-runbooks-and-panels-only-from-places-you-choose":
@@ -47,7 +47,7 @@ source:
   "#how-each-computer-reads-it":
     "191d5d4a4676b70b"
   "#what-people-see-on-a-managed-computer":
-    "d2f56843eb094f5c"
+    "0b5335b5ec2b7cf1"
   "#what-the-keys-leave-out":
     "cd605f70e0780c4b"
   "#send-usage-errors-and-an-audit-log-to-your-collector":
@@ -71,7 +71,7 @@ source:
   "#carry-over-a-claude-code-or-codex-policy":
     "574e2da20251fd52"
   "#what-claude-code-and-antigravity-still-enforce":
-    "906c4068edf75cdb"
+    "f7acfe4a30d37eb2"
 title: Gérer Infinitary dans votre organisation
 description: Pour les administrateurs. Désactivez le navigateur de l’équipage, l’accès à distance, les Diagnostics et les rapports d’utilisation propres à une personne, limitez les sites qu’ouvre le navigateur de l’équipage et les comptes auxquels il se connecte, demandez un accord avant qu’un autre appareil pilote un ordinateur, limitez ce que l’équipage fait de lui-même et exécutez vos propres hooks avant chaque action de l’équipage, limitez les serveurs MCP qu’il joint, les compétences qu’il lit et la provenance de ses procédures et panneaux, sur les ordinateurs que vous gérez, avec un profil Mac, une stratégie de groupe Windows ou un fichier de stratégie, et envoyez l’utilisation, les erreurs et un journal d’audit à votre propre collecteur.
 ---
@@ -87,13 +87,14 @@ Chaque réglage est un interrupteur : `true` désactive sa partie, et `false`, o
 | Clé | Ce que `true` désactive |
 | --- | --- |
 | `disableBrowser` | Le navigateur de l’équipage. Aucune tâche n’ouvre de page web dans un navigateur à elle, et une tâche n’a pas d’onglet **Navigateur**. Un navigateur déjà ouvert se ferme. |
-| `disableRemoteAccess` | Toute connexion depuis ou vers un autre appareil. Téléphones, tablettes et autres ordinateurs ne peuvent ni se jumeler ni se connecter, et Tailscale intégré, les connexions par SSH, les copies du second gardées sur un autre ordinateur et les notifications sur le téléphone s’arrêtent. Seules la fenêtre et la ligne de commande de cet ordinateur atteignent son second. |
-| `disableDiagnostics` | Les Diagnostics. Infinitary ne garde et n’envoie aucun diagnostic depuis cet ordinateur ni depuis les téléphones jumelés avec lui, et oublie son identifiant d’installation et les événements en attente d’envoi. |
+| `disableRemoteAccess` | Toute connexion depuis ou vers un autre appareil. Téléphones, tablettes et autres ordinateurs ne peuvent ni se jumeler ni se connecter, et Tailscale intégré, les connexions par SSH, les copies du second gardées sur un autre ordinateur et les notifications sur le téléphone s’arrêtent. Seules la fenêtre et la ligne de commande de l’ordinateur géré atteignent son second. |
+| `disableDiagnostics` | Les Diagnostics. Infinitary ne garde et n’envoie aucun diagnostic depuis l’ordinateur géré ni depuis les téléphones jumelés avec lui, et oublie son identifiant d’installation et les événements en attente d’envoi. |
+| `disableCardSharing` | Le partage de cartes sous forme de liens. Aucune carte ne propose **Partager**, et les liens actifs restent listés dans les Réglages pour être copiés ou pour y mettre fin. |
 | `disableUsageConnection` | Les rapports d’utilisation propres à la personne. Aucune connexion de rapports ne peut être ajoutée ou modifiée dans les Réglages, et celle déjà enregistrée n’envoie rien, tandis que **Retirer** reste proposé. Une configuration de rapports d’entreprise dans les réglages gérés de Claude Code n’est pas cette connexion et continue d’envoyer ses rapports. |
 
 Chaque ordinateur lit sa propre stratégie.
 Quand une tâche tourne sur un autre ordinateur de la personne, elle suit la plus stricte des stratégies des deux ordinateurs, si bien qu’une stratégie sur l’ordinateur où vit le second vaut aussi pour le travail qu’il envoie ailleurs.
-Les Diagnostics et la connexion de rapports d’utilisation n’envoient que depuis l’ordinateur où vit le second, donc `disableDiagnostics` et `disableUsageConnection` s’appliquent là.
+Les Diagnostics, la connexion de rapports d’utilisation et les cartes partagées n’envoient que depuis l’ordinateur où vit le second, donc `disableDiagnostics`, `disableUsageConnection` et `disableCardSharing` s’appliquent là.
 
 Une version d’Infinitary qui ne connaît pas une clé la liste dans les Réglages et ne désactive rien pour elle.
 
@@ -104,9 +105,9 @@ Au lieu de désactiver toute connexion à distance, `allowRemoteAccess` liste le
 | Type | Ce qu’il autorise |
 | --- | --- |
 | `phones` | Téléphones et tablettes : leur jumelage, leur connexion, Tailscale intégré pour un téléphone loin de l’ordinateur, et les notifications sur le téléphone. |
-| `computer-windows` | La fenêtre d’un autre ordinateur qui contrôle ce second, et la fenêtre de cet ordinateur qui contrôle celui d’un autre. |
+| `computer-windows` | La fenêtre d’un autre ordinateur qui contrôle le second de l’ordinateur géré, et la fenêtre de l’ordinateur géré qui contrôle celui d’un autre. |
 | `work-computers` | Les autres ordinateurs qui exécutent du travail : leur jumelage par un lien, une commande ou leur adresse, la recherche d’ordinateurs à proximité, Tailscale intégré, les copies du second gardées là-bas, et le fait de prendre le relais du second ou de le déplacer. |
-| `this-computer-users` | Un autre compte de cet ordinateur qui exécute du travail. Il se connecte par la boucle locale de l’ordinateur lui-même, si bien que ce type seul n’ouvre rien sur le réseau. |
+| `this-computer-users` | Un autre compte de l’ordinateur géré qui exécute du travail. Il se connecte par la boucle locale de l’ordinateur lui-même, si bien que ce type seul n’ouvre rien sur le réseau. |
 
 ```json
 { "allowRemoteAccess": ["phones", "work-computers"] }
@@ -149,6 +150,8 @@ Chaque personne choisit **Actions de l’équipage** dans Réglages → **Géné
 
 Lire des fichiers, et modifier à l’intérieur de la copie du projet propre à l’équipier, s’exécutent dans tous les modes.
 Le mode vaut pour chaque modèle qu’utilise l’équipage, quel que soit le fournisseur qui le fait tourner.
+Les appels d’une intégration et les écritures sur GitHub sont soumis au mode dans la vérification de consentement propre à l’app : leurs lectures s’exécutent dans tous les modes, en **Revue automatique** le relecteur examine chaque modification ou envoi avant qu’un oui antérieur ne le laisse passer, et en **Demander d’abord** chaque modification ou envoi ne s’exécute qu’après le oui de la personne sur sa propre carte, une fois.
+Dans tous les modes, une tâche qui livre son travail écrit toujours dans son propre projet sur GitHub sans carte ni relecture.
 
 Tant qu’aucun endroit ne fixe `allowedApprovalModes`, chaque mode est autorisé et **Accès complet** est le mode par défaut.
 Dès qu’un endroit fixe cette clé, un mode ne reste autorisé que si chaque endroit qui la fixe liste ce mode.
@@ -204,6 +207,7 @@ Ils s’exécutent avant les hooks propres à chaque personne, à chaque action 
 ```
 
 Chaque événement contient des groupes de hooks, et le `matcher` de chaque groupe nomme les actions qu’il couvre sur chaque modèle, comme `Bash` pour les commandes shell ou `Edit|Write` pour les modifications et les nouveaux fichiers.
+Tout équipier appelle les outils propres d’Infinitary, comme ses rapports et ses cartes, sous forme de commandes shell comme `infinitary-task-axi report`, donc un hook `Bash` voit aussi ces appels ; un garde qui refuse les commandes qu’il ne connaît pas doit les laisser passer, sinon l’équipage ne peut plus faire son rapport.
 Infinitary exécute les hooks `command` à `PreToolUse`, avant une action, et à `PostToolUse`, après elle ; Réglages indique qu’un hook de tout autre événement ou type ne s’exécute pas.
 Un hook répond comme dans Claude Code : avant une action, le code de sortie 2 ou `deny` l’arrête, et `ask` la retient jusqu’à l’accord de la personne ; après une action, le code de sortie 2 ou `block` fait échouer son résultat.
 Un hook qui ne peut pas démarrer, ou qui dépasse son `timeout` en secondes (60 s’il est absent), arrête l’action, ou fait échouer son résultat après elle.
@@ -273,12 +277,12 @@ Une connexion Google sans Drive ne joint que Gmail et Calendar, et sa ligne rest
 
 ### Serveurs MCP sur cet ordinateur {#mcp-servers-on-this-computer}
 
-`restrictLoopbackMcp` à `true` limite un serveur MCP sur cet ordinateur à une adresse écrite avec `localhost` ou `127.0.0.1` et un port de 1024 à 65535, comme `http://localhost:3000/mcp`.
-Toute autre façon d’écrire une adresse sur cet ordinateur est refusée avant toute connexion : `[::1]`, une autre adresse `127.`, `0.0.0.0`, un autre nom pour cet ordinateur, une adresse sans port et un port inférieur à 1024.
+`restrictLoopbackMcp` à `true` limite un serveur MCP sur l’ordinateur géré à une adresse écrite avec `localhost` ou `127.0.0.1` et un port de 1024 à 65535, comme `http://localhost:3000/mcp`.
+Toute autre façon d’écrire une adresse sur cet ordinateur-là est refusée avant toute connexion : `[::1]`, une autre adresse `127.`, `0.0.0.0`, un autre nom pour cet ordinateur-là, une adresse sans port et un port inférieur à 1024.
 Un serveur ajouté plus tôt à une telle adresse reste listé avec **Retirer** mais ne démarre pas, et un serveur déjà en cours s’arrête, jusqu’à ce que la personne le retire ou que la clé disparaisse.
-Une page de connexion sur cet ordinateur qu’un serveur indique est soumise à la même règle.
+Une page de connexion sur cet ordinateur-là qu’un serveur indique est soumise à la même règle.
 Un serveur qu’Infinitary démarre comme programme n’est pas joint à une adresse, donc cette clé ne le touche pas ; `allowedMcpServers` le limite.
-Les écouteurs propres à Infinitary sur cet ordinateur, comme celui auquel revient une connexion, ne sont pas des serveurs MCP et restent tels quels.
+Les écouteurs propres à Infinitary sur cet ordinateur-là, comme celui auquel revient une connexion, ne sont pas des serveurs MCP et restent tels quels.
 
 ## Désactiver les compétences et les ressources propres à la personne {#turn-off-skills-and-the-persons-own-resources}
 
@@ -329,7 +333,7 @@ Une adresse avec une requête, ou une adresse `file:`, est listée dans les Rég
 Les listes jugent les pages et les cadres que le navigateur ouvre, comme le fait la liste de Chrome : une image ou un script qu’une page charge depuis une adresse bloquée se charge quand même.
 Quand plusieurs endroits fixent une liste bloquée, chaque adresse que l’un d’eux liste est bloquée.
 Quand plusieurs endroits fixent une liste autorisée, seules les adresses que chacun liste restent autorisées, donc écrivez les mêmes entrées dans chacun.
-Une liste autorisée tient aussi le navigateur à l’écart des pages propres à cet ordinateur, comme un serveur de développement ou un aperçu qu’une tâche sert ; listez `localhost` et `127.0.0.1` pour les garder.
+Une liste autorisée tient aussi le navigateur à l’écart des pages propres à l’ordinateur géré, comme un serveur de développement ou un aperçu qu’une tâche sert ; listez `localhost` et `127.0.0.1` pour les garder.
 Chrome est souvent configuré avec une `URLBlocklist` de `*` et des exceptions dans `URLAllowlist` ; ici, une adresse qu’une liste bloquée nomme reste bloquée, donc mettez ces exceptions dans `browserAllowedUrls` seule et laissez `*` hors de `browserBlockedUrls`.
 Un endroit illisible désactive le navigateur de l’équipage.
 
@@ -506,6 +510,7 @@ Pour un déploiement par étapes, donnez à chaque groupe d’ordinateurs un pro
 Réglages → **Général** affiche **Défini par votre organisation**, uniquement sur un ordinateur que vous gérez, avec une ligne pour chaque clé que vous fixez et l’endroit d’où elle vient.
 Rien n’y peut être modifié dans l’app.
 Un endroit illisible, ainsi que les clés ou valeurs que cette version ne connaît pas, ont chacun leur propre ligne.
+La ligne d’un endroit illisible indique aussi pourquoi, par exemple aucune réponse en 10 secondes ou une clé dont la valeur n’a pas le bon type, et depuis quand.
 
 <img class="picture-dark" src="/pictures/organization-policy-dark.webp" alt="Réglages, Général, avec Défini par votre organisation entre Réinitialiser Infinitary et Partage : Navigateurs des tâches et Connexions depuis d’autres appareils affichent tous deux Désactivé, depuis le profil de configuration." width="984" height="492" />
 <img class="picture-light" src="/pictures/organization-policy-light.webp" alt="Réglages, Général, avec Défini par votre organisation entre Réinitialiser Infinitary et Partage : Navigateurs des tâches et Connexions depuis d’autres appareils affichent tous deux Désactivé, depuis le profil de configuration." width="984" height="492" />
@@ -514,7 +519,7 @@ Un endroit illisible, ainsi que les clés ou valeurs que cette version ne conna�
   Les connexions aux sites web gardées d’avant restent listées dans les Réglages, avec **Retirer** toujours proposé.
 - Avec l’accès à distance désactivé, Réglages → **Appareils** indique que votre organisation l’a désactivé, et ne propose aucun moyen de jumeler.
   Les appareils jumelés restent listés, et se reconnectent une fois la stratégie levée, sans nouveau jumelage.
-  L’iPhone ou l’iPad de la personne affiche cet ordinateur comme hors de portée.
+  L’iPhone ou l’iPad de la personne affiche l’ordinateur géré comme hors de portée.
 - Quand seuls certains types de connexion à distance sont autorisés, Réglages → **Appareils** nomme les types que votre organisation autorise et ne propose d’ajouter que ceux-là.
   L’interrupteur **Peut contrôler votre second** ou **Peut prendre du travail** d’un ordinateur jumelé apparaît désactivé quand son type est laissé de côté, avec votre organisation pour raison.
 - Avec les Diagnostics désactivés, leur ligne dans Réglages → **Général** affiche **Désactivé**, avec l’endroit qui le fixe, à la place de l’interrupteur.
@@ -771,6 +776,11 @@ Un modèle sur l’un d’eux répond à deux stratégies, celle de cette page e
   Une action que Claude Code retient pour une personne ne s’exécute qu’après le oui de la personne sur une carte.
   Quand votre stratégie Claude Code impose le mode auto, le propre relecteur de Claude décide de chaque action, avec vos règles `autoReview` qui lui sont passées comme son réglage `autoMode`, et le relecteur d’Infinitary n’est pas sollicité en plus, si bien que deux revues ne s’empilent jamais.
   Réglages → **Général** nomme une stratégie Claude Code qui désactive le contournement des permissions, et indique dans quel mode travaillent les équipiers Claude.
+  Quand son bac à sable ne laisse sortir aucune commande (`allowUnsandboxedCommands` à `false`), les commandes d’un équipier n’atteignent pas Infinitary, donc un équipier Claude exécute les commandes propres d’Infinitary par l’outil `mcp__infinitary__app_command` d’Infinitary, et toute autre commande reste dans le bac à sable.
+  Infinitary exécute ces commandes dans son propre processus, hors du bac à sable, comme il le fait pour chaque équipier, si bien que les règles de réseau et de fichiers du bac à sable ne les limitent pas : le navigateur de l’équipage ouvre des pages dans [ses propres limites](#limit-what-the-crews-browser-opens), les intégrations atteignent leurs services, et Infinitary lit les fichiers qu’une commande nomme, comme le corps d’une carte.
+  Là, Infinitary refuse chaque commande qui lui ferait démarrer un programme hors du bac à sable.
+  Un hook voit ces appels sous le nom de cet outil, et Infinitary vérifie chacun comme il vérifie une action sur n’importe quel autre modèle, puisque le relecteur de Claude laisse les outils propres d’Infinitary à Infinitary.
+  Quand votre stratégie n’accepte en outre que ses propres règles d’autorisation (`allowManagedPermissionRulesOnly`), le relecteur de Claude décide aussi de ces appels, et le relecteur d’Infinitary n’est pas sollicité.
 - **Antigravity** fait tourner sa propre boucle d’agent sous le compte Google de la personne et les conditions de Google.
   Il demande à Infinitary avant chaque action, et Infinitary répond à chacune par la même vérification que pour tout autre modèle, avec son propre relecteur en **Revue automatique**.
   Une action qu’Antigravity refuse de lui-même reste refusée.

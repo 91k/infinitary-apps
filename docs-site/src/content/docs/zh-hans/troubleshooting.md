@@ -11,7 +11,7 @@ source:
   "#a-crewmate-is-waiting":
     "cc82fce1890bbc60"
   "#the-checks-failed-on-a-pull-request":
-    "d463089ee3437801"
+    "573940ba47c96c3d"
   "#another-computer-is-out-of-reach":
     "d9438a4e80f53599"
   "#a-computer-is-listed-twice":
@@ -19,9 +19,9 @@ source:
   "#the-window-stops-answering":
     "a961dd55a956a04f"
   "#infinitary-could-not-start":
-    "4fe5c8eebae5340b"
+    "82b30c6b83923d17"
   "#reset-from-a-terminal":
-    "86d79a4f756d1371"
+    "196f96bf9df428dd"
   "#macos-asks-about-other-apps-data":
     "200e1559573a7d1b"
   "#claude-code-is-missing":
@@ -89,7 +89,7 @@ description: Infinitary 中的常见问题、应用针对每个问题显示的�
 随后合并卡片会提供“**修复错误后合并**”。
 如果你点击它，你的合并会被保留：“你的合并在等待修复：检查未通过。”
 等修复的检查通过后它就会执行；如果修复改变了工作，船员会用一张新卡片再问你一次。
-在自动合并的任务中，改变了工作的修复在检查通过后就会合并，不会再问你。
+在自动合并的任务中，或你的某条长期指示适用于该修复时，改变了工作的修复在检查通过后就会合并，不会再问你。
 
 ## 另一台电脑无法联系 {#another-computer-is-out-of-reach}
 
@@ -134,7 +134,7 @@ description: Infinitary 中的常见问题、应用针对每个问题显示的�
 - “**重试**”会再启动一次 Infinitary。
 - “**重置 Infinitary**”会像刚安装时一样重新开始。
   它会先询问，点击“**全部保留**”可以返回，随后你的电脑会确认是你本人。
-  它会删除 Infinitary 在这台电脑上保存的一切，而你自己文件夹中的项目会保留所有文件和提交。
+  它会删除 Infinitary 在你正在使用的电脑上保存的一切，而你自己文件夹中的项目会保留所有文件和提交。
 - “**退出**”会关闭这个界面，下次启动 Infinitary 时它会再次出现。
 
 Infinitary 在无法打开你已保存的工作时显示的界面，也提供“**重置 Infinitary**”。
@@ -150,7 +150,7 @@ infinitary reset
 
 在 Mac 上，请输入 `/Applications/Infinitary.app/Contents/MacOS/Infinitary` 来代替 `infinitary`；如果是 AppImage，请输入该文件的路径。
 你的电脑确认是你本人后，命令会回答：“Infinitary 已重置。下次打开时会显示欢迎界面。”
-如果 Infinitary 正在这台电脑上打开，或者你没有确认，命令会说明没有重置任何内容。
+如果 Infinitary 正在那台电脑上打开，或者你没有确认，命令会说明没有重置任何内容。
 
 ## macOS 询问其他应用的数据 {#macos-asks-about-other-apps-data}
 

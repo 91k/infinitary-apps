@@ -853,6 +853,7 @@ struct PhoneCardPane: View {
     @State var pending: String?
     @State var photoSelection: [NSItemProvider] = []
     @State var libraryOpen = false
+    @State var look = PhonePhotoLook()
     @State var cameraOpen = false
     /// INF-3296's phone piece: Point at is on, so a tap on a part of the body picks it.
     @State var pointAt = false
@@ -879,6 +880,8 @@ struct PhoneCardPane: View {
     @Environment(\.verticalSizeClass) var verticalSize
     /// The field has the focus on this side; a turn carries it to the field on the other.
     @FocusState var replyFocus: CardSide?
+    /// A quote from the link went into the reply while From the link covered the card.
+    @State var quoteFocus = false
     /// INF-2568: where the face's field sits in the pane, read in the pane's own space before the lift moves it.
     @State var faceReplyFrame: CGRect?
     /// Counts the moments the face's scroller follows its focused field's caret: the field taking the focus or growing,
@@ -938,7 +941,7 @@ struct PhoneCardPane: View {
         let thread = session.threads[card.id]?["messages"].list ?? []
         // INF-3071: a card its author ended carries the computer's app line, as on the Mac, among the
         // messages by when it ended, so a line written after it, naming the work a reply started, reads under it.
-        guard let line = card.value["ended"]["line"].text else { return thread }
+        guard let line = card.endedLine else { return thread }
         let at = card.value["ended"]["at"]
         let split = thread.firstIndex { ($0["at"].numeric ?? 0) > (at.numeric ?? .infinity) } ?? thread.count
         return Array(thread[..<split]) + [.object(["who": .string("host"), "text": .string(line), "at": at])]
@@ -1106,6 +1109,25 @@ struct PhoneCardPane: View {
         // The card's sound stops when the card leaves the front: another card shows, it is answered, or it goes.
         .onChange(of: shown) { _, shown in if !shown { CardSound.shared.stop(card: card.id) } }
         .onChange(of: card.isPast) { _, past in if past { CardSound.shared.stop(card: card.id) } }
+        // Use in my reply from this card's From the link: the quote goes after what is typed, unsent, and the field takes
+        // the focus once the sheet has gone.
+        .onChange(of: messageContext.cardQuote) { _, quote in
+            guard let quote, quote.cardID == card.id else { return }
+            messageContext.cardQuote = nil
+            reply = PhoneCardLinks.putInReply(typed: reply, quote: quote.text)
+            quoteFocus = true
+        }
+        .onChange(of: messageContext.linkInput == nil) { _, closed in
+            guard closed, quoteFocus, shown else { return }
+            quoteFocus = false
+            replyFocus = showsBack ? .back : .face
+        }
+        // A shared card's body draws what came in from its link beside its options, read again on each counted change.
+        .task(id: session.cardLinkCounts[card.id]?.revision) {
+            let shared = session.cardLinkCounts[card.id] != nil
+            host.shareVotes(shared)
+            if shared, let input = await session.cardLinkInputJSON(card.id) { host.showVotes(input) }
+        }
         .onDisappear { CardSound.shared.stop(card: card.id) }
         // A same-offer answer keeps the drawn body and local drafts, but reports its new released identity.
         .onChange(of: card.currentUpdateID) { _, _ in connectHost(); markSeen() }
@@ -1140,6 +1162,7 @@ struct PhoneCardPane: View {
             photoSelection = $0
         }
         .task(id: photoSelection) { await loadPhotos() }
+        .waitingPhotoViewer($photos, $look, session: session) { replyFocus = showsBack ? .back : .face }
         .fullScreenCover(isPresented: $cameraOpen) {
             PhoneCamera { image in
                 do {
@@ -1370,6 +1393,7 @@ struct PhoneCardPane: View {
                     Spacer(minLength: PhoneTheme.space2)
                     Text(PhoneCardWords.threadCount(messages.count).uppercased()).font(PhoneFont.micro)
                         .foregroundStyle(PhoneTheme.muted).accessibilityIdentifier("thread-count")
+                    reportButton(.back)
                     // The captain's ask: a card showing its thread still offers its minus, and its size control too.
                     PhoneCardSizeButton()
                     putAsideButton(.back)
@@ -1471,6 +1495,8 @@ struct PhoneCardPane: View {
                     .layoutPriority(-1).accessibilityIdentifier("card-place")
             }
             Spacer(minLength: 0)
+            PhoneCardShareControls(card: card, session: session)
+            reportButton(.face)
             PhoneCardSizeButton()
             putAsideButton(.face)
         }
@@ -1530,6 +1556,19 @@ struct PhoneCardPane: View {
             .accessibilityHint(rest(card.isPast ? PhoneCardWords.panelLeaveRest : (card.value["corner"]["restWords"].text ?? PhoneCardWords.putAsideRest)))
             .accessibilityIdentifier(side == .face ? "put-aside-card" : "thread-put-aside")
             .disabled(host.changing || (!card.isPast && !session.canChange))
+    }
+
+    /// Report, before the size control on both sides, on a card the first mate or a crewmate wrote, past ones too; the
+    /// app's own cards have no model's words to report. It opens whatever the computer's version, so the sheet can say
+    /// what waits for an update.
+    @ViewBuilder func reportButton(_ side: CardSide) -> some View {
+        if let opening = PhoneReportOpening.card(card) {
+            Button { messageContext.report = opening } label: {
+                Label(PhoneMessages.phoneReportCard(), systemImage: "flag")
+                    .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier(side == .face ? "card-report" : "thread-report")
+        }
     }
 
     /// The words after a control's name in the Mac's rest line ("Close · stays on INF-1's record"), as its VoiceOver hint.
@@ -1622,7 +1661,7 @@ struct PhoneCardPane: View {
                         } catch {}
                     }
                 }.buttonStyle(PhoneChoiceStyle(.primary)).accessibilityIdentifier("answer-done")
-                    .disabled(host.changing || !session.canChange)
+                    .disabled(host.changing || !session.canChange || !footReady)
             }
         }
     }

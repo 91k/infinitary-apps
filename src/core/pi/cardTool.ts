@@ -47,6 +47,12 @@ import {
   FIRSTMATE_EMIT_CARD_DESCRIPTION,
 } from "../prompts/cardContract";
 import {
+  STEP_OWN_CARD,
+  STEP_SITE_FIELD,
+  STEP_TERMINAL_FIELD,
+  STEP_WAITS,
+} from "../prompts/requiredActionWords";
+import {
   bindTool,
   boundTool,
   CardRefusedError,
@@ -439,6 +445,22 @@ export const FIRSTMATE_SIGN_OFF_BODY_REFUSAL =
 export const REPLY_ALONE_REFUSAL =
   "Card refused: give body. Leave it out only to write reply alone, with id naming the card whose thread it writes on. Nothing was shown.";
 
+/**
+ * What a schema refusal of answers_message adds: the field takes a thread
+ * line's number, never a message's id, and a message typed outside any card
+ * has none. The type's own refusal says only that a number passes, which
+ * tells a first mate holding a message's open_asks id nothing about where
+ * that id goes or that the field can be left out. It reaches only a call
+ * that parses, such as a quoted id; an unquoted one is refused by the model
+ * client first, so the first mate's schema also serves the rule
+ * (`CARD_PARAMS.firstmateAnswersMessage`).
+ */
+// i18n-exempt: a refusal served only to the model
+export const ANSWERS_MESSAGE_REFUSAL_HINT =
+  "answers_message takes only the number of the captain's line it answers, as a wake or the card's thread gives it, such as 5897, never a message's id. A message with no such number, such as one typed outside any card, takes none: leave answers_message out. Nothing was shown.";
+
+const EMIT_CARD_REFUSAL_HINTS = { answers_message: ANSWERS_MESSAGE_REFUSAL_HINT } as const;
+
 /** A card as the tool reads it from the call, before any action is checked for words. */
 type DeclaredCard = Omit<EmittedCard, "actions"> & { actions: DeclaredAction[] };
 
@@ -593,15 +615,21 @@ function crewActionParam<Effect extends TSchema>(effect: Effect) {
 }
 
 /**
- * The first mate's card declares no plan parts, and the host refuses a step's
- * `when`, `waits_for` and `moment` there and reads no `now`, so its copy leaves
- * those two passages out (docs/orchestrator-contract.md, "The fixed-context
- * budget"). Every other word is the crewmate's.
+ * The first mate's card is never a plan card: it declares no parts or plan
+ * steps a prerequisite could name, the host refuses a step's `when` there and
+ * reads no `now`, so its copy leaves those words out (docs/orchestrator-contract.md,
+ * "The fixed-context budget"). The terminal and site fields, a step's waits
+ * and its own card are its required-actions guide's (`requiredActionWords.ts`).
+ * Every other word is the crewmate's.
  */
 function requiredActionsDescription(role: EmitCardRole): string {
   const crewmate = role === "crewmate";
   // i18n-exempt: a tool description served to the first mate and its crew
-  return `Required on merge cards, [] when none. Display-only obligations: id (stable kebab-case), optional sharedId (explicitly shared outstanding action), target, title (imperative), consequence, instructions (list), whyOnlyYou (one line, at most 100 characters, naming what the crew lacks), criterion, prerequisites (task IDs), completion (manual with label, device-version with deviceId and minVersion, or terminal), optional terminal {command: the exact text to run, newlines allowed; on: ids of the computers where it may open, this-mac for the first mate's own; folder?: absolute; version?: the full commit the folder must be at}, which the card shows whole with Copy and Run in Terminal and which exit status 0 completes for completion terminal, ${crewmate ? "" : "and "}optional site (the host of the website a step is done on, such as example.com, so the captain can hand it to a task's browser)${crewmate ? ", and on a plan card's step only, when? {question, values}, waits_for? and moment? tag with moment_tag? as a part's" : ""}. Merge never performs them; only the captain can. Each step later shows on a card of its own with only its own fields and the declaring card's files, so its instructions carry every value, command and file name verbatim (a terminal command in terminal) and never point at this or another card. Check available access and tools first, and whether the criterion already holds: declare no step already done. Declare only the captain's own part, such as a device in hand, a payment or a click only they can make, and ask for consent, not manual work, when consent is all you lack. Crew work goes in the story's afterMerge, website work a task's browser can do included: that task's browser asks for the sign-in it needs, so the sign-in is never declared. For crew work an open task already does, name that task's key in your report instead of declaring it or listing it in afterMerge; a captain step another task also needs is still declared, with that step's sharedId.${crewmate ? " A plan card declares its steps only the captain can give the same way, which wait for approval, not a merge; a crewmate's step with now: true on a card without a merge goes up on its own card at once instead, such as an administrator command a look needs before any approval." : ""} The first mate may declare immediately required actions on a non-merge card.`;
+  const declaring = crewmate
+    ? `, ${STEP_TERMINAL_FIELD}, ${STEP_SITE_FIELD}, and on a plan card's step only, when? {question, values}. ${STEP_WAITS} Merge never performs them; only the captain can. ${STEP_OWN_CARD}`
+    : ". Optional terminal and site fields, a step's wait and its own card: the required-actions guide. Merge never performs them; only the captain can.";
+  // i18n-exempt: a tool description served to the first mate and its crew
+  return `Required on merge cards, [] when none. Display-only obligations: id (stable kebab-case), optional sharedId (explicitly shared outstanding action), target, title (imperative), consequence, instructions (list), whyOnlyYou (one line, at most 100 characters, naming what the crew lacks), criterion, prerequisites (task keys${crewmate ? ", or a plan card's part or step ids" : ""}, [] when none), completion (manual with label, device-version with deviceId and minVersion, or terminal)${declaring} Check available access and tools first, and whether the criterion already holds: declare no step already done. Declare only the captain's own part, such as a device in hand, a payment or a click only they can make, and ask for consent, not manual work, when consent is all you lack. Crew work goes in the story's afterMerge, website work a task's browser can do included: that task's browser asks for the sign-in it needs, so the sign-in is never declared. For crew work an open task already does, name that task's key in your report instead of declaring it or listing it in afterMerge; a captain step another task also needs is still declared, with that step's sharedId.${crewmate ? " A plan card declares its steps only the captain can give the same way, which wait for approval, not a merge; a crewmate's step with now: true on a card without a merge goes up on its own card at once instead, such as an administrator command a look needs before any approval." : ""} The first mate may declare immediately required actions on a non-merge card.`;
 }
 
 /**
@@ -693,6 +721,11 @@ const firstmateCardParams = {
   // Top-level, so a Claude first mate reads it whole (INF-6317 part 1).
   signs_off: Type.Optional(Type.Boolean({ description: CARD_PARAMS.firstmateSignsOff })),
   settles: Type.Optional(Type.String({ description: CARD_PARAMS.firstmateSettles })),
+  // Described here though the shared field is served bare: an unquoted id
+  // here never reaches the app's refusal (`CARD_PARAMS.firstmateAnswersMessage`).
+  answers_message: Type.Optional(
+    Type.Integer({ minimum: 1, description: CARD_PARAMS.firstmateAnswersMessage }),
+  ),
   id: Type.Optional(Type.String()),
   task_id: Type.Optional(Type.String()),
   review_task_id: Type.Optional(Type.String({ description: CARD_PARAMS.review_task_id })),
@@ -948,7 +981,7 @@ export { BROWSER_PAY_STEP } from "@shared/taskBrowser";
 const BROWSER_HANDOFF_DESCRIPTION = [
   "Optional: ask the captain to take over this task's browser for what only a person should do - a sign-in, a code, a payment - never in a card reply.",
   `Give site (host), reason (why) and after (next step), each <=${TASK_BROWSER_REQUEST_MAX} chars.`,
-  `Ordinary decision naming site and why, with one { kind: "open", target: "browser" } action labeled as their step (e.g. ${BROWSER_SIGN_IN_STEP}) beside e.g. Leave waiting.`,
+  `A hand-off is a decision naming site and why, with exactly one action whose effect is { kind: "open", target: "browser" }, labeled as their step such as ${BROWSER_SIGN_IN_STEP}, beside one such as Leave waiting.`,
   "The app pauses your browser until control returns (resuming you once, earlier refs gone); put steps and values to copy in the body.",
   // i18n-exempt: served to a crewmate; a link pasted in the address field is kept nowhere (docs/task-browser.md, "Typing an address").
   "While the captain holds the browser they can type or paste an address there, so never ask for a link in a reply.",
@@ -1463,6 +1496,7 @@ export function emitCardToolFor(
           ? browserParams
           : plainParams) as typeof crewmateBrowserCardParams,
         run: crewmateEmitCard(delegate, onCard, browserButton),
+        refusalHints: EMIT_CARD_REFUSAL_HINTS,
       });
     },
   };
@@ -1516,6 +1550,7 @@ export function createEmitCardTool(
       });
       return { text };
     },
+    refusalHints: EMIT_CARD_REFUSAL_HINTS,
   });
 }
 

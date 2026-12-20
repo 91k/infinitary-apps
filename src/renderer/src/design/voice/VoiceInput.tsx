@@ -18,6 +18,7 @@ import type React from "react";
 import { useCallback, useId, useRef, useState } from "react";
 import { useAnimationLoop } from "../../character/motion";
 import { readLiveVoiceLevel } from "../../voice/liveVoiceLevel";
+import { TextReader } from "../cards/TextReader";
 import { WaitingPictures } from "../cards/WaitingPictures";
 import {
   ComposerCount,
@@ -37,6 +38,8 @@ import { fixedKeys } from "../core/fixedKeys";
 import { IconButton } from "../core/IconButton";
 import { KeyCap } from "../core/KeyCap";
 import { TypingMark } from "../core/TypingMark";
+import { focusWithRing } from "../focus";
+import { CallButton, type CallFace, CallRow, type ControlKeys } from "./CallControls";
 
 const vicoS = {
   fill: "none",
@@ -237,6 +240,19 @@ export type VoiceInputProps = {
   replacing?: boolean;
   /** Dropping and choosing files (`docs/composer.md`, "Files"); absent, the input takes none. */
   files?: FileIntake;
+  /**
+   * Calls with the first mate (docs/live-voice.md): the Call button at the
+   * end of the empty box and, while `face` is on, the row the box grows by.
+   * Absent, the input offers no call.
+   */
+  call?: {
+    /** Null while no call may start, as during any field's recording: the button is not drawn. */
+    onCall: (() => void) | null;
+    keys?: ControlKeys;
+    face: CallFace | null;
+    /** What the row says while muted: how the captain opens the microphone again. */
+    mutedWords: string;
+  };
 };
 
 /** The field stops growing here and scrolls inside (design skill, "Shape"). */
@@ -297,6 +313,31 @@ const chipStyle: React.CSSProperties = {
   fontSize: "var(--text-xs)",
 };
 
+const CHIP_FACE: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: "var(--space-2)",
+  minWidth: 0,
+};
+
+const CHIP_OPENER: React.CSSProperties = {
+  ...CHIP_FACE,
+  // Room between the words and the focus ring, taken from the chip's own gap.
+  paddingBlock: 0,
+  paddingInlineStart: 0,
+  paddingInlineEnd: "var(--space-1)",
+  marginBlock: 0,
+  marginInlineStart: 0,
+  marginInlineEnd: "calc(-1 * var(--space-1))",
+  border: 0,
+  background: "none",
+  color: "inherit",
+  font: "inherit",
+  textAlign: "start",
+  cursor: "pointer",
+  borderRadius: "var(--radius-xs)",
+};
+
 function FileChip({
   kind,
   glyph,
@@ -304,7 +345,9 @@ function FileChip({
   meta,
   removeLabel,
   reference,
+  removeOff = false,
   onRemove,
+  opener,
 }: {
   kind: "paste" | "file";
   glyph: React.ReactNode;
@@ -312,49 +355,98 @@ function FileChip({
   meta: string;
   removeLabel: string;
   reference?: boolean;
+  removeOff?: boolean;
   onRemove: () => void;
+  /** Present when the chip opens what it holds: its icon and words are one button. */
+  opener?: {
+    label: string;
+    ref: React.RefObject<HTMLButtonElement | null>;
+    onOpen: () => void;
+  };
 }) {
+  const metaId = useId();
+  const face = (
+    <>
+      {glyph}
+      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+        <span
+          style={{
+            maxWidth: "calc(2 * var(--space-9))",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            color: "var(--fg-1)",
+          }}
+        >
+          {name}
+        </span>
+        <span id={metaId} style={{ color: "var(--fg-3)", whiteSpace: "nowrap" }}>
+          {meta}
+        </span>
+      </span>
+    </>
+  );
   return (
     <div
       {...(kind === "paste" ? { "data-voice-input-paste": "" } : { "data-voice-input-file": "" })}
       {...(reference ? { "data-voice-input-file-reference": "" } : {})}
       style={chipStyle}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "var(--space-2)",
-          minWidth: 0,
-        }}
-      >
-        {glyph}
-        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <span
-            style={{
-              maxWidth: "calc(2 * var(--space-9))",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              color: "var(--fg-1)",
-            }}
-          >
-            {name}
-          </span>
-          <span style={{ color: "var(--fg-3)", whiteSpace: "nowrap" }}>{meta}</span>
-        </span>
-      </div>
-      <IconButton label={removeLabel} onClick={onRemove}>
+      {opener ? (
+        <button
+          type="button"
+          ref={opener.ref}
+          data-waiting-text-open=""
+          aria-label={opener.label}
+          aria-describedby={metaId}
+          onClick={opener.onOpen}
+          style={CHIP_OPENER}
+        >
+          {face}
+        </button>
+      ) : (
+        <div style={CHIP_FACE}>{face}</div>
+      )}
+      <IconButton label={removeLabel} disabled={removeOff} onClick={onRemove}>
         {VIco.x}
       </IconButton>
     </div>
   );
 }
 
-export function PastedTextChip({ paste, onRemove }: { paste: PastedText; onRemove: () => void }) {
-  const lines = lineCount(normalizeLineEndings(paste.text));
+/** The most of a paste's first line its reader's header and its button's name carry. */
+const OPENED_NAME_MAX = 120;
+
+/**
+ * A long paste's or a text file's chip. Its icon and words are a button that opens the exact text
+ * read-only over the window (`TextReader`), from memory: nothing is written before the send
+ * (docs/composer.md, "Paste and limits").
+ */
+export function PastedTextChip({
+  paste,
+  field,
+  sending = false,
+  onRemove,
+}: {
+  paste: PastedText;
+  /** The box's field, which takes the focus when the reader removes the text. */
+  field: React.RefObject<HTMLElement | null>;
+  /** While the line leaves, nothing comes out of it: Remove is off, in the chip and the reader. */
+  sending?: boolean;
+  onRemove: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const text = normalizeLineEndings(paste.text);
+  const lines = lineCount(text);
   const bytes = new TextEncoder().encode(paste.text).length;
-  return (
+  const name = paste.name ?? firstWords(paste.text);
+  const openedName =
+    name.length > OPENED_NAME_MAX
+      ? `${cutText(name, OPENED_NAME_MAX)}…`
+      : name || m.sentFilePasted();
+  const pasteMeta = PASTED_TEXT_WORDS.meta(lines, bytes);
+  const chip = (
     <FileChip
       kind="paste"
       glyph={
@@ -380,15 +472,48 @@ export function PastedTextChip({ paste, onRemove }: { paste: PastedText; onRemov
           {cutText(paste.text, 240)}
         </span>
       }
-      name={paste.name ?? firstWords(paste.text)}
-      meta={
-        paste.name
-          ? `${fileSizeWords(bytes)} · ${FILE_WORDS.ready}`
-          : PASTED_TEXT_WORDS.meta(lines, bytes)
-      }
+      name={name}
+      meta={paste.name ? `${fileSizeWords(bytes)} · ${FILE_WORDS.ready}` : pasteMeta}
       removeLabel={PASTED_TEXT_WORDS.remove(lines, paste.name)}
+      removeOff={sending}
       onRemove={onRemove}
+      opener={{
+        label: m.composerPictureOpen({ name: openedName }),
+        ref: opener,
+        onOpen: () => setOpen(true),
+      }}
     />
+  );
+  return (
+    <>
+      {chip}
+      {open && (
+        <TextReader
+          label={m.composerTextNotSent()}
+          marker="data-waiting-text"
+          name={openedName}
+          size={
+            paste.name
+              ? `${m.composerLines({ count: lines })} · ${fileSizeWords(bytes)}`
+              : pasteMeta
+          }
+          // A lone carriage return draws as a space, so the reader breaks lines where the chip
+          // counts them; the message still sends the clipboard's own line endings.
+          content={{ text }}
+          closeLabel={m.uiPictureViewerClose()}
+          remove={{ off: sending }}
+          onClose={(removed) => {
+            setOpen(false);
+            if (removed) {
+              onRemove();
+              field.current?.focus();
+            } else if (opener.current) {
+              focusWithRing(opener.current);
+            }
+          }}
+        />
+      )}
+    </>
   );
 }
 
@@ -476,6 +601,7 @@ export function VoiceInput({
   onScrollCard,
   replacing = false,
   files,
+  call,
 }: VoiceInputProps) {
   const recording = mode === "recording";
   const text = value ?? "";
@@ -506,6 +632,9 @@ export function VoiceInput({
   // A slash command being typed shows the foot row, whose hint names it.
   const slash = typingSlashCommand(text);
   const foot = multiLine || recording || slash || replacing;
+  const onCall = call?.face != null;
+  // The Call button stands where Submit does, while there is nothing to send.
+  const startCall = !onCall && !foot && !disabled && !sendable ? call?.onCall : null;
   // Recording from an empty field is the one-row waveform pill.
   const showText = !(recording && text === "");
   const hint: ComposerHint = over
@@ -567,9 +696,9 @@ export function VoiceInput({
     // Clear over the window material (docs/translucent-window.md): the
     // hairline is the shell, the tint behind it the surface.
     background: "transparent",
-    border: `1px solid ${drop.over ? "var(--accent)" : recording || focus ? "var(--line-2)" : "var(--line-1)"}`,
+    border: `1px solid ${drop.over ? "var(--accent)" : recording || onCall || focus ? "var(--line-2)" : "var(--line-1)"}`,
     boxShadow:
-      recording || drop.over
+      recording || onCall || drop.over
         ? "var(--glow-accent)"
         : focus
           ? "var(--focus-ring)"
@@ -626,6 +755,7 @@ export function VoiceInput({
             <PastedTextChip
               key={paste.id}
               paste={paste}
+              field={fieldRef}
               onRemove={() => onRemovePaste?.(paste.id)}
             />
           ))}
@@ -701,8 +831,9 @@ export function VoiceInput({
             // The text keeps the send control's column clear at every
             // height, so no line re-wraps when the control moves down. Empty
             // beside Add files (the send control's size), it clears the same
-            // width on the right, so the placeholder centers on the input.
-            padding: `0 ${foot || (files && !disabled && text === "") ? FIELD_PAD + SEND_SIZE + ROW_GAP : FIELD_PAD}px 0 ${FIELD_PAD}px`,
+            // width on the right, so the placeholder centers on the input;
+            // the Call button fills that column itself.
+            padding: `0 ${foot || (files && !disabled && text === "" && !startCall) ? FIELD_PAD + SEND_SIZE + ROW_GAP : FIELD_PAD}px 0 ${FIELD_PAD}px`,
             opacity: recording ? 0.55 : 1,
             transition: "opacity var(--dur-med) var(--ease-out)",
           }}
@@ -711,6 +842,12 @@ export function VoiceInput({
         {!foot && !disabled && sendable ? (
           // Held to the line's height, so the one-line pill never grows.
           <span style={{ display: "flex", margin: "calc(-1 * var(--space-1)) 0" }}>{send}</span>
+        ) : startCall ? (
+          <CallButton
+            onCall={startCall}
+            leavesFocusTo={() => fieldRef.current}
+            {...(call?.keys ? { keys: call.keys } : {})}
+          />
         ) : null}
       </div>
       {foot && (
@@ -758,6 +895,13 @@ export function VoiceInput({
           )}
         </div>
       )}
+      {call?.face ? (
+        <CallRow
+          call={call.face}
+          mutedWords={call.mutedWords}
+          leavesFocusTo={() => fieldRef.current}
+        />
+      ) : null}
       <ComposerCountAnnouncer length={length} max={CONVERSE_TEXT_MAX_CHARS} />
       <FilesStatus intake={files} />
     </div>

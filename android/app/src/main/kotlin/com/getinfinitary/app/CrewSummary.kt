@@ -75,7 +75,11 @@ fun CrewSummary(
     // The record's read for the task shown, null when it could not be read.
     var read by remember { mutableStateOf<Pair<String, PhoneTask?>?>(null) }
     var now by remember { mutableDoubleStateOf(System.currentTimeMillis().toDouble()) }
-    LaunchedEffect(task.id, reach) {
+    // The words stay In reach through a quick reconnect, and the reads while contact was cut failed and left the summary
+    // on the board row. Each return reads at once, as the iPhone's summary does on its contact, so the record's facts
+    // come back with the computer instead of up to a second later.
+    val reachCount by session.reachCount.collectAsState()
+    LaunchedEffect(task.id, reach, reachCount) {
         if (reach != PhoneReach.InReach) return@LaunchedEffect
         // Only the open summary polls the record, as the open task record does; the board follows pushes.
         while (true) {
@@ -355,7 +359,7 @@ internal fun FactDot(state: String) {
     }
 }
 
-/** The level - Premium, Hard, Normal, Simple - as four rising bars and its word, in the level's own color. */
+/** The level - On demand, Hard, Normal, Simple - as four rising bars and its word, in the level's own color. */
 @Composable
 internal fun SlotBadge(slot: String) {
     val palette = LocalPalette.current

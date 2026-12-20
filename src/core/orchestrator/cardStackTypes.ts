@@ -60,8 +60,9 @@ export type CardServiceHost = {
   settleFacts(taskId: string, part: TaskFactsPart, target?: SettleFactsTarget): string | undefined;
   /** The words a settle card's merge reads now, when the host names it; undefined leaves it. */
   mergeLabel?(card: Card): string | undefined;
-  /** Whether a settle card offers Merge anyway beside its merge now (INF-1137 friction 6). */
-  mergeAnyway?(card: Card): boolean;
+  sendOnlyRound?(card: Card): string | null | undefined;
+  /** The action ID for the exception the card offers now, absent when its checks cannot be passed. */
+  mergeAnyway?(card: Card): string | undefined;
   /** Why a merge card no longer shows its task's current change (INF-4031, `CardActions.mergeBehind`). */
   mergeBehind?(card: Card): MergeBehind | null | undefined;
   /**
@@ -170,4 +171,6 @@ export type CardStack = {
   othersOpen(taskId: string, except: string | undefined): boolean;
   resolve: CardService["resolve"];
   ended: Pick<CardService["ended"], "has" | "get">;
+  /** Where a card stands for the captain (`CardService.place`). */
+  place: CardService["place"];
 };

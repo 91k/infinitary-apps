@@ -55,16 +55,17 @@ class SettingsPagesJourney : TalkJourney() {
         val books = start.getJSONObject("runbooks")
         val on = books.keys().asSequence().count { books.getBoolean(it) }
 
-        // The list: the computer's five sections between Appearance and Integrations, each row saying its state in the
-        // computer's words.
+        // The list opens on its First mate side: the computer's row, then its five sections, each row saying its state
+        // in the computer's words; Appearance waits on the This phone side (INF-14041).
         tap(By.res("settings-button"))
-        val names = listOf("computer", "appearance", "projects", "intelligence", "runbooks", "usage", "automation")
+        val names = listOf("computer", "projects", "intelligence", "runbooks", "usage", "automation")
         val rows = names.map { By.res("settings-$it") }
         fact("The list shows the computer's sections in the computer's order") {
             for (row in rows) settingsReveal(row, "the $row row", 30_000)
             settingsToTop()
             val tops = rows.map { settingsReveal(it, "$it").visibleBounds.top }
             requireThat(tops == tops.sorted(), "The rows stand in the order ${names.zip(tops)}")
+            requireThat(!exists(By.res("settings-appearance")), "Appearance shows on the First mate side")
         }
         rowSays("projects", "2 projects")
         rowSays("intelligence", "4 accounts · 1 needs a sign-in")
@@ -243,6 +244,7 @@ class SettingsPagesJourney : TalkJourney() {
         settingsToTop()
         appearances("settings-rule", By.res("rule-state"), "the rule's state")
         // Escape from a keyboard leaves the page, as Back does.
+        settingsTakesKeys()
         key(KeyEvent.KEYCODE_ESCAPE)
         settingsReveal(pauseAll, "Automation after Escape")
 
@@ -389,6 +391,25 @@ class SettingsPagesJourney : TalkJourney() {
             requireSoon("The first runbook never turned on", 20_000) { device.findObject(first)?.isChecked == true }
             keeps("runbooks.sequences", "true")
         }
+        projectRunbooks()
+    }
+
+    /**
+     * INF-14675's approved plan, part 1, done-when 7: From your projects lists the runbooks the website's own files
+     * bring, one only offered, off, and one whose change waits for Apply.
+     */
+    private fun projectRunbooks() {
+        val release = "release@phone-website"
+        val apply = By.res("runbook-apply-$release")
+        requireThat(!settingsReveal(By.res("runbook-review@phone-website"), "the offered runbook").isChecked, "The offered runbook is off")
+        requireThat(settingsReveal(By.res("runbook-$release"), "the added runbook").isChecked, "The added runbook is on")
+        requireWordsIn(By.res("runbook-from-$release"), "From Website at", whole = false)
+        appearances("settings-runbooks-projects", apply, "the waiting change")
+        keeps("runbookChanges.release", "waiting")
+        pressWhenOn(apply)
+        requireSoon("The waiting change never applied", 20_000) { device.findObject(apply) == null }
+        keeps("runbookChanges.release", "none")
+        settingsToTop()
     }
 
     /**
@@ -624,24 +645,38 @@ class SettingsPagesJourney : TalkJourney() {
     // The list has no Back, so pressing Back while one shows never goes past the list.
     private fun backToList() {
         settingsToTop()
+        // Back to Settings is pressed through its node, never at its place on the screen: on a busy emulator the screen's
+        // reading still held Back a second after a press had taken the sheet to the list, and a second tap there landed
+        // on the list and closed the sheet. A node the list no longer holds takes no press, and a second press that does
+        // land leaves the list where it is. The node is reached too when a focused field, such as a project's cost
+        // amount, scrolls the page back down to itself after a scroll to the top.
         repeat(3) {
-            // Back to Settings is pressed where it shows, or else through its node: a focused field, such as a project's
-            // cost amount, scrolls the page back down to itself after a scroll to the top.
-            val shown = runCatching { device.findObject(By.res("settings-back"))?.click() != null }.getOrDefault(false)
-            if (!shown) sheetPart("settings-back")?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            device.waitForIdle()
+            val back = sheetPart("settings-back") ?: return@repeat
+            back.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            waitForGone(By.res("settings-back"), 5_000)
         }
         settingsReveal(By.res("settings-computer"), "the Settings list")
     }
 
-    private fun sheetPart(id: String): AccessibilityNodeInfo? {
-        fun find(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-            node ?: return null
-            if (node.viewIdResourceName == id) return node
-            for (index in 0 until node.childCount) find(node.getChild(index))?.let { return it }
-            return null
+    private fun sheetPart(id: String): AccessibilityNodeInfo? =
+        instrumentation.uiAutomation.windows.firstNotNullOfOrNull { partIn(it.root, id) }
+
+    private fun partIn(node: AccessibilityNodeInfo?, id: String): AccessibilityNodeInfo? {
+        node ?: return null
+        if (node.viewIdResourceName == id) return node
+        for (index in 0 until node.childCount) partIn(node.getChild(index), id)?.let { return it }
+        return null
+    }
+
+    /**
+     * Waits until one window shows Settings and holds the keys. `night` returns once the activity made again is resumed,
+     * but the sheet is a window of its own that takes the focus a moment later, and the leaving sheet's window can still
+     * show the page beside it; a key sent before then is lost.
+     */
+    private fun settingsTakesKeys() {
+        requireSoon("The Settings sheet never held the keys alone", 20_000) {
+            instrumentation.uiAutomation.windows.filter { partIn(it.root, "settings-sheet") != null }.singleOrNull()?.isFocused == true
         }
-        return instrumentation.uiAutomation.windows.firstNotNullOfOrNull { find(it.root) }
     }
 
     /** The ids of the open Settings page's parts, in the order the sheet lists them. */

@@ -565,9 +565,11 @@ describe("the phone's Usage page for a model with no price", () => {
 
 // The runbooks key (docs/managed-policy.md, "The runbooks key", the approved
 // enterprise plan's locked values part): the phone keeps its row's switch,
-// which the home refuses, so the row's one line says the organization sets it.
+// which the home refuses, so the row's one line says the organization sets it,
+// naming the first mate's computer, since the phone is not that computer
+// (INF-14374's approved plan: this computer means only the screen showing it).
 describe("the phone's Runbooks page under a policy that locks a runbook", () => {
-  it("says on a locked runbook's row that the organization sets it, and on no other", () => {
+  it("says on a locked runbook's row that the organization sets it on the named computer, and on no other", () => {
     const books = [
       {
         id: "lessons",
@@ -584,7 +586,7 @@ describe("the phone's Runbooks page under a policy that locks a runbook", () => 
       [
         "lessons",
         false,
-        "Set by your organization on this computer: the Lessons runbook. It cannot be changed here.",
+        "Set by your organization on Studio Mac: the Lessons runbook. It cannot be changed here.",
       ],
       ["sequences", true, undefined],
     ]);
@@ -648,5 +650,39 @@ describe("the phone's Runbooks and Automation rows in the phone's language", () 
     expect(summary({ state: "unavailable", reason: "The rules file is locked", rules })).toBe(
       "نشطة: 1 · موقوفة مؤقتًا: 2 · تتعذّر قراءتها",
     );
+  });
+});
+
+// INF-14675's approved plan, part 2 (review finding runbook-row-asks-more): a project runbook whose
+// merged change lists panels asking for more says so, never that it is a change you did not merge,
+// and its button is Allow, which puts the add card up again.
+describe("the phone's Runbooks page for a project runbook whose panels ask for more", () => {
+  it("says its panels ask for more and offers Allow, and a plain waiting change keeps Apply", () => {
+    const book = (more: boolean) =>
+      runbookViewSchema.parse({
+        id: "release@harbour",
+        name: "Release",
+        description: "",
+        enabled: true,
+        project: {
+          id: "harbour-project",
+          name: "Harbour",
+          repository: { id: "harbour", name: "harbour" },
+          folder: "release",
+          commit: "0123456789abcdef",
+          panels: ["board"],
+          waiting: { commit: "fedcba9876543210", ...(more ? { more: true } : {}), files: [] },
+        },
+      });
+    const row = (more: boolean) =>
+      runbooksPage({ books: [book(more)], home: "Studio Mac" })
+        .groups.flatMap((group) => group.books)
+        .find((one) => one.id === "release@harbour");
+    expect(row(true)?.notes).toContain(
+      "Its panels at fedcba9 ask to read or do more than you agreed to. The version you added serves until you allow them.",
+    );
+    expect(row(true)?.apply).toEqual({ commit: "fedcba9876543210", label: "Allow" });
+    expect(row(false)?.notes?.join(" ")).toContain("in a change you did not merge");
+    expect(row(false)?.apply).toEqual({ commit: "fedcba9876543210", label: "Apply" });
   });
 });

@@ -15,9 +15,15 @@ import XCTest
     XCTAssertEqual(app.buttons.matching(identifier: "photo-chip").count, 1)
     try await recordKeyboard(false)
 
-    // Exercise the removal control as well as Photos and Send, without losing the unsent words.
-    tapOnPhone(app.buttons["photo-chip"])
-    XCTAssertEqual(app.buttons.matching(identifier: "photo-chip").count, 0)
+    // The approved plan to open a waiting photo: a tap opens it large, closing keeps it and the unsent words, and only
+    // the cross on its corner removes it.
+    openPhoneWaitingPhoto(app.buttons["photo-chip"], app: app)
+    closePhoneWaitingPhotos(app: app)
+    XCTAssertEqual(app.buttons.matching(identifier: "photo-chip").count, 1, "Closing the viewer keeps the photo in the box")
+    XCTAssertEqual(input.value as? String, words)
+    tapOnPhone(app.buttons["photo-chip-remove"])
+    XCTAssertTrue(app.buttons["photo-chip"].waitForAbsence(timeout: 10), "The cross removes the photo")
+    XCTAssertFalse(app.navigationBars[phoneWaitingPhotosTitle].exists, "The cross opens nothing")
     XCTAssertEqual(input.value as? String, words)
     addPhoneJourneyPhoto(app: app)
     // INF-944 item 6: the tabs in their order, Activity last. INF-1062: the message box is Home's alone, so Tasks and
@@ -294,6 +300,43 @@ struct PhonePhotoObservation {
     try await dismissPhoneJourneyKeyboard(app: app)
 }
 
+let phoneWaitingPhotosTitle = "Pictures not sent yet"
+
+/// The approved plan to open a waiting photo: a tap on a box's photo shows it large, under the title the Mac's viewer has.
+@MainActor func openPhoneWaitingPhoto(_ chip: XCUIElement, app: XCUIApplication) {
+    tapOnPhone(chip)
+    expectPhoneWaitingPhotos(app: app)
+}
+
+@MainActor func expectPhoneWaitingPhotos(app: XCUIApplication) {
+    XCTAssertTrue(app.navigationBars[phoneWaitingPhotosTitle].waitForPresence(timeout: 10), "The waiting photo opens full screen\n\(app.debugDescription)")
+    XCTAssertTrue(app.webViews["card-picture"].images["Card picture"].waitForPresence(timeout: 20), "The viewer shows the photo\n\(app.debugDescription)")
+}
+
+@MainActor func closePhoneWaitingPhotos(app: XCUIApplication) {
+    let bar = app.navigationBars[phoneWaitingPhotosTitle]
+    waitForSteadyTarget(bar.buttons["Done"])
+    tapOnPhone(bar.buttons["Done"])
+    XCTAssertTrue(bar.waitForAbsence(timeout: 10), app.debugDescription)
+}
+
+extension PhoneJourney {
+    /// The same plan's keys, for each box that takes photos: Tab leaves the box's field for its first photo, Return opens
+    /// it, and Escape closes the viewer with every photo kept and the first one still ringed.
+    /// Xcode emits the physical Return for LF and nothing for the Return constant, as PhoneKeys says.
+    func openPhoneWaitingPhotoByKeys(_ field: XCUIElement, chip: String) async throws {
+        let chips = app.buttons.matching(identifier: chip)
+        let waiting = chips.count
+        focusForPhoneTyping(field, in: app)
+        app.typeKey("\t", modifierFlags: [])
+        app.typeKey("\n", modifierFlags: [])
+        expectPhoneWaitingPhotos(app: app)
+        try await pressKeyThroughHome("escape")
+        XCTAssertTrue(app.navigationBars[phoneWaitingPhotosTitle].waitForAbsence(timeout: 10), "Escape closes the viewer\n\(app.debugDescription)")
+        XCTAssertEqual(chips.count, waiting, "Escape keeps the photos")
+    }
+}
+
 /// INF-5608 piece 2: a library photo added to a card's field, through its photo menu's Choose photos; its chip appears
 /// once Photos handed the bytes over, as the message box's does.
 @MainActor func addPhoneCardPhoto(app: XCUIApplication) {
@@ -328,12 +371,17 @@ struct PhonePhotoObservation {
     XCTAssertTrue(add.waitForPresence(timeout: 10)); XCTAssertTrue(add.isEnabled); tapOnPhone(add)
 }
 
+/// The control the message box ends with: Send, or Call while there is nothing to send (docs/live-voice.md).
+@MainActor func phoneMessageBoxEnd(_ app: XCUIApplication) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "identifier IN %@", ["send-message", "call-start"])).firstMatch
+}
+
 /// INF-230: the actual footer contains every visible row and does not overlap the keyboard; INF-1062: it sits in Home's
 /// own column with no bar under it.
 @MainActor func verifyPhoneComposerBounds(app: XCUIApplication) {
     let footer = app.otherElements["phone-composer"].firstMatch
     XCTAssertTrue(footer.waitForPresence(timeout: 10))
-    let controls = [app.textFields["message-box"], app.buttons["add-photos"], app.buttons["send-message"],
+    let controls = [app.textFields["message-box"], app.buttons["add-photos"], phoneMessageBoxEnd(app),
                     app.buttons["photo-chip"], app.staticTexts["last-turn-you"],
                     app.descendants(matching: .any).matching(identifier: "last-turn-reply").firstMatch,
                     app.staticTexts["connection-refusal"], app.staticTexts["message-problem"]]
@@ -399,7 +447,7 @@ struct PhonePhotoObservation {
 /// INF-589 item 15: the reading column, read from the message box on Home, where it is (INF-1062).
 @MainActor func phoneReadingColumn(app: XCUIApplication) -> ClosedRange<CGFloat> {
     let left = phoneAccessibilityBounds(app.buttons["add-photos"].frame).minX
-    let right = phoneAccessibilityBounds(app.buttons["send-message"].frame).maxX
+    let right = phoneAccessibilityBounds(phoneMessageBoxEnd(app).frame).maxX
     return left...right
 }
 

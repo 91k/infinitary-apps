@@ -3,9 +3,8 @@ import { noteTexts } from "@shared/cardNotes";
 import type { CardMessage, CardObservation, CardObservationKind } from "@shared/cards";
 import { cardWords } from "@shared/cardWords";
 import { reportSummary } from "@shared/feed";
-import { inLanguage } from "@shared/i18n/current";
-import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
-import { pastEndingWords } from "@shared/pastCard";
+import { englishOf, type Said } from "@shared/i18n/said";
+import { pastEndingSaid } from "@shared/pastCard";
 import { cutText } from "@shared/textCut";
 import {
   TIMELINE_SCHEMA_VERSION,
@@ -23,6 +22,7 @@ import {
 import { withoutReaderMarks } from "../orchestrator/readerData";
 import type { CardStore } from "../storage/cardStore";
 import {
+  type ConcernedTaskEvent,
   type TaskEvent,
   type TaskEventKind,
   timelineEventIdentity,
@@ -156,6 +156,12 @@ export type TimelineExpansion =
   | { id: string; status: "available"; record: TimelineRecord }
   | { id: string; status: "unavailable"; reason: "gone" | "unknown" };
 
+/** A task's own events and those of other tasks concerning it, as one read of the record took them. */
+export type TaskEventsRead = {
+  own: readonly TaskEvent[];
+  concerning: readonly ConcernedTaskEvent[];
+};
+
 export type TaskTimelineOptions = {
   tasks: TaskService;
   modelLabel?: (model: string) => string | undefined;
@@ -195,9 +201,24 @@ export class TaskTimeline {
     return this.collect(taskId).placed.map((item) => item.entry);
   }
 
-  /** Plain readings and exact retained details shared with Activity; no current-row substitution. */
-  history(taskId: string): TimelineReading[] {
-    const { placed, records, activityGroups } = this.collect(taskId, undefined, true, shownEvent);
+  /**
+   * Plain readings and exact retained details shared with Activity; no current-row substitution.
+   * `evidence` is the task's card observations, and `events` its own events
+   * and those concerning it, when the caller already read them.
+   */
+  history(
+    taskId: string,
+    evidence?: readonly CardObservation[],
+    events?: TaskEventsRead,
+  ): TimelineReading[] {
+    const { placed, records, activityGroups } = this.collect(
+      taskId,
+      undefined,
+      true,
+      shownEvent,
+      evidence,
+      events,
+    );
     const wordsOf = this.offerWords(taskId);
     return placed
       .map(({ entry }) => ({ entry, record: records.get(entry.id) ?? null }))
@@ -233,9 +254,11 @@ export class TaskTimeline {
           }
           case "card-observation": {
             const observation = record.observation;
+            const said = observationSaid(observation);
             return {
               entry,
-              text: observationText(observation, entry.summary, wordsOf),
+              text: observationText(observation, entry.summary, wordsOf, said),
+              ...(said ? { textSaid: said } : {}),
               ...(observation.kind === "action" && observation.payload.frameValue !== undefined
                 ? { details: observation.payload.frameValue }
                 : {}),
@@ -365,13 +388,17 @@ export class TaskTimeline {
    * Every entry up to `cut` (or up to now, which becomes the cut), aliases
    * folded, in order. `shown` rewrites each task event before its summary
    * is cut to one line, so a summary keeps the words a reader's marks and
-   * reminders would push past its first line.
+   * reminders would push past its first line. `evidence` and `events`, the
+   * task's whole card evidence and events a caller already read, stand for
+   * reading them, so only a read with no cut passes them.
    */
   private collect(
     taskId: string,
     cut?: TimelineCut,
     includeRecords = false,
     shown: <T extends TaskEvent>(event: T) => T = (event) => event,
+    evidence?: readonly CardObservation[],
+    events?: TaskEventsRead,
   ): {
     placed: Placed[];
     cut: TimelineCut;
@@ -380,15 +407,15 @@ export class TaskTimeline {
   } {
     const { tasks, cards } = this.options;
     const upTo = (id: number, bound: number | undefined) => bound === undefined || id <= bound;
-    const own = tasks
-      .timeline(taskId)
+    const own = (events?.own ?? tasks.timeline(taskId))
       .filter((event) => upTo(event.id, cut?.event))
       .map(shown);
-    const concerned = tasks
-      .concerning(taskId)
+    const concerned = (events?.concerning ?? tasks.concerning(taskId))
       .filter((event) => upTo(event.id, cut?.event))
       .map(shown);
-    const observations = cards?.observationsForTask(taskId, cut?.observation) ?? [];
+    const observations = cards
+      ? (evidence ?? cards.observationsForTask(taskId, cut?.observation))
+      : [];
     const messages = cards?.messagesForTask(taskId, cut?.message) ?? [];
     const observedSessions = tasks.archive
       .sessionObservations(taskId)
@@ -691,11 +718,25 @@ function observationEntry(
 
 type OfferObservation = Extract<CardObservation, { kind: "offer" }>;
 
-/** Saved words for the window; agent reads retain the whole typed record. */
+/**
+ * The fact an observation's plain reading opens with, which a window words in
+ * its own language: how a card that left the stage ended, as its past card's
+ * line says it.
+ */
+function observationSaid(observation: CardObservation): Said | undefined {
+  if (observation.kind !== "exit") return undefined;
+  return pastEndingSaid({ how: observation.payload.reason, at: observation.recordedAt });
+}
+
+/**
+ * Saved words for the window, in English, opening with `said`'s English when
+ * the observation has one; agent reads retain the whole typed record.
+ */
 function observationText(
   observation: CardObservation,
   summary: string,
   wordsOf: (observation: OfferObservation) => string,
+  said: Said | undefined,
 ): string | null {
   switch (observation.kind) {
     case "offer": {
@@ -719,14 +760,7 @@ function observationText(
       return [summary, ...answers].join("\n\n");
     }
     case "exit":
-      return [
-        inLanguage(SOURCE_LANGUAGE, () =>
-          pastEndingWords({ how: observation.payload.reason, at: observation.recordedAt }),
-        ),
-        observation.payload.note,
-      ]
-        .filter(Boolean)
-        .join("\n\n");
+      return [said && englishOf(said), observation.payload.note].filter(Boolean).join("\n\n");
     case "effect_receipt":
       return [summary, observation.payload.note].filter(Boolean).join("\n\n");
     case "message_ref":

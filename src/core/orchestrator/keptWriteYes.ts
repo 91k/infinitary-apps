@@ -1,44 +1,48 @@
 import { fixedHoldWords, softHoldWords } from "@shared/holds";
 import { said, saidLine } from "@shared/i18n/said";
 import { appTool } from "../axi/appToolWords";
-import type { StandingDirections } from "../knowledge/directions";
-import { keptYeses } from "../tasks/alreadyAllowed";
-import type { TaskService } from "../tasks/taskService";
 import type { WriteAskSent } from "./githubGateway";
 
 /**
- * A kept write's soft hold (`kept-write`, docs/delivery-rigor.md "The
- * holds"; docs/forge.md, "A write that asks"): a write where a project
- * lives that the task keeps for the captain's click, which a yes of the
- * captain's that still stands also passes when the crewmate names it as
- * `github_write`'s allowance. The host checks only that the named yes still
- * stands (`keptYeses`); whether its words cover the write is the
- * crewmate's judgment, and the host never reads them.
+ * What the crewmate and the task's timeline hear of a kept write's soft
+ * hold (`kept-write`, docs/delivery-rigor.md "The holds"; docs/forge.md,
+ * "A write that asks"): a write where a project lives that the task keeps
+ * for the captain's click, which a yes of the captain's that still stands
+ * also passes when the crewmate names it as `github_write`'s allowance.
+ * Whether it passes is the one check's answer (`cover`,
+ * src/core/yeses/outsideYeses.ts).
  */
-
-/** Why a write waits on the captain, and whether a named yes may pass it. */
-export type KeepReason = { why: string; soft: boolean };
-
-/** The named yes, when it still stands on the task: its card and the captain's words. */
-export function standingYes(
-  tasks: TaskService,
-  taskId: string,
-  allowance: string,
-  directions?: Pick<StandingDirections, "standing">,
-): { card: string; words: string } | undefined {
-  const record = tasks.get(taskId);
-  if (!record) return undefined;
-  const yes = keptYeses(tasks, record, record.delivery?.headSha, directions).find(
-    (kept) => kept.card === allowance,
-  );
-  return yes ? { card: yes.card, words: yes.words } : undefined;
-}
 
 /** The answer to an allowance that names no yes standing on the task: nothing kept or sent. */
 export function notStandingWords(allowance: string): string {
   // i18n-exempt: served to the crewmate as a tool answer
-  return `Refused: nothing was kept or sent. ${allowance} is no yes that still stands on this task: a direction you are served counts only while its served heard is not false, a card only while it is on your Already allowed list, and standing only while the captain's standing override stands. Name one whose words cover this write, or leave allowance out and the write is kept for the captain's click. ${softHoldWords("kept-write", "crewmate")}`;
+  return `Refused: nothing was kept or sent. ${allowance} is no yes that still stands on this task: a direction you are served counts only while its served heard is not false, a card only while it is on your Already allowed list, and standing only while the captain's standing override stands. Name one whose words cover this write, or leave allowance out and the write is kept for the captain's click. ${softHoldWords("kept-write", "crewmate", appTool("github_write"))}`;
 }
+
+/**
+ * The answer to an allowance that names a yes the action gate kept, which
+ * lets only the one call it stopped run, once (docs/action-gate.md, "The
+ * captain's yes"): nothing kept or sent.
+ */
+export function gateYesWords(allowance: string): string {
+  // i18n-exempt: served to the crewmate as a tool answer
+  return `Refused: nothing was kept or sent. ${allowance} is the captain's yes to one call the action gate stopped, and it lets only that call run, once; it passes no other write. Name a yes whose words cover this write, or leave allowance out and the write asks the captain on the app's approval card.`;
+}
+
+/**
+ * The answer to a write kept for the captain that names no reason: it
+ * would ask on the app's approval card, which shows the crewmate's reason,
+ * so nothing is kept or sent until a call gives one.
+ */
+export function noReasonWords(why: string): string {
+  // i18n-exempt: served to the crewmate as a tool answer
+  return `Not sent: ${why}. It asks on the app's approval card, which shows your reason, so call ${appTool("github_write")} again with reason saying why it is needed. Nothing was kept or sent.`;
+}
+
+/** What a kept write's answer adds when the call offered standing words the card cannot carry. */
+export const STANDING_NOT_OFFERED =
+  // i18n-exempt: served to the crewmate as a tool answer
+  "The card offers no Yes, and make it standing for this write: a yes in words passes only a write this task would keep on its own project or through the github.com sign-in.";
 
 /** The line a kept write's answer ends with when the allowance it named could not pass it. */
 export function passedNothingWords(allowance: string): string {

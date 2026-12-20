@@ -4,14 +4,16 @@ import { HOME } from "@shared/deviceNames";
 import { HOLD_KINDS, isOverridable, type OverridableHold, overrideRefusal } from "@shared/holds";
 import { type ReasoningChoice, reasoningChoiceSchema } from "@shared/modelSlots";
 import type { PlacementRequirements } from "@shared/placement";
+import { type PlanEvent, planEventSchema } from "@shared/planEvent";
 import type { PlanChange } from "@shared/planParts";
-import { speedOffersLine } from "@shared/providers";
 import type { RequiredActionRevisionInput } from "@shared/requiredActions";
 import { CLASSIFIABLE_KINDS, type WorkShapeAsk } from "@shared/routingPolicy";
 import type { TaskPolicyEdits } from "@shared/taskPolicies";
 import { SHORT_TITLE_MAX, SHORT_TITLE_WORDS } from "@shared/taskTitle";
 import { type Static, Type } from "typebox";
+import { seatTool } from "../axi/appToolWords";
 import { answerKindRefusal, parseSpawnIntent, type SpawnIntent } from "../orchestrator/intentBrief";
+import { CAPTAIN_WAIT_WORDS } from "../prompts/captainWait";
 import { ANSWER_WHOLE_MAX_CHARACTERS } from "../session/answerFiles";
 import {
   bindTool,
@@ -25,6 +27,8 @@ import type { TaskLinkType } from "../storage/taskLinkStore";
 import type { TaskStartPolicy, TaskStatus } from "../storage/taskRecords";
 import { parsePlanChanges } from "../tasks/planChain";
 import {
+  TASK_QUERY_DEFAULT_LIMIT,
+  TASK_QUERY_MAX_LIMIT,
   type TaskListRow,
   type TaskQueryInput,
   type TaskQueryProject,
@@ -63,6 +67,8 @@ export type TaskToolsDelegate = {
     shape?: WorkShapeAsk;
     /** The captain asked for it to wait, as when they chose to file it for later (INF-4165 finding 3). */
     captainStop?: boolean;
+    /** The outside event a side-effect task waits for, as a plan part's start does. */
+    waitsFor?: PlanEvent;
   }): { taskId: string; key: string; text: string };
   /** Checks `into` where the project lives before anything is filed or edited (`checkTaskInto`). */
   checkInto?: IntoChecker;
@@ -212,13 +218,12 @@ const PRIORITY = Type.Optional(
 const START_POLICY_VALUES = ["when-ready", "on-request"] as const;
 
 const START_POLICY = stringEnum(START_POLICY_VALUES, {
-  description:
-    "when-ready starts when blocks/holds clear. on-request (the default): no crewmate starts on it until update_task start_now. Leave a parent on request: its children do its work. For captain-requested waits (e.g. file for later), captain_stop true silences alarms until start.",
+  description: `when-ready starts when blocks/holds clear. on-request (the default): no crewmate starts on it until update_task start_now. Leave a parent on request: its children do its work. For captain-requested waits (e.g. file for later), captain_stop true silences alarms until start; on a task with blocked_by, until those all close, when you hear it. ${CAPTAIN_WAIT_WORDS}`,
 });
 
 function undeclaredPrerequisites(verb: "filed" | "changed") {
   return {
-    text: `Nothing was ${verb}. Follow HANDOFF and the plans guide. Queued work must declare blocked_by in this call, as create_task's blocked_by says.`,
+    text: `Nothing was ${verb}. Follow HANDOFF and the plans guide. Queued work must declare blocked_by in this call, as ${seatTool("create_task")}'s blocked_by says.`,
     details: { refusal: { kind: "undeclared-prerequisites" } },
   };
 }
@@ -229,7 +234,7 @@ const TAGS_PARAM = Type.Array(Type.String(), {
 });
 
 /** A task's short title as every tool that writes a title asks for it (docs/task-record.md). */
-export const SHORT_TITLE_DESCRIPTION = `Its name in at most ${SHORT_TITLE_WORDS} words and ${SHORT_TITLE_MAX} chars, in the title's language, where a label holds only a few words, e.g. "Bridge alpha". Write one with every title.`;
+export const SHORT_TITLE_DESCRIPTION = `Its name in at most ${SHORT_TITLE_WORDS} words and ${SHORT_TITLE_MAX} chars, in the title's language, where a label holds only a few words, such as "Bridge alpha". Write one with every title.`;
 
 export function createTaskTools(delegate: TaskToolsDelegate) {
   const tagsOf = (task: string, names: string[]): string =>
@@ -245,7 +250,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
     parameters: Type.Object({
       title: Type.String({
         description:
-          'Sentence-case title saying what it does (max 64 chars), e.g. "Ship the bridge to alpha", not its place in a plan',
+          'Sentence-case title saying what it does (max 64 chars), such as "Ship the bridge to alpha", not its place in a plan.',
       }),
       short_title: Type.Optional(Type.String({ description: SHORT_TITLE_DESCRIPTION })),
       goal: Type.String({ description: "As spawn_crewmate's goal." }),
@@ -317,7 +322,16 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       moment: Type.Optional(
         stringEnum(["tag", "merge"], {
           description:
-            "A side_effect task's moment, tag or merge (the default). Their rules: the outside-actions guide.",
+            "A side_effect task's moment, tag or merge. Their rules: the outside-actions guide.",
+        }),
+      ),
+      // The object's fields are a plan part's waits_for, spelled on emit_card's parts.
+      waits_for: Type.Optional(
+        Type.Unsafe<Record<string, unknown>>({
+          type: "object",
+          additionalProperties: true,
+          description:
+            "A side_effect task's outside event instead of a moment, such as a deploy run: {integration, event, filter?, why}, as a plan part's waits_for.",
         }),
       ),
       moment_tag: Type.Optional(
@@ -380,7 +394,16 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       });
       const contradicts = answerKindRefusal(intent, params.kind);
       if (contradicts) return { text: `Nothing was filed. ${contradicts}` };
+      const waitsFor =
+        params.waits_for === undefined ? undefined : planEventSchema.safeParse(params.waits_for);
+      if (waitsFor && !waitsFor.success)
+        return {
+          text: "Nothing was filed. waits_for takes {integration, event, filter?, why}, as a plan part's.",
+        };
+      if (waitsFor && !params.side_effect)
+        return { text: "Nothing was filed. waits_for applies only to a side_effect task." };
       const planned = delegate.plan({
+        ...(waitsFor?.success ? { waitsFor: waitsFor.data } : {}),
         title: params.title,
         ...(params.short_title !== undefined ? { shortTitle: params.short_title } : {}),
         intent,
@@ -408,8 +431,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       "Only captain-requested start_again replaces dropped work, keeping saved work/waits and returning a new key.",
       "Drop with drop true and reason; confirm true also supersedes open children. Use replaced_by for replacement, including a required action another task already does; settle_task for started work.",
       "start_now applies edits first, stops on refusals, and starts queued work on an available model despite allowance waits.",
-      "When the user names a model, pass override_model_id (start_now starts it): it keeps its key and links; never drop it to spawn a replacement.",
-      "When their words keep started work going on another model, named or described (stronger, cheaper, another provider), override_model_id switches it in place, keeping its cards; with none named, pick from models_by_intelligence_bucket. A rejected result is the escalation guide's.",
+      "A rejected result is the escalation guide's.",
       "Explicit captain requests alone authorize delivery/autonomy/rigor/decision_cards edits; don't re-ask. Project resets overrides, omission keeps them. Policy edits never start/restart work.",
       "Local Careful = Default; keep request. No silent PR close or fallback without access. Ask only unclear task/scope/consent; refusals name blockers.",
     ].join(" "),
@@ -451,7 +473,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       repository: Type.Optional(
         Type.String({
           description:
-            "With project: repository name if several. Alone: moves it to that repository of its own project, key kept; started work moves only with no commits of its own, as its crewmate reports, and starts again there.",
+            "With project: repository name if several. Alone: same-project move (task-settings guide).",
         }),
       ),
       basis: Type.Optional(
@@ -501,13 +523,14 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       program_bound: Type.Optional(Type.Integer()),
       crew_speed: Type.Optional(
         Type.Union([stringEnum(["standard", "fast", "ultrafast"]), Type.Null()], {
-          description: `Captain-only crew/summary speed next request; null inherits Models. First mate/Decisions stay Standard. Unavailable: explained Standard, same model/account. Offers: ${speedOffersLine(true)}.`,
+          description:
+            "Captain-only crew/summary speed next request; null inherits Models. Its rules: the task-settings guide.",
         }),
       ),
       override_model_id: Type.Optional(
         Type.String({
           description:
-            "As spawn_crewmate.shape.override_model_id. Routes at start, moves started work between turns; empty clears, or ends a switch still waiting for its turn and keeps the model.",
+            "As spawn_crewmate.shape.override_model_id; switching and clearing: task-settings guide.",
         }),
       ),
       unstick: Type.Optional(
@@ -541,7 +564,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       decision_cards: Type.Optional(
         stringEnum(["ask", "recommend", "choose", "project"], {
           description:
-            "The captain's Decision cards for this task alone: ask waits for them; recommend waits with its crewmate's recommended answers picked; choose takes its crewmate's default action and recommended answers at once and shows a note; project follows the project's",
+            "The captain's Decision cards for this task alone; what each does: the task-settings guide.",
         }),
       ),
       rigor: Type.Optional(
@@ -557,7 +580,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       runs_on: Type.Optional(
         Type.String({
           description:
-            "Before start, for task and parts: computer name/id, this-mac, automatic (model preference, then eligible answered basis's current work computer, then room), or project to reset. Name a computer only on captain’s words or reported crew need.",
+            "Before start, for task and parts: computer name/id, this-mac, automatic, or project to reset. Automatic's order: task-settings guide. Name a computer only when the captain names one for this task or crew reports a need; a direction about where or when work runs keeps automatic, which follows it unless the directions served say it reads no hours now.",
         }),
       ),
       direction: Type.Optional(
@@ -598,7 +621,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
           },
           {
             description:
-              "On an approved plan's key: files every part and step its card declared, with each link, in one write, and answers each key and when it starts; a second call files nothing new. changes: your reading of words sent with the approval, shaped as the start-plan guide says.",
+              "On an approved plan's key: files every part and step its card declared, as the start-plan guide says.",
           },
         ),
       ),
@@ -625,8 +648,7 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
       ),
       cost_limit: Type.Optional(
         Type.String({
-          description:
-            "Captain's words only. Number in estimated dollars for task and descendants; none means unlimited; follow inherits nearest answer above, then project, then app.",
+          description: "Captain's words only; its form: the task-settings guide.",
         }),
       ),
       // The captain's pin (INF-3127), served bare: the name says it, and the
@@ -736,8 +758,8 @@ export function createTaskTools(delegate: TaskToolsDelegate) {
         if (!delegate.hold) return { text: "Holds are not available here." };
         if (params.hold === null)
           return { text: await delegate.hold({ task: params.task, hold: null }) };
-        // An unstarted part or a step waiting for its outside event holds on on_event alone;
-        // `HoldRules.place` refuses any other hold that names no time.
+        // An unstarted part waiting for its outside event, an unstarted side-effect task or a
+        // step holds on on_event alone; `HoldRules.place` refuses any other hold that names no time.
         const until =
           params.hold.until === undefined && params.hold.on_event
             ? undefined
@@ -1345,7 +1367,15 @@ const TASKS_QUERY_PARAMETERS = {
         "true lists only side-effect tasks, which wait to act when work ends; false none",
     }),
   ),
-  limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 100 })),
+  // A commands session reads this description as --limit's placeholder (64 characters at most):
+  // shown only <limit>, sessions sent 1,200 and 200,000 and were refused.
+  limit: Type.Optional(
+    Type.Integer({
+      minimum: 1,
+      maximum: TASK_QUERY_MAX_LIMIT,
+      description: `Task-list rows per page: 1 to ${TASK_QUERY_MAX_LIMIT}, default ${TASK_QUERY_DEFAULT_LIMIT}`,
+    }),
+  ),
   card: Type.Optional(Type.String()),
 };
 

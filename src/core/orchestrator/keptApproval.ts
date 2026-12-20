@@ -16,6 +16,7 @@ import { TaskService } from "../tasks/taskService";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import { currentCarefulApproval, endCarefulApproval, recordCarefulApproval } from "./carefulRepair";
 import type { MergeGuard, PrOutcome } from "./changeMerge";
+import { mergeHandoff } from "./draftHandoff";
 import {
   approvableOffer,
   candidateHead,
@@ -78,6 +79,9 @@ function waitOf(result: SettleOutcome, undecided: boolean): MergeWait {
       return result.stop;
     default:
       if (result.refusal?.refused === "not-signed-in") return "sign-in";
+      // The task's own close rules hold it, never the project's host (#2082).
+      if (result.refusal?.refused === "waits-on" || result.refusal?.refused === "children-open")
+        return "open-work";
       if (result.notGreen) return "checks";
       return "refused";
   }
@@ -576,6 +580,19 @@ export class KeptApproval {
     const shown = record.delivery?.completionOffers?.find(
       (item) => item.cardId === approval.cardId && item.offerId === approval.offerId,
     );
+    const handoff =
+      !review && shown?.prNumber === record.delivery?.prNumber && mergeHandoff(record.delivery);
+    if (
+      !review &&
+      (shown?.sendRound ||
+        (handoff &&
+          (handoff.draft ||
+            declared.issuer !== undefined ||
+            declared.fromWords ||
+            shown?.headSha !== record.delivery?.headSha ||
+            shown?.afterDraft !== handoff.round)))
+    )
+      return undefined;
     const pull = shown ? taskPull(record, changes, shown.prNumber, shown.destination) : undefined;
     const targetRepo = shown?.destination
       ? this.host.repos.get(shown.destination.repoId)
@@ -619,6 +636,7 @@ export class KeptApproval {
       ...(declared.questionHead ? { questionHead: declared.questionHead } : {}),
       ...(declared.direction ? { direction: declared.direction } : {}),
       ...(declared.fromWords ? { fromWords: true } : {}),
+      ...(handoff && shown?.afterDraft ? { afterDraft: shown.afterDraft } : {}),
       at: now,
       card: {
         id: approval.cardId,
@@ -675,6 +693,7 @@ export class KeptApproval {
                 head: receipt.head,
                 ...(receipt.already ? { already: true as const } : {}),
                 ...(receipt.sha ? { sha: receipt.sha } : {}),
+                ...(receipt.sha && receipt.from ? { from: receipt.from } : {}),
                 at: now,
               },
             }
@@ -941,12 +960,14 @@ export class KeptApproval {
         const handed = now?.id === authorization.id ? now.handed : undefined;
         if (handed?.head !== head) return undefined;
         return {
+          removed: handed.removed !== undefined,
           answered:
             handed.removed !== undefined &&
             removalAnswer(delivery, head, handed.removed) !== undefined,
         };
       },
-      markUnbound: () => this.markUnbound(taskId, sent),
+      markUnbound: () => this.markAttempt(taskId, sent, "unbound"),
+      markUnconfirmed: () => this.markAttempt(taskId, sent, "unconfirmed"),
       beforeDispatch: (dispatchHead, mark) => {
         const record = this.host.tasks.get(taskId);
         const now = standingAuthorization(record?.delivery);
@@ -997,14 +1018,23 @@ export class KeptApproval {
     return guard;
   }
 
-  private markUnbound(taskId: string, token: string | undefined): void {
+  /**
+   * A fact about the send this token recorded, kept on that attempt wherever it now sits: on the
+   * approval, carried unsettled past it, or on a queued one. It is written even after the
+   * approval ended, since the send it describes still went out.
+   */
+  private markAttempt(
+    taskId: string,
+    token: string | undefined,
+    fact: "unbound" | "unconfirmed",
+  ): void {
     const top = this.host.tasks.get(taskId)?.delivery?.mergeAuthorization;
     if (!token || !top) return;
     let changed = false;
     const attempt = (value: NonNullable<MergeAuthorization["attempt"]>) => {
-      if (value.token !== token || value.unbound) return value;
+      if (value.token !== token || value[fact]) return value;
       changed = true;
-      return { ...value, unbound: true as const };
+      return { ...value, [fact]: true as const };
     };
     const mark = (value: MergeAuthorization): MergeAuthorization => ({
       ...value,

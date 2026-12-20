@@ -46,7 +46,7 @@ A project with nothing waiting, nothing working and nothing idle reads dimmer.
   While a crewmate's summary is open, on the desktop or the phone, the stage lights that crewmate's project in the same way instead, and closing the summary puts the focus's light back (`docs/crew-orbits.md`, "The project focus").
   A task key's project part does the same from the moment the pointer or the keyboard rests on it (the design skill's ProjectSummary): it sets the rest a pill's rest sets, and lets it go when that rest ends or the summary closes.
   A card shown over the stage holds the stage's light for this rest, as it does for a pill's.
-  While the crew animation is grouped by project, the focused project sits with the first mate when more than one of the person's projects has crew, and a summary lights its crewmate's computer's crew instead (`docs/crew-orbits.md`, "Grouping by project").
+  While the crew animation is grouped by project, the focused project sits with the first mate when more than one of the person's projects has crew, and a summary lights its crewmate's computer's crew instead (`docs/crew-orbits.md`, "Grouping the crew").
 - The first mate hears the filter with every message the captain sends (below).
 - Activity lists only the lines about the focused project's tasks and the lines about no task: the captain's own turns, the first mate's and the app's (the captain's answer to INF-1091's question 3, "Hide them while focus is on").
   A line's task key says its project, because a task's key starts with its project's key and a project's key never changes, so a line about a task the board no longer lists follows the same rule (`linesInFocus`).
@@ -66,7 +66,7 @@ Under a focus on project P, a panel not hidden is on its rail when it is on All 
 The focus the rule reads is the held one, so an id of an archived or removed project matches nothing and is never rewritten.
 
 - **Off its rail.**
-  A panel off for the focus leaves its rail as a panel its own code takes off it does (`data-side-panel-off-rail`), and stays out of the More row: its page keeps running out of sight, and its place, its collapse and the More pick stay, so it comes back where it was; a rail left empty closes.
+  A panel off for the focus leaves its rail as a panel its own code takes off it does (`data-side-panel-off-rail`), and stays out of the More row: its page runs out of sight until it is let go (`docs/ui-plugins.md`, "A panel let go"), and its place, its collapse and the More pick stay, so it comes back where it was; a rail left empty closes.
 - **Settings → Panels.**
   A row on Selected projects carries a quiet tag counting them, naming them on rest; its Projects button, or P on the row, opens the projects picker under it (the design skill's `ProjectsPicker`), and a row off for the focus reads "Off in" the project.
   Reset to defaults keeps every panel's projects.

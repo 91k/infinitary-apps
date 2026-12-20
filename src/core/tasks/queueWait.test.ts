@@ -293,6 +293,27 @@ describe("queued task wait facts (nightly audit finding 4)", () => {
       f.db.close();
     }
   });
+  // The captain's ask to rename the premium level to on demand: the gate keeps its saved ref,
+  // bucket:premium, and the board's tile names the level On demand.
+  it("names a level gate's models in the level's words, never its saved value", () => {
+    const f = fixture();
+    try {
+      f.create("map", "when-ready");
+      f.tasks.placement.setGate("map", { kind: "quota-reset", ref: "bucket:premium" });
+      expect(f.line("map")?.line).toContain("Waiting for an on demand model with allowance");
+      f.tasks.placement.setGate("map", {
+        kind: "quota-reset",
+        ref: "bucket:high",
+        cause: "pictures",
+      });
+      expect(f.line("map")?.line).toContain(
+        "Waiting for a model for hard tasks that reads pictures",
+      );
+    } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
   it("dates a released prerequisite and a failed preparation rather than using the filing time", () => {
     const f = fixture();
     try {
@@ -314,6 +335,29 @@ describe("queued task wait facts (nightly audit finding 4)", () => {
       });
       expect(f.view("build").queueWait?.since).toBe(f.now());
     } finally {
+      f.protocol.dispose();
+      f.db.close();
+    }
+  });
+
+  it("words a wait's start in the time zone the computer is in when it is read", async () => {
+    const f = fixture();
+    const zone = process.env.TZ;
+    try {
+      f.create("plan");
+      f.create("build", "when-ready");
+      // At 08:00 UTC: 5 PM in Tokyo, midnight in Los Angeles.
+      f.tasks.graph.link("plan", "build", "blocks", "firstmate");
+      const lineIn = async (timeZone: string) => {
+        process.env.TZ = timeZone;
+        await Promise.resolve();
+        return f.view("build").queueWait?.line;
+      };
+      expect(await lineIn("Asia/Tokyo")).toMatch(/5:00/);
+      expect(await lineIn("America/Los_Angeles")).toMatch(/12:00/);
+    } finally {
+      if (zone === undefined) delete process.env.TZ;
+      else process.env.TZ = zone;
       f.protocol.dispose();
       f.db.close();
     }

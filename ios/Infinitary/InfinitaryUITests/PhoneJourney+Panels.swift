@@ -14,7 +14,8 @@ extension PhoneJourney {
     /// stay out, an iPad on its side draws it from the sidebar's Panels choice, and the tab leaves once the rule is deleted.
     /// INF-4350: a text box in the panel's note on Home, typed in upright and beside an iPad's sidebar, keeps the note
     /// between the bar and the keyboard (`verifyPanelCardTyping`); INF-6926: on an iPhone on its side too, its title row
-    /// scrolling away with the note's page.
+    /// scrolling away with the note's page, and INF-14160: typed on its side first, so the part's first keyboard, and iOS's
+    /// typing guide when it shows, opens there.
     func testPanelsTab() async throws {
         try await launchFresh()
         try await join()
@@ -296,13 +297,15 @@ extension PhoneJourney {
         XCTAssertTrue(app.webViews.staticTexts["Noted 1"].waitForPresence(timeout: 20), app.debugDescription)
         XCTAssertTrue(app.webViews.staticTexts["Put up 1 times"].exists, "The same card, not put up again: \(app.debugDescription)")
         picture("panel-card-hears-push")
-        try await verifyPanelCardTyping("upright", card: "panel-card-phone-tally-note")
+        // INF-14160: on an iPhone the note's first keyboard opens on its side, where iOS can show its typing guide on a
+        // simulator's keyboard; the guide's Continue grows the keys and lifts WebKit's form bar with no keyboard notice.
         if phoneTurnedLayout(app) == .onItsSide {
             turnForProbe(.landscapeLeft)
             scrollPanelCardField(card: "panel-card-phone-tally-note")
             try await verifyPanelCardTyping("on its side", card: "panel-card-phone-tally-note", titleScrolls: true)
             turnForProbe(.portrait)
         }
+        try await verifyPanelCardTyping("upright", card: "panel-card-phone-tally-note")
 
         tapOnPhone(app.webViews.buttons["Open the record"], repeatDiscarded: false)
         let recordTitle = app.staticTexts["task-record-title"]
@@ -492,10 +495,32 @@ extension PhoneJourney {
         let back = app.buttons["phone-settings-back"]
         XCTAssertTrue(back.waitForPresence(timeout: 20), app.debugDescription)
         XCTAssertTrue(app.staticTexts["Automation"].waitForPresence(timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.buttons["phone-settings-general"].exists, "Settings opens on the section, not its list")
+        XCTAssertFalse(phoneSettingsSides.exists, "Settings opens on the section, not its list")
         picture("panel-opens-settings")
         tapOnPhone(app.buttons["close-phone-settings"])
         XCTAssertTrue(app.buttons["close-phone-settings"].waitForAbsence(timeout: 10), app.debugDescription)
+
+        // INF-14041: the phone has no General or Devices, so the desktop's General opens About and Devices the computer's page.
+        try await openPanelSettings("Open General")
+        XCTAssertTrue(app.staticTexts["app-version"].waitForPresence(timeout: 20), "General opens About: \(app.debugDescription)")
+        XCTAssertFalse(phoneSettingsSides.exists, "Settings opens on About, not its list")
+        tapOnPhone(app.buttons["close-phone-settings"])
+        XCTAssertTrue(app.buttons["close-phone-settings"].waitForAbsence(timeout: 10), app.debugDescription)
+        try await openPanelSettings("Open Devices")
+        XCTAssertTrue(app.buttons["add-computer"].waitForPresence(timeout: 20), "Devices opens the computer's page: \(app.debugDescription)")
+        XCTAssertTrue(app.staticTexts["this-phone-capability"].exists, "The computer's page says what this phone can do")
+        XCTAssertFalse(phoneSettingsSides.exists, "Settings opens on the computer's page, not its list")
+        tapOnPhone(app.buttons["close-phone-settings"])
+        XCTAssertTrue(app.buttons["close-phone-settings"].waitForAbsence(timeout: 10), app.debugDescription)
+    }
+
+    /// Shows the panel and presses one of its buttons that opens Settings, which shows a page with Back.
+    private func openPanelSettings(_ press: String) async throws {
+        try await pressPhoneKey("4", modifiers: .command, in: app)
+        let button = app.webViews.buttons[press]
+        XCTAssertTrue(button.waitForPresence(timeout: 20), app.debugDescription)
+        tapOnPhone(button, repeatDiscarded: false)
+        XCTAssertTrue(app.buttons["phone-settings-back"].waitForPresence(timeout: 20), app.debugDescription)
     }
 
     /// INF-10410: a phone that comes back to a computer whose connection started again reads everything again instead

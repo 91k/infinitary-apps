@@ -36,7 +36,7 @@ Words such as inbox, theme or spending find the setting even where its name lack
 | **Automation** | Prompts that run on a schedule or when something happens, and jobs kept running | [Automation](/automation/) |
 | **Integrations** | Your GitHub, GitLab and Bitbucket sign-ins, services you connect such as Google, and what each may do without asking you | [Integrations](/integrations/) |
 | **Secrets** | Values your crew uses but never sees, and the sites you signed in to in a task's browser | [Secrets](/secrets/) |
-| **Devices** | Your other computers and phones, and how they find this computer | [Your other computers](/your-other-computers/), [iPhone and iPad](/iphone-and-ipad/) |
+| **Devices** | Your other computers and phones, and how they find the computer where your first mate lives | [Your other computers](/your-other-computers/), [iPhone and iPad](/iphone-and-ipad/) |
 
 On a computer that controls your first mate from elsewhere, Appearance, Keyboard and Panels belong to that computer, and the other sections to the computer where your first mate lives.
 See [Your other computers](/your-other-computers/).
@@ -70,22 +70,22 @@ See [Your other computers](/your-other-computers/).
 - **Purge task data** removes every task, with its working copy, its notes, its cards and its kept working files, and the knowledge your crew recorded.
   Your projects, sign-ins and settings stay.
   Press **Purge**, then **Confirm purge**.
-- **Reset Infinitary** takes Infinitary on this computer back to how it was just installed.
-  It deletes everything Infinitary keeps here, including tasks, sign-ins, Secrets, settings and paired devices, while projects in your own folders keep every file and commit.
+- **Reset Infinitary** takes Infinitary on the computer you are using back to how it was just installed, and on a computer that controls your first mate, the computer where your first mate lives too.
+  It deletes everything Infinitary keeps there, including tasks, sign-ins, Secrets, settings and paired devices, while projects in your own folders keep every file and commit.
   Press **Reset**, then **Reset Infinitary**, and confirm it is you the way your computer asks.
   See [Reset Infinitary](/update-and-remove/#reset-infinitary).
 - **Sharing** holds the **Diagnostics** switch, a line on what the update check tells us whatever that switch says, and **What would leave this computer**.
-  **Privacy policy** opens our privacy policy, which is in English, in your browser; the phone's Settings → **General** has it too.
+  **Privacy policy** opens our privacy policy, which is in English, in your browser; the phone's Settings → **This phone** → **About** has it too.
   See [What leaves your computer](/what-leaves-your-computer/#diagnostics-the-one-switch-that-sends-to-us).
+- **Card links** lists every card you shared as a link, with **Copy link** and **End link**; **Reset Infinitary** ends them all first.
+  See [Share a card as a link](/share-a-card/).
 - **Version** names the version you run, and opens each release note you were shown again.
   Under it, Infinitary says whether you are up to date, with a button such as **Check for updates**.
+  On a computer that controls your first mate, the update area opens with the computer where your first mate lives instead, then each computer that follows its version.
   See [Update and remove Infinitary](/update-and-remove/).
 
 On a computer your organization manages, General also shows **Set by your organization**: what its policy turns off, and where each setting comes from.
 Nothing there can be changed in the app; see [Manage Infinitary in your organization](/manage-in-your-organization/).
-
-On a computer that controls your first mate from elsewhere, General also lists **Website sign-ins**: the sites you signed in to in a [task's browser](/the-crews-browser/#signed-in-sites) there.
-On the computer where your first mate lives, they are under **Signed-in sites** in **Secrets**.
 
 ## Appearance
 
@@ -94,11 +94,11 @@ On the computer where your first mate lives, they are under **Signed-in sites** 
   You can still resize each card.
 - **Keep cards maximized** keeps every card maximized after you maximize one, until you restore one.
 - **Show views side by side on wide windows** is on by default and shows the card list, the card and the conversation as columns on a wide window.
-- **Crew labels** chooses what each crewmate's label in the crew animation shows: **Model**, the default, **Task key**, **Short title**, a few words naming its task, or **Off**.
+- **Crew labels** chooses what each crewmate's label in the crew animation shows: **Model**, **Task key**, **Short title**, the default, which names its task in a few words, or **Off**.
   Labels show while one orbit holds 12 crew or fewer, and pointing at a crewmate still opens its summary.
-- **Group crew animation by project** seats each project's crew together in the crew animation, whichever computer runs them.
-  It is off by default, and shows while you have two projects or more.
-  Command search and your first mate can switch it too.
+- **Group crew animation** seats the crew in the crew animation **By computer**, the default, **By project**, each project's crew together whichever computer runs them, or with **No grouping**, every crewmate around your first mate.
+  It is set on this computer only, so your other computers and phones keep their own choice.
+  It shows once you have two projects or more or a second computer that runs work, and command search and your first mate can change it too.
 - **Window wash**, on a Mac, sets how much of the theme color covers the blurred background.
   40% is the default, which keeps words readable over a bright desktop.
 - **Theme** is **Dark**, **Light**, or one of thirteen themes under their makers' names, such as **Dracula**, **Catppuccin Mocha** or **Rosé Pine Dawn**.
@@ -122,7 +122,7 @@ Each offers Infinitary's own font, **This computer's font**, or one of your **In
 
 **Language** sets the words Infinitary shows, and the language your first mate and crew write to you in.
 English is the default.
-The others are Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese as written in Brazil, Vietnamese, Arabic, and Russian, each named in its own language.
+The others are Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German, Portuguese as written in Brazil, Vietnamese, Arabic, Russian, and Polish, each named in its own language.
 Some parts of Infinitary still show English.
 
 ### Sound

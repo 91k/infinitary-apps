@@ -50,7 +50,9 @@ const HOME: RefusalState = {
   thisMac: null,
   devicesShown: true,
   secretsShown: true,
+  secretsSitesOnly: false,
   secretsCrewOff: false,
+  callsShown: true,
   pendingCardActions: {},
   lastTurn: { you: "Is it done?", reply: { text: "Not yet." } },
 };
@@ -252,9 +254,11 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("browser.card", HOME, { ...CLEAR, browserCard: true })).toBeNull();
   });
 
-  // INF-1109's accepted Secrets boundary (docs/secrets.md, "Remote decisions"): its Settings stay
-  // on the home, so their command is refused wherever the tab is not offered.
-  it("keeps the Secrets command on the home", () => {
+  // INF-15616: Settings offers the first mate's Secrets on a window that controls it
+  // (docs/secrets.md, "From a window on another computer"), so Open Secrets opens it there, and
+  // Move secrets from another tool, offered wherever Secrets is, starts there as its button does.
+  // Where that computer needs an update for Secrets, the tab only says so and has no Move button.
+  describe("the Secrets commands on a window that controls another computer", () => {
     const view = {
       role: "view",
       name: "Mac mini",
@@ -265,10 +269,21 @@ describe("why a window command cannot run now", () => {
       heardAt: null,
       caughtUp: 1,
     } as const;
-    expect(commandRefusal("settings.secrets", HOME, CLEAR)).toBeNull();
-    expect(commandRefusal("settings.secrets", { ...HOME, thisMac: view }, CLEAR)).toBe(
-      "Secrets is on Mac mini",
-    );
+
+    it("runs Open Secrets and Move secrets from another tool there", () => {
+      const onAView = { ...HOME, thisMac: view };
+      expect(commandRefusal("settings.secrets", HOME, CLEAR)).toBeNull();
+      expect(commandRefusal("settings.secrets", onAView, CLEAR)).toBeNull();
+      expect(commandRefusal("secrets.move", onAView, CLEAR)).toBeNull();
+    });
+
+    it("opens Secrets but refuses Move while that computer needs an update for Secrets", () => {
+      const older = { ...HOME, thisMac: { ...view, secretsNeedUpdateThere: true as const } };
+      expect(commandRefusal("settings.secrets", older, CLEAR)).toBeNull();
+      expect(commandRefusal("secrets.move", older, CLEAR)).toBe(
+        "Update Infinitary on Mac mini to manage Secrets from here.",
+      );
+    });
   });
 
   // INF-1690's accepted answer: a build without protected storage has no Secrets to open.
@@ -276,6 +291,25 @@ describe("why a window command cannot run now", () => {
     expect(commandRefusal("settings.secrets", { ...HOME, secretsShown: false }, CLEAR)).toBe(
       "Secrets is not in this build",
     );
+  });
+
+  // INF-15602's plan, the captain's pick "A Secrets tab holding only Signed-in sites": without
+  // protected storage the tab still opens for the sites, while Move from another tool stays off.
+  it("opens Secrets for Signed-in sites alone where storage is missing but task browsers are kept", () => {
+    const sitesOnly = { ...HOME, secretsShown: false, secretsSitesOnly: true };
+    expect(commandRefusal("settings.secrets", sitesOnly, CLEAR)).toBeNull();
+    expect(commandRefusal("secrets.move", sitesOnly, CLEAR)).toBe("Secrets is not in this build");
+  });
+
+  // The captain, on the desktop call: "let's gate this to alpha builds for now".
+  it("refuses a call in a build that offers none, and still ends one that is on", () => {
+    const stable = { ...HOME, callsShown: false };
+    for (const id of ["call.toggle", "call.mute"] as const) {
+      expect(commandRefusal(id, stable, CLEAR), id).toBe("Calls are not in this build");
+      expect(commandRefusal(id, stable, { ...CLEAR, onCall: true }), id).toBeNull();
+    }
+    expect(commandRefusal("call.toggle", HOME, CLEAR)).toBeNull();
+    expect(commandRefusal("call.mute", HOME, CLEAR)).toBe("No call is on");
   });
 
   // INF-7715's plan, the captain's pick "turn off the crew's part and say why":
@@ -321,6 +355,14 @@ describe("why a window command cannot run now", () => {
       "No update is available",
     );
     expect(commandRefusal("updates.home", HOME, CLEAR)).toBe("No update is available");
+  });
+
+  // INF-14651's plan: these commands act on the first mate's computer, so their refusal names it.
+  it("says the first mate's computer is out of reach where its update cannot be checked or shown", () => {
+    const away = { ...CLEAR, checksUpdates: false, updateAvailable: false, updateAway: "Mac mini" };
+    for (const command of ["updates.check", "updates.show"] as const)
+      expect(commandRefusal(command, HOME, away)).toBe("Mac mini is out of reach");
+    expect(commandRefusal("updates.show", HOME, CLEAR)).toBe("No update is available");
   });
 
   it("INF-1879: the new Done control preserves the existing recording focus guard", () => {

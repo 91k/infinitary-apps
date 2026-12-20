@@ -62,7 +62,7 @@ See [Cards and decisions](/cards-and-decisions/) for more on reading a card.
 Read the card, then choose:
 
 - **Merge the pull request** merges the change where your project lives.
-  For a project kept on this computer, the button reads **Merge the branch**.
+  For a project kept only on the computer where your first mate lives, the button reads **Merge the branch**.
 - **Review carefully**, on a pull request, asks for an independent review first.
   A new merge card comes back once the review passes.
 - **Discard** drops the work.
@@ -71,6 +71,9 @@ If the checks are still running, the button reads **Merge when checks pass**.
 Click it, and Infinitary merges as soon as they pass.
 If the checks failed, the button reads **Merge after fixing errors**.
 Click it, and Infinitary merges once the errors are fixed and the checks pass.
+
+For a change going into a batch, **Merge anyway** lets you accept the failed checks named on the card for this branch version only.
+The batch still runs its own checks.
 
 To ask for a change instead, type in the card's field, which reads "anything to add?", and press **Chat**.
 The crewmate answers in a thread beside the card, and updates the card when it has finished.

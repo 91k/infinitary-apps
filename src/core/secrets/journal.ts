@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { open, readdir, readFile, rename, rm, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { secretHistorySchema } from "@shared/secrets";
+import { secretUseFailureSchema } from "@shared/secretUseFailure";
 import { z } from "zod";
 import type { RuleEffect } from "./authority";
 import { canonical, type RootKeys, syncDirectory, writePrivateFile } from "./custody";
@@ -14,7 +15,7 @@ import {
   countedEntries,
   countedHistory,
 } from "./historyCounts";
-import type { EndedUseReceipt, UseReceipt, UseState } from "./requests";
+import type { EndedUseReceipt, UseFailure, UseReceipt, UseState } from "./requests";
 
 /** How a use was approved: fresh authentication here, a signed decision elsewhere, or a saved rule. */
 /** `sign-in`: the app spent its own sign-in, made in the app, which is the consent. */
@@ -75,9 +76,26 @@ export type JournalEntry =
   | { kind: "approved"; request: string; method: ApprovalMethod; device?: string }
   /** Written and synced before the recipient starts; the effect may follow. */
   | { kind: "consumed"; request: string }
-  | { kind: "completed"; request: string; exitCode?: number }
+  /**
+   * `filesRemoved`: how many files the run left in its private folder (docs/secrets.md,
+   * "Files a run saves"); `failure`: why it failed, from the closed list ("Why a run failed").
+   */
+  | {
+      kind: "completed";
+      request: string;
+      exitCode?: number;
+      filesRemoved?: number;
+      failure?: UseFailure;
+    }
   /** `reconciled` marks a state the owner settled at its next open, not one it watched happen. */
-  | { kind: "ended"; request: string; state: EndState; reconciled?: true }
+  | {
+      kind: "ended";
+      request: string;
+      state: EndState;
+      reconciled?: true;
+      filesRemoved?: number;
+      failure?: UseFailure;
+    }
   /** An app sign-in's uses on one day, counted on one line by a fold (docs/secrets.md, "History"). */
   | CountedEntry;
 
@@ -92,6 +110,8 @@ export type HistoryItem = {
   requestedAt: number;
   state: UseState;
   exitCode?: number;
+  /** Why the run failed, from the closed list (docs/secrets.md, "Why a run failed"). */
+  failure?: UseFailure;
   approval?: Exclude<ApprovalMethod, "sign-in">;
   /** An app sign-in covered it (docs/secrets.md, "App sign-ins"); no one approved it. */
   signIn?: true;
@@ -115,6 +135,47 @@ export type HistoryItem = {
   counted?: { uses: number; first: number; states: Partial<Record<UseState, number>> };
 };
 
+/**
+ * The ends of a use whose secrets left for its program: running, finished, or
+ * cut off once started, which may have run. `invalidated` and `unavailable`
+ * can follow `consumed` too, but only where no value was handed over: the
+ * secret changed before its program started, or the clipboard or a computer
+ * that runs work never took it.
+ */
+const GAVE_OUT = new Set<UseState>(["executing", "completed", "unknown"]);
+
+/** A counted line gave its secrets out when any use it counts did. */
+function gaveOut(item: HistoryItem): boolean {
+  if (!item.counted) return GAVE_OUT.has(item.state);
+  return Object.entries(item.counted.states).some(
+    ([state, uses]) => uses && GAVE_OUT.has(state as UseState),
+  );
+}
+
+/**
+ * The newest use by date in `history` that gave `ref` out, which a secret's
+ * row on the Secrets page names (docs/secrets.md, "Trusted controller"): a
+ * request refused, cancelled, left to expire or stopped before its program
+ * started is passed over, though Use history keeps it. It goes by
+ * `requestedAt`, never by place, so a list in any order names the same use.
+ * On the same date a live use wins over a recovered one, since only the live
+ * copy keeps the request its asking task is known by; among live uses, or
+ * among recovered ones, the later listed wins.
+ */
+export function lastUseOf(history: readonly HistoryItem[], ref: string): HistoryItem | undefined {
+  let last: HistoryItem | undefined;
+  for (const item of history) {
+    if (!item.secrets.includes(ref) || !gaveOut(item)) continue;
+    if (
+      !last ||
+      item.requestedAt > last.requestedAt ||
+      (item.requestedAt === last.requestedAt && (!item.recoveredFrom || !!last.recoveredFrom))
+    )
+      last = item;
+  }
+  return last;
+}
+
 const recoveredSchema = z.array(
   z.strictObject({
     id: z.uuid(),
@@ -128,6 +189,32 @@ export type JournalSnapshot = {
   entries: Pick<Line, "at" | "entry">[];
   recovered: RecoveredHistory[];
 };
+
+/**
+ * `history()` names a recovered use `recovered:<collection>:<request>`, and a
+ * backup made after a restore carries that name, so a use each restore
+ * carried on holds one such prefix per restore.
+ */
+const RECOVERED_NAMES = /^(?:recovered:[0-9a-f-]{36}:)+/i;
+
+/**
+ * The uses among `uses` that no use in `held` already is, by the request each
+ * was asked under, whichever restores carried it (docs/secrets.md, "Recovery
+ * boundary"); each one kept joins `held`. A backup restored on the computer
+ * that made it carries the uses its journal still holds, and the same backup
+ * restored twice carries its uses twice.
+ */
+function unheld(
+  uses: readonly RecoveredHistory["uses"][number][],
+  held: Set<string>,
+): RecoveredHistory["uses"] {
+  return uses.filter((use) => {
+    const asked = use.request.replace(RECOVERED_NAMES, "");
+    if (held.has(asked)) return false;
+    held.add(asked);
+    return true;
+  });
+}
 
 /**
  * The durable use journal (docs/secrets.md, "Journal and reconciliation").
@@ -210,8 +297,22 @@ export class UseJournal {
       at: Number.POSITIVE_INFINITY,
     });
     for (const { at, entry } of snapshot.entries) await journal.appendAt(entry, at);
+    // A use this home already holds, whole or counted, is left out of the
+    // file as well as when read, since a build that predates that reading
+    // lists every recovered use the file holds.
+    const held = new Set(
+      snapshot.entries.flatMap(({ entry }) =>
+        entry.kind === "requested"
+          ? [entry.request]
+          : entry.kind === "counted"
+            ? (entry.requests ?? [])
+            : [],
+      ),
+    );
+    for (const collection of snapshot.recovered) unheld(collection.uses, held);
+    const added = recovered && { ...recovered, uses: unheld(recovered.uses, held) };
     const collections = recoveredSchema.parse(
-      recovered ? [...snapshot.recovered, recovered] : snapshot.recovered,
+      added && added.uses.length > 0 ? [...snapshot.recovered, added] : snapshot.recovered,
     );
     if (collections.length === 0) return;
     await writePrivateFile(
@@ -308,19 +409,35 @@ export class UseJournal {
     await syncDirectory(dirname(this.path)).catch(() => {});
   }
 
+  /**
+   * Use history oldest first, which the page shows newest first: each use
+   * once, this home's own copy, whole or on the counted line that names it,
+   * over a recovered one and an earlier restore's over a later one, and the
+   * recovered uses among this home's own by when they were asked
+   * (docs/secrets.md, "History"). It leaves copies out as it reads, too,
+   * since a home an earlier build restored keeps them on disk.
+   */
   history(): HistoryItem[] {
     const { whole, counted } = this.read();
-    return [
-      ...countedHistory(whole, counted, this.counting),
-      ...this.recovered.flatMap((collection) =>
-        collection.uses.map((item) => ({
+    const held = new Set(whole.map((use) => use.request));
+    // Read only for a recovered use: a busy service's counted lines name thousands.
+    if (this.recovered.length > 0)
+      for (const line of counted) for (const request of line.requests ?? []) held.add(request);
+    const recovered = this.recovered
+      .flatMap((collection) =>
+        unheld(collection.uses, held).map((item) => ({
           ...item,
           request: `recovered:${collection.id}:${item.request}`,
           recoveredFrom: item.recoveredFrom ?? collection.home,
           recoveredAt: item.recoveredAt ?? collection.at,
         })),
-      ),
-    ];
+      )
+      .sort((a, b) => a.requestedAt - b.requestedAt);
+    return amongKept<HistoryItem>(
+      countedHistory(whole, counted, this.counting),
+      recovered,
+      (use) => use.requestedAt,
+    );
   }
 
   private liveHistory(): HistoryItem[] {
@@ -363,9 +480,11 @@ export class UseJournal {
       else if (entry.kind === "completed") {
         item.state = "completed";
         if (entry.exitCode !== undefined) item.exitCode = entry.exitCode;
+        failed(item, entry.failure);
       } else {
         item.state = entry.state;
         if (entry.reconciled) item.reconciled = true;
+        failed(item, entry.failure);
       }
     }
     return { whole: [...items.values()], counted };
@@ -374,8 +493,13 @@ export class UseJournal {
   /** Settled receipts and the intents that named them, so a restart never runs an intent again. */
   restored(): { intent: string; inputDigest: string; receipt: UseReceipt }[] {
     const digests = new Map<string, string>();
-    for (const { entry } of this.lines)
+    // Read from the lines, not a history item: recovery archives and Settings take an item's closed shape.
+    const removed = new Map<string, number>();
+    for (const { entry } of this.lines) {
       if (entry.kind === "requested") digests.set(entry.request, entry.inputDigest);
+      if ((entry.kind === "completed" || entry.kind === "ended") && entry.filesRemoved)
+        removed.set(entry.request, entry.filesRemoved);
+    }
     return this.liveHistory().map((item) => ({
       intent: item.intent,
       inputDigest: digests.get(item.request) ?? "",
@@ -383,6 +507,8 @@ export class UseJournal {
         request: item.request,
         state: item.state,
         ...(item.exitCode !== undefined ? { exitCode: item.exitCode } : {}),
+        ...(removed.has(item.request) ? { filesRemoved: removed.get(item.request) } : {}),
+        ...(item.failure ? { failure: { ...item.failure } } : {}),
       },
     }));
   }
@@ -535,4 +661,14 @@ export class UseJournal {
       this.cut.push({ intent: item.intent, receipt: { request: item.request, state } });
     }
   }
+}
+
+/**
+ * Sets an item's reason from an end line. A line a later build wrote may hold
+ * a reason this build does not know; the item then has none, so the history
+ * view's closed shape still holds.
+ */
+function failed(item: HistoryItem, failure: unknown): void {
+  const known = secretUseFailureSchema.safeParse(failure);
+  if (known.success) item.failure = known.data;
 }

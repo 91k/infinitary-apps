@@ -1,7 +1,12 @@
-import { relative, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CONTRACTS_PATH } from "../scripts/generate-personal-env.ts";
-import { directUnitReach, TWO_HOP_IMPORTER_CAP, unitFiles } from "../scripts/unit-reach.ts";
+import { REACH_TIMINGS_FILE, SHARD_TIMINGS_FILE } from "../scripts/shard-balance.ts";
+import { unitFiles } from "../scripts/unit-files.ts";
+import { directUnitReach, TWO_HOP_IMPORTER_CAP } from "../scripts/unit-reach.ts";
+import { PNPM_LOCKFILE } from "../scripts/unit-reach-links.ts";
 import { selectLinuxReach } from "../scripts/unit-repeats.ts";
 
 // INF-2394 measure 3: exercise the actual consumers that motivated local
@@ -16,6 +21,9 @@ describe("local direct unit reach", () => {
     ];
     expect(directUnitReach(["src/shared/ipc.ts"], readers, root)).toEqual([
       "tests/generate-self-source.test.ts",
+    ]);
+    // The phone order test reads the contract's version from its own file, so an edit there selects it.
+    expect(directUnitReach(["src/shared/protocolVersion.ts"], readers, root)).toEqual([
       "tests/phone-order.test.ts",
     ]);
     // INF-9437: unit-repeats.test imports unit-repeats (under TWO_HOP_IMPORTER_CAP test importers), which imports unit-reach.
@@ -174,6 +182,15 @@ describe("local direct unit reach", () => {
     expect(
       directUnitReach(["src/shared/channels/settings.ts", ...inventories], readers, root),
     ).toEqual([]);
+  });
+
+  // The page's panel places table copies each channel's reach out of the contract, so a reach
+  // change in a channel file must run the test that holds the table to it.
+  it("selects the panel places test for a channel definition", () => {
+    const places = "src/shared/panelChangePlace.test.ts";
+    expect(directUnitReach(["src/shared/channels/settings.ts"], [places], root)).toEqual([places]);
+    expect(directUnitReach(["src/shared/panelChanges.ts"], [places], root)).toEqual([places]);
+    expect(directUnitReach(["src/shared/composer.ts"], [places], root)).toEqual([]);
   });
 
   // The accepted daily velocity audit asks inventory tests to name their
@@ -399,6 +416,21 @@ describe("local direct unit reach", () => {
     ).toEqual(readers);
   });
 
+  // The checkout split keeps real-Git refresh coverage even behind the workspace service hub.
+  it("selects managed checkout refresh readers without selecting unrelated workspace tests", () => {
+    const readers = [
+      "src/core/orchestrator/inPlaceWork.folders.test.ts",
+      "src/core/workspace/managedCheckoutRefresh.test.ts",
+    ];
+    expect(
+      directUnitReach(
+        ["src/core/workspace/managedCheckout.ts"],
+        [...readers, "src/core/workspace/worktreePool.test.ts"],
+        root,
+      ),
+    ).toEqual(readers);
+  });
+
   // The card actions split keeps the automatic decisions that the crew harness drives in reach.
   it("selects the automatic decision tests for changes to their owner", () => {
     const readers = ["src/core/orchestrator/cardActions.automatic.test.ts"];
@@ -436,6 +468,30 @@ describe("local direct unit reach", () => {
       expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(read));
       expect(directUnitReach(["src/shared/voice.ts"], read, root)).toEqual([]);
     }
+  });
+
+  // docs/testing.md, "What a task branch requests" and "The split tasks": an owner split out of a
+  // file selects every test an edit to that file selects, though only that file imports it.
+  it.each([
+    // It removes waits through `tasks.graph.unlink`, reaching the link writes only through the graph.
+    [
+      "src/core/tasks/taskGraph.ts",
+      "src/core/tasks/taskLinkWrites.ts",
+      "src/core/orchestrator/starts.queued.test.ts",
+    ],
+    // It pins the tests a change selects, which the split owners' rows help decide.
+    [
+      "scripts/unit-reach-links.ts",
+      "scripts/unit-reach-split-links.ts",
+      "tests/unit-repeats.test.ts",
+    ],
+  ])("keeps the readers of %s selected for %s split out of it", (original, owner, reader) => {
+    const readers = directUnitReach([original], unitFiles(root), root);
+    expect(readers).toContain(reader);
+    expect(directUnitReach([owner], readers, root)).toEqual(readers);
+    const { run, elsewhere } = selectLinuxReach([owner], root);
+    expect([...run, ...elsewhere.map(({ file }) => file)]).toEqual(expect.arrayContaining(readers));
+    expect(directUnitReach(["src/shared/voice.ts"], [reader], root)).toEqual([]);
   });
 
   // docs/testing.md, "What a task branch requests": the owners split out of TaskDeliveries
@@ -557,6 +613,78 @@ describe("local direct unit reach", () => {
     }
   });
 
+  // docs/testing.md, "What a task branch requests": the answer to a device's request, split out
+  // of the connection, selects the tests that ask the home something through startConnection.
+  it("keeps the tests that ask the home over a connection selected for its request answer", () => {
+    const readers = [
+      "src/core/antigravity/antigravityPlaced.integration.test.ts",
+      "src/core/connection/connection.pacing.test.ts",
+      "src/core/connection/connection.reach.test.ts",
+      "src/core/connection/connection.test.ts",
+      "src/core/connection/connection.work.test.ts",
+      "src/core/connection/localDoor.test.ts",
+      "src/core/connection/windowAsks.test.ts",
+      "src/core/core.connection.phonePush.test.ts",
+      "src/core/core.connection.test.ts",
+      "src/core/core.contract.test.ts",
+      "src/core/core.feedback.test.ts",
+      "src/core/devices/computerRestart.test.ts",
+      "src/core/devices/computerUpdate.test.ts",
+      "src/core/devices/computerUpdateDownload.test.ts",
+      "src/core/devices/computerUpdateLimit.test.ts",
+      "src/core/devices/computerUpdateTrial.test.ts",
+      "src/core/devices/dialTarget.test.ts",
+      "src/core/devices/homeLink.reach.test.ts",
+      "src/core/devices/homeLink.test.ts",
+      "src/core/devices/packageConnectionUpdate.test.ts",
+      "src/core/devices/packageKeptCopy.test.ts",
+      "src/core/devices/packageWorkerUpdate.test.ts",
+      "src/core/devices/relay.test.ts",
+      "src/core/devices/windowsWorkCopy.test.ts",
+      "src/core/helper/helper.test.ts",
+      "src/core/helper/helperSsh.test.ts",
+      "src/core/helper/policyReport.test.ts",
+      "src/core/helper/sessionHost.idleLetGo.test.ts",
+      "src/core/helper/sessionHost.test.ts",
+      "src/core/helper/sessionHostAppCommands.test.ts",
+      "src/core/helper/sessionHostCardFiles.test.ts",
+      "src/core/helper/sessionHostDeadlines.test.ts",
+      "src/core/helper/sessionHostImages.test.ts",
+      "src/core/helper/sessionHostJobs.test.ts",
+      "src/core/helper/sessionHostPersonal.test.ts",
+      "src/core/helper/sessionHostPolicy.test.ts",
+      "src/core/helper/sessionHostRestarts.test.ts",
+      "src/core/helper/sessionHostUpdateSave.test.ts",
+      "src/core/helper/sessionHostWebSearch.test.ts",
+      "src/core/helper/signIns.forges.test.ts",
+      "src/core/helper/signIns.test.ts",
+      "src/core/helper/stoppingLink.test.ts",
+      "src/core/helper/workRecordHeld.test.ts",
+      "src/core/placed/managedBrowserOpen.integration.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedActionReview.integration.test.ts",
+      "src/core/placed/placedClaude.contract.test.ts",
+      "src/core/placed/placedClaudeCost.integration.test.ts",
+      "src/core/placed/placedComputers.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "src/core/placed/placedLostStarts.test.ts",
+      "src/core/placed/placedModelLabel.test.ts",
+      "src/core/placed/placedPi.contract.test.ts",
+      "src/core/placed/placedReach.test.ts",
+      "src/core/placed/placedRestartRecovery.test.ts",
+      "src/core/placed/placedRunsOn.test.ts",
+      "src/core/placed/placedSignIns.test.ts",
+      "src/core/placed/placedUpdateSave.test.ts",
+      "src/main/shell.signIn.test.ts",
+    ];
+    const owner = "src/core/connection/deviceRequest.ts";
+    expect(directUnitReach([owner], readers, root)).toEqual(readers);
+    // Probes and Mac-listed readers run elsewhere; the rest run in the PR check.
+    const { run, elsewhere } = selectLinuxReach([owner], root);
+    expect([...run, ...elsewhere.map(({ file }) => file)]).toEqual(expect.arrayContaining(readers));
+    expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
+  });
+
   // docs/testing.md, "What a task branch requests": the tests that drive an update over the
   // connection reach its owner only through tests/helpers/computerUpdateWorld.ts and Computers.
   it("keeps the update tests selected for the update over the connection's owner", () => {
@@ -573,6 +701,16 @@ describe("local direct unit reach", () => {
     expect([...reach.run, ...reach.elsewhere.map(({ file }) => file)]).toEqual(
       expect.arrayContaining(readers),
     );
+    expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
+  });
+
+  // docs/testing.md, "What a task branch requests": the pack tests drive the record copy's
+  // owner through tests/helpers/homeMoveHarness.ts and OutgoingHomeMove, three hops away.
+  it("keeps the pack tests selected for the record copy's owner", () => {
+    const readers = ["src/core/homeMove/packs.test.ts"];
+    const owner = "src/core/homeMove/outgoingRecord.ts";
+    expect(directUnitReach([owner], readers, root)).toEqual(readers);
+    expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(readers));
     expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
   });
 
@@ -734,6 +872,98 @@ describe("local direct unit reach", () => {
     expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
   });
 
+  // docs/testing.md, "What a task branch requests": the moves to another computer, split out of
+  // TaskMoves, keep the tests an edit to their code selected while it lived in taskMoves.ts.
+  it("keeps the task-move readers selected for the computer moves split out of TaskMoves", () => {
+    const read = [
+      "src/core/claude/claudeFirstmateSession.test.ts",
+      "src/core/claude/claudeSession.integration.test.ts",
+      "src/core/claude/claudeTimedWait.live.test.ts",
+      "src/core/core.capture.test.ts",
+      "src/core/orchestrator/cardActions.merge.test.ts",
+      "src/core/orchestrator/crewAppCommands.test.ts",
+      "src/core/orchestrator/crewCounts.reads.test.ts",
+      "src/core/orchestrator/crewPrograms.test.ts",
+      "src/core/orchestrator/crewSessions.appCommands.test.ts",
+      "src/core/orchestrator/crewSessions.comingSoon.test.ts",
+      "src/core/orchestrator/crewStarted.automation.test.ts",
+      "src/core/orchestrator/crewTurns.contextSpent.test.ts",
+      "src/core/orchestrator/crewTurns.crashHeld.test.ts",
+      "src/core/orchestrator/crewTurns.localYesHold.bounded.test.ts",
+      "src/core/orchestrator/crewTurns.whoseTurn.test.ts",
+      "src/core/orchestrator/crewWatch.git.test.ts",
+      "src/core/orchestrator/crewWatch.quiet.test.ts",
+      "src/core/orchestrator/crewmateCards.reworkHold.test.ts",
+      "src/core/orchestrator/externalMerge.test.ts",
+      "src/core/orchestrator/firstmateAgent.lane.test.ts",
+      "src/core/orchestrator/firstmateSpentAttempt.test.ts",
+      "src/core/orchestrator/handedResult.test.ts",
+      "src/core/orchestrator/holdRules.test.ts",
+      "src/core/orchestrator/idleLadder.served.test.ts",
+      "src/core/orchestrator/idleLadder.test.ts",
+      "src/core/orchestrator/idleLadder.waits.test.ts",
+      "src/core/orchestrator/intake.taskGraph.test.ts",
+      "src/core/orchestrator/modelSwitch.test.ts",
+      "src/core/orchestrator/repairConversations.test.ts",
+      "src/core/orchestrator/reportIntake.answers.test.ts",
+      "src/core/orchestrator/restingBuilder.lane.test.ts",
+      "src/core/orchestrator/restingBuilder.test.ts",
+      "src/core/orchestrator/reviewHandoff.test.ts",
+      "src/core/orchestrator/reviews.crewStop.test.ts",
+      "src/core/orchestrator/settleOwners.autonomy.test.ts",
+      "src/core/orchestrator/spentStarts.rule.test.ts",
+      "src/core/orchestrator/taskMoves.computer.test.ts",
+      "src/core/orchestrator/taskMoves.computerCarryOn.test.ts",
+      "src/core/orchestrator/taskMoves.computerMoveEnded.test.ts",
+      "src/core/orchestrator/taskMoves.computerRecovery.test.ts",
+      "src/core/orchestrator/taskMoves.computerUnavailable.test.ts",
+      "src/core/orchestrator/taskMoves.test.ts",
+      "src/core/orchestrator/taskPlacement.test.ts",
+      "src/core/orchestrator/updateSaveLimit.test.ts",
+      "src/core/orchestrator/useOnHold.approval.test.ts",
+      "src/core/orchestrator/workPosture.test.ts",
+      "src/core/pi/crewTools.test.ts",
+      "src/core/placed/computerNotices.integration.test.ts",
+      "src/core/placed/crewMemoryNotices.integration.test.ts",
+      "src/core/placed/olderComputerWaits.test.ts",
+      "src/core/placed/placedAccounts.test.ts",
+      "src/core/placed/placedClaudeCost.integration.test.ts",
+      "src/core/placed/placedCutOff.test.ts",
+      "src/core/placed/placedReach.test.ts",
+      "src/core/placed/placedUpdateSave.test.ts",
+      "tests/replay-claude-session.test.ts",
+      "tests/replay-synthetic-recordings.test.ts",
+      "tests/scale-check.test.ts",
+    ];
+    const owner = "src/core/orchestrator/computerMoves.ts";
+    expect(directUnitReach([owner], read, root)).toEqual(read);
+    const { run, elsewhere } = selectLinuxReach([owner], root);
+    expect([...run, ...elsewhere.map(({ file }) => file)]).toEqual(expect.arrayContaining(read));
+    expect(directUnitReach(["src/shared/voice.ts"], read, root)).toEqual([]);
+  });
+
+  // The Integrations settings split keeps the tab's existing readers selected for each owner.
+  it("retains the Integrations settings readers when an extracted owner changes", () => {
+    const read = directUnitReach(
+      ["src/renderer/src/settings/IntegrationsTab.tsx"],
+      unitFiles(root),
+      root,
+    ).filter((file) => file !== "tests/unit-reach.test.ts");
+    expect(read).toContain("src/renderer/src/settings/SettingsScreen.test.tsx");
+    for (const owner of [
+      "src/renderer/src/settings/IntegrationActions.tsx",
+      "src/renderer/src/settings/IntegrationInbox.tsx",
+      "src/renderer/src/settings/IntegrationKeys.tsx",
+      "src/renderer/src/settings/IntegrationSignInAsides.tsx",
+    ]) {
+      expect(directUnitReach([owner], read, root), owner).toEqual(read);
+      const { run, elsewhere } = selectLinuxReach([owner], root);
+      expect([...run, ...elsewhere.map(({ file }) => file)], owner).toEqual(
+        expect.arrayContaining(read),
+      );
+    }
+  });
+
   // docs/testing.md, "What a task branch requests": an owner split out of services.ts selects every
   // test a change to services.ts selects, though only services.ts imports it.
   it("keeps the core-boot tests selected for the owners split out of services.ts", () => {
@@ -764,6 +994,25 @@ describe("local direct unit reach", () => {
     expect([...run, ...elsewhere.map(({ file }) => file)]).toEqual(expect.arrayContaining(readers));
     expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
   });
+
+  // The size-warning split must keep the composition root's existing tests in reach.
+  it.each(["src/core/homeAccountStartup.ts", "src/core/homeProjectGit.ts"])(
+    "keeps core-boot coverage when only %s changes",
+    (owner) => {
+      const root = process.cwd();
+      const files = unitFiles(root);
+      // This selector test names the paths directly, unlike the tests that drive boot.
+      const readers = directUnitReach(["src/core/services.ts"], files, root).filter(
+        (file) => file !== "tests/unit-reach.test.ts",
+      );
+      expect(readers).toContain("src/core/core.boot.test.ts");
+      expect(directUnitReach([owner], files, root)).toEqual(expect.arrayContaining(readers));
+      const { run, elsewhere } = selectLinuxReach([owner], root);
+      expect([...run, ...elsewhere.map(({ file }) => file)]).toEqual(
+        expect.arrayContaining(readers),
+      );
+    },
+  );
 
   // docs/testing.md, "What a task branch requests": the work-mode update owner split out of
   // src/core/helper/run.ts keeps its update, restart and package tests selected through run.ts.
@@ -829,6 +1078,24 @@ describe("local direct unit reach", () => {
       "src/core/integrations/providers/mcp/mcpIntegration.ts",
       "src/core/integrations/providers/mcp/signIn.ts",
       "src/core/secrets/programBroker.ts",
+    ]) {
+      expect(directUnitReach([owner], readers, root)).toEqual(readers);
+      expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(readers));
+    }
+    expect(directUnitReach(["src/shared/voice.ts"], readers, root)).toEqual([]);
+  });
+
+  // The split of core.projects.test.ts keeps its project, panel and theme cases
+  // selected for every action module that selected them in the one file: they
+  // change settings through the started core's dispatcher, and only the
+  // Intelligence catalog case, now in core.intelligence.test.ts, imports the
+  // app action catalog itself.
+  it("keeps the projects test selected for the action modules the app action catalog gathers", () => {
+    const readers = ["src/core/core.projects.test.ts"];
+    for (const owner of [
+      "src/shared/panelActions.ts",
+      "src/shared/themeActions.ts",
+      "src/shared/appearanceActions.ts",
     ]) {
       expect(directUnitReach([owner], readers, root)).toEqual(readers);
       expect(selectLinuxReach([owner], root).run).toEqual(expect.arrayContaining(readers));
@@ -987,8 +1254,210 @@ describe("local direct unit reach", () => {
     expect(directUnitReach([...changed, broke], [broke], root)).toEqual([]);
   });
 
+  // These paths are selector inputs, not files this test reads. Keeping the directory
+  // separate avoids putting this whole suite in the reader round for each audit trigger.
+  const inFolder = (folder: string, ...names: string[]) => names.map((name) => `${folder}/${name}`);
+
+  // The Dec 14 audit (INF-13327) uses each missed source path on its own, so another
+  // file in the original change cannot hide a missing link.
+  it.each(
+    [
+      // INF-11291 and INF-12322 refreshed timings the repeats tests read at run time.
+      {
+        changed: [REACH_TIMINGS_FILE, SHARD_TIMINGS_FILE].map((file) => relative(root, file)),
+        readers: ["tests/unit-repeats.test.ts"],
+      },
+      // INF-10458 and INF-11301 changed channels answered by first mate stand-ins.
+      {
+        changed: [
+          ...inFolder("src/core/pi", "appTools.ts"),
+          ...inFolder("src/shared", "crewActionsActions.ts"),
+        ],
+        readers: [
+          "src/core/orchestrator/firstmateAgent.handoffs.test.ts",
+          "src/core/orchestrator/firstmateAgent.addressWay.test.ts",
+        ],
+      },
+      // INF-11372 split work channels across the work and tools modules.
+      {
+        changed: inFolder("src/shared", "work.ts", "workTools.ts"),
+        readers: ["src/shared/actions.test.ts", "src/shared/ipc.test.ts"],
+      },
+      // INF-12238 and INF-10421 changed card thread behavior behind the card service harness.
+      {
+        changed: inFolder("src/core/orchestrator", "cardThreads.ts", "cardMutationText.ts"),
+        readers: [
+          "src/core/orchestrator/cardThreads.test.ts",
+          "src/core/orchestrator/cardService.threads.test.ts",
+        ],
+      },
+    ].flatMap(({ changed, readers }) => changed.map((path) => ({ path, readers }))),
+  )("selects the Dec 14 audit readers for $path", ({ path, readers }) => {
+    expect(directUnitReach([path], readers, root)).toEqual(readers.toSorted());
+  });
+
+  // The app-builder-lib dependency hunk from 31641ea79d (INF-12522) changed asar's API.
+  // The semver-only hunk from 409bee92cf changes the same consumer, but not its asar resolution.
+  it.each([
+    ["asar", "-      '@electron/asar': 3.4.1\n+      '@electron/asar': 4.3.4\n", true],
+    ["semver", "-      semver: 7.7.4\n+      semver: 7.8.6\n", false],
+  ])(
+    "selects the installed-update fixture only for the asar move, not every lockfile edit (%s)",
+    (_name, patch, selected) => {
+      const reader = "tests/installed-update-fixtures.test.ts";
+      expect(directUnitReach([PNPM_LOCKFILE], [reader], root, patch)).toEqual(
+        selected ? [reader] : [],
+      );
+    },
+  );
+
+  // A phone change that uses a phrase the other phone does not fails the phrase test, which lists
+  // the apps' folders rather than naming their files: the Android change passed its branch check
+  // and held merge batch #1832 (INF-14057), and the iPhone change's branch check passed while the
+  // test failed on it (INF-14056). Each case is the files of that change that used those phrases.
+  it.each([
+    [
+      [
+        "android/app/src/main/kotlin/com/getinfinitary/app/CardMedia.kt",
+        "android/app/src/main/kotlin/com/getinfinitary/app/PhonePhotos.kt",
+      ],
+    ],
+    [
+      [
+        "ios/Infinitary/InfinitaryApp/CardMediaView.swift",
+        "ios/Infinitary/InfinitaryApp/PhoneWaitingPhotos.swift",
+      ],
+    ],
+  ])("routes the phone phrase test to the PR check for %j", (changed) => {
+    const phrases = "tests/phone-phrase-parity.test.ts";
+    for (const file of changed) expect(directUnitReach([file], [phrases], root)).toEqual([phrases]);
+    expect(selectLinuxReach(changed, root).run).toContain(phrases);
+    // An edited reader keeps its own three rounds.
+    expect(directUnitReach([...changed, phrases], [phrases], root)).toEqual([]);
+  });
+
+  // INF-14558's audit: the tests that list a phone app's folder and read every file in it, found by
+  // tracing each unit test's reads at run time. Each case is a real phone file and the walkers that
+  // read it; an Android or iPhone unit test and a desktop file are read by none of them.
+  it.each([
+    ["ios/Infinitary/Info.plist", ["tests/phone-phrase-parity.test.ts"]],
+    ["android/app/src/main/res/drawable/glance_dot.xml", ["tests/phone-phrase-parity.test.ts"]],
+    [
+      "ios/Infinitary/InfinitaryUITests/PhoneJourney+CardsCarried.swift",
+      ["tests/phone-chooser.test.ts", "tests/phone-keyboard.test.ts"],
+    ],
+    [
+      "android/app/src/androidTest/kotlin/com/getinfinitary/app/journeys/TalkComposeJourney.kt",
+      ["tests/affected-android.test.ts"],
+    ],
+    ["android/app/src/test/kotlin/com/getinfinitary/app/MessageDraftTest.kt", []],
+    ["ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/ApprovalTests.swift", []],
+    ["src/renderer/src/design/index.ts", []],
+  ])("selects the phone folder walkers that read %s", (changed, readers) => {
+    const walkers = [
+      "tests/affected-android.test.ts",
+      "tests/phone-chooser.test.ts",
+      "tests/phone-keyboard.test.ts",
+      "tests/phone-phrase-parity.test.ts",
+    ];
+    expect(directUnitReach([changed], walkers, root)).toEqual(readers);
+  });
+
+  // INF-14573: five tests read a phone file only through a path constant, an imported constant
+  // object's property, or a constant folder joined with a file name, so no literal in them names
+  // the file and a change to that file alone reached no branch check. Each case is the files that
+  // test read when INF-14558 traced every unit test's reads at run time, and a file beside them
+  // it does not read.
+  const constantReads: [string, string[], string][] = [
+    [
+      "tests/generate-messages.test.ts",
+      ["ios/Infinitary/Info.plist"],
+      "ios/Infinitary/NotificationsInfo.plist",
+    ],
+    [
+      "tests/phone-fonts.test.ts",
+      [
+        "ios/Infinitary/InfinitaryApp/Fonts/Font-licenses.txt",
+        "ios/Infinitary/InfinitaryApp/Fonts/JetBrainsMono.ttf",
+        "ios/Infinitary/InfinitaryApp/Fonts/SpaceGrotesk.ttf",
+      ],
+      "ios/Infinitary/InfinitaryApp/Assets.xcassets/Contents.json",
+    ],
+    [
+      "tests/phone-release.test.ts",
+      [
+        "ios/Infinitary/InfinitaryApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+        "ios/Infinitary/InfinitaryApp/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      ],
+      "ios/Infinitary/InfinitaryApp/Assets.xcassets/LaunchBackground.colorset/Contents.json",
+    ],
+    [
+      "tests/phone-taps.test.ts",
+      ["ios/Infinitary/InfinitaryUITests/PhoneKeys.swift"],
+      "ios/Infinitary/InfinitaryUITests/PhoneAnimationWait.swift",
+    ],
+    [
+      "src/core/phoneGlance.test.ts",
+      [
+        "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneProjectFocus.generated.json",
+        "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePush.json",
+      ],
+      "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhonePushLetters.json",
+    ],
+  ];
+  it.each(constantReads)(
+    "selects %s for the phone files it reads through a constant",
+    (reader, reads, unread) => {
+      for (const file of reads) expect(directUnitReach([file], [reader], root)).toEqual([reader]);
+      expect(directUnitReach([unread], [reader], root)).toEqual([]);
+    },
+  );
+
+  // INF-14573's replay over 400 changes on main: picking a test that joins a folder with a file name
+  // only it knows for every file in that folder added 953 picks over 302 changes, through wide
+  // folders whose few named files the test reads. The installer test copies the installer scripts
+  // it names out of scripts/; a change to the phone work list there leaves it alone.
+  it("leaves a reader of a wide folder unpicked for a file it does not name", () => {
+    expect(
+      directUnitReach(["scripts/phone-work.json"], ["tests/installer-packaging.test.ts"], root),
+    ).toEqual([]);
+  });
+
+  it("routes the constant-path readers to the PR check for the phone files they read", () => {
+    const reads = constantReads.flatMap(([, files]) => files);
+    expect(selectLinuxReach(reads, root).run).toEqual(
+      expect.arrayContaining(constantReads.map(([reader]) => reader)),
+    );
+  });
+
   it("leaves edited tests to their three rounds rather than adding a fourth", () => {
     const reader = "tests/phone-order.test.ts";
     expect(directUnitReach(["src/shared/ipc.ts", reader], [reader], root)).toEqual([]);
+  });
+});
+
+describe("every Vitest file", () => {
+  // A failed browser test leaves its picture in a git-ignored folder named
+  // like its test file; tests/mac-unit-gates.test.ts reads every file listed
+  // here, so listing that folder fails it with EISDIR.
+  it("lists a failed browser test's screenshot folder as no test file", () => {
+    const fixture = mkdtempSync(join(tmpdir(), "unit-files-"));
+    try {
+      const pictures = join(fixture, "tests/browser/__screenshots__/account-arrival.test.tsx");
+      mkdirSync(join(fixture, "src"));
+      mkdirSync(pictures, { recursive: true });
+      writeFileSync(join(fixture, "tests/browser/account-arrival.test.tsx"), "");
+      // Vitest names a failure picture by its test, each character but a letter or digit a dash, and a count.
+      writeFileSync(
+        join(
+          pictures,
+          "a-card-s-Sign-in-for-a-new-account-lands-on-the-Add-account-foot-and-starts-it-there-1.png",
+        ),
+        Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+      );
+      expect(unitFiles(fixture)).toEqual(["tests/browser/account-arrival.test.tsx"]);
+    } finally {
+      rmSync(fixture, { recursive: true, force: true });
+    }
   });
 });

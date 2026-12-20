@@ -46,6 +46,7 @@
   "batchesPanelHoldMergeWay": "Retido desde as {time}: os ajustes de mesclagem do seu projeto recusam esta forma de mesclar",
   "batchesPanelHoldRefused": "Retido desde as {time}: a mesclagem foi recusada ({detail})",
   "batchesPanelHoldRules": "Retido desde as {time}: as regras de branch do seu projeto recusam a mesclagem",
+  "batchesPanelHoldUnconfirmed": "Retido desde as {time}: a mesclagem não foi confirmada onde seu projeto fica, e a solicitação de pull continua aberta",
   "batchesPanelHours": "{hours} h {minutes} min",
   "batchesPanelInQueue": "na fila de mesclagem",
   "batchesPanelLastDay": "Último dia",
@@ -62,6 +63,7 @@
   "batchesPanelMembersLabel": "Alterações neste lote",
   "batchesPanelMerged": "mesclado",
   "batchesPanelMergedNumber": "#{number} mesclado",
+  "batchesPanelMerging": "mesclando há {duration}",
   "batchesPanelMinutes": {
     "plural": "count",
     "one": "{count} min",
@@ -166,6 +168,13 @@
   "batchesPanelStartNow": "Começar agora",
   "batchesPanelStateChecking": "Verificando desde as {time}",
   "batchesPanelStateCombining": "Combinando as alterações de novo sobre o branch principal mais recente",
+  "batchesPanelStateMergeFailing": {
+    "plural": "count",
+    "one": "Verificações aprovadas; mesclando desde as {time}. A mesclagem falhou uma vez onde o projeto fica; o app continua tentando ({detail})",
+    "many": "Verificações aprovadas; mesclando desde as {time}. A mesclagem falhou {count} vezes onde o projeto fica; o app continua tentando ({detail})",
+    "other": "Verificações aprovadas; mesclando desde as {time}. A mesclagem falhou {count} vezes onde o projeto fica; o app continua tentando ({detail})"
+  },
+  "batchesPanelStateMerging": "Verificações aprovadas; mesclando desde as {time}",
   "batchesPanelStateOpening": "Abrindo a solicitação de pull do lote",
   "batchesPanelStateQueue": "Passou nas verificações e espera na fila de mesclagem do seu projeto",
   "batchesPanelStateWaitsForWords": "Verificações aprovadas; esperando desde as {time} que o tripulante de {key} responda às suas palavras mais recentes",
@@ -237,5 +246,6 @@
   "batchesPanelWhoRule": "Uma regra onde seu projeto fica o retém, como uma revisão obrigatória.",
   "batchesPanelWhoSentBack": "{key} tirou as alterações que falharam e está corrigindo o resto.",
   "batchesPanelWhoStalled": "Nada está movendo este lote: {key} parou e nenhuma verificação está rodando.",
+  "batchesPanelWhoUnconfirmed": "Onde seu projeto fica, a mesclagem não foi confirmada. Nada foi enviado de novo: Tentar de novo envia uma nova mesclagem.",
   "batchesReadWords": "seus lotes de alterações aprovadas"
 }

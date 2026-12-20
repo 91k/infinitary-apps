@@ -21,7 +21,8 @@ You can add a project in two ways.
 
 The **Add project** row has four buttons:
 
-1. **Folder on this computer** adds a folder you already have.
+1. **Folder on this computer** adds a folder you already have on the computer where your first mate lives.
+   On a computer that controls your first mate, it names that computer, such as **Folder on Mac mini**, and takes the folder's path there.
    If the folder does not use git yet, Infinitary starts git there with an empty first commit.
 2. **GitHub repo**, **GitLab repo** or **Bitbucket repo** clones a project from where it lives.
    Pick it from **Your GitHub repos**, use **Find a repo** to search, or paste its link.
@@ -60,7 +61,7 @@ A Bitbucket project's changes are offered as pull requests, as on GitHub and Git
 A Bitbucket pull request's description carries the story as text, and its pictures stay on the card.
 A Bitbucket project can also choose batched pull requests, and its merges follow the strategies and merge queue its main branch has on bitbucket.org.
 On a Bitbucket project your crew can also read the project's pipelines and a step's log, put a release file in its Downloads, and wake on new comments on its pull request, as on GitHub and GitLab; Bitbucket offers no download of a pipeline's artifacts.
-Your sign-in stays on this computer.
+Your sign-in stays on the computer where your first mate lives.
 
 If a sign-in stops working, a card asks you to sign in again.
 Work that needs it waits until you do.
@@ -175,9 +176,9 @@ The task's details and its merge card name that branch.
 
 - **pull requests**: each change is offered as a pull request on GitHub, GitLab or Bitbucket.
 - **batched pull requests**: your approved changes are combined into one batch pull request, one commit for each change, and merged once its checks pass.
-- **local merge**: the change is merged into the project on this computer, with no pull request.
+- **local merge**: the change is merged into the project on the computer where your first mate lives, with no pull request.
 
-A project that lives only on this computer offers **local merge** alone.
+A project that lives only on the computer where your first mate lives offers **local merge** alone.
 
 When a change is ready, its crewmate brings you a merge card.
 The card's button says what it does, such as **Merge the pull request**, **Merge the branch** or **Merge in the next batch**.
@@ -193,6 +194,9 @@ Its checks still running where the project lives are cancelled, except on Bitbuc
 When nothing is moving a held batch, your first mate hears about it once and gets it moving: it nudges the repair, tries the batch again, or tells you what stops it.
 A batch waits for the checks its own pull request runs, even when each change's own branch ran none.
 When a batch waits two hours with no check started, your first mate hears about it once and offers a way out, such as turning off **Require pull request checks** for a project whose pull requests run no checks.
+Once a batch's checks pass, the **Batches** panel says **merging** instead of **checking**.
+If the merge fails where the project lives, such as during an outage there, Infinitary tries again at each look, and the batch's details say how many tries failed and the last answer it got.
+When a batch whose checks passed has still not merged half an hour later, your first mate hears about it once and tells you the way out that fits, such as waiting, stopping the batch and starting it again, or merging it yourself where the project lives.
 While a repair is working or a fix waits for your approval, the **Batches** panel shows status only (with **Review the fix** or **Open its card** when a card waits on you), and by-hand overrides stay in **Settings → Projects** under **Step in yourself**.
 The panel says what is happening, such as **repairing 14m** or **needs you 14m**, who has the next step and the repair's latest report, and shows its checks bar only while checks are running.
 Under its changes waiting, one line counts how many fit the next batch, are rebuilding, wait on a repair, wait for another change they are built on (named by its key) or are not checked yet, and names a held batch's fix waiting there, so the counts add up to the changes waiting.
@@ -205,14 +209,19 @@ Those files keep the batch's copy, the batch writes them again, and the batch pu
 **Ask before merging** decides who merges.
 It is on for a new project.
 When a crewmate offers a merge, the decision model checks your standing directions against the card and the list of changed files, not the diff.
+It also reads the card's risk drawing, so a direction can name its ratings, such as "merge a change rated low on everything without asking" or "ask me first about any change rated high on Undo"; a rating the crewmate left out never counts as low.
 If one of your directions permits this change, the app merges the offered version and shows you which direction it followed.
 If your directions say to ask, the merge waits for your click.
+When a repair changes work you already approved, such as a held batch's fix rebuilt on newer work, its new merge card is checked against your directions the same way, so a fix they cover still merges without your click.
 When no direction decides, the project setting applies.
+When you add or change a direction while a merge one of them approved still waits, the decision model reads that same version again: the merge goes on if a direction still permits it, and otherwise waits for you, with the task saying which direction changed.
 Turn it off, and work that passes the checks may merge without asking you.
 
 **Merges need a review** turns on by itself when the project's rules, or its first pull request, show that a merge waits for a person's review, and you can turn it on or off yourself.
 While it is on, each pull request opens as a draft, and **Send for review** on its merge card marks it ready for review.
 Where the project's host refuses drafts, the pull request does not open until you turn this off.
+
+With this setting off, a task can still send its existing draft for review without approving a merge.
 
 **Decision cards** decides who answers a crewmate's decision cards in this repository.
 **Ask me**, the default, waits for you on every card.
@@ -231,32 +240,14 @@ Change the line and press **Save**, or turn the switch off to leave it out.
 
 ## Settings from a project's files
 
-A repository can set its own **Scope**, **Rigor**, **Require pull request checks** and **Working branch** in `.infinitary/settings.json` on its default branch.
-
-```json
-{
-  "$schema": "https://docs.getinfinitary.com/schemas/project-settings.schema.json",
-  "scope": "The website and its blog.",
-  "rigor": "reviewed",
-  "requireChecks": true,
-  "workingBranch": "staging"
-}
-```
-
-`rigor` is `quick`, `standard` or `reviewed`, for **Quick**, **Default** or **Careful**.
-`workingBranch` names the branch new work goes into, as **Working branch** does, while the file itself is still read from the default branch.
-
-- A setting the file names shows on the project's page in **Settings → Projects** with the file and the version it came from, and changes only in the file.
-- A setting the file leaves out stays yours to change in Settings, and removing a setting from the file brings back the value Settings kept.
-- In a project of several repositories, each file sets only its own repository.
-- A change you merged yourself takes effect once it is on the default branch.
-  If it reaches the default branch from your working branch in one squashed commit, it waits for **Apply** instead.
-  Any other change waits on the repository's page with **Before**, **After** and **Apply**.
-- Tags, **Where changes go**, **Ask before merging**, **Decision cards** and the cost limit stay in Settings.
+A repository can set its own **Scope**, **Rigor**, **Require pull request checks** and **Working branch** in `.infinitary/settings.json` on its default branch, so everyone who works on it shares them.
+A setting the file names shows on the project's page with the file and the version it came from, and changes only in the file.
+A change Infinitary did not merge waits for **Apply** on the project's page.
+See [Project files](/project-files/) for each setting, an example and what stays in Settings.
 
 ## The accounts a project uses
 
-Once an account is limited with **Use on**, a project's page in **Settings → Projects** shows an **Accounts** line: the accounts its work may run on, on this computer and on your other computers.
+Once an account is limited with **Use on**, a project's page in **Settings → Projects** shows an **Accounts** line: the accounts its work may run on, on the computer where your first mate lives and on your other computers.
 To change it, open the account's menu in **Settings → Intelligence** and choose **Use on**; see [Choose which account does what](/subscriptions-and-quota/#choose-which-account-does-what).
 If no account may run the project, its work waits until one does.
 

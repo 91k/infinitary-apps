@@ -5,7 +5,13 @@ import { appToolCommandSpec } from "../../src/core/axi/appToolRegistry.ts";
 import { withAppToolWords } from "../../src/core/axi/appToolWords.ts";
 import { runTaskAxiCli } from "../../src/core/axi/cli.ts";
 import type { BoundTool, ToolOutput } from "../../src/core/session/tools.ts";
-import { bridgedCommandOf, NotPlainCommand, type PlainCommand, shellCommands } from "./commandCalls.ts";
+import { NotPlainCommand, type PlainCommand, shellCommands } from "../../src/core/axi/commandLine.ts";
+import {
+  SeatCommandRefusal,
+  type SeatCommandStep,
+  seatServing,
+} from "../../src/core/axi/seatCommands.ts";
+import { bridgedCommandOf } from "./commandCalls.ts";
 import { ShellFiles } from "./shellFiles.ts";
 
 /**
@@ -166,13 +172,18 @@ function lineKind(all: readonly ShellCall[]): ShellCall["kind"] {
   return steps.find((step) => step.kind === "malformed" || step.kind === "refused-line")?.kind ?? "file";
 }
 
-/** One plain command of a line: what it printed, its record, and the tool it reached. */
+/**
+ * One plain command of a line: what it printed, its record, and the tool it reached. Without
+ * `files` the command is a seat's own shell's (`ownShell`): it reads the files it names from the
+ * real disk at `cwd`, as the app's command process does.
+ */
 async function runCommand(
   grant: ShellGrant,
-  files: ShellFiles,
+  files: ShellFiles | undefined,
   { words, files: given }: PlainCommand,
+  cwd = "",
 ): Promise<{ stdout: string; shell: ShellCall; reached?: ReachedTool }> {
-  const onFiles = files.run(words, given ?? {});
+  const onFiles = files?.run(words, given ?? {});
   if (onFiles)
     return {
       stdout: onFiles.stdout,
@@ -191,7 +202,9 @@ async function runCommand(
   const tools = held.map((tool) => ({
     ...tool,
     run: async (sent: unknown, signal?: AbortSignal) => {
-      const params = files.withCardBody(tool.name, sent as Record<string, unknown>);
+      const params = files
+        ? files.withCardBody(tool.name, sent as Record<string, unknown>)
+        : (sent as Record<string, unknown>);
       reached = { tool: tool.name, params };
       try {
         reached.output = await tool.run(params, signal);
@@ -217,12 +230,13 @@ async function runCommand(
     })),
     "evaluation",
     async () => connection,
+    cwd,
   );
   const verbTool = def!.verbs.find((entry) => entry.verb === named.verb)?.tool;
   const fields = held.find((tool) => tool.name === verbTool)?.parameters as
     | { properties?: Record<string, { type?: unknown }> }
     | undefined;
-  const argv = files.inline(words.slice(1), fields?.properties ?? {});
+  const argv = files ? files.inline(words.slice(1), fields?.properties ?? {}) : words.slice(1);
   const { stdout, exitCode } = await withAppToolWords("commands", () => runCli(cli, argv));
   const help = argv.includes("--help") || argv.includes("-h");
   const verb = named.verb && Object.hasOwn(cli.commands, named.verb) ? named.verb : undefined;
@@ -248,13 +262,59 @@ async function runCommand(
 
 /**
  * One bridged task command, run as the stand-in runs it, for a seat whose own shell also runs
- * other programs (the intake list seat's, scripts/evals/intakeScripts.ts): what it printed and
- * its exit code. That seat's shell keeps its own files on disk, so the command reads none of the
- * stand-in's: its file store starts empty and names no file.
+ * other programs (the intake list seat's, scripts/evals/intakeScripts.ts): what it printed, its
+ * exit code, and whether it reached its tool, which a help view or a refused flag does not. That
+ * seat's shell keeps its own files on disk, so the command reads none of the stand-in's: its file
+ * store starts empty and names no file.
  */
-export async function runTaskCommand(grant: ShellGrant, words: string[]): Promise<{ stdout: string; exitCode: number }> {
+export async function runTaskCommand(
+  grant: ShellGrant,
+  words: string[],
+): Promise<{ stdout: string; exitCode: number; reached: boolean }> {
   const ran = await runCommand(grant, new ShellFiles(), { words });
-  return { stdout: ran.stdout, exitCode: ran.shell.exitCode };
+  return { stdout: ran.stdout, exitCode: ran.shell.exitCode, reached: ran.reached !== undefined };
+}
+
+/** The name a seat's own shell's task commands are recorded under (`ownShell`). */
+export const OWN_SHELL = "own_shell";
+
+/** One task command a seat's own shell ran: its launcher's name, its words and its folder. */
+const OWN_INPUT = Type.Object({
+  command: Type.String(),
+  argv: Type.Array(Type.String()),
+  cwd: Type.String(),
+});
+
+/**
+ * The task commands of a seat whose client brings its own shell (Antigravity's coding tools), in
+ * the commands arm: never served to the model, it answers each command that shell's launchers send
+ * the case's own channel (`openCaseChannel`), one command a call, through the stand-in's bridge, its
+ * files read from the real disk at the command's folder. A command the grant does not hold is
+ * refused as the app's channel refuses it.
+ */
+export function ownShell(grant: ShellGrant): BoundTool {
+  return {
+    name: OWN_SHELL,
+    label: OWN_SHELL,
+    description: "One task command a seat's own shell ran",
+    parameters: OWN_INPUT,
+    run: async (raw) => {
+      const { command, argv, cwd } = raw as { command: string; argv: string[]; cwd: string };
+      const named = bridgedCommandOf([command]);
+      const def = named ? appToolCommandSpec(named.command) : undefined;
+      const held = def && grant.appTools.some((tool) => def.verbs.some((entry) => entry.tool === tool.name));
+      if (!held)
+        return {
+          text: `error: This task has no ${command} command: it runs only where its task has that tool.\ncode: NO_TOOL\n`,
+          details: { shell: { exitCode: 1, kind: "refused-line", command } satisfies ShellCall },
+        };
+      const ran = await runCommand(grant, undefined, { words: [command, ...argv] }, cwd);
+      return {
+        text: ran.stdout,
+        details: { shell: ran.shell, ...(ran.reached ? { reached: [ran.reached] } : {}) },
+      };
+    },
+  };
 }
 
 function answer(text: string, shell: ShellCall, reached: ReachedTool[]): ToolOutput {
@@ -262,6 +322,71 @@ function answer(text: string, shell: ShellCall, reached: ReachedTool[]): ToolOut
     text: shell.exitCode === 0 ? text : `${text}\nCommand exited with code ${shell.exitCode}`,
     details: { shell, ...(reached.length ? { reached } : {}) },
   };
+}
+
+/** A refusal of the first mate's command tool with what its line did, which the runner reads before handing it on. */
+export class RecordedRefusal extends Error {
+  constructor(
+    message: string,
+    readonly details: { shell: ShellCall; reached: ReachedTool[] },
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * The first mate's own command tool over its typed `tools`, as the app serves it, each answer
+ * recorded as the shell stand-in records a crewmate's, so one runner and one scorer read both.
+ */
+export function seatShell(tools: readonly BoundTool[]): BoundTool {
+  return {
+    ...(seatServing(tools, undefined).tools[0] as BoundTool),
+    run: async (raw, signal) => {
+      const reached: ReachedTool[] = [];
+      const recorded = tools.map(
+        (tool): BoundTool => ({
+          ...tool,
+          run: async (params, inner) => {
+            const call: ReachedTool = { tool: tool.name, params: params as Record<string, unknown> };
+            reached.push(call);
+            try {
+              call.output = await tool.run(params, inner);
+              return call.output;
+            } catch (error) {
+              call.refusal = error instanceof Error ? error.message : String(error);
+              throw error;
+            }
+          },
+        }),
+      );
+      const command = seatServing(recorded, undefined).tools[0] as BoundTool;
+      try {
+        const output = await command.run(raw, signal);
+        const steps = output.details?.commands as SeatCommandStep[];
+        return { ...output, details: { ...output.details, shell: seatCall(steps), reached } };
+      } catch (error) {
+        if (!(error instanceof SeatCommandRefusal)) throw error;
+        throw new RecordedRefusal(error.message, { shell: seatCall(error.steps), reached });
+      }
+    },
+  };
+}
+
+/** What one line of the first mate's commands was, in the stand-in's own terms. */
+function seatCall(steps: readonly SeatCommandStep[]): ShellCall {
+  const calls = steps.map(
+    ({ kind, command, verb, tool, params, refused }): ShellCall => ({
+      exitCode: kind === "malformed" || refused ? 1 : 0,
+      kind,
+      command,
+      ...(verb ? { verb } : {}),
+      ...(tool ? { tool } : {}),
+      ...(params ? { params } : {}),
+    }),
+  );
+  if (calls.length === 0) return { exitCode: 2, kind: "refused-line" };
+  if (calls.length === 1) return calls[0]!;
+  return { exitCode: calls.at(-1)!.exitCode, kind: lineKind(calls), steps: calls };
 }
 
 /** The run of the command before this one; the next waits for it (see `runCli`). */

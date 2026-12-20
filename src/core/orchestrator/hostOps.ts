@@ -37,6 +37,7 @@ import {
 } from "@shared/taskQueue";
 import { type CrewStop, isUnstartedWork } from "@shared/tasks";
 import { TERMINAL_STEP_OP } from "@shared/terminalStep";
+import { seatTool, seatWords } from "../axi/appToolWords";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
@@ -60,6 +61,7 @@ function startWaitRefusal(
   handle: string,
   blockers: TaskRecord[],
   audience: "tool" | "captain",
+  backlog = false,
 ): string {
   const named = blockers.map(
     (blocker) =>
@@ -69,13 +71,17 @@ function startWaitRefusal(
   if (audience !== "tool") return waits;
   const plural = (list: TaskRecord[]) => (list.length === 1 ? "" : "s");
   const dead = blockers.filter((blocker) => blocker.status === "dropped");
+  if (dead.length === 0 && backlog) {
+    // i18n-exempt: served to the first mate's start tools, never shown to a person
+    return `${waits} It waits in the backlog, so nothing starts it by itself: when that work closes done you are told, and ${seatTool("update_task")} start_now with reason naming that close starts it. When only part of that work gives what it needs, split that part into its own task; remove a wait with ${seatTool("link_tasks")} remove only when it names the wrong task. Dropping a blocker never clears its wait.`;
+  }
   if (dead.length === 0) {
-    return `${waits} It starts when that work closes, or on batched pull requests when the work it builds on is approved to merge, unless its needs_merge names that work. When only part of that work gives what it needs, split that part into its own task or fold this task into it; remove a wait with link_tasks remove only when it names the wrong task. Dropping a blocker never clears its wait. ${softHoldWords("start-waits", "firstmate")}`;
+    return `${waits} It starts when that work closes, or on batched pull requests when the work it builds on is approved to merge, unless its needs_merge names that work. When only part of that work gives what it needs, split that part into its own task or fold this task into it; remove a wait with ${seatTool("link_tasks")} remove only when it names the wrong task. Dropping a blocker never clears its wait. ${seatWords(softHoldWords("start-waits", "firstmate"))}`;
   }
   const key = record.key || record.id;
   const edges = dead.map((blocker) => `blocks ${blocker.key || blocker.id} -> ${key}`).join(", ");
   const rest = dead.length < blockers.length ? "; it can start once the rest is done" : "";
-  return `${waits} Dropped work never clears a wait: remove the dead edge${plural(dead)} ${edges} with link_tasks remove${rest}.`;
+  return `${waits} Dropped work never clears a wait: remove the dead edge${plural(dead)} ${edges} with ${seatTool("link_tasks")} remove${rest}.`;
 }
 
 /**
@@ -760,7 +766,7 @@ export class HostOps {
     this.core.intake.graphChanged();
     return {
       ok: true,
-      text: `Moved ${handle} back to the backlog: its turn stops and its work stays. Nothing wakes it until update_task start_now or the captain's Start.`,
+      text: `Moved ${handle} back to the backlog: its turn stops and its work stays. Nothing wakes it until ${seatTool("update_task")} start_now or the captain's Start.`,
     };
   }
 
@@ -874,6 +880,20 @@ export class HostOps {
    * makes before its first await. `handle` names the task as the one the
    * answer goes to reads it.
    */
+  /**
+   * Why the first mate's start of started work in the backlog is refused:
+   * an uncleared wait holds it, as it holds open work's start (INF-15889,
+   * part backlog-waits). The captain's own Start is never refused here.
+   */
+  backlogStartRefusal(record: TaskRecord, handle: string): string | undefined {
+    const blockers = this.core.options.tasks.graph
+      .blockers(record.id)
+      .filter((blocker) => !TaskService.blockerCleared(blocker));
+    return blockers.length > 0
+      ? startWaitRefusal(record, handle, blockers, "tool", true)
+      : undefined;
+  }
+
   startRefusal(
     record: TaskRecord,
     audience: "tool" | "captain",
@@ -887,9 +907,9 @@ export class HostOps {
       return audience === "captain"
         ? m.taskStartWithFirstmate({ task: handle })
         : // i18n-exempt: served to the first mate's start tools, never shown to a person
-          `${handle} is assigned to you and was handed to you already; no crewmate starts on it. ${FIRSTMATE_TASK_CLOSE_WORDS}`;
+          `${handle} is assigned to you and was handed to you already; no crewmate starts on it. ${seatWords(FIRSTMATE_TASK_CLOSE_WORDS)}`;
     if (record.status !== "open" || record.kind !== "work") {
-      return `Cannot start ${handle} now: it is ${describeStatus(record)}, not queued work.${record.status === "dropped" ? (audience === "tool" ? " On the captain’s request, use update_task start_again to create a replacement." : " Use Start again on its record to create a replacement.") : ""}`;
+      return `Cannot start ${handle} now: it is ${describeStatus(record)}, not queued work.${record.status === "dropped" ? (audience === "tool" ? ` On the captain’s request, use ${seatTool("update_task")} start_again to create a replacement.` : " Use Start again on its record to create a replacement.") : ""}`;
     }
     // The Firstmate finishes a pending Start; nobody else starts it twice.
     const awaitsFirstmate = audience === "tool" && this.pendingStarts.has(record.id);
@@ -905,6 +925,10 @@ export class HostOps {
     if (!this.core.options.tasks.graph.tagStartable(record))
       return tagWaitRefusal(handle, audience);
     return undefined;
+  }
+
+  private automaticReadsHours(): { automaticReadsHours?: true } {
+    return this.core.options.automaticReadsHours?.() ? { automaticReadsHours: true } : {};
   }
 
   private tellFirstmate(
@@ -931,6 +955,7 @@ export class HostOps {
             : {}),
           ...(from ? { from } : {}),
           ...(panel ? { panel } : {}),
+          ...this.automaticReadsHours(),
         },
       },
       "agent",
@@ -977,6 +1002,7 @@ export class HostOps {
           task: { id: record.id, key: record.key || record.id, title: record.title },
           at: this.core.now(),
           waits,
+          ...this.automaticReadsHours(),
         },
       },
       "agent",

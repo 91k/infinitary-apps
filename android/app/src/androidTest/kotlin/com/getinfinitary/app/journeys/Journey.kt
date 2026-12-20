@@ -114,12 +114,40 @@ abstract class Journey {
         return out.toString()
     }
 
-    /** The app's own screen: launched fresh, from the launcher, with no earlier join (the runner uninstalls it). */
+    /**
+     * The app's own screen: launched fresh, from the launcher, with no earlier join (the runner uninstalls it). A launch
+     * clears the app's task, so a window the app already showed closes while the new one opens, and for a moment both
+     * are on the screen: a node found on the closing one goes stale once its activity is destroyed, a second later on a
+     * slow emulator, and a tap on it throws. So the launch returns only once each window it replaced is gone and the
+     * new one is resumed.
+     */
     protected fun launch() {
         val intent = instrumentation.targetContext.packageManager.getLaunchIntentForPackage(PACKAGE)!!
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val launched = intent.component!!.className
+        val replaced = openWindows(launched).keys
         instrumentation.targetContext.startActivity(intent)
+        val deadline = SystemClock.uptimeMillis() + LAUNCH_MS
+        while (true) {
+            val open = openWindows(launched)
+            if (replaced.none { it in open } && open.any { (window, stage) -> stage == Stage.RESUMED && window !in replaced }) break
+            if (SystemClock.uptimeMillis() >= deadline) fail("The app's new window never replaced the one it showed: $open")
+            SystemClock.sleep(100)
+        }
         assertTrue("The app never came forward", device.wait(Until.hasObject(By.pkg(PACKAGE).depth(0)), LAUNCH_MS))
+    }
+
+    /** Each activity named `name` the app has not destroyed, with its stage, read on the main thread that owns the monitor. */
+    private fun openWindows(name: String): Map<Activity, Stage> {
+        val open = mutableMapOf<Activity, Stage>()
+        instrumentation.runOnMainSync {
+            val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+            for (stage in Stage.values()) {
+                if (stage == Stage.DESTROYED) continue
+                monitor.getActivitiesInStage(stage).filter { it.javaClass.name == name }.forEach { open[it] = stage }
+            }
+        }
+        return open
     }
 
     /** Brings the app back from the launcher as a person's tap on its icon does: the same window starts again. */
@@ -214,8 +242,13 @@ abstract class Journey {
             if (shown == null && CardNodes.toTop(device) && runCatching { card()?.text }.getOrNull() == title) return
             val pager = waitFor(By.res("card-pager"), 2_000) ?: return@repeat
             val before = rowPlace()
-            val chevrons = pager.children.filter { it.isClickable }
-            chevrons.lastOrNull()?.click()
+            // The pager is drawn again as the row of cards changes, and a node gone by then throws before any touch is
+            // sent (UiObject2.getAccessibilityNodeInfo), so the next turn of the loop finds the pager again.
+            try {
+                pager.children.filter { it.isClickable }.lastOrNull()?.click()
+            } catch (_: StaleObjectException) {
+                return@repeat
+            }
             // The chevron turns the row in an animation waitForIdle does not wait for. While it runs both cards' titles
             // show, and the first found is the card being left, which then slides away; read then, it names the wrong
             // card and the next press turns the row back. So the title is read once the pager names the row's new place
@@ -260,6 +293,32 @@ abstract class Journey {
 
     protected fun waitForGone(selector: BySelector, timeout: Long = WAIT_MS): Boolean = device.wait(Until.gone(selector), timeout)
 
+    /**
+     * INF-14041, the captain's picks: Settings shows one side at a time under a switch, First mate (the computer's rows)
+     * as it opens and This phone (Notifications, Appearance, Secrets approvals, About), which this shows. A late row moves
+     * the switch as it moves a row (`tapSettingsRow`), so the press goes the same way: down once the switch has stood
+     * still, lifted only with it still under the finger. The switch stays on screen after the press, so the press counts
+     * once the First mate side's computer row has gone.
+     */
+    protected fun showThisPhoneSide() {
+        val side = By.res("settings-side-phone")
+        val firstMate = By.res("settings-computer")
+        requireVisible(side, "the switch's This phone side")
+        val deadline = SystemClock.uptimeMillis() + SETTINGS_ROW_MS
+        while (SystemClock.uptimeMillis() < deadline && exists(firstMate)) {
+            val before = placeOf(side)
+            SystemClock.sleep(STILL_MS)
+            val place = placeOf(side)
+            if (place == null || place != before) continue
+            val down = SystemClock.uptimeMillis()
+            touch(MotionEvent.ACTION_DOWN, place, down)
+            val under = placeOf(side)?.contains(place.centerX(), place.centerY()) == true
+            touch(if (under) MotionEvent.ACTION_UP else MotionEvent.ACTION_CANCEL, place, down)
+            if (under) waitForGone(firstMate)
+        }
+        settingsReveal(By.res("settings-about"), "This phone's About row")
+    }
+
     /** True once something matches, without waiting longer than the app takes to draw. */
     protected fun exists(selector: BySelector): Boolean = device.hasObject(selector)
 
@@ -270,23 +329,34 @@ abstract class Journey {
     }
 
     /**
+     * What `use` reads from or does to the node `find` answers, found again whenever the app replaced that node first, as
+     * a card the computer sends again or a body that draws in does. A found node is a reference to what the screen held
+     * at the find: UiAutomator waits for the app to settle before each read of it, and a node gone by then throws
+     * StaleObjectException before anything is read or any touch is sent (`UiObject2.getAccessibilityNodeInfo`), so a
+     * second find never presses anything twice. `find` fails on its own when nothing shows; a node replaced each time it
+     * is found fails once `timeout` is spent.
+     */
+    protected fun <T> withLatest(why: String, timeout: Long = WAIT_MS, find: () -> UiObject2, use: (UiObject2) -> T): T {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (true) {
+            try {
+                return use(find())
+            } catch (gone: StaleObjectException) {
+                if (SystemClock.uptimeMillis() >= deadline) throw AssertionError("$why left the window each time it was found\n${dump()}", gone)
+            }
+        }
+    }
+
+    /**
      * Taps a control the app may draw again between its find and the tap, such as the message area's newest round, which
-     * the conversation page read at each reach replaces with the page's own round. UiAutomator throws
-     * StaleObjectException before it sends any touch to a node gone by the tap, so finding it again taps once; a control
-     * still gone each time fails once the wait is spent.
+     * the conversation page read at each reach replaces with the page's own round.
      */
     protected fun tapRedrawn(selector: BySelector, timeout: Long = WAIT_MS) {
         val deadline = SystemClock.uptimeMillis() + timeout
-        while (true) {
-            val target = waitFor(selector, maxOf(0L, deadline - SystemClock.uptimeMillis()))
+        withLatest("$selector", timeout, find = {
+            waitFor(selector, maxOf(0L, deadline - SystemClock.uptimeMillis()))
                 ?: fail("Nothing to tap: $selector\n${dump()}").let { error("unreachable") }
-            try {
-                target.click()
-                return
-            } catch (gone: StaleObjectException) {
-                if (SystemClock.uptimeMillis() >= deadline) throw AssertionError("$selector left the window each time it was found\n${dump()}", gone)
-            }
-        }
+        }) { it.click() }
     }
 
     /**
@@ -451,6 +521,23 @@ abstract class Journey {
             activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).firstOrNull()
         }
         return activity
+    }
+
+    /**
+     * The emulator in dark or light, as the iPhone's `appearance-dark` and `appearance-light` set the simulator's. A change
+     * makes the activity again, and a key pressed before the new one is resumed goes to the old window, which drops it, so a
+     * change waits for a new resumed activity. The resumed activity is compared, not the focused window: an open sheet is a
+     * window of its own and holds the focus.
+     */
+    protected fun night(dark: Boolean) {
+        val asked = if (dark) "yes" else "no"
+        val before = resumedActivity()
+        val changes = !device.executeShellCommand("cmd uimode night").trim().endsWith(asked)
+        device.executeShellCommand("cmd uimode night $asked")
+        if (before != null && changes) {
+            if (!CardNodes.waitUntil(WAIT_MS) { resumedActivity().let { it != null && it !== before } }) fail("The activity was never made again after night mode turned $asked\n${dump()}")
+        }
+        device.waitForIdle()
     }
 
     protected fun settingsWindows(): Int = instrumentation.uiAutomation.windows.count { findSettings(it.root) != null }

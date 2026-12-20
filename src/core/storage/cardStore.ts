@@ -23,13 +23,12 @@ import {
   savedAnswerer,
 } from "@shared/cards";
 import { type CardEnded, cardEndedSchema, SETTLED_BY_REPLY_ACTION_ID } from "@shared/endedCard";
-import { inLanguage } from "@shared/i18n/current";
-import { SOURCE_LANGUAGE } from "@shared/i18n/languages";
+import { englishOf } from "@shared/i18n/said";
 import { heldMerges } from "@shared/mergeHeld";
-import { pastCardEndingWords } from "@shared/pastCard";
+import { pastCardEndingSaid } from "@shared/pastCard";
 import { type KeptPutOff, keptPutOffSchema } from "@shared/putOff";
 import type { TaskCardRow } from "@shared/tasks";
-import { THROUGH_THE_COMMAND, type Through } from "@shared/through";
+import { type MarkedThrough, markedThroughOf } from "@shared/through";
 import { throughNow } from "../askedFromTheCommand";
 import {
   ACTION_OBSERVATIONS,
@@ -148,8 +147,8 @@ export type CardResolution = {
   carried?: ChoiceCarriedRecord;
   /** Exact offer dispatched at the closing interaction, when capture exists. */
   offer?: CardObservationPayload<"offer">;
-  /** The choice came from the captain's own command, `infinitary-axi`, not the window. */
-  through?: Through;
+  /** The choice came from the captain's own command, `infinitary-axi`, or a call's voice, not the window. */
+  through?: MarkedThrough;
   by?: "host"; // The app's Decision cards choice: `host:<id>` on the row, `action` its id.
 };
 
@@ -473,7 +472,7 @@ export class CardStore {
     });
   }
 
-  /** The choice that closes a card; one the captain's command made is marked so (`throughNow`). */
+  /** The choice that closes a card; one the captain's command or a call's voice made is marked so (`throughNow`). */
   resolve(cardId: string, chosenAction: string, answers?: readonly CardAnswer[]): void {
     this.db
       .prepare(
@@ -531,7 +530,7 @@ export class CardStore {
   /**
    * The cards resolved at or after `since`, newest first, each without its
    * words: what choosing among them reads. A reader that shows only some of
-   * them reads those whole with `resolutionOf`, so the words of the rest -
+   * them reads those whole with `resolutionsOf`, so the words of the rest -
    * every card the captain answered in a busy few hours - are never read
    * (the first mate's context build, INF-3957).
    */
@@ -549,7 +548,7 @@ export class CardStore {
       chosen_action: string;
       resolved_at: number;
     }[];
-    const actionsOf = prepared(this.db, ACTION_OBSERVATIONS);
+    const actionsOf = this.actionsOfEach(rows.map((row) => row.id));
     const offerActionsOf = prepared(
       this.db,
       `SELECT json_extract(payload_json, '$.actions') AS actions FROM card_observations
@@ -560,7 +559,7 @@ export class CardStore {
       let offerId: string | null | undefined;
       try {
         offerId = closingAction(
-          actionsOf.all(row.id) as ObservationRow[],
+          actionsOf.get(row.id) ?? [],
           row.chosen_action,
           row.resolved_at,
         )?.offerId;
@@ -587,6 +586,22 @@ export class CardStore {
     });
   }
 
+  /**
+   * Each of these cards' action observations in one read, each card's in
+   * `seq` order as `ACTION_OBSERVATIONS` reads one card's.
+   */
+  private actionsOfEach(cardIds: readonly string[]): Map<string, ObservationRow[]> {
+    const byCard = new Map<string, ObservationRow[]>(cardIds.map((id) => [id, []]));
+    if (cardIds.length === 0) return byCard;
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "SELECT * FROM card_observations WHERE card_id IN (SELECT value FROM json_each(?)) AND kind = 'action' ORDER BY card_id, seq",
+    ).all(JSON.stringify(cardIds)) as ObservationRow[];
+    for (const row of rows) byCard.get(row.card_id)?.push(row);
+    return byCard;
+  }
+
   /** One resolution whole, words and closing offer included, as `resolvedSince` reads it. */
   resolutionOf(cardId: string): CardResolution | undefined {
     const row = prepared(
@@ -596,7 +611,27 @@ export class CardStore {
     return row ? this.resolutionOfRow(row) : undefined;
   }
 
-  private resolutionOfRow(row: ResolvedRow): CardResolution | undefined {
+  /** `resolutionOf` of each of these cards, two reads for the lot; a card with none is absent. */
+  resolutionsOf(cardIds: readonly string[]): Map<string, CardResolution> {
+    const byCard = new Map<string, CardResolution>();
+    if (cardIds.length === 0) return byCard;
+    const rows = prepared(
+      this.db,
+      // i18n-exempt: SQL, never shown to a person
+      "SELECT * FROM cards WHERE id IN (SELECT value FROM json_each(?)) AND resolved_at IS NOT NULL AND chosen_action IS NOT NULL",
+    ).all(JSON.stringify(cardIds)) as ResolvedRow[];
+    const actions = this.actionsOfEach(rows.map((row) => row.id));
+    for (const row of rows) {
+      const resolution = this.resolutionOfRow(row, actions.get(row.id) ?? []);
+      if (resolution) byCard.set(row.id, resolution);
+    }
+    return byCard;
+  }
+
+  private resolutionOfRow(
+    row: ResolvedRow,
+    actions?: ObservationRow[],
+  ): CardResolution | undefined {
     const card = fromRow(row);
     if (!card) return undefined;
     const answers = row.answers_json
@@ -604,7 +639,7 @@ export class CardStore {
       : undefined;
     const action = row.chosen_action.replace(/^host:/, "");
     const closing = closingAction(
-      prepared(this.db, ACTION_OBSERVATIONS).all(card.id) as ObservationRow[],
+      actions ?? (prepared(this.db, ACTION_OBSERVATIONS).all(card.id) as ObservationRow[]),
       action,
       row.resolved_at,
     );
@@ -614,6 +649,7 @@ export class CardStore {
       ? (prepared(this.db, OFFER_OBSERVATION).get(offerId, card.id) as ObservationRow | undefined)
       : undefined;
     const offer = offerRow ? observationOf(offerRow) : undefined;
+    const through = markedThroughOf(row.resolved_through);
     return {
       card,
       action,
@@ -622,7 +658,7 @@ export class CardStore {
       ...(carried ? { carried } : {}),
       ...(offer?.kind === "offer" ? { offer: offer.payload } : {}),
       ...(answers?.success && answers.data.length > 0 ? { answers: answers.data } : {}),
-      ...(row.resolved_through === THROUGH_THE_COMMAND ? { through: THROUGH_THE_COMMAND } : {}),
+      ...(through ? { through } : {}),
     };
   }
 
@@ -747,13 +783,34 @@ export class CardStore {
    * Every card a task showed, newest first, for the record's Cards row
    * (FI3-579 piece 1): the rows filed under the task plus any `extraIds` its
    * timeline names (a Firstmate decision's card carries no task of its own).
-   * A closed card reads as the version last seen, with how it ended; a purged
-   * card is simply absent. Pure read.
+   * A closed card reads as the version last seen, with how it ended in
+   * English beside the fact it was worded from, which a window or phone words
+   * in its own language (docs/i18n.md, "Saved facts"); a purged card is
+   * simply absent. Pure read. `evidence` is the task's observations its
+   * record read already holds (`observationsForTask`), which a closed card
+   * reads in place of its own read.
    */
-  forTask(taskId: string, extraIds: readonly string[] = []): TaskCardRow[] {
+  forTask(
+    taskId: string,
+    extraIds: readonly string[] = [],
+    evidence?: readonly CardObservation[],
+  ): TaskCardRow[] {
+    const byCard = new Map<string, CardObservation[]>();
+    for (const observation of evidence ?? []) {
+      const own = byCard.get(observation.cardId);
+      if (own) own.push(observation);
+      else byCard.set(observation.cardId, [observation]);
+    }
+    // A card's rows can sit outside the task's (a first mate decision filed
+    // under no task, a host card raised again for another task), so a card
+    // reads from the shared ones only when they are every row it has.
+    const ownEvidence = (cardId: string) => {
+      const own = byCard.get(cardId);
+      return own && own.length === this.evidence.observationCount(cardId) ? own : undefined;
+    };
     const ids = new Set(
       (
-        this.db.prepare("SELECT id FROM cards WHERE task_id = ?").all(taskId) as { id: string }[]
+        prepared(this.db, "SELECT id FROM cards WHERE task_id = ?").all(taskId) as { id: string }[]
       ).map((row) => row.id),
     );
     for (const id of extraIds) ids.add(id);
@@ -776,8 +833,9 @@ export class CardStore {
         });
         continue;
       }
-      const past = this.past(id);
+      const past = this.past(id, ownEvidence(id));
       if (!past) continue;
+      const ending = pastCardEndingSaid(past);
       rows.push({
         created: card.createdAt,
         row: {
@@ -785,7 +843,8 @@ export class CardStore {
           kind: cardWord(past),
           title: past.title,
           state: "closed",
-          ending: inLanguage(SOURCE_LANGUAGE, () => pastCardEndingWords(past)),
+          ending: englishOf(ending),
+          endingSaid: ending,
           at: past.ending.at,
         },
       });
@@ -841,15 +900,17 @@ export class CardStore {
    * else the offer its closing interaction chose from, else the newest
    * offer, else the row itself - how it ended, the answers he submitted and
    * its thread. Absent for an unknown or still open card. Pure read.
+   * `evidence`, when a caller already read it, is every observation of the
+   * card, oldest first.
    */
-  past(cardId: string): PastCard | undefined {
+  past(cardId: string, evidence?: readonly CardObservation[]): PastCard | undefined {
     const row = this.row(cardId) as
       | (Row & { chosen_action: string | null; answers_json: string | null })
       | undefined;
     if (!row || row.resolved_at === null) return undefined;
     const card = fromRow(row);
     if (!card) return undefined;
-    const observations = this.observations(cardId).filter(
+    const observations = (evidence ?? this.observations(cardId)).filter(
       (entry) => !row.lifecycle_id || entry.lifecycleId === row.lifecycle_id,
     );
     const closing = observations.findLast(
@@ -1070,6 +1131,7 @@ export class CardStore {
       this.db.prepare("DELETE FROM card_observations WHERE task_id = ?").run(taskId);
       this.db.prepare("DELETE FROM cards WHERE task_id = ?").run(taskId);
     })();
+    this.evidence.forgetConverted();
   }
 
   deleteEvidenceFor(cardIds: readonly string[]): void {

@@ -1,5 +1,14 @@
 {
   "uiButtonPending": "Đang xử lý…",
+  "uiCallConnecting": "Đang kết nối…",
+  "uiCallControls": "Cuộc gọi với thuyền phó",
+  "uiCallEnd": "Kết thúc cuộc gọi",
+  "uiCallMute": "Tắt tiếng",
+  "uiCallMuted": "Đã tắt tiếng",
+  "uiCallMutedKey": "Đã tắt tiếng · phím {key} phải mở micro",
+  "uiCallSpoken": "Nói trong cuộc gọi",
+  "uiCallStart": "Gọi thuyền phó",
+  "uiCallUnmute": "Bật tiếng",
   "uiCardFind": "Tìm trong thẻ này",
   "uiCardFindClose": "Đóng tìm kiếm",
   "uiCardFindCount": "{current} / {total}",
@@ -9,6 +18,7 @@
   "uiCardFindPrevious": "Kết quả trước",
   "uiCardKindAttention": "Cần chú ý",
   "uiCardKindDecision": "Quyết định",
+  "uiCardKindEnded": "Đã kết thúc",
   "uiCardKindNote": "Ghi chú",
   "uiCardKindTask": "Tác vụ",
   "uiCardListAside": {
@@ -96,7 +106,7 @@
   "uiSlotHigh": "Khó",
   "uiSlotLow": "Đơn giản",
   "uiSlotMedium": "Thường",
-  "uiSlotPremium": "Cao cấp",
+  "uiSlotPremium": "Theo yêu cầu",
   "uiSubscriptionPinModel": "Ghim mô hình",
   "uiSubscriptionUnpinModel": "Bỏ ghim mô hình",
   "uiTaskFactsAllDone": "Đã xong hết",
@@ -140,6 +150,7 @@
   "uiTaskPriorityNormal": "Bình thường",
   "uiTaskPriorityUrgent": "Khẩn cấp",
   "uiTaskResourceRun": "Lượt chạy",
+  "uiTaskResourceRunDisk": "đang chờ dung lượng đĩa · còn trống {space} GB",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "đứng đầu hàng chờ · còn trống {processors} bộ xử lý và {memory} GB"

@@ -1,12 +1,34 @@
 import type { TaskActivityLine, TaskDetail } from "../tasks.ts";
-import { wordedLine } from "./said.ts";
+import type { TimelineReading } from "../timeline.ts";
+import { englishOf, wordedLine } from "./said.ts";
 
 /**
  * A record's Activity with each line the app saved as a fact worded now, in
- * the process's language (docs/i18n.md, "Saved facts"), and the timeline
- * reading of each such line's event with it; a panel reads the words.
+ * the process's language (docs/i18n.md, "Saved facts"), the timeline reading
+ * of each such line's event with it, and each reading that opens with the
+ * app's own words (`textSaid`); a panel reads the words.
  */
 export function wordedActivity(detail: TaskDetail): TaskDetail {
+  const lines = wordedLines(detail);
+  if (!lines.timeline?.some((reading) => reading.textSaid)) return lines;
+  return { ...lines, timeline: lines.timeline.map(wordedReading) };
+}
+
+/**
+ * A reading whose text opens with `textSaid`'s English, such as a card's
+ * ending, with that opening worded now and the rest, such as the card's
+ * author's note, kept as written. A reading whose text does not open with
+ * that English, as from a home whose catalog words it otherwise, keeps it.
+ */
+function wordedReading({ textSaid, ...reading }: TimelineReading): TimelineReading {
+  if (!textSaid || reading.text === null) return reading;
+  const english = englishOf(textSaid);
+  if (!english || !reading.text.startsWith(english)) return reading;
+  const worded = wordedLine({ text: english, said: textSaid });
+  return { ...reading, text: worded + reading.text.slice(english.length) };
+}
+
+function wordedLines(detail: TaskDetail): TaskDetail {
   // Each worded line's English, by its event, so the timeline reading the
   // record draws for that event shows the same words (`entry.summary`).
   const english = new Map<number, { from: string; to: string }>();
@@ -45,4 +67,20 @@ export function wordedActivity(detail: TaskDetail): TaskDetail {
     };
   });
   return { ...detail, activityLog, ...(timeline ? { timeline } : {}) };
+}
+
+/**
+ * A record's Cards row with each closed card's ending worded now, in the
+ * process's language, from the fact the home saved beside its English
+ * (`endingSaid`), as the past card's own line words it; the record's frame
+ * shows the words it is given.
+ */
+export function wordedCardEndings(detail: TaskDetail): TaskDetail {
+  if (!detail.cards.some((card) => card.endingSaid)) return detail;
+  const cards = detail.cards.map(({ endingSaid, ...card }) =>
+    endingSaid && card.ending !== undefined
+      ? { ...card, ending: wordedLine({ text: card.ending, said: endingSaid }) }
+      : card,
+  );
+  return { ...detail, cards };
 }

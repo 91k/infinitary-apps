@@ -11,15 +11,17 @@ source:
   "#take-back-a-message":
     "582900af3a0f234f"
   "#add-pictures-and-files":
-    "57015463a538c14c"
+    "87bff9dba19626ee"
   "#talk-instead-of-typing":
     "3adc744187b46873"
+  "#call-your-first-mate":
+    "7ecc50eb7213885f"
   "#answer-it-on-a-card":
     "677d2fa50dbf1d37"
   "#the-whole-conversation":
     "4b139bdd46dd4da0"
   "#choosing-its-model":
-    "72df05391e84e110"
+    "1c170c380fa1cb10"
   "#keep-its-computer-on":
     "08c683de7b7b2fe4"
 title: Le second
@@ -88,6 +90,9 @@ Avant l'envoi, chaque image attend dans la zone avec un aperçu, son nom et sa t
 Laissez le pointeur sur l'aperçu, ou atteignez-le avec Tab, pour voir l'image en plus grand juste au-dessus de la zone.
 Cliquez dessus ou appuyez sur Entrée pour l'ouvrir en grand : les flèches parcourent les autres images en attente, **Retirer du message** retire de votre message celle qui est affichée, et Échap la ferme.
 
+Un long texte collé ou un fichier texte en attente dans la zone s’ouvre aussi : cliquez sur son nom, ou atteignez-le avec Tab et appuyez sur Entrée, pour le lire en entier avant l’envoi.
+Son nombre de lignes et sa taille s’affichent en haut, avec **Retirer du message**, et Échap le ferme ; les autres fichiers, comme un PDF, ne s’ouvrent pas depuis la zone.
+
 ### Parler au lieu de taper {#talk-instead-of-typing}
 
 Appuyez sur la touche de dictée, ou maintenez-la, pour parler.
@@ -96,6 +101,33 @@ Sous Linux et Windows, la touche est Ctrl droite.
 Ce que vous dites est transformé en texte sur votre ordinateur, et vous pouvez le modifier avant de l’envoyer.
 Vous pouvez parler aussi longtemps qu'il le faut : toutes les deux minutes environ, les mots déjà dits entrent dans le message pendant qu'Infinitary continue d'écouter. Après 20 minutes, il arrête d'écouter, garde chaque mot et l'indique sous la zone du message ; l'appui que vous vouliez pour arrêter ne relance rien.
 Pour changer la touche, ou désactiver la dictée, utilisez **Dictée** dans [Réglages → Général](/fr/settings/#general).
+
+### Appeler votre second {#call-your-first-mate}
+
+Pendant un appel, vous parlez à voix haute avec votre second, et il vous répond à voix haute.
+Il sait quelle carte est devant vous et fait ce que vous demandez, comme pour un message tapé.
+Lors d’un appel depuis votre ordinateur, il parcourt aussi vos cartes dès que vous le demandez : la carte suivante, précédente ou la prochaine nouvelle, une carte d’après son titre, faire défiler la carte devant vous, l’agrandir, son fil et les onglets d’une carte de tâche, et mettre la carte devant vous de côté ou ramener toutes les cartes.
+Il répond aussi pour toi à la carte au premier plan : il choisit des options, tape dans ses champs et sa zone de réponse, répond dans son fil et appuie sur un bouton en disant ses mots ; un bouton qui attend ton clic, comme une fusion, reste à toi.
+Cela marche avec tous les modèles de voix en direct sauf GPT-Live, qui ne fait que parler.
+
+Choisissez d’abord un modèle de voix en direct dans Réglages → **Intelligence** → **Modèles** → **Voix en direct**.
+On y trouve les voix que vos connexions atteignent : Grok Voice avec un abonnement Grok, les modèles en direct de Gemini avec une clé Gemini que vous y ajoutez, GPT-Live et GPT-Realtime avec une [API personnalisée](/fr/subscriptions-and-quota/#custom-api) qui utilise votre clé OpenAI à `https://api.openai.com/v1`, Nova Sonic avec un compte Amazon Bedrock, et Grok Voice via OpenRouter.
+Votre premier choix chez chaque fournisseur montre ce qui lui est envoyé et qui facture l’appel.
+Chaque choix passe ensuite un court appel de test, et le modèle n’est gardé que si cet appel fonctionne.
+**Désactiver les appels**, au même endroit, oublie ce choix.
+
+Pour appeler, appuyez sur l’icône de téléphone au bout de la zone de message vide, ou appuyez sur ⌥⌘C (Ctrl+Alt+C sous Linux et Windows).
+Pendant l’appel :
+
+- La zone de message gagne une ligne avec **Raccrocher**, le niveau de la voix, la durée de l’appel et **Couper le micro**, et vous pouvez toujours taper.
+- Appuyez brièvement sur la touche de dictée pour couper ou rétablir le micro ; micro coupé, maintenez-la pour parler.
+- Quand les Réglages ou une [carte agrandie](/fr/cards-and-decisions/#maximizing-a-card) couvrent la zone de message, la barre du haut garde la durée de l’appel, **Couper le micro** et **Raccrocher**.
+- Ce que vous avez dit et ce que votre second répond s’affichent au-dessus de la zone de message, et restent dans la conversation sous forme de texte ; le son n’est jamais gardé.
+
+Pour raccrocher, appuyez sur **Raccrocher** ou de nouveau sur ⌥⌘C ; Échap ne termine jamais un appel.
+Si un appel est coupé ou ne peut pas démarrer, une ligne sous la zone de message dit pourquoi, avec un bouton pour la suite.
+Les apps iPhone, iPad et Android appellent votre second de la même façon, en passant par votre ordinateur ([iPhone et iPad](/fr/iphone-and-ipad/#talk-to-your-first-mate)).
+Ce qu’un appel envoie, et à qui, se trouve dans [Ce qui quitte votre ordinateur](/fr/what-leaves-your-computer/#calls-with-your-first-mate).
 
 ### Lui répondre sur une carte {#answer-it-on-a-card}
 
@@ -132,6 +164,8 @@ Votre second répond grâce à l’un de vos abonnements.
 Pour choisir le modèle, ouvrez Réglages → Intelligence et utilisez **Modèle du second**.
 **Auto (selon les abonnements)** laisse Infinitary choisir parmi ce que proposent vos abonnements.
 Un changement s’applique la prochaine fois que votre second est inactif.
+Passer d’un modèle à un autre de votre abonnement Claude, ou entre deux de vos autres abonnements comme Codex et GitHub Copilot, garde sa conversation.
+Passer de votre abonnement Claude à un autre commence une nouvelle conversation : votre second reçoit un court résumé de ses derniers tours, et Activité indique qu’il commence une nouvelle conversation.
 
 Si vous avez deux comptes chez le même fournisseur, la ligne indique **Modèle et compte du second**, et vous pouvez aussi choisir le compte.
 Le travail de votre équipage peut privilégier un autre compte : utilisez **Privilégier pour le travail de l’équipage** dans le menu de ce compte.

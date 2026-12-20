@@ -1,12 +1,13 @@
 import { join } from "node:path";
 import type { KeptFilesKeep } from "@shared/keptFiles";
+import { removeStaging } from "../session/stagingFolders";
 import type { KeptWorkingFiles } from "./keptWorkingFiles";
 import { keptLeftoversNote } from "./keptWorkingFiles";
 import { APP_KEPT_PARTS, leftoverNames, removedWords, removeTaskLeftovers } from "./taskLeftovers";
 
 export { APP_KEPT_PARTS } from "./taskLeftovers";
 
-import type { AppPaths } from "../paths";
+import { type AppPaths, crewmateSessionsDir } from "../paths";
 import type { TaskRetentionFields } from "../storage/taskRecords";
 import { TaskService } from "./taskService";
 
@@ -17,7 +18,8 @@ import { TaskService } from "./taskService";
  * `crewmates/<taskId>/` go, unless a live task still builds on it, was
  * filed from it, waits on it, carries its work on or retries it on a
  * stronger model, directly or through earlier tasks. The parts the app
- * keeps for itself stay.
+ * keeps for itself stay, but for its sessions' staged skills, which go then
+ * on every computer whatever the person chose to keep (#1997).
  */
 
 export const CLOSED_TASK_FILES_KEPT_MS = 7 * 24 * 60 * 60 * 1000;
@@ -159,10 +161,12 @@ export class ClosedTaskFiles {
   /**
    * The first pass reads every close a week old. A later one reads only
    * the closes that turned a week old since the last pass, and the tasks
-   * that pass left: held by live work then, not cleared yet, or waiting for
-   * a computer in reach now. A task comes due only by its close aging or
-   * its holder letting go, so that is every task that can have come due,
-   * read without the whole record.
+   * that pass left: held by live work then but not now, not cleared yet, or
+   * waiting for a computer in reach now. A task comes due only by its close
+   * aging or its holder letting go, so that is every task that can have
+   * come due, read without the whole record; a task still held is never
+   * due, so it is not read again (INF-15578 measured 3,202 such reads on
+   * each close).
    */
   private async pass(): Promise<void> {
     const now = this.options.now();
@@ -189,8 +193,9 @@ export class ClosedTaskFiles {
       )
       .map(([id]) => id);
     for (const id of freed) this.heldThere.delete(id);
+    const letGo = [...this.held].filter((id) => !held.has(id));
     const left = tasks.retentionFields([
-      ...new Set([...this.held, ...this.retry, ...back.flatMap(([, ids]) => [...ids]), ...freed]),
+      ...new Set([...letGo, ...this.retry, ...back.flatMap(([, ids]) => [...ids]), ...freed]),
     ]);
     // Only once read: a pass that failed before reads its window again.
     this.lastPassAt = now;
@@ -204,6 +209,9 @@ export class ClosedTaskFiles {
       if (!closedTaskFilesDue(record, held, now)) continue;
       const key = `${record.id}@${record.closedAt}`;
       if (this.cleared.has(key)) continue;
+      // Not working files: they go whatever the Keep working files choice,
+      // and while the computer that ran the task is out of reach (#1997).
+      await removeStaging(crewmateSessionsDir(this.options.paths, record.id));
       const placed = this.options.placed;
       if (record.deviceId && placed && !placed.inReach(record.deviceId)) {
         this.wait(record.deviceId, record.id);

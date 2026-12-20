@@ -2,7 +2,13 @@ import { type FeedLine, reportSummary, taskFeedKind } from "@shared/feed";
 import { formatNumber } from "@shared/i18n/format";
 import { englishOf, type Said, said, saidLine, saidPart, saidSchema } from "@shared/i18n/said";
 import { slotSchema } from "@shared/modelSlots";
-import { crewProblem, retriedProblemLine, typedFailureOf } from "@shared/plainProblem";
+import {
+  crewProblemSaid,
+  failureRetryOf,
+  retriedProblemLine,
+  typedFailureOf,
+  unretriedProblemSaid,
+} from "@shared/plainProblem";
 import { droppedSaid } from "../orchestrator/settleWords";
 import type { ActivityStore } from "../storage/activityStore";
 import type { TaskEvent } from "../storage/taskEventStore";
@@ -83,14 +89,6 @@ function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value : undefined;
 }
 
-/** The honest retry's outage a failure recorded (`recordTurnFailure`'s `retry`). */
-function retryOf(value: unknown): { failures: number; since: number; stuck?: boolean } | undefined {
-  if (!value || typeof value !== "object") return undefined;
-  const { failures, since, stuck } = value as Record<string, unknown>;
-  if (typeof failures !== "number" || typeof since !== "number") return undefined;
-  return { failures, since, ...(stuck === true ? { stuck: true } : {}) };
-}
-
 export function taskFeedLine(record: FeedSubject, event: TaskEvent): FeedLine | null {
   if (!event.feed) return null;
   const data = event.data ?? {};
@@ -116,18 +114,33 @@ export function taskFeedLine(record: FeedSubject, event: TaskEvent): FeedLine | 
       // feed says what it means (the vocabulary's error row). A turn that
       // failed on a task that lives on (recordTurnFailure marks it
       // non-fatal) reads differently from a task that failed for good.
-      const problem = crewProblem(text(data.error) ?? event.text, typedFailureOf(data));
-      const retry = retryOf(data.retry);
-      const line = retry
-        ? retriedProblemLine(problem, retry)
-        : saidPart(data.fatal === false ? "feedProblem" : "feedFailed", { problem });
+      const fatal = data.fatal !== false;
+      const error = text(data.error) ?? event.text;
+      const typed = typedFailureOf(data);
+      const retry = failureRetryOf(data.retry);
+      // Only the honest retry tries again, and its line says so; any other
+      // failure, fatal or not, in words no rule names says who hears it.
+      // Only a crewmate's turn or merge leaves its task alive after a failure,
+      // and a later return to the queue clears the assignee, never who heard it.
+      const problem = retry
+        ? crewProblemSaid(error, typed)
+        : unretriedProblemSaid(error, typed, !fatal || Boolean(record.assignee));
+      const words = typeof problem === "string" ? problem : englishOf(problem);
       // A custom connection's refused request keeps the server's own reason
       // beside its words (docs/custom-api.md, "P1: guarded transport"): the
       // line closes with it, so a person reads what the server objected to.
+      // A fact fills a blank one level deep, so the line it closes holds words.
       const reason = text(data.serverReason);
-      if (reason) fact = said("feedServerReason", { line, reason });
-      else if (typeof line === "string") written = line;
-      else fact = line;
+      if (retry) {
+        const line = retriedProblemLine(words, retry);
+        if (reason) fact = said("feedServerReason", { line, reason });
+        else written = line;
+      } else if (reason) {
+        const line = saidPart(fatal ? "feedFailed" : "feedProblem", { problem: words });
+        fact = said("feedServerReason", { line, reason });
+      } else {
+        fact = said(fatal ? "feedFailed" : "feedProblem", { problem });
+      }
       break;
     }
     case "landed":

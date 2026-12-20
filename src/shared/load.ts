@@ -39,6 +39,12 @@ export const loadRunSchema = z.object({
     })
     .optional(),
   /**
+   * A waiting run its line holds because the disk holding its task's work reads
+   * under the disk floor: that disk's free bytes. It starts once the disk reads
+   * above the floor. Absent otherwise, and from an older computer (`load-disk-hold.md`).
+   */
+  diskFreeBytes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
+  /**
    * Milliseconds since the run joined the line, read on the computer that owns
    * the line from its own saved join time, so no two computers' clocks are compared.
    */
@@ -61,17 +67,64 @@ export const loadRunSchema = z.object({
   processesLeft: z.number().int().positive().optional(),
 });
 export type LoadRun = z.infer<typeof loadRunSchema>;
-export const loadSnapshotSchema = z.object({ runs: z.array(loadRunSchema) });
+const crewBytesSchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+/**
+ * The kernel held a task's programs at the crew's memory ceiling, or stopped
+ * one of them, on a Linux computer whose systemd groups task programs
+ * (`docs/helper.md`, "Task programs in groups of their own"; `load-crew-memory.md`),
+ * or Windows refused one more memory there (`docs/windows.md`, "Task programs
+ * under one memory ceiling"; `load-crew-refused.md`).
+ */
+export const crewMemoryEventSchema = z.object({
+  /** Unique to this event on the computer that saw it, across its restarts. */
+  id: z.string().min(1).max(64),
+  taskId: z.string().min(1),
+  kind: z.enum(["held", "stopped"]),
+  /**
+   * A held event where Windows refused a program's allocation past the
+   * ceiling instead of slowing it. Absent elsewhere and from an older computer.
+   */
+  refused: z.literal(true).optional(),
+  /** The command or program the app started for the task, capped; absent when none could be named. */
+  program: z.string().max(200).optional(),
+  /** The stopped program's last measured memory, or the held task's programs' memory together. */
+  memoryBytes: crewBytesSchema,
+  ceilingBytes: crewBytesSchema,
+  /** Milliseconds since that computer saw it, on its own clock. */
+  agoMs: crewBytesSchema,
+});
+export type CrewMemoryEvent = z.infer<typeof crewMemoryEventSchema>;
+export const loadSnapshotSchema = z.object({
+  runs: z.array(loadRunSchema),
+  /**
+   * Where the computer holds task programs under the crew's memory ceiling:
+   * the ceiling and what its kernel did there in the last ten minutes. Absent
+   * elsewhere and from an older computer.
+   */
+  crew: z
+    .object({ ceilingBytes: crewBytesSchema, events: z.array(crewMemoryEventSchema).max(200) })
+    .optional(),
+});
 export type LoadSnapshot = z.infer<typeof loadSnapshotSchema>;
 /**
  * What tells one snapshot's runs from another's, leaving out each run's age,
- * quiet stretch and the room its line last compared: they move on every reading, so a
- * change here means the runs moved. The room still reaches the task record
- * through the two-second resource feed, which sends every reading.
+ * quiet stretch, the room its line last compared and how much its held disk has free,
+ * keeping only that the disk holds it: they move on every reading, so a change here
+ * means the runs moved. The room and free disk still reach the task record through
+ * the two-second resource feed, which sends every reading.
  */
 export function loadRunsKey(runs: readonly LoadRun[]): string {
   return JSON.stringify(
-    runs.map(({ ageMs: _age, runningMs: _running, quietMs: _quiet, free: _free, ...run }) => run),
+    runs.map(
+      ({
+        ageMs: _age,
+        runningMs: _running,
+        quietMs: _quiet,
+        free: _free,
+        diskFreeBytes,
+        ...run
+      }) => (diskFreeBytes === undefined ? run : { ...run, diskHeld: true }),
+    ),
   );
 }
 /** Unknown retains last-known runs, explicitly stale, rather than implying they ended. */
@@ -110,14 +163,45 @@ export const loadEndedRunSchema = z.object({
   peakBytes: wholeSchema.optional(),
   /** How many readings measured it running; 0 when none did. */
   readings: z.number().int().nonnegative(),
+  /**
+   * The app on that computer restarted while it ran, so its peak and readings
+   * count only the readings since the restart (`load-ended-restart.md`).
+   * Absent for a run read from its start, and from an older computer.
+   */
+  countedSinceRestart: z.literal(true).optional(),
   /** Milliseconds since it left the line. */
   endedAgoMs: wholeSchema,
   /** From joining the line to its admission or, when its wrapper was never told to start it, to its end; absent when its join time was never saved. */
   waitedMs: wholeSchema.optional(),
   /** From its admission to its end; absent when its wrapper was never told to start it or its admission time was never saved. */
   ranMs: wholeSchema.optional(),
+  /**
+   * It left waiting because its task moves, and keeps its place until the move
+   * ends (`load-moved-places.md`): how much of its passing window it had used
+   * when it left, absent when it was never first in line. Absent for every
+   * other run, and from an older computer.
+   */
+  place: z.object({ windowUsedMs: wholeSchema.optional() }).optional(),
 });
 export type LoadEndedRun = z.infer<typeof loadEndedRunSchema>;
+
+/**
+ * A place a run kept when it left a line for its task's move, given back to the
+ * line of the computer where the task continues once the move ends
+ * (`load-moved-places.md`). Lengths on the home's clock, read when the order
+ * goes, so the line places its join time on its own clock.
+ */
+export const loadPlaceSchema = z.object({
+  /** The run that left, by the id its first line gave it. */
+  id: z.string().uuid(),
+  taskId: z.string().min(1),
+  demand: loadDemandSchema,
+  /** From its first join to now: a claim taking the place keeps this wait. */
+  waitedMs: wholeSchema,
+  /** How much of its passing window it had used, absent when it was never first in line. */
+  windowUsedMs: wholeSchema.optional(),
+});
+export type LoadPlace = z.infer<typeof loadPlaceSchema>;
 
 export { LOAD_COMMAND } from "./loadCommand.ts";
 export const LOAD_ORDER = "inf:computer:load";
@@ -129,6 +213,9 @@ export const LOAD_ORDER = "inf:computer:load";
  * arrival order; an older home sends none, so every task there reads as normal.
  * Each answer also carries the runs that left that line since the home last
  * kept them, and the next order names the ones the home kept (`load-ended-runs.md`).
+ * The order carries the places of runs that left a line for their task's move
+ * and continue here, and the answer names the ones this line holds
+ * (`load-moved-places.md`).
  */
 export const loadOrders = {
   [LOAD_ORDER]: {
@@ -143,6 +230,12 @@ export const loadOrders = {
          * (`load-ended-runs.md`), which it then stops answering.
          */
         endedKept: z.array(z.string().uuid()).optional(),
+        /**
+         * The places of runs that left a line for their task's move, whose move
+         * ended with the task on this computer (`load-moved-places.md`); sent,
+         * empty or not, only to a computer that lists the change.
+         */
+        places: z.array(loadPlaceSchema).optional(),
       }),
     ]),
     response: loadSnapshotSchema.extend({
@@ -151,6 +244,11 @@ export const loadOrders = {
        * yet; an older home reads past them, and an older computer sends none.
        */
       ended: z.array(loadEndedRunSchema).optional(),
+      /**
+       * The ids of the order's `places` this line holds or already gave to a
+       * claim, so the home stops sending them; absent to an order without `places`.
+       */
+      placed: z.array(z.string().uuid()).optional(),
     }),
   },
 } as const;
@@ -163,22 +261,25 @@ export function loadRunWords(run: LoadRun, computer: string): string {
       ? `${m.uiTaskResourceRunProgramEnded({ computer, processes: run.processesLeft })} · ${demand}`
       : `Running on ${computer} · ${demand}`;
   const reason =
-    run.reason === "pressure"
-      ? "memory pressure"
-      : run.reason === "unavailable"
-        ? "readings unavailable"
-        : run.reason === "capacity" && run.free
-          ? m.uiTaskResourceRunFree({
-              processors: run.free.cpu,
-              memory: formatNumber(run.free.memoryBytes / 1024 ** 3, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              }),
-            })
-          : `${run.ahead} ahead`;
+    run.diskFreeBytes !== undefined
+      ? m.uiTaskResourceRunDisk({ space: gigabytes(run.diskFreeBytes) })
+      : run.reason === "pressure"
+        ? "memory pressure"
+        : run.reason === "unavailable"
+          ? "readings unavailable"
+          : run.reason === "capacity" && run.free
+            ? m.uiTaskResourceRunFree({
+                processors: run.free.cpu,
+                memory: gigabytes(run.free.memoryBytes),
+              })
+            : `${run.ahead} ahead`;
   const waited = run.ageMs === undefined ? undefined : loadWaitedWords(run.ageMs);
   const priority = loadPriorityWords(run.priority);
   return `Waiting in line to run on ${computer} · ${priority ? `${priority} · ` : ""}${waited ? `${waited} · ` : ""}${reason} · ${demand}`;
+}
+
+function gigabytes(bytes: number): string {
+  return formatNumber(bytes / 1024 ** 3, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 /** A waiting run's task priority, which ranks it in its line, in words; none for normal (2). */

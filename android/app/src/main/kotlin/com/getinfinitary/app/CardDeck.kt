@@ -188,6 +188,7 @@ internal fun CardDeck(
     val reach by session.reach.collectAsState()
     val changesOff by session.changesOff.collectAsState()
     val inReach = reach == PhoneReach.InReach
+    val computer = session.mac.collectAsState().value.name
     val canChange = inReach && changesOff == null
     // Animations removed in the phone's settings: the deck settles with no motion, the card darkens and a chip names the
     // choice where it would have travelled, and cards trade places with a cut.
@@ -282,7 +283,7 @@ internal fun CardDeck(
     }
     LaunchedEffect(canChange) {
         if (!canChange) menu = null
-        drop(hold.reachChanged(canChange)) { if (inReach) null else PhoneMessages.`phoneCardsSwipeNotSentOutOfReach`() }
+        drop(hold.reachChanged(canChange)) { if (inReach) null else PhoneMessages.`phoneCardsSwipeNotSentOutOfReach`(`computer` = computer) }
     }
     // Leaving the app and turning the switch off send a held choice at once.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -331,7 +332,7 @@ internal fun CardDeck(
         is PhoneSwipeOutcome.PressNote -> outcome.label
         PhoneSwipeOutcome.PutAside -> card.value["corner"]["label"].text ?: PhoneMessages.`cardLeaveAside`()
         is PhoneSwipeOutcome.OpenMenu -> PhoneMessages.`phoneCardsSwipeChoose`()
-        is PhoneSwipeOutcome.Resist -> outcome.reason.words ?: PhoneSwipeWait.of(card, state, inReach)?.words
+        is PhoneSwipeOutcome.Resist -> outcome.reason.words(computer) ?: PhoneSwipeWait.of(card, state, inReach)?.words
     }
 
     fun pick(row: PhoneSwipeMenuRow) {
@@ -399,8 +400,13 @@ internal fun CardDeck(
         val at = round.indexOf(shownId)
         if (round.size > 1 && at >= 0) show(round[(at + by + round.size) % round.size])
     }
+    // The effect below outlives the composition that ran it, so the chords call the turn each composition makes: one kept
+    // from the first walked the cards and the shown card the deck first drew. A lambda, never `::turn`, which Compose keeps
+    // from the first composition.
+    val turnHere: (Int) -> Unit = { by -> turn(by) }
+    val turnNow by rememberUpdatedState(turnHere)
     DisposableEffect(pagerKeys) {
-        val turns: (Int) -> Unit = { turn(it) }
+        val turns: (Int) -> Unit = { turnNow(it) }
         val undoes: () -> Boolean = { undo() }
         pagerKeys?.turn = turns
         pagerKeys?.undo = undoes
@@ -421,8 +427,10 @@ internal fun CardDeck(
     var walk by remember { mutableStateOf(PhoneNewWalk()) }
     val isNew: (PhoneCard) -> Boolean = { card -> card.panelEntryId?.let { panels?.isNew(it) == true } ?: !card.currentUpdateSeen }
     fun showNew() { walk.press(showable, top, isNew)?.let { press -> walk = press.walk; show(press.card.id) } }
+    // A lambda, never `::showNew`, as in Home's row (`CardRow`): that reference kept the cards the deck first drew.
+    val pressNew: () -> Unit = { showNew() }
     // Ctrl+Alt+Shift+] shows the next new card, as the row's New does and as ⌥⇧⌘] does on the desktop.
-    val freshPress by rememberUpdatedState(::showNew)
+    val freshPress by rememberUpdatedState(pressNew)
     DisposableEffect(pagerKeys) {
         val mine: () -> Unit = { freshPress() }
         pagerKeys?.fresh = mine
@@ -626,7 +634,7 @@ internal fun CardDeck(
                     }
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (walk.unshown(showable, top, isNew).isNotEmpty()) NewCards(walk.fresh(showable, top, isNew).size, ::showNew)
+                    if (walk.unshown(showable, top, isNew).isNotEmpty()) NewCards(walk.fresh(showable, top, isNew).size, pressNew)
                 }
             }
         }

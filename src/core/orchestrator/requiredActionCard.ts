@@ -10,6 +10,7 @@ import {
 } from "@shared/terminalStep";
 import type { CardStore } from "../storage/cardStore";
 import { stepWaits } from "../tasks/stepWaits";
+import type { ProjectShares } from "../tasks/tagProjects";
 import type { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 
@@ -24,9 +25,14 @@ export type RequiredActionProvenance = {
   waitingOn?: (taskId: string) => string[];
   /**
    * How the step's tag wait ended (docs/required-actions.md, "A step's waits"): the tag found
-   * holding the work it waited for, or the titles of the waits no tag will hold.
+   * holding the work it waited for, the titles of the waits no tag will hold, or for work
+   * merged in more than one project each title merged apart from the rest (`projectShares`).
    */
-  waitEnded?: (taskId: string) => { tag?: string; unmerged?: string[] };
+  waitEnded?: (taskId: string) => {
+    tag?: string;
+    unmerged?: string[];
+    apart?: { task: string; project: string; rest: string }[];
+  };
   /** A computer's name by the id a terminal step names it with; absent, the card shows the id. */
   computerName?: (id: string) => string;
   /**
@@ -48,6 +54,7 @@ export function requiredActionProvenance(
       return {
         ...(waits.tag ? { tag: waits.tag } : {}),
         ...(waits.unmerged ? { unmerged: waits.unmerged.map((wait) => wait.title) } : {}),
+        ...(waits.projects ? { apart: apartLines(waits.projects) } : {}),
       };
     },
     computerName: (id) => tasks.delivery.terminalComputers.name(id),
@@ -60,6 +67,13 @@ export function requiredActionProvenance(
         }
       : {}),
   };
+}
+
+/** Each wait merged apart from the project holding the most merges, the first share (`projectShares`). */
+function apartLines([rest, ...apart]: ProjectShares) {
+  return apart.flatMap((share) =>
+    share.merged.map((task) => ({ task: task.title, project: share.project, rest: rest.project })),
+  );
 }
 
 /**
@@ -86,10 +100,31 @@ export function requiredActionCard(
   const first = requirements[0];
   if (!first) throw new Error("A required action has no requirements.");
   const e = escapeCardText;
-  const manual = requirements.every((entry) => entry.action.completion.kind === "manual");
   const ranCompletes = requirements.every((entry) => entry.action.completion.kind === "terminal");
+  // The captain's word finishes every step but one a device's version
+  // confirms, a command's step too (`completionAllowed`): someone who ran the
+  // command by hand, or in a window Run in Terminal skips, finishes it there.
+  const byHand = requirements.every((entry) => entry.action.completion.kind !== "device-version");
   const terminal = terminalOf(action);
   const site = crewBrowserSite(action);
+  const confirm = {
+    id: "confirm",
+    // One button for every step that carries a command, whichever completes it.
+    label: terminal
+      ? m.cardRequiredActionTerminalIRanIt()
+      : first.action.completion.kind === "manual"
+        ? first.action.completion.label
+        : "I completed it",
+    // Where its exit completes the step, Run in Terminal stays its default,
+    // and on a website step the crew's browser is.
+    variant: ranCompletes || site ? ("secondary" as const) : ("primary" as const),
+    ...(ranCompletes || site ? {} : { default: true }),
+    effect: {
+      kind: "host" as const,
+      op: "confirm-required-action" as const,
+      arg: `${taskId}:${action.generation}`,
+    },
+  };
   const ended = provenance?.waitEnded?.(taskId);
   const name = provenance?.computerName ?? ((id: string) => id);
   const files = stepFiles(action, provenance);
@@ -112,6 +147,9 @@ export function requiredActionCard(
           (title) => `<p>${saidMark(said("cardRequiredActionNothingMerged", { task: title }))}</p>`,
         )
         .join("") +
+      (ended?.apart ?? [])
+        .map((apart) => `<p>${saidMark(said("cardRequiredActionMergedApart", apart))}</p>`)
+        .join("") +
       requirements
         .map(
           ({ action: entry, source, corrections }) =>
@@ -124,10 +162,9 @@ export function requiredActionCard(
       "<p>If this fails, paste the output below and choose It failed.</p>" +
       (ranCompletes
         ? saidMark(said("cardRequiredActionTerminalCompletes"), "p")
-        : manual
+        : byHand
           ? "<p>Your confirmation runs nothing.</p>"
-          : "<p>Your first mate will check a fresh connection from this computer. Opening Settings does not complete this action.</p>") +
-      (terminal ? COPY_SCRIPT : ""),
+          : "<p>Your first mate will check a fresh connection from its own computer. Opening Settings does not complete this action.</p>"),
     actions: [
       {
         id: "defer",
@@ -138,16 +175,20 @@ export function requiredActionCard(
       { id: "failed", label: "It failed", variant: "secondary" },
       // Like It failed, a choice with no effect: it reaches the first mate in
       // the card's thread, which starts the task that does the step
-      // (docs/required-actions.md, "A step on a website").
+      // (docs/required-actions.md, "A step on a website"). It is the default,
+      // since website work is the crew's; the done button stays for a step
+      // the captain already did.
       ...(site
         ? [
             {
               id: REQUIRED_ACTION_CREW_BROWSER,
               label: site.label,
-              variant: "secondary" as const,
+              default: true,
+              variant: "primary" as const,
             },
           ]
         : []),
+      ...(ranCompletes ? [confirm] : []),
       // Each window drops it unless it stands in front of one of `on`
       // (`terminalStepPress`); the step's own press, not a confirmation.
       ...(terminal
@@ -171,23 +212,8 @@ export function requiredActionCard(
         : []),
       ...(ranCompletes
         ? []
-        : manual
-          ? [
-              {
-                id: "confirm",
-                label:
-                  first.action.completion.kind === "manual"
-                    ? first.action.completion.label
-                    : "I completed it",
-                default: true,
-                variant: "primary" as const,
-                effect: {
-                  kind: "host" as const,
-                  op: "confirm-required-action" as const,
-                  arg: `${taskId}:${action.generation}`,
-                },
-              },
-            ]
+        : byHand
+          ? [confirm]
           : [
               {
                 id: "devices",
@@ -210,7 +236,8 @@ export function terminalOf(action: CaptainAction | undefined): RequiredActionTer
 }
 
 /**
- * The command whole, in mono, with Copy, then where Run in Terminal opens it
+ * The command whole, in mono, marked as text to take out so the card frame
+ * draws its Copy (docs/card-authoring.md, "Text to take out"), then where Run in Terminal opens it
  * and the folder and version it runs in: every window shows this, so a
  * window that cannot open the terminal still carries the exact text.
  */
@@ -222,9 +249,7 @@ function terminalBlock(
   const computers = terminal.on.map(name).join(", ");
   return (
     `<figure data-inf-terminal-command aria-label="${e(terminal.command.split("\n")[0] ?? "")}">` +
-    `<pre class="inf-mono">${e(terminal.command)}</pre>` +
-    // i18n-exempt: HTML attributes, not words
-    saidMark(said("cardNoteCopy"), "button", 'type="button" data-inf-copy') +
+    `<pre class="inf-mono" data-inf-copy>${e(terminal.command)}</pre>` +
     "</figure>" +
     saidMark(said("cardRequiredActionTerminalWhere", { computers }), "p") +
     (terminal.folder
@@ -239,13 +264,6 @@ function terminalBlock(
       : "")
   );
 }
-
-/**
- * Copy selects the command's own text and copies the selection: a card's
- * frame has no clipboard permission of its own, and a selection copy needs none.
- */
-const COPY_SCRIPT =
-  "<script>document.querySelectorAll('[data-inf-terminal-command]').forEach(function(f){var b=f.querySelector('[data-inf-copy]'),p=f.querySelector('pre');if(!b||!p)return;b.addEventListener('click',function(){var r=document.createRange();r.selectNodeContents(p);var s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');});});</script>";
 
 /**
  * The website a step the captain confirms is done on, with the label of its

@@ -86,7 +86,6 @@ class LanguagesJourney : TalkJourney() {
         picture("language-$tag-move-card")
         if (tag == "ja") {
             val notNow = actions.keys().asSequence().first { it.startsWith("not-now") }
-            // The card's WebView body draws after the buttons and can push Not now off screen.
             reveal(By.res("card-action-$notNow"), "the move card's Not now button")
             waitUntilEnabled(By.res("card-action-$notNow"), "Not now")
             tap(By.res("card-action-$notNow"))
@@ -139,6 +138,7 @@ class LanguagesJourney : TalkJourney() {
     /** Appearance, opened at its top, where Theme and Back are. */
     private fun openAppearance() {
         tap(By.res("settings-button"))
+        showThisPhoneSide()
         tapSettingsRow("settings-appearance")
         requireVisible(By.res("phone-theme"), "Appearance's Theme")
     }
@@ -153,12 +153,16 @@ class LanguagesJourney : TalkJourney() {
     private fun pseudoLanguage() {
         speak("en-XA")
         tap(By.res("settings-button"))
-        for (row in listOf("settings-computer", "settings-appearance")) {
-            fact("$row is a catalog word") {
-                val words = wordsIn(requireVisible(By.res(row), row))
-                requireThat(words.startsWith("["), "$row reads \"$words\"")
-            }
+        // The computer's row carries its own name, so the switch's two sides and This phone's rows are the catalog words read.
+        fun catalogWords(row: String) = fact("$row is a catalog word") {
+            val words = wordsIn(requireVisible(By.res(row), row))
+            requireThat(words.startsWith("["), "$row reads \"$words\"")
         }
+        catalogWords("settings-side-computer")
+        catalogWords("settings-side-phone")
+        showThisPhoneSide()
+        catalogWords("settings-appearance")
+        catalogWords("settings-about")
         tapSettingsRow("settings-appearance")
         revealLanguage()
         fact("Words on Appearance come from the catalog and fit the screen") {
@@ -187,19 +191,29 @@ class LanguagesJourney : TalkJourney() {
         }
         // Focus is read from every node, not only those on the screen: the sheet scrolls a focused row in over a few frames,
         // and a visible-only lookup missed Language while it was still scrolling in on a busy 320x640 emulator.
-        fun languageFocused() = focused().any { it.startsWith("settings-language ") }
+        // While that scroll runs, a walk of the tree can also read no focused node at all, and on the 320x640 emulator one
+        // read found Language and the next, with no key between, did not, so Tab went past it. Each step is decided from one
+        // read, taken once it finds the focused node.
+        fun settledFocus(): List<String> {
+            var found = focused()
+            soon(5_000) { found = focused(); found.isNotEmpty() }
+            return found
+        }
+        fun onLanguage(focus: List<String>) = focus.any { it.startsWith("settings-language ") }
         fact("The keyboard reaches Language and opens the system's language page") {
             requireVisible(By.res("settings-language"))
             // Each theme tile is a stop of its own before Text size and Language.
             val stops = mutableListOf<String>()
+            var focus = settledFocus()
             repeat(30) {
-                if (!languageFocused()) {
+                if (!onLanguage(focus)) {
                     device.pressKeyCode(KeyEvent.KEYCODE_TAB)
                     device.waitForIdle()
-                    stops += focused().joinToString(" + ").ifEmpty { "nothing" }
+                    focus = settledFocus()
+                    stops += focus.joinToString(" + ").ifEmpty { "nothing" }
                 }
             }
-            requireThat(languageFocused(), "The keyboard never reached Language; Tab by Tab the focus went ${stops.joinToString(" → ")}")
+            requireThat(onLanguage(focus), "The keyboard never reached Language; Tab by Tab the focus went ${stops.joinToString(" → ")}")
             device.pressEnter()
             requireThat(device.wait(Until.hasObject(By.pkg("com.android.settings")), 20_000), "Enter on Language opened no system Settings")
         }

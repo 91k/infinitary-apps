@@ -1,5 +1,14 @@
 {
   "uiButtonPending": "處理中…",
+  "uiCallConnecting": "連線中…",
+  "uiCallControls": "與你的大副通話",
+  "uiCallEnd": "結束通話",
+  "uiCallMute": "靜音",
+  "uiCallMuted": "已靜音",
+  "uiCallMutedKey": "已靜音 · 右側 {key} 可開啟麥克風",
+  "uiCallSpoken": "通話中所說",
+  "uiCallStart": "呼叫你的大副",
+  "uiCallUnmute": "取消靜音",
   "uiCardFind": "在這張卡片中尋找",
   "uiCardFindClose": "關閉尋找",
   "uiCardFindCount": "第 {current} 個，共 {total} 個",
@@ -9,6 +18,7 @@
   "uiCardFindPrevious": "上一個相符項目",
   "uiCardKindAttention": "注意",
   "uiCardKindDecision": "決定",
+  "uiCardKindEnded": "已結束",
   "uiCardKindNote": "筆記",
   "uiCardKindTask": "任務",
   "uiCardListAside": {
@@ -96,7 +106,7 @@
   "uiSlotHigh": "困難",
   "uiSlotLow": "簡單",
   "uiSlotMedium": "普通",
-  "uiSlotPremium": "頂級",
+  "uiSlotPremium": "隨需",
   "uiSubscriptionPinModel": "釘選模型",
   "uiSubscriptionUnpinModel": "取消釘選模型",
   "uiTaskFactsAllDone": "全部完成",
@@ -140,6 +150,7 @@
   "uiTaskPriorityNormal": "普通",
   "uiTaskPriorityUrgent": "緊急",
   "uiTaskResourceRun": "執行",
+  "uiTaskResourceRunDisk": "等待磁碟空間 · 閒置 {space} GB",
   "uiTaskResourceRunFree": {
     "plural": "processors",
     "other": "排在最前 · 閒置 {processors} 個處理器和 {memory} GB"

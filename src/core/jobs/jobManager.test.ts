@@ -2,16 +2,19 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { belowTaskScore } from "../../../tests/helpers/belowTaskScore";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { captureLoginPath, resetLoginPathForTests } from "../hostEnv";
 import { plantProgram, writeLoginShellStub } from "../loginShellStub";
 import { renderWake } from "../orchestrator/wakes";
 import { initOverflowDir } from "../overflow";
 import { windowsBash } from "../pi/windowsBash";
+import { processesFromPs } from "../placed/processResources";
 import { JobEnds } from "../session/conversationRules";
 import { openInMemoryDatabase } from "../storage/db";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
 import { JobStore } from "../storage/jobStore";
+import { TASK_OOM_SCORE_ADJ } from "../taskPrograms";
 import {
   type JobExit,
   JobManager,
@@ -19,6 +22,7 @@ import {
   NO_BASH,
   NO_GIT_BASH,
   posixBash,
+  stillRunning,
 } from "./jobManager";
 
 // A command JobManager runs below the UI carries the real utility clamp and
@@ -275,6 +279,29 @@ describe("JobManager (R2: the exit is the wake)", () => {
     },
   );
 
+  // #480: one crewmate's runaway command used up memory and swap until the kernel's
+  // out-of-memory killer stopped the app; on Linux every command starts as a task's program,
+  // which the killer stops first, below the UI or at the run's own priority alike.
+  it.runIf(process.platform === "linux")(
+    "runs a command at a task program's out-of-memory score",
+    async () => {
+      belowTaskScore();
+      for (const belowUi of [true, false]) {
+        const jobs = new JobManager({ onExit: () => {}, belowUi });
+        const outcome = await jobs.run({
+          ownerId: "t1",
+          command: "cat /proc/self/oom_score_adj",
+          cwd: "/tmp",
+        });
+        expect(outcome).toEqual({
+          kind: "done",
+          exitCode: 0,
+          output: String(TASK_OOM_SCORE_ADJ),
+        });
+      }
+    },
+  );
+
   it("converts a slow command into a background job at the cap, then wakes on exit", async () => {
     const { jobs, exits, db } = manager();
     // The cap runs on a clock the test moves, and the command says when it
@@ -500,6 +527,25 @@ describe("JobManager (R2: the exit is the wake)", () => {
     expect(calls).toEqual(["keep true"]);
   });
 
+  // #2093: every foreground command's close asked the home for a presentation
+  // pass, about 60 a minute that moved nothing; only a job's start and end do.
+  it("tells a change only when a command becomes a job and when that job ends", async () => {
+    const exits: JobExit[] = [];
+    let changes = 0;
+    const jobs = new JobManager({
+      onChange: () => void changes++,
+      onExit: (exit) => void exits.push(exit),
+    });
+    expect(await jobs.run({ ownerId: "t1", command: "true", cwd: "/tmp" })).toMatchObject({
+      kind: "done",
+    });
+    expect(changes).toBe(0);
+    await jobs.run({ ownerId: "t1", command: "true", cwd: "/tmp", background: true });
+    expect(changes).toBe(1);
+    await expect.poll(() => exits).toHaveLength(1);
+    expect(changes).toBe(2);
+  });
+
   it("caps captured output at the tail", async () => {
     const { jobs } = manager();
     const outcome = await jobs.run({
@@ -683,14 +729,43 @@ describe.skipIf(process.platform === "win32")(
       const { jobId, group } = await startJob(jobs);
       expect(groupAlive(group)).toBe(true);
 
-      expect(await jobs.stopOwned("t1", jobId)).toEqual({ jobId, already: false, groups: 2 });
-      expect(await jobs.stopOwned("t1", jobId)).toEqual({ jobId, already: true, groups: 0 });
+      // A second stop while the first waits for the end says it was already stopped.
+      const [stop, again] = await Promise.all([
+        jobs.stopOwned("t1", jobId),
+        jobs.stopOwned("t1", jobId),
+      ]);
+      // #2088: it answers once it saw what it stopped end, naming none still running.
+      expect(stop).toEqual(
+        expect.objectContaining({ jobId, already: false, groups: 2, signal: "TERM", left: [] }),
+      );
+      expect(groupAlive(group)).toBe(false);
+      expect(again).toEqual({ jobId, already: true, groups: 0 });
 
       await expect.poll(() => jobs.hasRunningJobs("t1"), { timeout: 5_000 }).toBe(false);
-      await expect.poll(() => groupAlive(group), { timeout: 5_000 }).toBe(false);
       expect(exits).toHaveLength(1);
       expect(exits[0]).toMatchObject({ jobId, ownerId: "t1", stopped: "owner" });
       expect(await jobs.stopOwned("t1", jobId)).toBeUndefined();
+    });
+
+    // #2088: a stop names the processes it found that the table still lists after it, and only those.
+    it("counts a found process as still running only by its number and birth, and never once it has exited", () => {
+      // The Mac's own reading (`ps -axo pid=,ppid=,pgid=,time=,rss=,lstart=,stat=`) before the stop and after it.
+      const before = processesFromPs(
+        [
+          " 4101 977 4101 0:00.02 3120 Thu Dec 18 10:02:11 2026 Ss",
+          " 4102 4101 4101 0:00.00 880 Thu Dec 18 10:02:11 2026 S",
+          " 4103 4101 4103 0:00.01 1024 Thu Dec 18 10:02:12 2026 Ss",
+        ].join("\n"),
+      );
+      const after = processesFromPs(
+        [
+          " 4102 1 4101 0:00.00 880 Thu Dec 18 10:02:11 2026 S",
+          " 4103 1 4103 0:00.01 0 Thu Dec 18 10:02:12 2026 Z",
+          " 4101 977 4101 0:00.00 700 Thu Dec 18 10:02:19 2026 S",
+        ].join("\n"),
+      );
+      if (!before || !after) throw new Error("the readings did not parse");
+      expect(stillRunning(before, after)).toEqual([4102]);
     });
 
     it("answers another owner's stop as no job at all, and the job runs on", async () => {

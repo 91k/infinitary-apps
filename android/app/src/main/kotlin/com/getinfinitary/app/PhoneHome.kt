@@ -8,12 +8,14 @@ import com.getinfinitary.kit.AddressJoinSteps
 import com.getinfinitary.kit.AddressSignIn
 import com.getinfinitary.kit.ApprovalKeys
 import com.getinfinitary.kit.JoinLink
+import com.getinfinitary.kit.JoinText
 import com.getinfinitary.kit.JoinedMac
 import com.getinfinitary.kit.PhoneAddresses
 import com.getinfinitary.kit.PhoneError
 import com.getinfinitary.kit.PhoneGlance
 import com.getinfinitary.kit.PhoneGlanceLink
 import com.getinfinitary.kit.PhoneGoogle
+import com.getinfinitary.kit.PhoneJoinFailure
 import com.getinfinitary.kit.PhoneKeptMacs
 import com.getinfinitary.kit.PhoneMessages
 import com.getinfinitary.kit.PhoneOnScreen
@@ -481,6 +483,11 @@ class PhoneHome(
         if (_screen.value is Screen.Joined) toFirstScreen()
         _problem.value = null
         _failedTailscaleJoin.value = null
+        // A pasted download address says where the joining link is; any other text keeps JoinLink's own words.
+        if (JoinText.read(text) == JoinText.Download) {
+            _problem.value = PhoneMessages.`phoneJoinPasteAppLink`()
+            return
+        }
         try {
             _offer.value = JoinLink.parse(text)
         } catch (error: PhoneError) {
@@ -543,10 +550,8 @@ class PhoneHome(
                 open(mac)
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: PhoneError) {
-                _problem.value = error.message
             } catch (error: Exception) {
-                _problem.value = PhoneMessages.`phoneJoinUnavailable`()
+                _problem.value = PhoneJoinFailure.words(error)
             } finally {
                 _joining.value = false
             }

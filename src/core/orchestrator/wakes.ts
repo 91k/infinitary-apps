@@ -30,15 +30,17 @@ import { isFeedbackRequest } from "@shared/feedback";
 import { ridingAndMore } from "@shared/pictureSets";
 import { SERVED_WORDS_MARK, type ServedOrigin, typedWords } from "@shared/servedFrame";
 import type { Through } from "@shared/through";
-import { type AppToolWordsMode, appTool } from "../axi/appToolWords";
+import { type AppToolWordsMode, appTool, seatTool } from "../axi/appToolWords";
 import type { CaptainInputPlace } from "../devices/captainPlaces";
 import { FROM_THE_COMMAND } from "../integrations/commandWords";
+import type { MessageFile } from "../overflow";
 import type { InboxRow, WAKE_ENVELOPE_VERSION } from "../storage/inboxStore";
 import {
   CAPTAIN_WORDS,
   type CaptainFacts,
   CREWMATE_TAB_STEER_LEAD,
   crewmateTabLine,
+  type ReplyFilesCrossing,
   threadReplyLead,
 } from "./captainWakes";
 import { DELIVERY_WORDS, type DeliveryFacts } from "./deliveryWakes";
@@ -84,11 +86,13 @@ export const CAPTAIN_WORDS_FROM_THE_COMMAND = `Sent ${FROM_THE_COMMAND}.`;
 
 /**
  * The line under words the captain spoke on a call (docs/live-voice.md):
- * the call's voice speaks the reply aloud as the first mate, and an action
- * the core keeps for the captain's own typed words still needs them.
+ * the call's voice speaks the reply aloud as the first mate, the first mate
+ * answers before other work and may say it mid-turn (`say_on_call`), and an
+ * action the core keeps for the captain's own typed words still needs them.
  */
-export const SPOKEN_ON_A_CALL_NOTE =
-  "Spoken on a call with the captain, as a transcript of their speech: your reply's words are spoken aloud to them in your voice. Act on these words as the captain's message, except an action that needs their own typed words, which you ask for on a card. Answer every spoken message since your last reply in one or two short sentences for the ear, with no list, link or markup; anything longer, or a choice, goes on a card the captain can see.";
+export function spokenOnACallNote(): string {
+  return `Spoken on a call with the captain, as a transcript of their speech: your reply's words are spoken aloud to them in your voice. Act on these words as the captain's message, except an action that needs their own typed words, which you ask for on a card. Answer them before any other work in this turn: once you have the answer, say it with ${seatTool("say_on_call")}, then do the rest; without it, only your closing words are spoken, after the whole turn. Answer every spoken message since your last reply in one or two short sentences for the ear, with no list, link or markup; anything longer, or a choice, goes on a card the captain can see.`;
+}
 
 /**
  * The line under the captain's words when their first word is `/feedback`
@@ -175,6 +179,12 @@ type CarrierFacts =
       pendingFiles?: number;
       /** Attached files the task's brief will deliver at start. */
       briefedFiles?: number;
+      /**
+       * What was still to cross into the task's hand-over folder when the row was recorded, kept
+       * until its copies arrive (`withHandedNamed`), so a launch after a quit copies them again
+       * (`CrewSteer.resumeCrossing`).
+       */
+      crossing?: Crossing;
       /** >25 MB files staying on their computer, referenced by path and sha256. */
       referencedFiles?: ReferencedFile[];
       /** The machine id where the steered task runs, for same-computer vs cross-computer reference wording. */
@@ -206,6 +216,9 @@ type CarrierFacts =
        */
       refused?: GuidanceRefusal;
     };
+
+/** A steer's pictures past those that ride, and its attached files, on their way to its task's folder. */
+export type Crossing = { pictures?: AttachmentRef[]; files?: MessageFile[] };
 
 /**
  * The typed facts of one wake. `kind` names what it is; everything else is
@@ -366,7 +379,7 @@ const CARRIER_WORDS: KindWords<CarrierFacts> = {
   "captain-turn": (facts) =>
     `[user]\n${typedWords(facts.words)}${facts.imagesDropped ? `\n\n${ATTACHMENTS_DROPPED_NOTE}` : ""}${
       facts.through ? `\n\n(${CAPTAIN_WORDS_FROM_THE_COMMAND})` : ""
-    }${facts.spoken ? `\n\n(${SPOKEN_ON_A_CALL_NOTE})` : ""}${isFeedbackRequest(facts.words) ? `\n\n${FEEDBACK_REQUEST_NOTE}` : ""}${
+    }${facts.spoken ? `\n\n(${spokenOnACallNote()})` : ""}${isFeedbackRequest(facts.words) ? `\n\n${FEEDBACK_REQUEST_NOTE}` : ""}${
       facts.tagSuggestion ? `\n\n${tagSuggestionNote(facts.tagSuggestion)}` : ""
     }${
       (facts.attachments?.length ?? 0) > TURN_IMAGES_MAX
@@ -548,11 +561,13 @@ export function withAttachmentsKept(
     briefedFiles?: number;
     referencedFiles?: readonly ReferencedFile[];
     taskMachine?: string;
+    crossing?: Crossing;
   },
 ): TypedWake {
   const more = {
     ...(pending ? { pending } : {}),
     ...(briefed ? { briefed } : {}),
+    ...(fileCounts?.crossing ? { crossing: fileCounts.crossing } : {}),
     ...(fileCounts?.pendingFiles ? { pendingFiles: fileCounts.pendingFiles } : {}),
     ...(fileCounts?.briefedFiles ? { briefedFiles: fileCounts.briefedFiles } : {}),
     ...(fileCounts?.referencedFiles?.length
@@ -598,6 +613,7 @@ export function withHandedNamed(
         pendingFiles: _crossingFiles,
         handedFiles: _noneFiles,
         missingFiles: _noneMissing,
+        crossing: _crossed,
         ...kept
       } = facts;
       return {
@@ -815,6 +831,52 @@ export function withoutFiles(row: InboxRow): InboxRow {
       return inner;
     }),
   };
+}
+
+/**
+ * What a steer's row still has crossing to its task's folder beneath a tracked answer's wrapper,
+ * with how many of its pictures past those that ride were gone before it was recorded: those
+ * its row counts as not arrived (`pending`) beyond the ones crossing.
+ */
+export function crossingOf(
+  facts: WakeFacts | undefined,
+): { pictures: AttachmentRef[]; files: MessageFile[]; gone: number } | undefined {
+  if (
+    (facts?.kind === "response-request" || facts?.kind === "responses-cancelled") &&
+    typeof facts.guidance !== "string"
+  )
+    return crossingOf(facts.guidance);
+  if (facts?.kind !== "attachments-kept" || !facts.crossing) return undefined;
+  const pictures = facts.crossing.pictures ?? [];
+  return {
+    pictures,
+    files: facts.crossing.files ?? [],
+    gone: Math.max(0, (facts.pending ?? 0) - pictures.length),
+  };
+}
+
+/** A captain's reply that keeps the files still crossing to its task's folder (`replyCrossingOf`). */
+export function withFilesCrossing(body: WakeBody, crossing: ReplyFilesCrossing): WakeBody {
+  if (typeof body === "string") return body;
+  return {
+    ...body,
+    facts: mapGuidance(body.facts, (facts) =>
+      facts.kind === "thread-reply" ? { ...facts, filesCrossing: crossing } : facts,
+    ),
+  };
+}
+
+/**
+ * The files a captain's reply on a lane row still has crossing to its task's folder, beneath every
+ * wrapper a send put on it, with the title of the card it answers.
+ */
+export function replyCrossingOf(
+  facts: WakeFacts | undefined,
+): { crossing: ReplyFilesCrossing; title: string } | undefined {
+  const inner = innerFactsOf(facts);
+  return inner?.kind === "thread-reply" && inner.filesCrossing
+    ? { crossing: inner.filesCrossing, title: inner.card.title }
+    : undefined;
 }
 
 /** The pictures a lane row's message keeps copies of, in order: a choice's included. */

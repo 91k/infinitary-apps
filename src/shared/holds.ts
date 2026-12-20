@@ -1,6 +1,13 @@
 import { sameRequestLink } from "./forge.ts";
 
 /**
+ * Where a way names the crewmate's write where the project lives, which
+ * `softHoldWords` fills with its reader's name for that write: a crewmate
+ * served commands reads it as a command, everyone else as `github_write`.
+ */
+const WRITE_SLOT = "{write}";
+
+/**
  * Every hold the app places on work, in one list, each with its level
  * (INF-242's plan, moves 2 and 3 of INF-484; docs/delivery-rigor.md, "The
  * holds"). A hold is `fixed` only when no word of the captain's changes
@@ -101,7 +108,14 @@ export const HOLDS = {
     level: "soft",
     restsOn: "consent",
     name: "the kept write",
-    way: "the captain clicks the button that sends it, or github_write names as its allowance a yes that still stands and covers it: a direction the task's crew is served, heard from the captain, by its d: id, a card on the task's Already allowed list, or standing for the captain's standing override",
+    way: `the captain clicks the button that sends it, or ${WRITE_SLOT} names as its allowance a yes that still stands and covers it: a direction the task's crew is served, heard from the captain, by its d: id, a card on the task's Already allowed list, or standing for the captain's standing override`,
+  },
+  // i18n-exempt: the merge refusal is served to agents in English
+  "draft-review-only": {
+    level: "soft",
+    restsOn: "consent",
+    name: "the review-only merge hold",
+    way: "the captain chooses Send for review only if this pull request is still a draft, then clicks Merge on its current merge card; neither words nor an override pass it",
   },
   "host-rules": {
     level: "fixed",
@@ -158,6 +172,15 @@ export function isOverridable(kind: HoldKind): kind is OverridableHold {
   return (OVERRIDABLE_HOLDS as HoldKind[]).includes(kind);
 }
 
+/** A branch exception has no numbered request: both the address and the failed checks belong to its version. */
+export type BranchCheckTarget = {
+  repoId: string;
+  origin: string;
+  branch: string;
+  head: string;
+  failed: string[];
+};
+
 /**
  * The captain's one recorded override on a task: his own words, the soft
  * holds the first mate declared they pass, and how long - this version or
@@ -169,7 +192,7 @@ export type HoldOverride = {
   words: string;
   holds: OverridableHold[];
   until: "version" | "task";
-  /** The version it covers, when it lasts for one version. */
+  /** The covered version, except for a batch branch whose binding carries its head. */
   head?: string;
   /**
    * The pull request that version belongs to, as the task's facts named it
@@ -178,6 +201,8 @@ export type HoldOverride = {
    * override to that pull request rather than to whatever the task names later.
    */
   prNumber?: number;
+  /** Its head stays inside this binding: an older reader cannot treat it as a head-only override. */
+  branchChecks?: BranchCheckTarget;
   /** The verified request page when the exception was given. */
   prUrl?: string;
   /**
@@ -214,7 +239,8 @@ export function standingOverride(
 ): HoldOverride | undefined {
   const override = delivery?.override;
   if (!override || override.mergeClick) return undefined;
-  return override.until === "task" || (head !== undefined && head === override.head)
+  const version = override.branchChecks?.head ?? override.head;
+  return override.until === "task" || (head !== undefined && head === version)
     ? override
     : undefined;
 }
@@ -223,12 +249,33 @@ export function overridePasses(
   delivery: { override?: HoldOverride } | null | undefined,
   kind: OverridableHold,
   head?: string,
-  request?: string | null,
+  request?: string | BranchCheckTarget | null,
 ): boolean {
+  const saved = delivery?.override;
+  const branch = saved?.branchChecks;
+  if (branch)
+    return (
+      saved.until === "version" &&
+      !saved.mergeClick &&
+      kind === "checks" &&
+      saved.holds.includes(kind) &&
+      !!request &&
+      typeof request !== "string" &&
+      head === branch.head &&
+      request.head === head &&
+      request.repoId === branch.repoId &&
+      request.origin === branch.origin &&
+      request.branch === branch.branch &&
+      request.failed.length > 0 &&
+      request.failed.every((name) => branch.failed.includes(name))
+    );
   const override = standingOverride(delivery, head);
   return (
     !!override?.holds.includes(kind) &&
-    (override.until === "task" || request === undefined || sameRequestLink(override.prUrl, request))
+    (override.until === "task" ||
+      (request && typeof request !== "string"
+        ? override.prNumber === undefined && override.prUrl === undefined
+        : request === undefined || sameRequestLink(override.prUrl, request)))
   );
 }
 
@@ -274,14 +321,18 @@ export function overrideWords(override: Pick<HoldOverride, "words" | "holds" | "
  * (INF-1216): his words, what they pass and for how long. His words also
  * stand in for the crewmate's own consent asks they reach - the crewmate
  * judges which - while the asks that reach outside the task or need him
- * in person keep their own.
+ * in person keep their own. `write` is the crewmate's name for its write
+ * where the project lives, `appTool("github_write")` from the core caller,
+ * since a crewmate served commands reads that write as a command and this
+ * shared module cannot import the words helper.
  */
 export function standingOverrideWords(
   override: Pick<HoldOverride, "words" | "holds" | "until">,
+  write: string,
 ): string {
   if (!holdNames(override.holds))
-    return `The captain's earlier count holds are retired, but their standing words still apply ${overrideSpan(override)}: "${override.words}". Judge which consent asks their words reach; for a check that declares what it uses, a validation effect or a write github_write would keep that these words cover, name ${STANDING_WORDS_FROM} as its allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back.`;
-  return `The captain's standing override on this task, recorded by the first mate: their words pass ${holdNames(override.holds)} ${overrideSpan(override)}: "${override.words}". Where their words reach a consent ask of your own, such as their plan's allowance, they are that consent and you do not ask again; for a check that declares what it uses, a validation effect or a write github_write would keep that these words cover, name ${STANDING_WORDS_FROM} as its allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back.`;
+    return `The captain's earlier count holds are retired, but their standing words still apply ${overrideSpan(override)}: "${override.words}". Judge which consent asks their words reach; for a check that declares what it uses, a validation effect or a write ${write} would keep that these words cover, name ${STANDING_WORDS_FROM} as its allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back.`;
+  return `The captain's standing override on this task, recorded by the first mate: their words pass ${holdNames(override.holds)} ${overrideSpan(override)}: "${override.words}". Where their words reach a consent ask of your own, such as their plan's allowance, they are that consent and you do not ask again; for a check that declares what it uses, a validation effect or a write ${write} would keep that these words cover, name ${STANDING_WORDS_FROM} as its allowance. An effect still needs exact independent clearance. Keychain or signing access, writes outside the project and browser handoffs still ask. Only their words take it back.`;
 }
 
 /**
@@ -338,14 +389,19 @@ export function overrideCellWords(holds: readonly OverridableHold[]): string {
 /**
  * The sentence a soft refusal ends with, naming the override for whoever
  * reads it: the first mate declares one on the captain's words; a crewmate
- * only passes his words on. A hold with its own way names that way.
+ * only passes his words on. A hold with its own way names that way. A way
+ * that names the write where the project lives names it as `write`: a
+ * crewmate's site passes `appTool("github_write")`, while the first mate
+ * reads the crewmate's tool by the name every record gives it.
  */
 export function softHoldWords(
   kind: Exclude<HoldKind, FixedHold>,
   audience: "firstmate" | "crewmate",
+  write = "github_write",
 ): string {
   const hold = HOLDS[kind];
-  if ("way" in hold) return `Soft hold ${kind}: it passes when ${hold.way}.`;
+  if ("way" in hold)
+    return `Soft hold ${kind}: it passes when ${hold.way.replace(WRITE_SLOT, write)}.`;
   return audience === "firstmate"
     ? `Soft hold ${kind}: the captain's own words pass it; when their words in this turn, or their reply or click on a card of the task or Crewmate tab line, pass it, declare it with update_task override (from cites one not in this turn).`
     : `Soft hold ${kind}: only the captain's words pass it, relayed by the first mate; if they gave them, in a reply, a click on your card's button or the Crewmate tab, report them, naming the card or the Crewmate tab they came in.`;

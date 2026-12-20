@@ -70,6 +70,7 @@ import {
   pinOneActiveOnPause,
   readOneActiveMigrated,
 } from "./oneActiveRegistry";
+import type { OpenAiVoice } from "./openAiVoiceSocket";
 import { authPathIn, enforceAuthFileMode, PiAccountBackend } from "./piAccountBackend";
 import type { AuthInteractionBridge, ResolvedProviderAuth } from "./piAuth";
 import { piReasoningCapabilities } from "./reasoning";
@@ -424,8 +425,27 @@ export class AccountVault {
       .filter((account) => isCustomApiProvider(account.providerId))
       .map((account) => this.pi.custom.view(account.id, account.label, account.enabled));
   }
+  /** Each saved custom connection's credential settings as `customViews` gives them, building no view. */
+  customCredentialFacts() {
+    return this.list()
+      .filter((account) => isCustomApiProvider(account.providerId))
+      .map((account) => this.pi.custom.credentialFacts(account.id, account.enabled));
+  }
   customChecked(accountId: string, modelId?: string) {
     return this.pi.custom.checked(accountId, modelId);
+  }
+  /** The connections whose key reaches OpenAI's live voices (docs/live-voice.md, "OpenAI"). */
+  openAiVoiceAccounts(): string[] {
+    return this.list()
+      .filter(
+        (account) =>
+          isCustomApiProvider(account.providerId) && this.pi.custom.openAiVoices(account.id),
+      )
+      .map((account) => account.id);
+  }
+  /** One live voice connection, opened by the owner of its key. */
+  openAiVoiceSocket(accountId: string, voice: OpenAiVoice) {
+    return this.pi.custom.openAiVoiceSocket(accountId, voice);
   }
   customUnchecked(accountId: string) {
     return this.pi.custom.unchecked(accountId);
@@ -629,7 +649,11 @@ export class AccountVault {
       return;
     }
     if (cutOff.class === "no_headroom" && cutOff.model && cutOff.resetsAt !== undefined) {
-      this.modelHolds.hold(accountId, cutOff.model, { ...seen, resetsAt: cutOff.resetsAt });
+      this.modelHolds.hold(accountId, cutOff.model, {
+        ...seen,
+        resetsAt: cutOff.resetsAt,
+        ...(cutOff.limit !== undefined ? { limit: cutOff.limit } : {}),
+      });
       return;
     }
     // A cut-off with a looser way back never replaces a stricter one that
@@ -1156,6 +1180,19 @@ export class AccountVault {
       .getAvailableSnapshot()
       .filter((model) => model.provider === account.providerId)
       .map((model) => model.id);
+  }
+
+  /**
+   * When the catalog a Pi account's runtime serves of its provider was
+   * published (`PiAccountBackend.catalogDate`); undefined for any other
+   * account, or when no date is known.
+   */
+  piCatalogDate(accountId: string): Promise<number | undefined> {
+    const account = this.get(accountId);
+    if (!account || backendForProvider(account.providerId) !== "pi") {
+      return Promise.resolve(undefined);
+    }
+    return this.pi.catalogDate(this.refFor(account));
   }
 
   /**

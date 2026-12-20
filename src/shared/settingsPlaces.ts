@@ -29,8 +29,9 @@ export type SettingsPlace = {
    * a command that runs it (`ThisMac.byCommand`); `resets` where the first
    * mate lives or on a computer that may reset it (`homeResets`); `material`
    * on a desktop whose window can be the system's translucent material;
-   * `tmux` only under the tmux preset; `projects` only where the project
-   * pill shows or crew grouping is on; `presence` only where this computer
+   * `tmux` only under the tmux preset; `grouping` only where Group crew
+   * animation shows (two projects, a second computer that runs work, or a
+   * choice other than By computer); `presence` only where this computer
    * watches whether you are away; `state` only while something Settings
    * reads holds, such as the inbox being on, which no window knows before
    * Settings draws. Command search lists a row only where its window draws
@@ -43,7 +44,7 @@ export type SettingsPlace = {
     | "resets"
     | "material"
     | "tmux"
-    | "projects"
+    | "grouping"
     | "presence"
     | "state";
 };
@@ -55,6 +56,7 @@ export const SETTINGS_ROW_FAMILIES: Readonly<Record<string, readonly string[] | 
   [FONT_ROW_PREFIX]: FONT_SLOTS,
   "image-generation-": null,
   "policy-": null,
+  "project-panel-": null,
   "runbook-": null,
   "web-search-": null,
 };
@@ -72,6 +74,7 @@ export const SETTINGS_ROWS_WITHOUT_PLACES = [
   "policy-unknown-values",
   "policy-unreadable",
   "project-accounts",
+  "project-integrations",
 ] as const;
 
 const FONT_TITLES = {
@@ -206,7 +209,7 @@ export const SETTINGS_PLACES: readonly SettingsPlace[] = [
     section: "appearance",
     item: "crew-grouping",
     title: m.settingsAppearanceCrewGrouping,
-    drawnOn: "projects",
+    drawnOn: "grouping",
   },
   {
     section: "appearance",

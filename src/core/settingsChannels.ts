@@ -8,6 +8,8 @@ import type { HooksChange } from "@shared/hooks";
 import * as m from "@shared/i18n/messages.generated";
 import type { ImageGenerationRow } from "@shared/imageGeneration";
 import { PolicyLocked } from "@shared/managedPolicy";
+import { projectPanelItemOf } from "@shared/projectPanels";
+import { projectRunbookOf } from "@shared/runbooks";
 import type { SummaryPoint, SummaryPointView } from "@shared/summaryPoint";
 import {
   type SearchService,
@@ -38,6 +40,8 @@ export function plainSettingsChannels(
     CoreServices,
     | "runbooks"
     | "removeRunbook"
+    | "projectFiles"
+    | "projectPanels"
     | "costLimit"
     | "settings"
     | "usage"
@@ -62,6 +66,24 @@ export function plainSettingsChannels(
       services.runbooks.copy(id, copyId, name),
     "inf:settings:runbooks:set": (id: string, enabled: boolean) =>
       services.runbooks.set(id, enabled),
+    "inf:settings:runbooks:apply": async (id: string, commit: string) => {
+      const named = projectRunbookOf(id);
+      if (!named) throw new Error("This runbook is not available.");
+      await services.projectFiles.applyRunbook(named.repoId, id, commit);
+      return services.runbooks.list();
+    },
+    "inf:settings:project-panels:get": () =>
+      services.projectPanels.views(services.runbooks.projectsAllowed()),
+    "inf:settings:project-panels:set": (id: string, enabled: boolean) => {
+      services.projectPanels.set(id, enabled);
+      return services.projectPanels.views(services.runbooks.projectsAllowed());
+    },
+    "inf:settings:project-panels:apply": async (id: string, commit: string) => {
+      const named = projectPanelItemOf(id);
+      if (!named) throw new Error("This panel is not available.");
+      await services.projectFiles.applyPanel(named.repoId, id, commit);
+      return services.projectPanels.views(services.runbooks.projectsAllowed());
+    },
     // The same removal as the first mate's, by the installer's queue (docs/runbooks.md, "Adding and removing").
     "inf:settings:runbooks:remove": async (id: string) => {
       await services.removeRunbook(id);

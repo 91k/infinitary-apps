@@ -76,6 +76,7 @@ The host enables native replacement only for an installed release Mac, not a dev
   Up to date, a copy ahead of its channel, or no release yet: the line says so and when the release source last answered (`checkedAt`; "Up to date on Stable.
   Checked just now."), with Check for updates.
   Check for updates reads the release source now on every copy whose installation the app knows, past the 4-hour saved answer, and joins a check already reading (`checkNow`, `inf:update:check`); command search's Check for updates and the app menu's Check for Updates… open Settings → General with focus on the row's Check for updates, or its next step where it offers none, and press Check for updates.
+  On a window that controls another computer, both check the first mate's computer instead, and its row leads Settings → General (`docs/view.md`, "Updating the first mate's computer").
   A failed check with nothing found says so beside Try again and Open the releases page; it never says the copy is up to date.
   A version available offers Update and restart (Install on Linux) or, where a package manager installs it (Homebrew, Arch, NixOS), shows its command with Copy command, each beside Check for updates, since a newer version may be out; the line says when it last checked ("Version 0.6.5 is available.
   Checked 3h ago."), and the version in it opens that version's release page.
@@ -86,7 +87,7 @@ The host enables native replacement only for an installed release Mac, not a dev
   While an update downloads the line shows its progress; while it saves the crew's work it says Saving work and whose running work it waits for, with Update later and when its 2-minute limit passes, when what still runs is cut, then Updating, and after the restart Resuming work until every turn the update stopped has started again.
   A staged update whose restart did not finish offers Restart; a copy of unknown installation explains itself beside Open the releases page.
   The Update channel row shows only its own problem, a failed channel change.
-  A Mac controlling another Mac changes and checks its own installed app, never the remote computer's.
+  A computer controlling another whose first mate lists `home-update-check` checks and changes the channel of the first mate's computer, which its own copy then follows, and never offers or installs a version newer than that computer says it runs (`docs/view.md`, "Following the home's version"); against an older first mate it changes and checks its own installed app.
   The release indicator and Settings share one renderer status store.
 
 ## Builds by system and chip
@@ -625,7 +626,7 @@ The next merge's check runs at main's head, so it covers every merge made during
 
 An alpha ships the signed desktop app only (INF-2353, the captain's pick "Drop phone from alpha gate", asked as "alpha is the desktop app, right?"), and main runs no phone check at all (INF-2492, the captain: "remove phone check from main altogether. we run all phone check parts at release").
 `scripts/main-alpha-proof.mjs` therefore reads every job of the main run, and `release.yml`'s resolve job starts only on a successful one.
-The phone's own gates run where the phone ships: `ios-release.yml` runs every part on iPhone and iPad before a TestFlight upload, and the release's phone job still waits for a TestFlight build ("The phone goes first", below).
+The phone's own gates run where the phone ships: `ios-release.yml` runs every part on the iPhone and the parts about the iPad and the iPhone Duo on each before a TestFlight upload, dealt into jobs of about 20 minutes that run side by side (`docs/ios.md`, "TestFlight releases"), and the release's phone job still waits for a TestFlight build ("The phone goes first", below).
 
 For a failed release's recovery, a manual alpha request can name `candidate=<exact source>` and `verified_main_run=<successful main run id>`; the resolver reads and validates that proof again.
 A manual candidate without reusable proof follows the existing full-verification route, including its notes-only candidate and release-specific gates.
@@ -868,6 +869,7 @@ It builds real release binaries at ordered fixture versions, notarizes them, and
 Each version builds into its own folder and is sent to Apple as soon as it passes the signed check; its notarization, Gatekeeper check, kept zip and disk image finish in the background while the next version builds (`scripts/build-installer-fixtures.sh`).
 The step waits for every version's finishing and fails, naming the versions, when any one failed.
 The invalid-signature copy is not built or uploaded: the installed check makes it from the next alpha's zip after checking that zip's recorded digest, adds one byte to its `app.asar` and records the new zip's own digest (`scripts/installer-tampered-copy.ts`).
+It and that digest go into the local feed's own folder, beside links to the signed copies, so the signed copies' folder the build job keeps stays exactly as built and passes a reuse's inventory check.
 The packager's automatic notarization is disabled: `scripts/installer-notarize.ts`, the guarded entry to the release's `scripts/notarize.ts`, submits each app and disk image once, saves its submission ID and artifact digest, and reads that same submission until Apple accepts or rejects it.
 The upload streams normal output and saves the assigned ID before the upload finishes; JSON output would withhold it until the command ends.
 Uploads use the enclosing workflow's time limit, not the two-minute deadline for status and ticket commands.
@@ -894,6 +896,7 @@ The release's disabled node-options fuse strips `NODE_EXTRA_CA_CERTS`, so the fi
 One environment builder supplies both direct launches and the guest's LaunchServices values, which cleanup restores or unsets; the opt-in also reaches the fixture app's child processes.
 This opt-in is confined to disposable verification, retains certificate and hostname checks, and does not make an unregistered root trusted.
 The active-work setup, status reads and cleanup waits record their phases and have limits; the probe records a failure before starting cleanup.
+A command that reads or writes the whole app (mounting a disk image, unpacking or copying the app, checking every signature in it) has five minutes, as in the update check, and other commands have one (`WHOLE_APP_COMMAND_MS`, `scripts/installer-command.ts`): a virtual Mac on a busy host can take over a minute to copy the app out of its disk image.
 Between fresh-install scenarios, the probe stops the app and removes only the download cache named by `packaging/app-update.yml`, so a previous download cannot bypass the next scenario's transport check.
 It leaves the shared `Library/Caches` directory and other cache owners intact; stopping the app's main process does not establish that every macOS cache writer has stopped.
 The fixture certificate is registered in the disposable System keychain and must appear in the admin trust listing; cleanup deletes that certificate by SHA-1 rather than removing the last admin trust record.
@@ -914,6 +917,9 @@ The build job validates each stapled ticket with Apple once; installed checks th
 They do not repeat Apple's online ticket lookup, which can lose its network on a hosted runner; a missing, changed or unreadable ticket fails and records both sides without a retry.
 Uninstalling without `--zap` and installing the direct copy must retain the saved task and draft and restore direct ownership and in-app channels.
 A real streaming turn through a local custom connection must stop before replacement, and its message must survive restart alongside a saved task and personal draft.
+The first fresh copy of each channel keeps a picture of the installer's Finder window, `installer-alpha.png` and `installer-stable.png` (`scripts/installer-picture.ts`).
+It checks screen recording access and finds the window through CoreGraphics, never through an Apple Event to Finder, which waits on an automation consent nobody answers in a virtual Mac; where the job may not record the screen, or one picture fails, the check records why and leaves Finder closed for the rest of the run.
+Finder draws the app's icon a moment after the window opens, so the picture is kept once the window has looked the same for two seconds, or after fifteen.
 Its observed transcript and pictures are artifacts; fixtures and signing material are not released.
 Hermetic UI journeys and unit tests do not substitute for this signed proof.
 
@@ -931,6 +937,7 @@ The normal release call supplies no declaration and still builds fresh copies.
 Preparing this route does not itself authorize a verification run, new signing or publication.
 
 `scripts/installer-reuse.ts` checks the clean checkout and exact declared differences, then reads the original run, artifact and successful build through the job's read-only GitHub access.
+The original run is a `verify.yml` installer request or an alpha's `release.yml` run, and its build is the one job named as that workflow calls `mac-installer.yml` (the signed installer checks or the publication gate), whatever started it.
 The artifact must belong to that run and workflow version and have been created during the original build job, whose signing step passed; that job's own installed check, which is why it kept the copies, may have failed.
 The selected artifact ID and SHA-256 are explicit, and an expired, missing or changed artifact fails rather than silently starting a build.
 The download streams to disk, matches GitHub's byte count and the declared archive digest, and forwards no GitHub sign-in header to the download host.

@@ -131,6 +131,18 @@ export type Standing =
   | { state: "refused"; reason: string; number?: number; url?: string | null };
 
 /**
+ * The receipt a merged batch left for a task's change at `head`, kept while the task is open
+ * (`pruned`): what that change's own merge reads first, and answers merged from (`standing`).
+ */
+export function receiptAt(
+  record: BatchRecord,
+  taskId: string,
+  head: string,
+): BatchReceipt | undefined {
+  return record.receipts.find((entry) => entry.taskId === taskId && entry.head === head);
+}
+
+/**
  * A change's place at `head`; undefined when the record holds none for that version.
  * `closed` says whether a task closed, merged or not; absent, none has.
  */
@@ -140,7 +152,7 @@ export function standing(
   head: string,
   closed: (taskId: string) => boolean = () => false,
 ): Standing | undefined {
-  const receipt = record.receipts.find((entry) => entry.taskId === taskId && entry.head === head);
+  const receipt = receiptAt(record, taskId, head);
   if (receipt) return { state: "merged", receipt };
   const request = {
     ...(record.open?.number !== undefined ? { number: record.open.number } : {}),
@@ -948,11 +960,13 @@ export function hold(
     ...(sameVersion && existing?.awaits !== undefined ? { awaits: existing.awaits } : {}),
     ...(sameVersion && existing?.passed?.head === next.head ? { passed: existing.passed } : {}),
   };
+  // A held batch is no longer merging: a release starts that wait again (`OpenBatch.merging`).
+  const { merging: _merging, ...rest } = open;
   return {
     record: {
       ...record,
       repairSet,
-      open: { ...open, hold: next, holds: (open.holds ?? 0) + 1 },
+      open: { ...rest, hold: next, holds: (open.holds ?? 0) + 1 },
     },
     fresh: true,
   };
@@ -960,11 +974,12 @@ export function hold(
 
 /**
  * End the open batch's hold, any wait for a fix and any early run with one: its checks run
- * again, or it was combined again. Keeps `passed` and declared fixes in `repairSet`.
+ * again, or it was combined again. Keeps `passed` and declared fixes in `repairSet`. Its wait
+ * to merge (`OpenBatch.merging`) starts again from the next pass that finds it unheld.
  */
 export function release(record: BatchRecord): BatchRecord {
   if (!record.open?.hold) return record;
-  const { hold: _hold, ...open } = record.open;
+  const { hold: _hold, merging: _merging, ...open } = record.open;
   const rs = record.repairSet;
   const repairSet: BatchRepairSet | undefined = rs
     ? (() => {

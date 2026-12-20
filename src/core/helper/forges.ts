@@ -25,7 +25,8 @@ import {
   type GitHubCli,
   githubCliFor,
 } from "../forge";
-import { configureGitSignIn } from "../hostEnv";
+import type { GitSignInSource } from "../forge/gitEndpoint/openGitRoute";
+import type { ForgeSignInValues } from "../forge/signInValues";
 
 /**
  * A computer that runs work's own sign-in where projects live (docs/forge.md,
@@ -60,6 +61,8 @@ export type ComputerForgesOptions = {
   cli?: GitHubCli;
   /** A sign-in made or gone, or a change of its health or of who the host says it is. */
   onChange: () => void;
+  /** Where its sign-ins' tokens are kept, when not in their own files (`sealedSignInValues`). */
+  values?: ForgeSignInValues;
   /** Starts the clock; tests read the health themselves. */
   clock?: boolean;
   log?: (line: string) => void;
@@ -98,6 +101,8 @@ export type HeldForges = {
   signOut: (host: string) => void;
   /** Reads every sign-in's health now, renewing one that is ending. */
   checkHealth: () => Promise<void>;
+  /** What this computer's git endpoint asks of its sign-ins (`computerGitSource`). */
+  git: Pick<GitSignInSource, "gitSignIn" | "rejected">;
   close: () => void;
 };
 
@@ -120,24 +125,42 @@ export function computerKnownHosts(dataDir: string, packaged = true): KnownForge
 }
 
 /**
- * Git that never prompts, and answers a host the app signs in to only with
- * this computer's own sign-in (`src/core/hostEnv.ts`): every child this
- * process starts - git, a crewmate's shell, Claude's client - carries the
- * app's helper pointed at this computer's store.
+ * What this computer's git endpoint reads of its own sign-ins
+ * (`openGitRoute`): the hosts from its store, read at each spawn so a host
+ * signed in to after the start is routed from its next child on, and the
+ * sign-in itself from the held `ForgeSignIns`, loaded on the first request
+ * that needs it. Nothing of the home's sign-in is read here.
  */
-export function configureComputerGit(options: {
+export function computerGitSource(options: {
   dataDir: string;
-  askpass: string;
   packaged: boolean;
-}): void {
-  const dir = computerForgesDir(options.dataDir);
+  held: () => Promise<Pick<HeldForges, "git">>;
+}): GitSignInSource & { gitHosts: () => string[] } {
+  const store = new ForgeSignInStore(computerForgesDir(options.dataDir));
   const providers = forgeSignInProviders({ packaged: options.packaged });
   const servers = forgeSignInServers({ packaged: options.packaged });
-  // Read at each spawn: a host signed in to after the start is answered by
-  // this computer's own sign-in alone from its next child on.
-  const gitHostsHere = () =>
-    forgeGitHosts({ store: new ForgeSignInStore(dir), providers, servers }, { servers: false });
-  configureGitSignIn({ askpass: options.askpass, signInDir: dir, hosts: gitHostsHere });
+  const signedIn = (host: string) => {
+    const record = store.read(host);
+    return record !== undefined && record !== "unreadable";
+  };
+  return {
+    gitHosts: () => forgeGitHosts({ store, providers, servers }, { servers: false }),
+    routedGitHosts: (hosts = []) => hosts.filter(signedIn),
+    gitSignIn: async (host) => (await options.held()).git.gitSignIn(host),
+    noteGit: (line) => {
+      try {
+        store.appendHealth(`${new Date().toISOString()} ${line}`);
+      } catch {
+        // The health log is a record for the person; a full disk must not fail git.
+      }
+    },
+    rejected: (host) => {
+      void options
+        .held()
+        .then((held) => held.git.rejected(host))
+        .catch(() => undefined);
+    },
+  };
 }
 
 /** What an ended flow says at home, in the words this Mac's own row uses (design skill `components/projects/ForgeRow`). */
@@ -196,6 +219,7 @@ export function startComputerForges(options: ComputerForgesOptions): HeldForges 
     },
     log,
     ...(options.now ? { now: options.now } : {}),
+    ...(options.values ? { values: options.values } : {}),
   });
   told = toldOf(view());
   const nameOf = (host: string) => signIns.nameOf(host) ?? host;
@@ -271,6 +295,7 @@ export function startComputerForges(options: ComputerForgesOptions): HeldForges 
       signIns.signOut(host);
     },
     checkHealth: () => signIns.checkHealth(),
+    git: signIns,
     close: () => {
       if (timer) clearInterval(timer);
       timer = undefined;

@@ -9,6 +9,7 @@ import {
   crewGroupingSchema,
   crewLabelsOf,
   crewLabelsSchema,
+  DEFAULT_CREW_LABELS,
   defaultCardSizeSchema,
   uiSizeSchema,
   washStrengthSchema,
@@ -74,7 +75,7 @@ export const appearanceLines = {
     current: "inf:settings:appearance:get",
     value: z.strictObject({ label: crewLabelsSchema }),
     // i18n-exempt: served to the first mate, a model, never shown
-    line: "What each crewmate's label in the crew animation shows, when asked: model (the default) names its model, key its task's key, short its task's short title, and off shows none. Labels show only while one orbit holds the crew, 12 or fewer.",
+    line: "What each crewmate's label in the crew animation shows, when asked: short (the default) its task's short title, model names its model, key its task's key, and off shows none. Labels show only while one orbit holds the crew, 12 or fewer.",
     toRequest: (v, current) => [
       {
         ...(current as Appearance),
@@ -86,8 +87,8 @@ export const appearanceLines = {
     done: (v) => `crew labels ${CREW_LABEL_DONE[v.label as CrewLabels]}`,
   },
   // A panel's older switch (src/shared/panelSettings.ts): visible false is
-  // Off, and visible true shows models only when the labels were off, so
-  // it never undoes a key or short title someone chose.
+  // Off, and visible true shows the default only when the labels were off,
+  // so it never undoes a model or key someone chose.
   "crew-model-names": {
     fields: ["crewLabels", "showCrewModelNames"],
     saidBy: "crew-labels",
@@ -100,7 +101,7 @@ export const appearanceLines = {
     line: "Show or hide the crew labels, kept for panels; use crew-labels to choose what they show.",
     toRequest: (v, current) => {
       const was = crewLabelsOf(current as Appearance);
-      const label: CrewLabels = !v.visible ? "off" : was === "off" ? "model" : was;
+      const label: CrewLabels = !v.visible ? "off" : was === "off" ? DEFAULT_CREW_LABELS : was;
       return [{ ...(current as Appearance), crewLabels: label, showCrewModelNames: v.visible }];
     },
     readValue: crewModelNamesValue,
@@ -126,17 +127,19 @@ export const appearanceLines = {
     tier: "asked",
     change: "inf:settings:appearance:set",
     current: "inf:settings:appearance:get",
-    // The phone's switch saves through this action's own write.
+    // An older phone's switch saves through this action's own write.
     channels: ["inf:settings:crew-grouping:set"],
     value: z.strictObject({ grouping: crewGroupingSchema }),
     // i18n-exempt: served to the first mate, a model, never shown
-    line: "How the crew animation groups the crew, when asked: computer (the default) seats each computer's crew together; project seats each project's crew together, whichever computer runs them. It changes only where crew sit in the animation, never tasks, focus or where work runs.",
+    line: "How the crew animation groups the crew, when asked: computer (the default) seats each computer's crew together; project seats each project's crew together, whichever computer runs them; none seats every crewmate on the first mate's ring. It changes only where crew sit in this computer's animation, never the choice another computer or a phone keeps for itself, tasks, focus or where work runs.",
     toRequest: (v, current) => [{ ...(current as Appearance), crewGrouping: v.grouping }],
     readValue: crewGroupingValue,
     done: (v) =>
       v.grouping === "project"
         ? m.settingsAppearanceCrewGroupedByProject()
-        : m.settingsAppearanceCrewGroupedByComputer(),
+        : v.grouping === "none"
+          ? m.settingsAppearanceCrewNotGrouped()
+          : m.settingsAppearanceCrewGroupedByComputer(),
   },
   "ambient-away": {
     fields: ["ambientPlaysWhenAway"],
